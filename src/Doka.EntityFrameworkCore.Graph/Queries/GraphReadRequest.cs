@@ -1,0 +1,61 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+/// <summary>Captures the actual read binding and admission without requiring pair operands.</summary>
+internal class GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey>
+    where TGraphKey : notnull
+    where TNodeKey : notnull
+    where TEdgeKey : notnull
+{
+    internal GraphReadRequest(
+        GraphExecutionBinding<TGraphKey> binding,
+        bool explicitStructural,
+        IReadOnlyList<LambdaExpression> nodePredicates,
+        IReadOnlyList<LambdaExpression> edgePredicates,
+        IReadOnlyList<GraphTraversalDataPredicate> nodeDataPredicates,
+        IReadOnlyList<GraphTraversalDataPredicate> edgeDataPredicates,
+        GraphTraversalDirection direction = GraphTraversalDirection.Forward,
+        DateTime? asOfUtc = null
+    )
+    {
+        if (direction is not (GraphTraversalDirection.Forward or GraphTraversalDirection.Reverse))
+        {
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
+                "A graph read requires a valid traversal direction.");
+        }
+
+        if (asOfUtc is { Kind: not DateTimeKind.Utc }
+            || (explicitStructural && asOfUtc is not null))
+        {
+            throw new GraphQueryException(
+                GraphQueryFailureReason.InvalidRequest,
+                "A temporal view requires one already interpreted UTC instant and no structural reset.");
+        }
+
+        Binding = binding;
+        ExplicitStructural = explicitStructural;
+        AsOfUtc = asOfUtc;
+        Direction = direction;
+        NodePredicates = Snapshot(nodePredicates);
+        EdgePredicates = Snapshot(edgePredicates);
+        NodeDataPredicates = Snapshot(nodeDataPredicates);
+        EdgeDataPredicates = Snapshot(edgeDataPredicates);
+    }
+
+    internal GraphExecutionBinding<TGraphKey> Binding { get; }
+    internal bool ExplicitStructural { get; }
+    internal DateTime? AsOfUtc { get; }
+    internal GraphTraversalDirection Direction { get; }
+    internal IReadOnlyList<LambdaExpression> NodePredicates { get; }
+    internal IReadOnlyList<LambdaExpression> EdgePredicates { get; }
+    internal IReadOnlyList<GraphTraversalDataPredicate> NodeDataPredicates { get; }
+    internal IReadOnlyList<GraphTraversalDataPredicate> EdgeDataPredicates { get; }
+    internal virtual bool MembershipOnly => false;
+
+    private static IReadOnlyList<T> Snapshot<T>(
+        IReadOnlyList<T> values
+    ) =>
+        values.Count == 0
+            ? Array.Empty<T>()
+            : Array.AsReadOnly(values.ToArray());
+}

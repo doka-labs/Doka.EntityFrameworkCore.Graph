@@ -1,0 +1,550 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+internal static partial class GraphRelationalAdjacencyState
+{
+    /// <summary>Builds native orientations from the existing shared structural contract.</summary>
+    private static async ValueTask<long> PutOriginalAsync(
+        GraphRelationalMutationStore store,
+        ulong generation,
+        GraphRelationalMutationRow original,
+        CancellationToken token,
+        bool createMissingNodes = false
+    )
+    {
+        using var endpoints = await EndpointsAsync(store, original, token)
+            .ConfigureAwait(false);
+
+        return await GraphAdjacencyMaintenance
+            .PublishOriginalAsync<RelationalPublicationRows, GraphAdjacencyPublishedRow>(
+                new RelationalPublicationRows(
+                    store,
+                    generation,
+                    original,
+                    endpoints,
+                    createMissingNodes),
+                createMissingNodes
+                    ? GraphAdjacencyGenerationParticipation.Partial
+                    : GraphAdjacencyGenerationParticipation.Complete,
+                token)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>Checks exact owner payloads and both orientations without granting a missing row coverage.</summary>
+    internal static async ValueTask RequireOriginalAsync(
+        GraphRelationalMutationStore store,
+        ulong generation,
+        GraphRelationalMutationRow original,
+        CancellationToken token
+    )
+    {
+        using var endpoints = await EndpointsAsync(store, original, token)
+            .ConfigureAwait(false);
+
+        var references = await GraphAdjacencyMaintenance
+            .ResolveReferencesAsync(
+                new RelationalPublicationRows(store, generation, original, endpoints, false, false),
+                token)
+            .ConfigureAwait(false);
+
+        _ = await GraphAdjacencyMaintenance
+            .ReadContributionAsync(
+                new RelationalContributionRows(store, generation, original, endpoints),
+                references,
+                token)
+            .ConfigureAwait(false);
+    }
+
+    private static ValueTask RemoveOriginalAsync(
+        GraphRelationalMutationStore store,
+        ulong generation,
+        GraphRelationalMutationRow original,
+        CancellationToken token,
+        GraphAdjacencyGenerationParticipation participation = GraphAdjacencyGenerationParticipation.Complete
+    ) =>
+        GraphAdjacencyMaintenance.WithdrawOriginalAsync<RelationalWithdrawalRows, ulong?>(
+            new RelationalWithdrawalRows(store, generation, original),
+            participation,
+            participation is GraphAdjacencyGenerationParticipation.Retiring
+                ? GraphAdjacencyWithdrawalIntent.Retiring
+                : GraphAdjacencyWithdrawalIntent.PreparedAfterHost,
+            token);
+
+    private static Dictionary<IProperty, object?> ArcValues(
+        GraphRelationalMutationStore store,
+        GraphSourceDescriptor arc,
+        ulong generation,
+        GraphRelationalMutationRow original,
+        ulong? compact,
+        Endpoints endpoints,
+        ulong? from,
+        ulong? to,
+        int orientation
+    )
+    {
+        var values = OriginalValues(store, arc, generation, original, compact);
+        GraphAdjacencyRowEncoding.AddArc(
+            values,
+            endpoints.Kind,
+            endpoints.Arcs,
+            orientation,
+            from is not null,
+            from,
+            to,
+            new RelationalRowValues(store, arc, endpoints.From),
+            new RelationalRowValues(store, arc, endpoints.To));
+
+        return values;
+    }
+
+    private static Dictionary<IProperty, object?> OwnerIdentity(
+        GraphRelationalMutationStore store,
+        GraphSourceDescriptor table,
+        ulong generation,
+        GraphRelationalMutationRow original,
+        ulong? compact
+    )
+    {
+        var values = Scope(store, table, generation);
+
+        if (store.Binding.Descriptor.IsMultigraph)
+        {
+            AddLogical(values, table, original);
+        }
+        else if (compact is { } number)
+        {
+            values.Add(Property(table, "Original"), number);
+        }
+        else
+        {
+            AddOriginalWitness(store, values, table, original);
+        }
+
+        return values;
+    }
+
+    private static Dictionary<IProperty, object?> OriginalValues(
+        GraphRelationalMutationStore store,
+        GraphSourceDescriptor table,
+        ulong generation,
+        GraphRelationalMutationRow original,
+        ulong? compact
+    )
+    {
+        var values = Scope(store, table, generation);
+        var decoder = compact is null
+            ? store.Binding.Descriptor.Adjacency!.Originals.Single(item =>
+                item.SourcePaths.Contains(original.Source.Path))
+            : null;
+
+        var reader = new RelationalRowValues(store, table, original);
+        GraphAdjacencyRowEncoding.AddOriginalHeader(
+            values,
+            store.Binding.Descriptor.IsMultigraph,
+            compact,
+            table.Metadata.FindProperty("Original"),
+            decoder,
+            reader);
+
+        if (decoder is not null)
+        {
+            GraphAdjacencyRowEncoding.AddOriginalWitness(values, decoder, reader);
+        }
+
+        return values;
+    }
+
+    private static void AddLogical(
+        Dictionary<IProperty, object?> values,
+        GraphSourceDescriptor table,
+        GraphRelationalMutationRow original
+    )
+    {
+        var reader = new RelationalRowValues(null, table, original);
+        GraphAdjacencyRowEncoding.AddCanonical(values, "L", reader.CanonicalValues(), reader);
+    }
+
+    private static void AddOriginalWitness(
+        GraphRelationalMutationStore store,
+        Dictionary<IProperty, object?> values,
+        GraphSourceDescriptor table,
+        GraphRelationalMutationRow original
+    )
+    {
+        var decoder = store.Binding.Descriptor.Adjacency!.Originals.Single(item =>
+            item.SourcePaths.Contains(original.Source.Path));
+
+        var reader = new RelationalRowValues(store, table, original);
+        GraphAdjacencyRowEncoding.AddOriginalHeader(values, false, null, null, decoder, reader);
+        GraphAdjacencyRowEncoding.AddOriginalWitness(values, decoder, reader);
+    }
+
+    private static async ValueTask<Endpoints> EndpointsAsync(
+        GraphRelationalMutationStore store,
+        GraphRelationalMutationRow original,
+        CancellationToken token
+    )
+    {
+        await GraphRelationalMutationRows
+            .CaptureKeysAsync(store, original, token)
+            .ConfigureAwait(false);
+
+        var source = original.Source;
+        var first = await store
+            .ReadKeyAsync(original, source.SourceKey!, token)
+            .ConfigureAwait(false);
+
+        var second = await store
+            .ReadKeyAsync(original, source.TargetKey!, token)
+            .ConfigureAwait(false);
+
+        GraphRelationalMutationRow? from = null;
+        GraphRelationalMutationRow? to = null;
+
+        try
+        {
+            from = await FindNodeAsync(store, first, token)
+                    .ConfigureAwait(false)
+                ?? throw Invalid("An original endpoint is outside the participating node population.");
+
+            to = await FindNodeAsync(store, second, token)
+                    .ConfigureAwait(false)
+                ?? throw Invalid("An original endpoint is outside the participating node population.");
+
+            await GraphRelationalMutationRows
+                .CaptureKeysAsync(store, from, token)
+                .ConfigureAwait(false);
+
+            await GraphRelationalMutationRows
+                .CaptureKeysAsync(store, to, token)
+                .ConfigureAwait(false);
+
+            var kind = await GraphRelationalMutationRows
+                .KindAsync(store, original, token)
+                .ConfigureAwait(false);
+
+            var self = await GraphRelationalMutationRows
+                .KeyMatchesAsync(store, to, to.Source.Key!, first, token)
+                .ConfigureAwait(false);
+
+            var arcs = GraphArcSet.Create(store.Binding.Descriptor.Rules, kind, self);
+            await RequireLogicalOwnerAsync(store, original, first, second, kind, token)
+                .ConfigureAwait(false);
+
+            return new Endpoints(from, to, kind, arcs);
+        }
+        catch
+        {
+            from?.Dispose();
+            to?.Dispose();
+
+            throw;
+        }
+    }
+
+    internal static ValueTask<GraphRelationalMutationRow?> FindParticipatingNodeAsync(
+        GraphRelationalMutationStore store,
+        object key,
+        CancellationToken token
+    ) => FindNodeAsync(store, key, token);
+
+    private static async ValueTask<GraphRelationalMutationRow?> FindNodeAsync(
+        GraphRelationalMutationStore store,
+        object key,
+        CancellationToken token
+    )
+    {
+        GraphRelationalMutationRow? found = null;
+
+        try
+        {
+            var sources = store.Binding.Descriptor.Sources;
+
+            for (var index = 0; index < sources.Count; index++)
+            {
+                var source = sources[index];
+
+                if (source.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode))
+                {
+                    continue;
+                }
+
+                await foreach (var row in store
+                    .ReadRowsAsync(
+                        source,
+                        store.GraphKey,
+                        source.Key,
+                        key,
+                        null,
+                        token,
+                        maximumRows: 2)
+                    .ConfigureAwait(false))
+                {
+                    if (found is null)
+                    {
+                        found = row;
+
+                        continue;
+                    }
+
+                    using (row)
+                    {
+                        if (!await GraphRelationalMutationRows
+                            .SamePhysicalAsync(store, found, row, token)
+                            .ConfigureAwait(false))
+                        {
+                            throw Invalid("A canonical node resolves to multiple physical population owners.");
+                        }
+                    }
+                }
+            }
+
+            return found;
+        }
+        catch
+        {
+            found?.Dispose();
+
+            throw;
+        }
+    }
+
+    private static async ValueTask RequireLogicalOwnerAsync(
+        GraphRelationalMutationStore store,
+        GraphRelationalMutationRow original,
+        object first,
+        object second,
+        EdgeKind kind,
+        CancellationToken token
+    )
+    {
+        var named = store.Binding.Descriptor.IsMultigraph;
+        var key = named
+            ? await store
+                .ReadKeyAsync(original, original.Source.Key!, token)
+                .ConfigureAwait(false)
+            : null;
+
+        var sources = store.Binding.Descriptor.Sources;
+        var claim = new LogicalClaim(first, second, key, kind);
+
+        for (var index = 0; index < sources.Count; index++)
+        {
+            var source = sources[index];
+
+            if (source.Kind is not GraphSourceKind.Edge)
+            {
+                continue;
+            }
+
+            await RequireSourceClaimAsync(store, original, source, claim, token)
+                .ConfigureAwait(false);
+
+            if (!named
+                && kind is EdgeKind.Undirected)
+            {
+                await RequireSourceClaimAsync(
+                        store,
+                        original,
+                        source,
+                        claim with
+                        {
+                            First = second,
+                            Second = first,
+                        },
+                        token)
+                    .ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static async ValueTask RequireSourceClaimAsync(
+        GraphRelationalMutationStore store,
+        GraphRelationalMutationRow original,
+        GraphSourceDescriptor source,
+        LogicalClaim claim,
+        CancellationToken token
+    )
+    {
+        var named = store.Binding.Descriptor.IsMultigraph;
+        var values = named
+            ? null
+            : await GraphRelationalMutationRows
+                .StructureAsync(
+                    store,
+                    source,
+                    store.GraphKey,
+                    null,
+                    claim.First,
+                    claim.Second,
+                    claim.Kind,
+                    token)
+                .ConfigureAwait(false);
+
+        if (!named
+            && values is null)
+        {
+            return;
+        }
+
+        await foreach (var row in store
+            .ReadRowsAsync(
+                source,
+                store.GraphKey,
+                named
+                    ? source.Key
+                    : null,
+                claim.Key,
+                values,
+                token,
+                maximumRows: 2)
+            .ConfigureAwait(false))
+        {
+            using (row)
+            {
+                if (!await GraphRelationalMutationRows
+                    .SamePhysicalAsync(store, original, row, token)
+                    .ConfigureAwait(false))
+                {
+                    throw Invalid("One logical edge resolves to multiple independent physical originals.");
+                }
+            }
+        }
+    }
+
+    private readonly struct RelationalContributionRows : IGraphAdjacencyContributionRows
+    {
+        private readonly GraphRelationalMutationStore _store;
+        private readonly ulong _generation;
+        private readonly GraphRelationalMutationRow _original;
+        private readonly Endpoints _endpoints;
+
+        public RelationalContributionRows(
+            GraphRelationalMutationStore store,
+            ulong generation,
+            GraphRelationalMutationRow original,
+            Endpoints endpoints
+        )
+        {
+            _store = store;
+            _generation = generation;
+            _original = original;
+            _endpoints = endpoints;
+        }
+
+        public int OrientationCount => _endpoints.Arcs.Count;
+
+        public async ValueTask<bool> ReadOwnerAsync(
+            GraphAdjacencyOriginalReferences references,
+            CancellationToken token
+        )
+        {
+            if (!_store.Binding.Descriptor.IsMultigraph)
+            {
+                return true;
+            }
+
+            var owner = Table(_store, GraphAdjacencyTableRole.MultiOwner);
+            var values = OriginalValues(_store, owner, _generation, _original, references.Original);
+            values.Add(Property(owner, "Kind"), (byte)_endpoints.Kind);
+            using var row = await FindAsync(
+                    _store,
+                    owner,
+                    OwnerIdentity(_store, owner, _generation, _original, references.Original),
+                    token)
+                .ConfigureAwait(false);
+
+            return row is not null
+                && await _store
+                    .MatchAsync(row, values, token)
+                    .ConfigureAwait(false);
+        }
+
+        public async ValueTask<GraphAdjacencyContributionEvidence> ReadOrientationsAsync(
+            GraphAdjacencyOriginalReferences references,
+            CancellationToken token
+        )
+        {
+            var arc = Table(
+                _store,
+                _store.Binding.Descriptor.IsMultigraph
+                    ? GraphAdjacencyTableRole.MultiArc
+                    : GraphAdjacencyTableRole.SimpleArc);
+
+            var identity = OwnerIdentity(_store, arc, _generation, _original, references.Original);
+            var evidence = new GraphAdjacencyContributionEvidence(true, 0, 0);
+
+            await foreach (var stored in _store
+                .ReadRowsAsync(arc, _store.GraphKey, null, null, identity, token)
+                .ConfigureAwait(false))
+            {
+                using (stored)
+                {
+                    if (stored.Value(Property(arc, "Orientation")) is not byte orientation)
+                    {
+                        throw Invalid("A retained original has an invalid orientation representation.");
+                    }
+
+                    GraphAdjacencyMaintenance.RequireOrientationOrdinal(orientation, OrientationCount);
+                    var matches = await _store
+                        .MatchAsync(
+                            stored,
+                            ArcValues(
+                                _store,
+                                arc,
+                                _generation,
+                                _original,
+                                references.Original,
+                                _endpoints,
+                                references.FromNode,
+                                references.ToNode,
+                                orientation),
+                            token)
+                        .ConfigureAwait(false);
+
+                    evidence = GraphAdjacencyMaintenance.ObserveOrientation(
+                        evidence,
+                        orientation,
+                        OrientationCount,
+                        matches);
+                }
+            }
+
+            return evidence;
+        }
+    }
+
+    // WHY: The bounded value aggregate avoids a captured asynchronous closure for every original/source pair.
+    private readonly record struct LogicalClaim(
+        object First,
+        object Second,
+        object? Key,
+        EdgeKind Kind
+    );
+
+    private sealed class Endpoints : IDisposable
+    {
+        public Endpoints(
+            GraphRelationalMutationRow from,
+            GraphRelationalMutationRow to,
+            EdgeKind kind,
+            GraphArcSet arcs
+        )
+        {
+            From = from;
+            To = to;
+            Kind = kind;
+            Arcs = arcs;
+        }
+
+        internal GraphRelationalMutationRow From { get; }
+        internal GraphRelationalMutationRow To { get; }
+        internal EdgeKind Kind { get; }
+        internal GraphArcSet Arcs { get; }
+
+        public void Dispose()
+        {
+            From.Dispose();
+            To.Dispose();
+        }
+    }
+}

@@ -1,0 +1,178 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+/// <summary>Shares terminal dispatch and source ownership while providers retain native qualification and IO.</summary>
+/// <remarks>
+/// Source factories describe lazy operation owners. Creating a structural source must not initialize
+/// cost, availability or journey readers. Native equality, isolation and transport remain source responsibilities.
+/// </remarks>
+internal abstract partial class GraphRelationalQueryExecutor : GraphQueryExecutor
+{
+    /// <summary>Creates the lazy structural source without opening or reading its native connection.</summary>
+    protected abstract IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>
+        CreateSource<TGraphKey, TNodeKey, TEdgeKey>(
+            GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request
+        )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull;
+
+    /// <summary>Creates only the explicitly selected cost source in the request's native read view.</summary>
+    protected abstract IGraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>
+        CreateCostSource<TGraphKey, TNodeKey, TEdgeKey, TCost>(
+            GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request
+        )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+        where TCost : struct;
+
+    /// <summary>Creates only the explicitly selected journey source in the request's native read view.</summary>
+    protected abstract IGraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey>
+        CreateJourneySource<TGraphKey, TNodeKey, TEdgeKey>(
+            GraphJourneyReadRequest<TGraphKey, TNodeKey, TEdgeKey> request
+        )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull;
+
+    /// <inheritdoc />
+    protected override Task<bool> ContainsNodeCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    ) => RunAsync(CreateSource(request), request, ContainsAsync, cancellationToken);
+
+    /// <inheritdoc />
+    protected override Task<bool> ReachabilityCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    ) => RunAsync(
+        CreateSource(request),
+        request,
+        static (source, operation, token) => new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source)
+            .CanReachAsync(operation.Source, operation.Target, operation.Direction, operation.Binding.Options, token),
+        cancellationToken);
+
+    /// <inheritdoc />
+    protected override Task<GraphReachabilityExploration>
+        ExploreReachabilityCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
+            GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+            CancellationToken cancellationToken
+        ) => RunAsync(
+        CreateSource(request),
+        request,
+        static (source, operation, token) => new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source)
+            .ExploreReachabilityAsync(
+                operation.Source,
+                operation.Target,
+                operation.Direction,
+                operation.Binding.Options,
+                token),
+        cancellationToken);
+
+    /// <inheritdoc />
+    protected override Task<GraphPathResult<TGraphKey, TNodeKey, TEdgeKey>>
+        FindPathCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
+            GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+            CancellationToken cancellationToken
+        ) => RunAsync(
+        CreateSource(request),
+        request,
+        static (source, operation, token) => operation.Operation is GraphStructuralOperation.ShortestPath
+            ? new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source)
+                .ShortestPathAsync(
+                    operation.Source,
+                    operation.Target,
+                    operation.Direction,
+                    operation.Binding.Options,
+                    token)
+            : new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source)
+                .FindPathAsync(
+                    operation.Source,
+                    operation.Target,
+                    operation.Direction,
+                    operation.Binding.Options,
+                    token),
+        cancellationToken);
+
+    /// <inheritdoc />
+    protected override Task<GraphPathExploration<TGraphKey, TNodeKey, TEdgeKey>>
+        ExplorePathCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
+            GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+            CancellationToken cancellationToken
+        ) => RunAsync(
+        CreateSource(request),
+        request,
+        static (source, operation, token) => operation.Operation is GraphStructuralOperation.ShortestPath
+            ? new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source)
+                .ExploreShortestPathAsync(
+                    operation.Source,
+                    operation.Target,
+                    operation.Direction,
+                    operation.Binding.Options,
+                    token)
+            : new GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>(source)
+                .ExploreFindPathAsync(
+                    operation.Source,
+                    operation.Target,
+                    operation.Direction,
+                    operation.Binding.Options,
+                    token),
+        cancellationToken);
+
+    /// <summary>Answers membership without requiring traversal admission or activating feature readers.</summary>
+    private static async ValueTask<bool> ContainsAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey> source,
+        GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+    {
+        var execution = new GraphExecutionScope(request.Binding.Options, cancellationToken);
+        execution.Checkpoint(cancellationToken);
+        var inspection = await source
+            .InspectNodeAsync(request.Source, execution, cancellationToken)
+            .ConfigureAwait(false);
+
+        execution.Checkpoint(cancellationToken);
+
+        return inspection.Exists && inspection.IsAdmitted;
+    }
+
+    /// <summary>Closes native ownership after Core cleanup while preserving original failure identities.</summary>
+    protected static async Task<TResult> RunAsync<TGraphKey, TNodeKey, TEdgeKey, TResult>(
+        IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey> source,
+        GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        Func<IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>,
+            GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, ValueTask<TResult>> operation,
+        CancellationToken cancellationToken
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+    {
+        TResult result = default!;
+        Exception? failure = null;
+
+        try
+        {
+            result = await operation(source, request, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception primary)
+        {
+            failure = primary;
+        }
+
+        // WHY: Disposing a native source before the solver releases its cursors would invalidate
+        // live readers. A cleanup fault also must not replace a native, cancellation or budget fault.
+        failure = await GraphReadCleanup
+            .CaptureAsync(source, failure)
+            .ConfigureAwait(false);
+
+        GraphReadCleanup.Throw(failure);
+
+        return result;
+    }
+}

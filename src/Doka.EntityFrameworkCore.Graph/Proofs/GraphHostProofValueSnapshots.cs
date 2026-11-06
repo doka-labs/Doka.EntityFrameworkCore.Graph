@@ -1,0 +1,37 @@
+using Microsoft.EntityFrameworkCore.ChangeTracking;
+
+namespace Doka.EntityFrameworkCore.Graph;
+
+/// <summary>Detaches known mutable proof scalars after applying their actual mapped comparer.</summary>
+internal static class GraphHostProofValueSnapshots
+{
+    /// <summary>Captures a mapped value without changing the Host's comparison or conversion semantics.</summary>
+    internal static object? Snapshot(
+        IProperty property,
+        object? value
+    ) =>
+        Snapshot(
+            property.GetValueComparer()
+            ?? property.GetTypeMapping()
+                .Comparer,
+            value);
+
+    /// <summary>Captures a comparer value and independently owns a same-reference binary result.</summary>
+    internal static object? Snapshot(
+        ValueComparer comparer,
+        object? value
+    )
+    {
+        var snapshot = comparer.Snapshot(value);
+
+        // WHY: A Host comparer may deliberately use reference snapshots. A retained proof must still
+        // own its binary bytes independently of mutable tracker values and command parameters.
+        if (snapshot is byte[] binary
+            && ReferenceEquals(snapshot, value))
+        {
+            return binary.Clone();
+        }
+
+        return snapshot;
+    }
+}

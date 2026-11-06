@@ -1,0 +1,263 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey>
+    where TGraphKey : notnull
+    where TNodeKey : notnull
+    where TEdgeKey : notnull
+{
+    /// <summary>Reconstructs initial pairs from captured admitted nodes and oriented one-hop facts.</summary>
+    /// <remarks>
+    /// The old facts retain native complete key domains and admission at the group beginning. No live
+    /// original, current Host attribute, new incarnation or current adjacency is consulted here.
+    /// </remarks>
+    protected async ValueTask InitializeSnapshotAsync(
+        GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey> nodes,
+        GraphRelationalSetProducer<TGraphKey, TNodeKey, TEdgeKey> steps,
+        Action<CancellationToken> validate,
+        bool supportsLongOffset,
+        CancellationToken cancellationToken
+    )
+    {
+        await CreateProductionRolesAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var row = Expression.Parameter(typeof(Dictionary<string, object>), "oldNode");
+
+        // WHY: The selected old origins were already materialized before the Host callback.
+        // Reapplying their predicate here could consume changed Host attributes or a volatile SQL value.
+        var originals = nodes.Query;
+        originals = (IQueryable<Dictionary<string, object>>)Order(originals, row, Field(row, "Sequence"), false);
+        var pairs = Columns("O")
+            .Concat(Columns("K"))
+            .ToArray();
+
+        var seeds = Columns("K")
+            .Select(column => Field(row, column));
+
+        var seedProjection = Expression.Lambda(
+            Expression.NewArrayInit(
+                typeof(object),
+                seeds
+                    .Concat(seeds)
+                    .Select(value => Expression.Convert(value, typeof(object)))),
+            row);
+
+        var seeded = await AppendSnapshotAsync(
+                GraphRelationalSourceQuery.Select<object?[]>(
+                    originals,
+                    seedProjection),
+                _next,
+                pairs,
+                false,
+                validate,
+                supportsLongOffset,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        _currentCount = await Tables
+            .CompactAsync(_next, CurrentAddress, pairs, seeded, cancellationToken)
+            .ConfigureAwait(false);
+
+        await Tables
+            .ClearAsync(_next, seeded, cancellationToken)
+            .ConfigureAwait(false);
+
+        await Tables
+            .CopyAsync(CurrentAddress, _visited, pairs, _currentCount, cancellationToken)
+            .ConfigureAwait(false);
+
+        var first = true;
+
+        while (_currentCount != 0)
+        {
+            validate(cancellationToken);
+            var current = Tables.Root(CurrentAddress);
+            var frontier = Expression.Parameter(typeof(Dictionary<string, object>), "oldFrontier");
+            var step = Expression.Parameter(typeof(Dictionary<string, object>), "oldStep");
+            var carrier = typeof(GraphRelationalSetJoin<Dictionary<string, object>>);
+            var joined = Expression.New(
+                carrier
+                    .GetConstructors()
+                    .Single(),
+                [frontier, step],
+                carrier.GetProperty("Current")!,
+                carrier.GetProperty("Original")!);
+
+            var collection = Expression.Lambda<Func<Dictionary<string, object>,
+                IEnumerable<Dictionary<string, object>>>>(steps.Query.Expression, frontier);
+
+            var selector = Expression.Lambda<Func<Dictionary<string, object>, Dictionary<string, object>,
+                GraphRelationalSetJoin<Dictionary<string, object>>>>(joined, frontier, step);
+
+            var root = current.SelectMany(collection, selector);
+            var pair = Expression.Parameter(carrier, "oldPair");
+            var anchor = Expression.Property(pair, "Current");
+            var edge = Expression.Property(pair, "Original");
+            root = root.Where(
+                Expression.Lambda<Func<GraphRelationalSetJoin<Dictionary<string, object>>, bool>>(
+                    EqualKey(anchor, "K", edge, "O"),
+                    pair));
+
+            root = (IQueryable<GraphRelationalSetJoin<Dictionary<string, object>>>)Order(
+                root,
+                pair,
+                Field(anchor, "Sequence"),
+                false);
+
+            root = (IQueryable<GraphRelationalSetJoin<Dictionary<string, object>>>)Order(
+                root,
+                pair,
+                Field(edge, "Sequence"),
+                true);
+
+            var cells = Columns("O")
+                .Select(column => Field(anchor, column))
+                .Concat(
+                    Columns("K")
+                        .Select(column => Field(edge, column)))
+                .Append(
+                    Expression.Condition(
+                        EqualKey(anchor, "O", anchor, "K"),
+                        Expression.Constant(1),
+                        Expression.Constant(0)));
+
+            var projection = Expression.Lambda(
+                Expression.NewArrayInit(
+                    typeof(object),
+                    cells.Select(value =>
+                        Expression.Convert(value, typeof(object)))),
+                pair);
+
+            var count = await AppendSnapshotAsync(
+                    GraphRelationalSourceQuery.Select<object?[]>(root, projection),
+                    _next,
+                    pairs
+                        .Append("Direct")
+                        .ToArray(),
+                    true,
+                    validate,
+                    supportsLongOffset,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            if (first)
+            {
+                await Tables
+                    .MergeDirectAsync(_next, _visited, pairs, cancellationToken)
+                    .ConfigureAwait(false);
+
+                first = false;
+            }
+
+            await Tables
+                .ClearAsync(CurrentAddress, _currentCount, cancellationToken)
+                .ConfigureAwait(false);
+
+            _currentCount = await Tables
+                .CompactAsync(_next, CurrentAddress, pairs, count, cancellationToken, _visited)
+                .ConfigureAwait(false);
+
+            await Tables
+                .ClearAsync(_next, count, cancellationToken)
+                .ConfigureAwait(false);
+
+            await Tables
+                .CopyAsync(CurrentAddress, _visited, pairs, _currentCount, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        Tables.Publish();
+    }
+
+    /// <summary>Reads captured facts in bounded closed-reader batches under the original native owner.</summary>
+    private async ValueTask<long> AppendSnapshotAsync(
+        IQueryable<object?[]> query,
+        string destination,
+        IReadOnlyList<string> columns,
+        bool transitions,
+        Action<CancellationToken> validate,
+        bool supportsLongOffset,
+        CancellationToken cancellationToken
+    )
+    {
+        // WHY: This stable non-payload label distinguishes reconstructed old-fact reads in native
+        // command traces without exposing identities or requiring another diagnostic query.
+        query = query.TagWith("doka-graph-old-view");
+        long offset = 0;
+
+        while (true)
+        {
+            validate(cancellationToken);
+            var capacity = 128;
+
+            if (transitions && Execution.RemainingTransitions is { } remaining)
+            {
+                capacity = (int)Math.Min(capacity, remaining);
+            }
+
+            if (Execution.RemainingRetainedRecords is { } retained)
+            {
+                capacity = (int)Math.Min(capacity, Math.Max(0, (retained - 3) / 2));
+            }
+
+            var page = (IQueryable<object?[]>)GraphPagingQuery.ApplyOffset(
+                query,
+                offset,
+                supportsLongOffset);
+
+            if (capacity == 0)
+            {
+                if (await page
+                    .AnyAsync(cancellationToken)
+                    .ConfigureAwait(false))
+                {
+                    throw Execution.CreateBudgetExceededException(
+                        transitions && Execution.RemainingTransitions is 0
+                            ? GraphBudgetKind.ExaminedTransitions
+                            : GraphBudgetKind.RetainedSearchStates);
+                }
+
+                return offset;
+            }
+
+            using var rows = await GraphRelationalRows<object?[]>
+                .ReadAsync(
+                    page,
+                    Execution,
+                    capacity,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            validate(cancellationToken);
+
+            if (rows is null
+                || rows.Count == 0)
+            {
+                return offset;
+            }
+
+            if (transitions)
+            {
+                for (var index = 0; index < rows.Count; index++)
+                {
+                    Execution.AcquireTransition();
+                }
+            }
+
+            Execution.Retain(1);
+
+            try
+            {
+                await Tables
+                    .AppendAsync(destination, columns, rows.Rows, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            finally
+            {
+                Execution.Release(1);
+            }
+
+            offset = checked(offset + rows.Count);
+        }
+    }
+}

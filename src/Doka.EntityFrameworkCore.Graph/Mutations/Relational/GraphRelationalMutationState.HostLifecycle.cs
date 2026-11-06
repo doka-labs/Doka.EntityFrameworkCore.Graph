@@ -1,0 +1,310 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+internal static partial class GraphRelationalMutationState
+{
+    private static readonly ConditionalWeakTable<GraphRelationalMutationStore, HostLifecycle> s_lifecycles = new();
+
+    /// <summary>Records only actual coordinated Host transitions during one explicit lifecycle callback.</summary>
+    internal static HostLifecycle BeginHostLifecycle(
+        GraphRelationalMutationStore store
+    )
+    {
+        var owner = new HostLifecycle(store);
+
+        try
+        {
+            s_lifecycles.Add(store, owner);
+
+            return owner;
+        }
+        catch
+        {
+            owner.Dispose();
+
+            throw;
+        }
+    }
+
+    internal static bool ReusePrivateRetirement(
+        GraphRelationalMutationStore store,
+        GraphRelationalMutationRow owner
+    )
+    {
+        if (!s_lifecycles.TryGetValue(store, out var lifecycle)
+            || !lifecycle.HasRetirement(owner))
+        {
+            return false;
+        }
+
+        owner.MarkPrivateRetired();
+
+        return true;
+    }
+
+    internal static void RecordPrivateRetirement(
+        GraphRelationalMutationStore store,
+        GraphRelationalMutationRow owner
+    )
+    {
+        if (s_lifecycles.TryGetValue(store, out var lifecycle))
+        {
+            lifecycle.RecordRetirement(owner);
+        }
+    }
+
+    /// <summary>Preserves genuine completed Host maintenance until the enclosing lifecycle consumes it.</summary>
+    internal sealed class HostLifecycle : IDisposable
+    {
+        private readonly GraphExecutionScope _execution;
+        private readonly List<GraphRelationalMutationRow> _retirements = [];
+        private readonly GraphRelationalMutationStore _store;
+        private readonly List<Transition> _transitions = [];
+        private bool _completed;
+        private bool _disposed;
+
+        internal HostLifecycle(
+            GraphRelationalMutationStore store
+        )
+        {
+            _store = store;
+            _execution = store.Execution;
+            _execution.Retain(1);
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+
+            if (s_lifecycles.TryGetValue(_store, out var current)
+                && ReferenceEquals(current, this))
+            {
+                s_lifecycles.Remove(_store);
+            }
+
+            for (var index = _transitions.Count - 1; index >= 0; index--)
+            {
+                _transitions[index]
+                    .Before
+                    ?.Dispose();
+
+                _transitions[index]
+                    .After
+                    ?.Dispose();
+            }
+
+            for (var index = _retirements.Count - 1; index >= 0; index--)
+            {
+                _retirements[index]
+                    .Dispose();
+            }
+
+            _execution.Release(_transitions.Count + _retirements.Count + 1L);
+            _transitions.Clear();
+            _retirements.Clear();
+        }
+
+        /// <summary>Seals the actual returned Host callback; this does not fabricate a changed row.</summary>
+        internal void Complete() => _completed = true;
+
+        internal async ValueTask<bool> ContainsAsync(
+            GraphRelationalMutationRow? before,
+            GraphRelationalMutationRow? after,
+            CancellationToken token
+        )
+        {
+            if (!_completed
+                || _disposed
+                || (before is null && after is null))
+            {
+                return false;
+            }
+
+            var point = after ?? before!;
+            var found = false;
+            GraphRelationalMutationRow? first = null;
+            GraphRelationalMutationRow? last = null;
+
+            for (var index = 0; index < _transitions.Count; index++)
+            {
+                var candidate = _transitions[index];
+                var original = candidate.After ?? candidate.Before!;
+
+                if (!SameStoredPoint(point, original))
+                {
+                    continue;
+                }
+
+                if (!found)
+                {
+                    first = candidate.Before;
+                    found = true;
+                }
+
+                last = candidate.After;
+            }
+
+            if (!found
+                || before is null != first is null
+                || after is null != last is null)
+            {
+                return false;
+            }
+
+            if (after is not null
+                && last is not null)
+            {
+                return await _store
+                    .MatchAsync(after, last.Values, token)
+                    .ConfigureAwait(false);
+            }
+
+            return before is not null && first is not null && SameStoredPoint(before, first);
+        }
+
+        internal void Record(
+            GraphRelationalMutationRow? before,
+            GraphRelationalMutationRow? after
+        )
+        {
+            if (_completed || _disposed)
+            {
+                return;
+            }
+
+            GraphRelationalMutationRow? old = null;
+            GraphRelationalMutationRow? current = null;
+            var retained = false;
+
+            try
+            {
+                old = before is null
+                    ? null
+                    : new GraphRelationalMutationRow(before.Source, before.Values, _execution);
+
+                current = after is null
+                    ? null
+                    : new GraphRelationalMutationRow(after.Source, after.Values, _execution);
+
+                _execution.Retain(1);
+                retained = true;
+                _transitions.Add(new Transition(old, current));
+            }
+            catch
+            {
+                old?.Dispose();
+                current?.Dispose();
+
+                if (retained)
+                {
+                    _execution.Release(1);
+                }
+
+                throw;
+            }
+        }
+
+        internal bool HasRetirement(
+            GraphRelationalMutationRow owner
+        )
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
+            for (var index = 0; index < _retirements.Count; index++)
+            {
+                if (SameStoredPoint(owner, _retirements[index]))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        internal void RecordRetirement(
+            GraphRelationalMutationRow owner
+        )
+        {
+            if (HasRetirement(owner))
+            {
+                return;
+            }
+
+            var snapshot = new GraphRelationalMutationRow(owner.Source, owner.Values, _execution);
+            var retained = false;
+
+            try
+            {
+                _execution.Retain(1);
+                retained = true;
+                _retirements.Add(snapshot);
+            }
+            catch
+            {
+                snapshot.Dispose();
+
+                if (retained)
+                {
+                    _execution.Release(1);
+                }
+
+                throw;
+            }
+        }
+
+        private static bool SameStoredPoint(
+            GraphRelationalMutationRow first,
+            GraphRelationalMutationRow second
+        )
+        {
+            if (!ReferenceEquals(first.Source, second.Source))
+            {
+                return false;
+            }
+
+            var coordinates = first.Source.Metadata.FindPrimaryKey()
+                    ?.Properties
+                ?? throw GraphRelationalMutationRows.Invariant("A lifecycle witness has no physical primary locator.");
+
+            // WHY: Both coordinates are genuine detached stored before-images from this
+            // same protected frame. Exact representation proves reuse; caller aliases are
+            // never compared here, and a different representation grants no reuse authority.
+            for (var index = 0; index < coordinates.Count; index++)
+            {
+                var coordinate = coordinates[index];
+                var left = Provider(coordinate, first.Value(coordinate));
+                var right = Provider(coordinate, second.Value(coordinate));
+                var same = left is byte[] binary && right is byte[] other
+                    ? binary
+                        .AsSpan()
+                        .SequenceEqual(other)
+                    : Equals(left, right);
+
+                if (!same)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static object? Provider(
+            IProperty property,
+            object? value
+        ) =>
+            property.GetRelationalTypeMapping()
+                .Converter is { } converter
+                ? converter.ConvertToProvider(value)
+                : value;
+
+        private sealed record Transition(
+            GraphRelationalMutationRow? Before,
+            GraphRelationalMutationRow? After
+        );
+    }
+}

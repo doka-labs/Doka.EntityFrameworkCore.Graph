@@ -1,0 +1,242 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+internal sealed partial class GraphQueryPageBasis<TResult>
+{
+    /// <summary>Reads a proved repeatable Host source through its ordinary nonlocking view.</summary>
+    private ValueTask<long> CopySnapshotRowsAsync(
+        DbCommand source,
+        string original,
+        CancellationToken token
+    )
+    {
+        var mapping = _platform
+            .Context
+            .GetService<IRelationalTypeMappingSource>()
+            .FindMapping(typeof(long))!;
+
+        var prefix = "b"
+            + Guid
+                .NewGuid()
+                .ToString("N");
+
+        var offset = new GraphRelationalWorkspaceParameter(prefix + "skip", mapping, 0L, false).Create(source);
+        var take = new GraphRelationalWorkspaceParameter(prefix + "take", mapping, 0L, false).Create(source);
+        source.Parameters.Add(offset);
+        source.Parameters.Add(take);
+        var alias = _platform.Sql.DelimitIdentifier("snapshotSource");
+        var fields = _layout.PhysicalAliases.Select(name => alias + "." + _platform.Sql.DelimitIdentifier(name));
+        var order = _order.Select((term, index) => alias
+            + "."
+            + _platform.Sql.DelimitIdentifier(
+                _layout.PhysicalAliases[_layout.Ordinals[index + 1]])
+            + (term.Descending
+                ? " DESC"
+                : " ASC"));
+
+        source.CommandText = "SELECT "
+            + string.Join(", ", fields)
+            + " FROM (\n"
+            + original
+            + "\n) AS "
+            + alias
+            + " ORDER BY "
+            + string.Join(", ", order)
+            + " LIMIT @"
+            + prefix
+            + "take OFFSET @"
+            + prefix
+            + "skip";
+
+        var valuesSql = string.Join(
+            ", ",
+            Enumerable
+                .Range(0, _layout.Mappings.Length)
+                .Select(index => "@v" + index.ToString(CultureInfo.InvariantCulture)));
+
+        var insert = _platform.Command(
+            "INSERT INTO "
+            + _address
+            + " ("
+            + string.Join(
+                ", ",
+                Enumerable
+                    .Range(0, _layout.Mappings.Length)
+                    .Select(Column))
+            + ") VALUES ("
+            + valuesSql
+            + ")");
+
+        return GraphResultBasisCommand.RunAsync(
+            insert,
+            (command, operationToken) => CopySnapshotRowsCoreAsync(command, source, offset, take, operationToken),
+            token);
+    }
+
+    private async ValueTask<long> CopySnapshotRowsCoreAsync(
+        DbCommand insert,
+        DbCommand source,
+        DbParameter offset,
+        DbParameter take,
+        CancellationToken token
+    )
+    {
+        long copied = 0;
+        var prepared = false;
+
+        while (true)
+        {
+            _platform.Validate(token);
+            var capacity = 128;
+
+            if (_platform.Execution.RemainingRetainedRecords is { } remaining)
+            {
+                // WHY: Model buffer, native parameter transport and stored DB row coexist.
+                capacity = (int)Math.Min(capacity, Math.Max(0, remaining - 2));
+            }
+
+            offset.Value = copied;
+            take.Value = (long)Math.Max(1, capacity);
+            var rows = await ReadSnapshotBatchAsync(source, capacity, token)
+                .ConfigureAwait(false);
+
+            if (rows.Count == 0)
+            {
+                return copied;
+            }
+
+            long buffered = rows.Count;
+            Exception? failure = null;
+
+            try
+            {
+                // WHY: The native reader is closed before writing through this same borrowed connection.
+                for (var index = 0; index < rows.Count; index++)
+                {
+                    var retained = checked(_retained + 1);
+                    _platform.Execution.Retain(2);
+                    _retained = retained;
+                    Exception? writeFailure = null;
+
+                    try
+                    {
+                        var row = rows[index]
+                            ?? throw new InvalidOperationException("A result-basis source row was already consumed.");
+
+                        for (var cell = 0; cell < _layout.Mappings.Length; cell++)
+                        {
+                            var name = "v" + cell.ToString(CultureInfo.InvariantCulture);
+                            insert.Parameters.Add(
+                                new GraphRelationalWorkspaceParameter(
+                                    name,
+                                    _layout.Mappings[cell],
+                                    row[cell],
+                                    true).Create(insert));
+                        }
+
+                        if (!prepared)
+                        {
+                            await insert
+                                .PrepareAsync(token)
+                                .ConfigureAwait(false);
+
+                            prepared = true;
+                        }
+
+                        await CompleteAsync(insert, token)
+                            .ConfigureAwait(false);
+                    }
+                    catch (Exception primary)
+                    {
+                        writeFailure = primary;
+                    }
+
+                    try
+                    {
+                        insert.Parameters.Clear();
+                    }
+                    catch (Exception cleanup)
+                    {
+                        writeFailure = GraphReadCleanup.Combine(writeFailure, cleanup);
+                    }
+
+                    writeFailure = GraphReadCleanup.Release(_platform.Execution, 1, writeFailure);
+                    GraphReadCleanup.Throw(writeFailure);
+                    copied = checked(copied + 1);
+                    rows[index] = null;
+                    _platform.Execution.Release(1);
+                    buffered--;
+                    _platform.Validate(token);
+                }
+            }
+            catch (Exception primary)
+            {
+                failure = primary;
+            }
+
+            failure = GraphReadCleanup.Release(_platform.Execution, buffered, failure);
+            rows.Clear();
+            GraphReadCleanup.Throw(failure);
+        }
+    }
+
+    private async ValueTask<List<object?[]?>> ReadSnapshotBatchAsync(
+        DbCommand source,
+        int capacity,
+        CancellationToken token
+    )
+    {
+        var rows = new List<object?[]?>(Math.Max(1, capacity));
+        long retained = 0;
+        Exception? failure = null;
+
+        try
+        {
+            _ = await GraphResultBasisCommand
+                .ReadAsync(
+                    source,
+                    async (reader, operationToken) =>
+                    {
+                        while (await reader
+                            .ReadAsync(operationToken)
+                            .ConfigureAwait(false))
+                        {
+                            _platform.Validate(operationToken);
+
+                            if (capacity == 0)
+                            {
+                                throw _platform.Execution.CreateBudgetExceededException(
+                                    GraphBudgetKind.RetainedSearchStates);
+                            }
+
+                            _platform.Execution.Retain(1);
+                            retained++;
+                            var values = new object?[_layout.Mappings.Length];
+
+                            for (var index = 0; index < values.Length; index++)
+                            {
+                                values[index] =
+                                    GraphRelationalMappedReader.Read(reader, index, _layout.Mappings[index]);
+                            }
+
+                            rows.Add(values);
+                        }
+
+                        return true;
+                    },
+                    token)
+                .ConfigureAwait(false);
+        }
+        catch (Exception primary)
+        {
+            failure = primary;
+        }
+
+        if (failure is not null)
+        {
+            failure = GraphReadCleanup.Release(_platform.Execution, retained, failure);
+            GraphReadCleanup.Throw(failure);
+        }
+
+        return rows;
+    }
+}

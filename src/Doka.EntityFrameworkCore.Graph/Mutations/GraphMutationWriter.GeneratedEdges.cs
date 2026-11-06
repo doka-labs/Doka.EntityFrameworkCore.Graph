@@ -1,0 +1,55 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+internal sealed record GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey>(
+    GraphMutationBinding<TGraphKey> Binding,
+    EdgeInput<TNodeKey> Structure
+)
+    where TGraphKey : notnull
+    where TNodeKey : notnull
+    where TEdgeKey : notnull;
+
+public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
+{
+    /// <summary>Creates an independent edge using the actual mapped native key producer.</summary>
+    /// <param name="structure">The explicit original-edge structure.</param>
+    /// <param name="cancellationToken">The original host cancellation signal.</param>
+    /// <returns>The exact inserted edge reference, independent of endpoint equality.</returns>
+    public Task<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>> CreateEdgeAsync(
+        EdgeInput<TNodeKey> structure,
+        CancellationToken cancellationToken
+    )
+    {
+        RequireNamed();
+
+        return Binding
+            .ResolveExecutor()
+            .ExecuteCreateAsync(
+                new GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey>(Binding, structure),
+                cancellationToken);
+    }
+}
+
+public sealed partial class GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, TData>
+{
+    /// <summary>Creates an independent edge with supplied typed creation data.</summary>
+    /// <param name="structure">The explicit original-edge structure.</param>
+    /// <param name="values">The explicitly supplied mapped data.</param>
+    /// <param name="cancellationToken">The original host cancellation signal.</param>
+    /// <returns>The exact inserted edge reference from native output.</returns>
+    public Task<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>> CreateEdgeAsync(
+        EdgeInput<TNodeKey> structure,
+        TData values,
+        CancellationToken cancellationToken
+    )
+    {
+        _writer.RequireNamed();
+
+        return Binding
+            .ResolveExecutor()
+            .ExecuteCreateAsync(
+                new GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey>(Binding, structure),
+                Mapping,
+                values,
+                cancellationToken);
+    }
+}

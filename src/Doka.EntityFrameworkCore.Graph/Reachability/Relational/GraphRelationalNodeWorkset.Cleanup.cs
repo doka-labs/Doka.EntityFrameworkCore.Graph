@@ -1,0 +1,117 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
+    where TNodeKey : notnull
+{
+    /// <inheritdoc />
+    public override async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        Exception? failure = null;
+
+        // WHY: Required cleanup outlives forward cancellation. Each command retains the
+        // Host/native timeout; Graph must not add an aggregate wallclock deadline.
+        var cleanupToken = CancellationToken.None;
+
+        for (var index = _roles.Count - 1; index >= 0; index--)
+        {
+            var role = _roles[index];
+
+            try
+            {
+                if (!Installed
+                    && role.Creation.WasRolledBack(_session, _dialect))
+                {
+                    _session.ValidateCleanup(cleanupToken);
+
+                    continue;
+                }
+
+                if (Installed)
+                {
+                    var predicate = Scope();
+                    await ExecuteChangedAsync(
+                            "DELETE FROM " + role.Address + " WHERE " + predicate,
+                            ScopeParameters(),
+                            new GraphRelationalWorkspacePopulation(
+                                role.Address,
+                                predicate,
+                                role.Count,
+                                role.Count,
+                                false),
+                            affected => RequireCount(affected, role.Count),
+                            cleanupToken,
+                            cleanup: true)
+                        .ConfigureAwait(false);
+                }
+                else
+                {
+                    await ExecuteAsync(
+                            _dialect.DropTemporaryTableSql(role.Address),
+                            ScopeParameters(),
+                            null,
+                            cleanupToken,
+                            cleanup: true)
+                        .ConfigureAwait(false);
+                }
+            }
+            catch (Exception error)
+            {
+                failure = failure is null
+                    ? error
+                    : new AggregateException(failure, error);
+            }
+        }
+
+        if (_ownerClaimed)
+        {
+            try
+            {
+                await ExecuteAsync(
+                        "DELETE FROM " + _owner + " WHERE " + Scope(),
+                        ScopeParameters(),
+                        affected => RequireCount(affected, 1),
+                        cleanupToken,
+                        cleanup: true)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception error)
+            {
+                failure = failure is null
+                    ? error
+                    : new AggregateException(failure, error);
+            }
+        }
+
+        if (_uncertainOwner || _uncertainTemporary)
+        {
+            var uncertainty = new GraphQueryException(
+                GraphQueryFailureReason.CleanupRequiresHostAbort,
+                "A private workspace creation has no completion receipt; the Host must abort its work unit.");
+
+            failure = failure is null
+                ? uncertainty
+                : new AggregateException(failure, uncertainty);
+        }
+
+        _disposed = true;
+        _roles.Clear();
+        _facts.Clear();
+        Array.Clear(_graphParts);
+        failure = GraphReadCleanup.Release(Execution, _retained + 1, failure);
+        _retained = 0;
+
+        if (failure is not null)
+        {
+            var boundary = new GraphQueryException(
+                GraphQueryFailureReason.CleanupRequiresHostAbort,
+                "Native pair-frontier cleanup failed; the Host must abort before continuing.");
+
+            GraphReadCleanup.Throw(new AggregateException(boundary, failure));
+        }
+    }
+}

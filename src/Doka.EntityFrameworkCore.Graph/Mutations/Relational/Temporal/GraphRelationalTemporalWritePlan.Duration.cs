@@ -1,0 +1,181 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+internal sealed partial class GraphRelationalTemporalWritePlan
+{
+    private async ValueTask DurationAsync(
+        string name,
+        GraphDurationProfile? profile,
+        TimeSpan? constant,
+        CancellationToken token
+    )
+    {
+        if (constant is { } value)
+        {
+            _ = GraphDurationArithmetic.ConstantTicks(value);
+            var role = _owner.Source.Roles.SingleOrDefault(role => role.Kind is GraphRoleKind.DurationWrite
+                    && role.Name == name)
+                ?? throw Unsupported("The selected duration authority has no scalar write destination.");
+
+            var values = new Dictionary<IProperty, object?>();
+            Put(values, role, value);
+
+            if (!await _store
+                .MatchAsync(_owner, values, token)
+                .ConfigureAwait(false))
+            {
+                Add(_owner.Source, _owner, values);
+            }
+
+            return;
+        }
+
+        var read = _owner.Source.Roles.SingleOrDefault(role => role.Kind is GraphRoleKind.DurationRead
+                && role.Name == name
+                && (role.Flags & GraphRoleFlags.Multiple) != 0)
+            ?? throw Unsupported("The selected duration authority is not a mapped piecewise profile.");
+
+        if ((read.Flags & GraphRoleFlags.RequireFifo) != 0)
+        {
+            profile!.RequireFifo();
+        }
+
+        var sources = Children(_owner.Source)
+            .Where(source => source.Kind is GraphSourceKind.DurationSection
+                && GraphSourceScope.OwnerRole(source)
+                    .Name
+                == name)
+            .ToArray();
+
+        var writable = sources
+            .Where(source => source.GraphOwned)
+            .ToArray();
+
+        if (writable.Length != 1)
+        {
+            throw Unsupported("Profile replacement requires one graph-owned section destination.");
+        }
+
+        using var sections = new GraphRetainedValueBuffer<GraphDurationSection>(_store.Execution, 5);
+        using var independent = new GraphRetainedValueBuffer<GraphDurationSection>(_store.Execution, 5);
+        var captured = new List<GraphRelationalMutationRow>();
+
+        try
+        {
+            for (var sourceIndex = 0; sourceIndex < sources.Length; sourceIndex++)
+            {
+                var source = sources[sourceIndex];
+                var roles = source
+                    .Roles
+                    .Where(GraphRelationalConfiguredValues.IsSectionRole)
+                    .ToArray();
+
+                await foreach (var row in GraphTemporalRows
+                    .ReadOwnedAsync(_store, source, _owner, token)
+                    .ConfigureAwait(false))
+                {
+                    Capture(captured, row);
+                    using var values = await GraphTemporalRoleValues
+                        .ReadAsync(_store, row, roles, token)
+                        .ConfigureAwait(false);
+
+                    var section = GraphRelationalFeatureDecoding.DecodeSection(roles, values.Values);
+                    sections.Add(section);
+
+                    if (!source.GraphOwned)
+                    {
+                        independent.Add(section);
+                    }
+                }
+            }
+
+            var existing = GraphDurationProfile.Create(
+                sections.Span,
+                Policy,
+                (read.Flags & GraphRoleFlags.RequireFifo) != 0);
+
+            if (Equivalent(existing, profile!))
+            {
+                return;
+            }
+
+            var host = GraphDurationProfile.Create(independent.Span, Policy);
+            GraphTemporalWriteValues.RequireIndependent(profile!, host, _store.Execution);
+            using var hostWindows = new GraphRetainedValueBuffer<GraphTimeWindow>(_store.Execution, 4);
+
+            for (var index = 0; index < host.Count; index++)
+            {
+                hostWindows.Add(host.GetWindow(index));
+            }
+
+            var hostCoverage = GraphWindowSet.Create(hostWindows.Span, Policy);
+
+            for (var index = 0; index < captured.Count; index++)
+            {
+                if (captured[index].Source.GraphOwned)
+                {
+                    Add(captured[index].Source, captured[index], null);
+                }
+            }
+
+            for (var index = 0; index < profile!.Count; index++)
+            {
+                var retained = checked((hostCoverage.Count + 1L) * 4);
+                _store.Execution.Retain(retained);
+
+                try
+                {
+                    var domains = GraphWindowSet
+                        .Create([profile.GetWindow(index)], Policy)
+                        .Except(hostCoverage);
+
+                    for (var domain = 0; domain < domains.Count; domain++)
+                    {
+                        var values = await GraphTemporalRows
+                            .ChildValuesAsync(_store, writable[0], _owner, token)
+                            .ConfigureAwait(false);
+
+                        GraphTemporalWriteValues.AddSection(
+                            values,
+                            writable[0],
+                            profile,
+                            index,
+                            Policy,
+                            domains[domain]);
+
+                        Add(writable[0], null, values);
+                    }
+                }
+                finally
+                {
+                    _store.Execution.Release(retained);
+                }
+            }
+        }
+        finally
+        {
+            Release(captured);
+        }
+    }
+
+    private static bool Equivalent(
+        GraphDurationProfile left,
+        GraphDurationProfile right
+    )
+    {
+        if (left.Count != right.Count)
+        {
+            return false;
+        }
+
+        for (var index = 0; index < left.Count; index++)
+        {
+            if (left.GetWindow(index) != right.GetWindow(index)
+                || left.PreparedSections[index].Function != right.PreparedSections[index].Function)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}

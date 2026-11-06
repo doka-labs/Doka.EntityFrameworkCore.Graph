@@ -1,0 +1,254 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+/// <summary>Adapts selected native cost values to the existing exact Core traversal authority.</summary>
+internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>
+    : IGraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>, IGraphEdgePrefetchSource<TNodeKey>
+    where TGraphKey : notnull
+    where TNodeKey : notnull
+    where TEdgeKey : notnull
+    where TCost : struct
+{
+    private readonly Dictionary<GraphSourceDescriptor, IReadOnlyList<GraphRoleDescriptor>> _roles;
+    private readonly IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey> _source;
+
+    internal GraphRelationalCostReadSource(
+        GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request,
+        GraphRelationalReadPlatform platform
+    )
+        : this(request, new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request.Read, platform)) { }
+
+    internal GraphRelationalCostReadSource(
+        GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request,
+        IGraphFeatureStructuralReadSource<TGraphKey, TNodeKey, TEdgeKey> structuralSource
+    )
+    {
+        _source = structuralSource;
+        _roles = _source.EdgeSources.ToDictionary(
+            source => source,
+            source => GraphCostQualificationRules.Role(source, request.Name, typeof(TCost), request.Signed) is { } role
+                ? (IReadOnlyList<GraphRoleDescriptor>)[role]
+                : []);
+    }
+
+    public bool IsPrefetchEnabled => _source is IGraphEdgePrefetchSource<TNodeKey> { IsPrefetchEnabled: true };
+
+    public ValueTask PrefetchEdgesAsync(
+        IEnumerable<TNodeKey> nodes,
+        GraphTraversalDirection direction,
+        GraphExecutionScope execution,
+        CancellationToken cancellationToken
+    ) =>
+        _source is IGraphEdgePrefetchSource<TNodeKey> prefetch
+            ? prefetch.PrefetchEdgesAsync(nodes, direction, execution, cancellationToken)
+            : ValueTask.CompletedTask;
+
+    public GraphReference<TGraphKey> Graph => _source.Graph;
+    public GraphRules Rules => _source.Rules;
+    public IEqualityComparer<TNodeKey> NodeComparer => _source.NodeComparer;
+    public IEqualityComparer<TEdgeKey> EdgeComparer => _source.EdgeComparer;
+
+    public ValueTask<GraphNodeInspection<TNodeKey>> InspectNodeAsync(
+        TNodeKey key,
+        GraphExecutionScope execution,
+        CancellationToken cancellationToken
+    ) => _source.InspectNodeAsync(key, execution, cancellationToken);
+
+    public ValueTask<IGraphEdgeCursor<TNodeKey, TEdgeKey>> OpenEdgesAsync(
+        TNodeKey node,
+        GraphTraversalDirection direction,
+        GraphExecutionScope execution,
+        CancellationToken cancellationToken
+    ) =>
+        _source.OpenEdgesAsync(node, direction, execution, cancellationToken);
+
+    public async ValueTask<IGraphCostEdgeCursor<TNodeKey, TEdgeKey, TCost>> OpenCostEdgesAsync(
+        TNodeKey node,
+        GraphTraversalDirection direction,
+        GraphExecutionScope execution,
+        CancellationToken cancellationToken
+    )
+    {
+        var cursor = await _source
+            .OpenFeatureEdgesAsync(node, direction, Roles, execution, cancellationToken)
+            .ConfigureAwait(false);
+
+        return new GraphRelationalCostEdgeCursor<TGraphKey, TNodeKey, TEdgeKey, TCost>(cursor, execution);
+    }
+
+    public async ValueTask EnsureCostContractAsync(
+        TNodeKey source,
+        TNodeKey target,
+        GraphTraversalDirection direction,
+        GraphCostQualification qualification,
+        GraphExecutionScope execution,
+        CancellationToken cancellationToken
+    )
+    {
+        var features = _source.Features(execution, cancellationToken);
+
+        for (var sourceIndex = 0; sourceIndex < _source.EdgeSources.Count; sourceIndex++)
+        {
+            var edge = _source.EdgeSources[sourceIndex];
+            var owner = new QualificationOwner(execution);
+            Exception? failure = null;
+
+            try
+            {
+                owner.Cursor = features.Open(edge, Roles(edge));
+
+                while (true)
+                {
+                    execution.Checkpoint(cancellationToken);
+                    owner.Page = await owner
+                        .Cursor
+                        .ReadAsync(128, cancellationToken)
+                        .ConfigureAwait(false);
+
+                    if (owner.Page is null)
+                    {
+                        break;
+                    }
+
+                    for (var index = 0; index < owner.Page.Count; index++)
+                    {
+                        execution.Checkpoint(cancellationToken);
+                        var row = owner.Page.Rows[index];
+                        var facts = row.EdgeFacts
+                            ?? throw new InvalidOperationException(
+                                "A complete edge-cost qualification requires native endpoint and admission facts.");
+
+                        if (!facts.SourceExists
+                            || !facts.TargetExists)
+                        {
+                            throw new GraphQueryException(
+                                GraphQueryFailureReason.EndpointIntegrityViolation,
+                                "A stored edge has no required scoped participating endpoint.");
+                        }
+
+                        if (facts.SourceClaims != 1
+                            || facts.TargetClaims != 1)
+                        {
+                            throw new GraphQueryException(
+                                GraphQueryFailureReason.SourceIdentityConflict,
+                                "A stored endpoint resolves to multiple original graph node claims.");
+                        }
+
+                        if (facts.EdgeAdmitted
+                            && facts.SourceAdmitted
+                            && facts.TargetAdmitted)
+                        {
+                            var hasCost = TryCost(
+                                row.Values.Length == 0
+                                    ? null
+                                    : row.Values[0],
+                                out var cost);
+
+                            if (!hasCost)
+                            {
+                                throw new GraphCostContractException(GraphCostFailureReason.MissingValue);
+                            }
+
+                            GraphCostConstant.Validate(cost, false);
+                        }
+                    }
+
+                    var completed = owner.Page;
+                    owner.Page = null;
+                    GraphReadCleanup.Throw(
+                        await qualification
+                            .CloseAsync(new PageRetirement(completed), null)
+                            .ConfigureAwait(false));
+                }
+            }
+            catch (Exception primary)
+            {
+                failure = primary;
+            }
+
+            failure = await qualification
+                .CloseAsync(owner, failure)
+                .ConfigureAwait(false);
+
+            GraphReadCleanup.Throw(failure);
+        }
+    }
+
+    public ValueTask DisposeAsync() => _source.DisposeAsync();
+
+    private IReadOnlyList<GraphRoleDescriptor> Roles(
+        GraphSourceDescriptor source
+    ) => _roles[source];
+
+    internal static bool TryCost(
+        object? value,
+        out TCost cost
+    )
+    {
+        if (value is TCost typed)
+        {
+            cost = typed;
+
+            return true;
+        }
+
+        cost = default;
+
+        return value is null
+            ? false
+            : throw new GraphQueryException(
+                GraphQueryFailureReason.UnsupportedCombination,
+                "The native cost projection did not preserve its selected exact numeric type.");
+    }
+
+    private sealed class PageRetirement : IAsyncDisposable
+    {
+        private readonly IDisposable _page;
+
+        public PageRetirement(
+            IDisposable page
+        )
+        {
+            _page = page;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            _page.Dispose();
+
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class QualificationOwner : IAsyncDisposable
+    {
+        private readonly GraphExecutionScope _execution;
+        internal IGraphFeatureCursor<TNodeKey>? Cursor;
+        internal IGraphFeaturePage<TNodeKey>? Page;
+        private bool _disposed;
+
+        internal QualificationOwner(
+            GraphExecutionScope execution
+        )
+        {
+            execution.Retain(1);
+            _execution = execution;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            if (_disposed)
+            {
+                return ValueTask.CompletedTask;
+            }
+
+            _disposed = true;
+            var failure = GraphReadCleanup.Capture(Page, null);
+            Page = null;
+            failure = GraphReadCleanup.Capture(Cursor, failure);
+            Cursor = null;
+            GraphReadCleanup.Throw(GraphReadCleanup.Release(_execution, 1, failure));
+
+            return ValueTask.CompletedTask;
+        }
+    }
+}

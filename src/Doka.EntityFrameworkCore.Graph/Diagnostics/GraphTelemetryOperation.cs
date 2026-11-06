@@ -1,0 +1,37 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+/// <summary>Closes the diagnostic category set independently of application mappings and payload types.</summary>
+internal enum GraphTelemetryOperation
+{
+    ContainsNode,
+    Reachability,
+    Path,
+    CostPath,
+    Journey,
+    SetList,
+    SetAny,
+    SetCount,
+    SetPage,
+    SetStream,
+    EdgeEnsure,
+    EdgeRemove,
+    EdgeCreate,
+    EdgeExchange,
+    EdgeData,
+    EdgeCost,
+    EdgeTemporal,
+    Bulk,
+    Group,
+    NodeLifecycle,
+    NodeData,
+    InstanceLifecycle,
+    Version,
+    HostSave,
+    MaintenanceValidate,
+    MaintenancePlan,
+    MaintenanceRebuild,
+    MaintenanceOnline,
+    MaintenanceOnlineInspect,
+    MaintenanceOnlineRecover,
+    MaintenanceInitialize,
+}

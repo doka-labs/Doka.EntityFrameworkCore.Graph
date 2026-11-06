@@ -1,0 +1,296 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+internal static partial class GraphRelationalVersions
+{
+    internal static async ValueTask<GraphVersionState> CaptureAsync(
+        GraphRelationalMutationStore store,
+        GraphVersionRole role,
+        object? ownerKey,
+        CancellationToken token
+    )
+    {
+        using var owner = role switch
+        {
+            GraphVersionRole.Instance => await InstanceAsync(store, token)
+                .ConfigureAwait(false),
+            GraphVersionRole.Node when ownerKey is not null => await GraphRelationalMutationRows
+                .FindNodeAsync(
+                    store,
+                    store.GraphKey,
+                    ownerKey,
+                    token)
+                .ConfigureAwait(false),
+            GraphVersionRole.Edge when ownerKey is not null => await GraphRelationalMutationRows
+                .FindAsync(
+                    store,
+                    store.GraphKey,
+                    GraphSourceKind.Edge,
+                    ownerKey,
+                    token)
+                .ConfigureAwait(false),
+            _ => throw new ArgumentException("A version requires its complete logical owner key."),
+        };
+
+        if (owner is null
+            && role is not GraphVersionRole.Instance)
+        {
+            throw new GraphReferenceException(
+                role is GraphVersionRole.Edge
+                    ? GraphReferenceRole.Edge
+                    : GraphReferenceRole.Node,
+                "The required optimistic proof owner is absent.");
+        }
+
+        var pair = await ProofsAsync(store, owner, role is GraphVersionRole.Instance, token)
+            .ConfigureAwait(false);
+
+        GraphVersionProof? instanceIncarnation = null;
+
+        if (role is not GraphVersionRole.Instance)
+        {
+            using var instance = await InstanceAsync(store, token)
+                .ConfigureAwait(false);
+
+            var instancePair = await ProofsAsync(store, instance, true, token, requireVersion: false)
+                .ConfigureAwait(false);
+
+            instanceIncarnation = instancePair.Incarnation;
+        }
+
+        var graphShape = store
+            .Binding
+            .Descriptor
+            .Sources
+            .Select(source => source.GraphKey)
+            .FirstOrDefault(key => key is not null);
+
+        var graphValue = owner?.Source.GraphKey is { } actual
+            ? await store
+                .ReadKeyAsync(owner, actual, token)
+                .ConfigureAwait(false)
+            : store.GraphKey;
+
+        var graph = graphShape is null
+            ? Array.Empty<GraphVersionField>()
+            : CaptureCoordinates(store, graphShape, graphValue);
+
+        IReadOnlyList<GraphVersionIdentity> logical = [];
+        EdgeKind? kind = null;
+
+        if (owner is not null
+            && (role is GraphVersionRole.Node
+                || (store.Binding.Descriptor.IsMultigraph
+                    && role is GraphVersionRole.Edge)))
+        {
+            logical =
+            [
+                await IdentityAsync(store, owner, token)
+                    .ConfigureAwait(false),
+            ];
+        }
+        else if (owner is not null
+            && role is GraphVersionRole.Edge)
+        {
+            var first = await store
+                .ReadKeyAsync(owner, owner.Source.SourceKey!, token)
+                .ConfigureAwait(false);
+
+            var second = await store
+                .ReadKeyAsync(owner, owner.Source.TargetKey!, token)
+                .ConfigureAwait(false);
+
+            using var from = await GraphRelationalMutationExecutor
+                .RequiredNodeAsync(
+                    store,
+                    store.GraphKey,
+                    first,
+                    token)
+                .ConfigureAwait(false);
+
+            using var to = await GraphRelationalMutationExecutor
+                .RequiredNodeAsync(store, store.GraphKey, second, token)
+                .ConfigureAwait(false);
+
+            logical =
+            [
+                await IdentityAsync(store, from, token)
+                    .ConfigureAwait(false),
+                await IdentityAsync(store, to, token)
+                    .ConfigureAwait(false),
+            ];
+
+            kind = await GraphRelationalMutationRows
+                .KindAsync(store, owner, token)
+                .ConfigureAwait(false);
+        }
+
+        return new GraphVersionState(
+            role,
+            store.Binding.ReferenceDomain,
+            graph,
+            owner?.Source.Path ?? "$instance",
+            owner is null
+                ? []
+                : Address(owner),
+            pair.Version
+            ?? throw Invalid("The selected owner has no complete version component."),
+            pair.Incarnation
+            ?? throw Invalid("The selected owner has no complete incarnation component."),
+            instanceIncarnation,
+            logical,
+            kind);
+    }
+
+    private static async ValueTask<(GraphVersionProof? Version, GraphVersionProof? Incarnation)> ProofsAsync(
+        GraphRelationalMutationStore store,
+        GraphRelationalMutationRow? owner,
+        bool instance,
+        CancellationToken token,
+        bool requireVersion = true
+    )
+    {
+        var version = Mapped(owner, GraphRoleKind.Version);
+        var incarnation = Mapped(owner, GraphRoleKind.Incarnation);
+
+        if (owner?.Source.PrivateProofs is not null)
+        {
+            using var row = await PrivateAsync(store, owner, token)
+                    .ConfigureAwait(false)
+                ?? throw Invalid("Initialize the complete private state before reading optimistic proofs.");
+
+            Read(row);
+        }
+
+        if (instance && store.Binding.Descriptor.PrivateInstanceProofs is not null)
+        {
+            using var row = await PrivateAsync(store, null, token)
+                    .ConfigureAwait(false)
+                ?? throw Invalid("The private instance proof has not been initialized.");
+
+            Read(row);
+        }
+
+        if ((incarnation is null && !(instance && store.Binding.Descriptor.FixedInstanceKey is not null))
+            || (requireVersion && version is null))
+        {
+            throw Invalid("The selected version owner has no complete initialized proof components.");
+        }
+
+        return (version, incarnation);
+
+        void Read(
+            GraphRelationalMutationRow row
+        )
+        {
+            if (row.Source.Metadata.FindProperty("PrivateVersion") is { } property)
+            {
+                if (version is not null)
+                {
+                    throw Invalid("The version component has multiple mapped and private authorities.");
+                }
+
+                version = Proof(row, property);
+            }
+
+            if (row.Source.Metadata.FindProperty("PrivateIncarnation") is { } stamp)
+            {
+                if (incarnation is not null)
+                {
+                    throw Invalid("The incarnation component has multiple mapped and private authorities.");
+                }
+
+                incarnation = Proof(row, stamp);
+            }
+        }
+    }
+
+    private static GraphVersionProof? Mapped(
+        GraphRelationalMutationRow? row,
+        GraphRoleKind kind
+    )
+    {
+        var selected = row?.Source.Roles.SingleOrDefault(role => role.Kind == kind);
+
+        return selected is null || row is null
+            ? null
+            : Proof(
+                row,
+                selected.Properties.Single()
+                    .Metadata);
+    }
+
+    private static GraphVersionProof Proof(
+        GraphRelationalMutationRow row,
+        IProperty property
+    ) =>
+        new(
+            row.Source.Metadata.Name,
+            property.Name,
+            Address(row),
+            Provider(
+                property.GetRelationalTypeMapping(),
+                row.Value(property)));
+
+    private static ReadOnlyCollection<GraphVersionField> Address(
+        GraphRelationalMutationRow row
+    )
+    {
+        var locator = row.Source.Metadata.FindPrimaryKey()
+                ?.Properties
+            ?? throw Invalid("An optimistic proof owner has no complete physical identity.");
+
+        return Array.AsReadOnly(
+            locator
+                .Select(property => new GraphVersionField(
+                    property.Name,
+                    Provider(property.GetRelationalTypeMapping(), row.Value(property))))
+                .ToArray());
+    }
+
+    private static async ValueTask<GraphVersionIdentity> IdentityAsync(
+        GraphRelationalMutationStore store,
+        GraphRelationalMutationRow row,
+        CancellationToken token
+    )
+    {
+        var key = row.Source.Key ?? throw Invalid("A canonical proof identity has no configured key shape.");
+        var value = await store
+            .ReadKeyAsync(row, key, token)
+            .ConfigureAwait(false);
+
+        return new GraphVersionIdentity(row.Source.Path, CaptureCoordinates(store, key, value));
+    }
+
+    private static GraphVersionField[] CaptureCoordinates(
+        GraphRelationalMutationStore store,
+        GraphKeyDescriptor key,
+        object value
+    )
+    {
+        var values = GraphRelationalProjection.Split(key, value);
+        var fields = new GraphVersionField[key.Components.Count];
+        var mappings = store.Binding.Context.GetService<IRelationalTypeMappingSource>();
+
+        for (var index = 0; index < fields.Length; index++)
+        {
+            var component = key.Components[index];
+            var mapping = component.Property?.Metadata.GetRelationalTypeMapping()
+                ?? GraphRelationalProjection.NativeMapping(component, mappings);
+
+            fields[index] = new GraphVersionField(
+                GraphMutationVersionIdentity.CoordinateName(component, index),
+                Provider(mapping, values[index]));
+        }
+
+        return fields;
+    }
+
+    private static object? Provider(
+        RelationalTypeMapping mapping,
+        object? value
+    ) =>
+        GraphScalarValueCodec.Clone(
+            mapping.Converter is { } converter
+                ? converter.ConvertToProvider(value)
+                : value);
+}

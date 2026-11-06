@@ -1,0 +1,45 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+/// <summary>Checks final actual selected topology independently of replaced batching service descriptors.</summary>
+internal sealed class GraphHostProofSaveAdmissionInterceptor :
+    SaveChangesInterceptor
+{
+    internal static readonly GraphHostProofSaveAdmissionInterceptor Instance = new();
+
+    private GraphHostProofSaveAdmissionInterceptor() { }
+
+    /// <inheritdoc />
+    public override InterceptionResult<int> SavingChanges(
+        DbContextEventData eventData,
+        InterceptionResult<int> result
+    )
+    {
+        Check(eventData.Context);
+
+        return result;
+    }
+
+    /// <inheritdoc />
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+        DbContextEventData eventData,
+        InterceptionResult<int> result,
+        CancellationToken cancellationToken
+    )
+    {
+        Check(eventData.Context);
+
+        return ValueTask.FromResult(result);
+    }
+
+    private static void Check(
+        DbContext? context
+    )
+    {
+        if (context is not null
+            && !GraphModelMapping.GetHostProofIndex(context.Model)
+                .IsEmpty)
+        {
+            GraphHostProofServiceRegistration.ValidateFinalTopology(context);
+        }
+    }
+}

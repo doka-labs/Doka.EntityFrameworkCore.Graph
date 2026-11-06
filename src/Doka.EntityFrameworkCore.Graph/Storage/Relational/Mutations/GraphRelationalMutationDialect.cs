@@ -1,0 +1,131 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+/// <summary>Supplies native transaction, protection and generated-output facts for the shared writer.</summary>
+internal abstract class GraphRelationalMutationDialect
+{
+    /// <summary>Gets the actual EF provider selected by this dialect.</summary>
+    internal abstract string ProviderName { get; }
+
+    /// <summary>Gets whether native rollback releases acquired protection needed for prefix reconciliation.</summary>
+    internal abstract bool ProtectionSurvivesSavepointRollback { get; }
+
+    /// <summary>Gets whether native output variables must preserve the observed physical type and collation.</summary>
+    internal virtual bool RequiresPhysicalOutputDomain => false;
+
+    /// <summary>Gets whether count SQL returns one scalar count rather than one row per affected original.</summary>
+    internal virtual bool HasScalarAffectedCount => false;
+
+    /// <summary>Qualifies the actual native Host transaction before protection or marker creation.</summary>
+    internal abstract ValueTask RequireTransactionAsync(
+        GraphRelationalSessionLease lease,
+        GraphModelDescriptor descriptor,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>Acquires native protection over the declared source's complete graph scope.</summary>
+    internal abstract ValueTask ProtectAsync(
+        GraphRelationalSessionLease lease,
+        GraphSourceDescriptor source,
+        object graphKey,
+        CancellationToken cancellationToken,
+        GraphRelationalNativeGraphDomains? domains = null
+    );
+
+    /// <summary>Protects a local operation's lifecycle anchor before per-source admission.</summary>
+    /// <remarks>Providers with an already exclusive writer or protected source ranges need no extra anchor.</remarks>
+    internal virtual ValueTask ProtectLocalDefinitionAsync(
+        GraphRelationalSessionLease lease,
+        GraphModelDescriptor definition,
+        object graphKey,
+        CancellationToken cancellationToken,
+        GraphRelationalNativeGraphDomains? domains = null
+    ) => ValueTask.CompletedTask;
+
+    /// <summary>Protects a touched physical owner before derived effects or its original write.</summary>
+    /// <remarks>Providers whose initial protection already covers every touched row need no extra lock.</remarks>
+    internal virtual ValueTask ProtectRowAsync(
+        GraphRelationalSessionLease lease,
+        GraphRelationalMutationRow row,
+        bool deleting,
+        CancellationToken cancellationToken
+    ) => ValueTask.CompletedTask;
+
+    /// <summary>Protects a stored point-read witness against lifecycle retirement on this native frame.</summary>
+    internal virtual ValueTask ProtectReadRowAsync(
+        GraphRelationalSessionLease lease,
+        GraphRelationalMutationRow row,
+        CancellationToken cancellationToken
+    ) => ValueTask.CompletedTask;
+
+    /// <summary>Restores native point protection released by rollback before comparing an original image.</summary>
+    /// <remarks>Engines retaining initial writer/range protection need no additional native acquisition.</remarks>
+    internal virtual ValueTask<bool> ProtectReconciledRowAsync(
+        GraphRelationalSessionLease lease,
+        GraphSourceDescriptor source,
+        IReadOnlyDictionary<IProperty, object?> locator,
+        bool expectedPresent,
+        CancellationToken cleanupToken
+    ) => ValueTask.FromResult(true);
+
+    /// <summary>Escalates the graph lifecycle boundary before capturing broad native before-images.</summary>
+    internal abstract ValueTask ProtectDatabaseImagesAsync(
+        GraphRelationalSessionLease lease,
+        GraphModelDescriptor definition,
+        object graphKey,
+        CancellationToken cancellationToken,
+        GraphRelationalNativeGraphDomains? domains = null
+    );
+
+    /// <summary>Renders exact stored-value equality independently of a column's aliasing collation.</summary>
+    internal abstract string ExactImageValueSql(
+        string first,
+        string second
+    );
+
+    /// <summary>Gets a writable native snapshot type for an observed physical source value.</summary>
+    internal virtual string ImageColumnType(
+        GraphNativeValueFacts facts
+    ) => facts.ColumnType;
+
+    /// <summary>Creates the actual private marker in the original native transaction.</summary>
+    internal abstract string SavepointSql(
+        string marker
+    );
+
+    /// <summary>Rolls back only the actual private marker.</summary>
+    internal abstract string RollbackSql(
+        string marker
+    );
+
+    /// <summary>Releases the marker, or returns null when the native engine retains nonreleasable markers.</summary>
+    internal abstract string? ReleaseSql(
+        string marker
+    );
+
+    /// <summary>Renders one insertion with actual native typed output; values are already parameterized.</summary>
+    internal abstract string InsertReturningSql(
+        string table,
+        IReadOnlyList<string> columns,
+        IReadOnlyList<string> slots,
+        IReadOnlyList<(string Column, string StoreType)> returning
+    );
+
+    /// <summary>Returns the actual affected count independently of session NOCOUNT settings.</summary>
+    internal abstract string UpdateCountSql(
+        string table,
+        string assignments,
+        string predicate
+    );
+
+    /// <summary>Returns the actual affected count independently of session NOCOUNT settings.</summary>
+    internal abstract string DeleteCountSql(
+        string table,
+        string predicate
+    );
+
+    /// <summary>Samples actual activity of the original Host transaction without relying on EF wrappers.</summary>
+    internal abstract ValueTask<bool> IsTransactionActiveAsync(
+        GraphRelationalSessionLease lease,
+        CancellationToken cancellationToken
+    );
+}

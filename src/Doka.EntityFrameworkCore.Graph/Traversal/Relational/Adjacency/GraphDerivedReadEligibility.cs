@@ -1,0 +1,209 @@
+namespace Doka.EntityFrameworkCore.Graph;
+
+/// <summary>Qualifies derived candidates against actual late-bound native source-eligibility inputs.</summary>
+internal static class GraphDerivedReadEligibility
+{
+    /// <summary>Keeps ordinary filter-free graphs free of command preparation or runtime-input state.</summary>
+    internal static ValueTask<bool> CanUseAsync(
+        GraphBinding binding,
+        GraphExecutionScope execution,
+        CancellationToken token
+    )
+    {
+        var sources = binding.Descriptor.Sources;
+
+        for (var index = 0; index < sources.Count; index++)
+        {
+            if (Structural(sources[index])
+                && NeedsInspection(sources[index]))
+            {
+                return InspectAsync(binding, execution, token);
+            }
+        }
+
+        return new ValueTask<bool>(true);
+    }
+
+    private static async ValueTask<bool> InspectAsync(
+        GraphBinding binding,
+        GraphExecutionScope execution,
+        CancellationToken token
+    )
+    {
+        var sources = binding.Descriptor.Sources;
+
+        for (var index = 0; index < sources.Count; index++)
+        {
+            var source = sources[index];
+
+            if (!Structural(source)
+                || !NeedsInspection(source))
+            {
+                continue;
+            }
+
+            execution.Checkpoint(token);
+
+            var eligible = await InspectSourceAsync(binding.Context, source, token)
+                .ConfigureAwait(false);
+
+            execution.Checkpoint(token);
+
+            if (!eligible)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Prepares, but never executes, the actual provider query and discards every borrowed input.</summary>
+    private static async ValueTask<bool> InspectSourceAsync(
+        DbContext context,
+        GraphSourceDescriptor source,
+        CancellationToken token
+    )
+    {
+        // WHY: Graph identity has already been qualified separately. Omitting its operand here
+        // prevents a graph-key parameter from masquerading as contextual eligibility evidence.
+        token.ThrowIfCancellationRequested();
+        var root = GraphRelationalSourceQuery.Root(context, source.Metadata);
+        var row = Expression.Parameter(root.ElementType, "derivedEligibility");
+
+        for (var index = 0; index < source.Roles.Count; index++)
+        {
+            if (source.Roles[index] is { Kind: GraphRoleKind.SourceFilter, Expression: { } filter })
+            {
+                root = GraphRelationalSourceQuery.Where(
+                    root,
+                    Expression.Lambda(GraphRelationalProjection.Apply(filter, row), row));
+            }
+        }
+
+        var cells = new List<Expression> { Expression.Convert(Expression.Constant(1), typeof(object)) };
+
+        // WHY: Retain one real mapped coordinate so EF cannot fold the entire transport into
+        // a client constant array and erase the native source whose eligibility is being proved.
+        cells.Add(
+            Expression.Convert(
+                GraphRelationalProjection.Property(
+                    row,
+                    GraphRelationalSourceQuery
+                        .Locator(source)[0]),
+                typeof(object)));
+
+        AddJoinedKey(cells, source.GraphKey, row);
+        AddJoinedKey(cells, source.Key, row);
+        AddJoinedKey(cells, source.SourceKey, row);
+        AddJoinedKey(cells, source.TargetKey, row);
+        var query = GraphRelationalSourceQuery
+            .Select<object?[]>(
+                root,
+                Expression.Lambda(Expression.NewArrayInit(typeof(object), cells), row))
+            .TagWith(GraphRelationalInputProjection.Tag);
+
+        DbCommand? command = null;
+        Exception? failure = null;
+        var eligible = false;
+
+        try
+        {
+            using var capture = new GraphRelationalInputProjectionCapture(context);
+            command = query.CreateDbCommand();
+            var layout = capture.Require(cells.Count);
+            eligible = layout.RepeatableNativeEvaluation && !capture.HasRuntimeInputs;
+        }
+        catch (GraphQueryException rejected) when (rejected.Reason is
+            GraphQueryFailureReason.UnsupportedCombination or GraphQueryFailureReason.QualificationUndetermined)
+        {
+            // WHY: An unproved optimization consumes the authoritative source. It does not
+            // turn the ordinary supported graph request into a new mapping restriction.
+            eligible = false;
+        }
+        catch (Exception primary)
+        {
+            failure = primary;
+        }
+
+        failure = await GraphReadCleanup
+            .CaptureAsync(command, failure)
+            .ConfigureAwait(false);
+
+        GraphReadCleanup.Throw(failure);
+
+        return eligible;
+    }
+
+    private static bool NeedsInspection(
+        GraphSourceDescriptor source
+    )
+    {
+        if (HasFilters(source.Metadata))
+        {
+            return true;
+        }
+
+        for (var index = 0; index < source.Roles.Count; index++)
+        {
+            if (source.Roles[index].Kind is GraphRoleKind.SourceFilter)
+            {
+                return true;
+            }
+        }
+
+        return JoinedFilters(source.Metadata.Model, source.GraphKey)
+            || JoinedFilters(source.Metadata.Model, source.Key)
+            || JoinedFilters(source.Metadata.Model, source.SourceKey)
+            || JoinedFilters(source.Metadata.Model, source.TargetKey);
+    }
+
+    private static bool JoinedFilters(
+        IModel model,
+        GraphKeyDescriptor? key
+    ) =>
+        key is { BindingKind: GraphEndpointBindingKind.PrincipalJoin, PrincipalEntityName: { } name }
+        && model.FindEntityType(name) is { } principal
+        && HasFilters(principal);
+
+    private static bool HasFilters(
+        IEntityType metadata
+    )
+    {
+        for (var type = metadata; type is not null; type = type.BaseType)
+        {
+            foreach (var _ in type.GetDeclaredQueryFilters())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void AddJoinedKey(
+        List<Expression> cells,
+        GraphKeyDescriptor? key,
+        Expression row
+    )
+    {
+        if (key?.BindingKind is not GraphEndpointBindingKind.PrincipalJoin)
+        {
+            return;
+        }
+
+        // WHY: Joined identity coordinates force the same principal eligibility expansion used
+        // by the real read; an unrelated constant projection alone could omit those EF filters.
+        for (var index = 0; index < key.Components.Count; index++)
+        {
+            cells.Add(Expression.Convert(GraphRelationalProjection.Component(key, index, row), typeof(object)));
+        }
+    }
+
+    private static bool Structural(
+        GraphSourceDescriptor source
+    ) => source.Kind is GraphSourceKind.Instance
+        or GraphSourceKind.Node
+        or GraphSourceKind.HostNode
+        or GraphSourceKind.Edge;
+}

@@ -1,0 +1,340 @@
+using System.Collections;
+
+namespace Doka.EntityFrameworkCore.Graph;
+
+/// <summary>Checks actual EF preparation without replacing entry lists, adapters or native batches.</summary>
+internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
+{
+    private ICommandBatchPreparer? _inner;
+
+    public GraphHostProofCommandBatchPreparer(
+        GraphHostProofScopeState state
+    )
+    {
+        State = state;
+    }
+
+    /// <summary>Gets the lazily resolved original from the same actual EF scope.</summary>
+    internal ICommandBatchPreparer Inner => _inner ??=
+        GraphHostProofServiceRegistration.Original<ICommandBatchPreparer>(State.Services);
+
+    /// <summary>Gets the actual shared rental state for final topology verification.</summary>
+    internal GraphHostProofScopeState State { get; }
+
+    /// <inheritdoc />
+    public IEnumerable<ModificationCommandBatch> BatchCommands(
+        IList<IUpdateEntry> entries,
+        IUpdateAdapter updateAdapter
+    )
+    {
+        if (State.Index.IsEmpty)
+        {
+            return Inner.BatchCommands(entries, updateAdapter);
+        }
+
+        var rental = State.Rental;
+        var attempt = State.CurrentAttempt;
+
+        if (attempt is null)
+        {
+            CheckUnrelated(State.Index, rental, entries);
+        }
+        else
+        {
+            attempt.BindWriteSet(entries, updateAdapter);
+        }
+
+        return new CheckedBatches(Inner.BatchCommands(entries, updateAdapter), State, attempt, entries, rental);
+    }
+
+    /// <inheritdoc />
+    public IEnumerable<ModificationCommandBatch> CreateCommandBatches(
+        IEnumerable<IReadOnlyModificationCommand> commandSet,
+        bool moreCommandSets
+    )
+    {
+        if (State.Index.IsEmpty)
+        {
+            return Inner.CreateCommandBatches(commandSet, moreCommandSets);
+        }
+
+        var rental = State.Rental;
+        var attempt = State.CurrentAttempt;
+        attempt?.RequireBound();
+
+        return new CheckedBatches(
+            Inner.CreateCommandBatches(commandSet, moreCommandSets),
+            State,
+            attempt,
+            null,
+            rental);
+    }
+
+    /// <inheritdoc />
+    public void ResetState() => Inner.ResetState();
+
+    /// <inheritdoc />
+    public Task ResetStateAsync(
+        CancellationToken cancellationToken
+    ) =>
+        Inner.ResetStateAsync(cancellationToken);
+
+    /// <summary>Binds one actual ordinary carrier to its scope without granting proof permission.</summary>
+    internal static bool TryBindOrdinary(
+        IEnumerable<ModificationCommandBatch> batches,
+        GraphHostProofScopeState scope
+    ) => batches is CheckedBatches source && source.TryBindOrdinary(scope);
+
+    private static void CheckUnrelated(
+        GraphHostProofModelIndex index,
+        GraphContextRental rental,
+        IList<IUpdateEntry> entries
+    )
+    {
+        for (var position = 0; position < entries.Count; position++)
+        {
+            CheckUnrelated(index, rental, entries[position]);
+        }
+    }
+
+    private static void CheckUnrelated(
+        GraphHostProofModelIndex index,
+        GraphContextRental rental,
+        IUpdateEntry entry
+    )
+    {
+        if (!ReferenceEquals(entry.Context, rental.Context))
+        {
+            throw GraphHostProofSavePlan.Invalid("An ordinary save cannot consume another actual context's entry.");
+        }
+
+        if (index.Find(entry.EntityType) is { } selection
+            && GraphHostMutationPlan.WritesSelected(entry, selection))
+        {
+            throw GraphHostProofScopeState.MissingAttempt();
+        }
+    }
+
+    private sealed class CheckedBatches
+        : IEnumerable<ModificationCommandBatch>
+    {
+        private readonly IList<IUpdateEntry>? _entries;
+
+        private readonly GraphHostProofModelIndex _index;
+        private readonly IEnumerable<ModificationCommandBatch> _inner;
+        private readonly GraphContextRental _rental;
+        private readonly GraphHostProofScopeState _scope;
+        private bool _consumed;
+        private bool _forwarded;
+
+        public CheckedBatches(
+            IEnumerable<ModificationCommandBatch> inner,
+            GraphHostProofScopeState scope,
+            GraphHostProofSaveAttempt? attempt,
+            IList<IUpdateEntry>? entries,
+            GraphContextRental rental
+        )
+        {
+            _inner = inner;
+            _scope = scope;
+            Attempt = attempt;
+            _entries = entries;
+            _rental = rental;
+            _index = scope.Index;
+        }
+
+        internal GraphHostProofSaveAttempt? Attempt { get; }
+
+        public IEnumerator<ModificationCommandBatch> GetEnumerator()
+        {
+            if (_consumed)
+            {
+                throw GraphHostProofSavePlan.Invalid("A prepared batch sequence has only one consumer.");
+            }
+
+            _consumed = true;
+
+            try
+            {
+                Validate();
+
+                return new CheckedEnumerator(_inner.GetEnumerator(), this);
+            }
+            catch (Exception primary)
+            {
+                Attempt?.RecordPrimary(primary);
+
+                throw;
+            }
+        }
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+        internal bool TryBindOrdinary(
+            GraphHostProofScopeState actual
+        )
+        {
+            if (Attempt is not null
+                || !ReferenceEquals(_scope, actual)
+                || _forwarded)
+            {
+                return false;
+            }
+
+            Validate();
+            _forwarded = true;
+
+            return true;
+        }
+
+        internal void Validate()
+        {
+            _rental.Validate();
+
+            if (Attempt is not null)
+            {
+                Attempt.Validate();
+
+                if (_entries is not null)
+                {
+                    Attempt.CheckEntries(_entries);
+                }
+            }
+            else if (_entries is not null)
+            {
+                CheckUnrelated(_index, _rental, _entries);
+            }
+        }
+
+        internal void CheckBatch(
+            ModificationCommandBatch batch
+        )
+        {
+            if (Attempt is not null)
+            {
+                Attempt.CheckBatch(batch);
+
+                return;
+            }
+
+            for (var position = 0; position < batch.ModificationCommands.Count; position++)
+            {
+                var actual = batch.ModificationCommands[position].Entries;
+
+                for (var index = 0; index < actual.Count; index++)
+                {
+                    CheckUnrelated(_index, _rental, actual[index]);
+                }
+            }
+        }
+    }
+
+    private sealed class CheckedEnumerator
+        : IEnumerator<ModificationCommandBatch>
+    {
+        private readonly IEnumerator<ModificationCommandBatch> _inner;
+        private readonly CheckedBatches _source;
+        private ModificationCommandBatch? _current;
+
+        private bool _disposed;
+
+        public CheckedEnumerator(
+            IEnumerator<ModificationCommandBatch> inner,
+            CheckedBatches source
+        )
+        {
+            _inner = inner;
+            _source = source;
+        }
+
+        public ModificationCommandBatch Current => _current
+            ?? throw new InvalidOperationException("The batch enumerator has no current admitted batch.");
+
+        object IEnumerator.Current => Current;
+
+        public bool MoveNext()
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+
+            try
+            {
+                _source.Validate();
+                var moved = _inner.MoveNext();
+
+                // WHY: Native first MoveNext expands the SAME list even when no batch is yielded.
+                _source.Validate();
+
+                if (moved)
+                {
+                    var batch = _inner.Current;
+                    _source.CheckBatch(batch);
+                    _current = batch;
+                }
+                else
+                {
+                    _current = null;
+                }
+
+                return moved;
+            }
+            catch (Exception primary)
+            {
+                _current = null;
+
+                if (_source.Attempt is { } attempt)
+                {
+                    attempt.RecordPrimary(primary);
+                    Dispose();
+                    attempt.RethrowPrimary();
+                }
+                else
+                {
+                    // WHY: Ordinary saves have no native Graph owner/disposition. Keep both
+                    // iterator failures through the existing ordinary cleanup mechanism only.
+                    _disposed = true;
+                    GraphReadCleanup.Throw(GraphReadCleanup.Capture(_inner, primary));
+                }
+
+                throw;
+            }
+        }
+
+        public void Reset() => throw new NotSupportedException("Prepared save enumeration cannot rewind.");
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _current = null;
+
+            if (_source.Attempt is not { } attempt)
+            {
+                _inner.Dispose();
+
+                return;
+            }
+
+            try
+            {
+                _inner.Dispose();
+            }
+            catch (Exception failure)
+            {
+                if (attempt.PrimaryFailure is not null)
+                {
+                    attempt.RecordCleanup(failure);
+
+                    return;
+                }
+
+                attempt.RecordPrimary(failure);
+
+                throw;
+            }
+        }
+    }
+}

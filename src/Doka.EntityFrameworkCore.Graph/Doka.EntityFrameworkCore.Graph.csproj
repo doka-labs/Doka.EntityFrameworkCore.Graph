@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup Label="Shipping package metadata">
+    <IsPackable>true</IsPackable>
+    <PackageTags>efcore;graph;directed;undirected;multigraph;pathfinding</PackageTags>
+    <Description>Typed graph mapping and host integration for Entity Framework Core.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Benchmarks" />
+
+    <ProjectReference Include="../Doka.Graph/Doka.Graph.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.MySql" />
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Postgres" />
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Sqlite" />
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.SqlServer" />
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Tests" />
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.MySql.Tests" />
+  </ItemGroup>
+</Project>
