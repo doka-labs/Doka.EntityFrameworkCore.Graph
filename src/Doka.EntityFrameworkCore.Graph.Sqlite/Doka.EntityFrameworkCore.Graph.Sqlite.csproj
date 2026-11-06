@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup Label="Shipping package metadata">
+    <IsPackable>true</IsPackable>
+    <PackageTags>efcore;graph;sqlite</PackageTags>
+    <Description>SQLite integration for the shared typed EF Core graph execution.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Tests" />
+    <ProjectReference Include="../Doka.EntityFrameworkCore.Graph/Doka.EntityFrameworkCore.Graph.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+</Project>

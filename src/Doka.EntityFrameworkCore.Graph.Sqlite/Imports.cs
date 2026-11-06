@@ -1,0 +1,15 @@
+global using System;
+global using System.Collections.Generic;
+global using System.Linq;
+global using Doka.Graph;
+global using Doka.EntityFrameworkCore.Graph;
+global using Microsoft.EntityFrameworkCore;
+global using Microsoft.EntityFrameworkCore.Infrastructure;
+global using Microsoft.EntityFrameworkCore.Metadata;
+global using Microsoft.EntityFrameworkCore.Metadata.Conventions;
+global using Microsoft.EntityFrameworkCore.Metadata.Conventions.Infrastructure;
+global using Microsoft.EntityFrameworkCore.Storage;
+global using System.Globalization;
+global using System.Threading;
+global using System.Threading.Tasks;
+global using System.Linq.Expressions;
