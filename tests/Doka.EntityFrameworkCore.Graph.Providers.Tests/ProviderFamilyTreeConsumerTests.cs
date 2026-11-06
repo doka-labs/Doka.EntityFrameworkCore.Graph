@@ -1,0 +1,322 @@
+namespace Doka.Graph.Providers.Tests;
+
+/// <summary>Executes the provider-neutral family example through public APIs on the selected native engines.</summary>
+public sealed class ProviderFamilyTreeConsumerTests
+{
+    private static readonly string[] s_expectedProviderFamilyTreeConsumer1 =
+        new[] { "First parent", "Grandparent", "Second parent" };
+
+    private readonly ProviderDatabaseFixture _fixture;
+
+    public ProviderFamilyTreeConsumerTests(
+        ProviderDatabaseFixture fixture
+    )
+    {
+        _fixture = fixture;
+    }
+
+    /// <summary>Shared parents and native Person projection retain the complete family scope and witnesses.</summary>
+    [Theory]
+    [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
+    public async Task FamilyAncestryProjectionAndStructuralPathUseTheNativeAdapter(
+        string target
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, token);
+        await using var host = Context(database);
+        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        var service = new FamilyTreeService(host);
+        var graph = Scope(host);
+
+        // Act
+        var parents = await service
+            .ParentsOf(FamilyTreeConsumerScenario.FamilyId, FamilyTreeConsumerScenario.Child)
+            .ToListAsync(token);
+
+        var ancestors = await service
+            .AncestorPeople(
+                FamilyTreeConsumerScenario.FamilyId,
+                FamilyTreeConsumerScenario.Child)
+            .OrderBy(person => person.DisplayName)
+            .ToListAsync(token);
+
+        var descendants = await service
+            .DescendantsOf(
+                FamilyTreeConsumerScenario.FamilyId,
+                FamilyTreeConsumerScenario.Grandparent)
+            .ToListAsync(token);
+
+        var path = await graph
+            .PathsBetween(FamilyTreeConsumerScenario.Grandparent, FamilyTreeConsumerScenario.Child)
+            .ShortestAsync(token);
+
+        var reverse = await graph.CanReachAsync(
+            FamilyTreeConsumerScenario.Child,
+            FamilyTreeConsumerScenario.Grandparent,
+            token);
+
+        // Assert
+        Assert.Equal(
+            new[] { FamilyTreeConsumerScenario.FirstParent, FamilyTreeConsumerScenario.SecondParent }.Order(),
+            parents
+                .Select(person => person.Key)
+                .Order());
+
+        Assert.Equal(
+            s_expectedProviderFamilyTreeConsumer1,
+            ancestors.Select(person => person.DisplayName));
+
+        Assert.All(ancestors, person => Assert.Equal(FamilyTreeConsumerScenario.FamilyId, person.FamilyId));
+        Assert.Equal(
+            new[]
+            {
+                FamilyTreeConsumerScenario.FirstParent,
+                FamilyTreeConsumerScenario.SecondParent,
+                FamilyTreeConsumerScenario.Child,
+            }.Order(),
+            descendants
+                .Select(person => person.Key)
+                .Order());
+
+        Assert.Equal(GraphPathOutcome.Found, path.Outcome);
+        Assert.Equal(2, path.Path?.Count);
+        Assert.False(reverse);
+        Assert.Empty(host.ChangeTracker.Entries());
+        Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
+    /// <summary>An existing isolate is returned as participation while its relationship sets remain empty.</summary>
+    [Theory]
+    [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
+    public async Task IsolatedPersonIsPreservedWithoutParentage(
+        string target
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, token);
+        await using var host = Context(database);
+        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        var service = new FamilyTreeService(host);
+
+        // Act
+        var exists = await Scope(host)
+            .ContainsNodeAsync(FamilyTreeConsumerScenario.Isolated, token);
+
+        var parents = await service
+            .ParentsOf(FamilyTreeConsumerScenario.FamilyId, FamilyTreeConsumerScenario.Isolated)
+            .ToListAsync(token);
+
+        var children = await service
+            .ChildrenOf(
+                FamilyTreeConsumerScenario.FamilyId,
+                FamilyTreeConsumerScenario.Isolated)
+            .ToListAsync(token);
+
+        // Assert
+        Assert.True(exists);
+        Assert.Empty(parents);
+        Assert.Empty(children);
+        Assert.Empty(host.ChangeTracker.Entries());
+    }
+
+    /// <summary>Required missing people remain native reference failures rather than empty ancestry output.</summary>
+    [Theory]
+    [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
+    public async Task MissingPersonAnchorPreservesTheRequiredReferenceError(
+        string target
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, token);
+        await using var host = Context(database);
+        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        var service = new FamilyTreeService(host);
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => service
+            .AncestorsOf(
+                FamilyTreeConsumerScenario.FamilyId,
+                FamilyTreeConsumerScenario.Missing)
+            .ToListAsync(token));
+
+        // Assert
+        Assert.Equal(
+            GraphReferenceRole.Node,
+            Assert.IsType<GraphReferenceException>(failure)
+                .Role);
+
+        Assert.Same(transaction, host.Database.CurrentTransaction);
+    }
+
+    /// <summary>Identical local GUIDs retain distinct bound references in different families.</summary>
+    [Theory]
+    [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
+    public async Task ForeignFamilyReferenceCannotBeReinterpretedAsALocalParent(
+        string target
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, token);
+        await using var host = Context(database);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            token);
+
+        var foreign = await host
+            .Graph<FamilyTreeGraph>()
+            .InGraph(FamilyTreeConsumerScenario.OtherFamilyId)
+            .Nodes
+            .Where(person => person.Key == FamilyTreeConsumerScenario.FirstParent)
+            .ToListAsync(token);
+
+        var child = await Scope(host)
+            .Nodes
+            .Where(person => person.Key == FamilyTreeConsumerScenario.Child)
+            .ToListAsync(token);
+
+        var service = new FamilyTreeService(host);
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => service.AddParentageAsync(
+            FamilyTreeConsumerScenario.FamilyId,
+            foreign.Single(),
+            child.Single(),
+            token));
+
+        // Assert
+        Assert.IsType<ArgumentException>(failure);
+        Assert.Empty(host.ChangeTracker.Entries());
+    }
+
+    /// <summary>Endpoint identity supports idempotent direct creation without an additional edge ID.</summary>
+    [Theory]
+    [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
+    public async Task ParentageCreationUsesNativeGUIDsAndTheCompleteStructuralKey(
+        string target
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, token);
+        await using var host = Context(database);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            token);
+
+        var service = new FamilyTreeService(host);
+
+        var participants = await Scope(host)
+            .Nodes
+            .Where(person => person.Key == FamilyTreeConsumerScenario.Isolated
+                || person.Key == FamilyTreeConsumerScenario.Child)
+            .ToListAsync(token);
+
+        var parent = participants.Single(person => person.Key == FamilyTreeConsumerScenario.Isolated);
+        var child = participants.Single(person => person.Key == FamilyTreeConsumerScenario.Child);
+
+        // Act
+        var added = await service.AddParentageAsync(FamilyTreeConsumerScenario.FamilyId, parent, child, token);
+
+        var repeated = await service.AddParentageAsync(
+            FamilyTreeConsumerScenario.FamilyId,
+            FamilyTreeConsumerScenario.Isolated,
+            FamilyTreeConsumerScenario.Child,
+            token);
+
+        var parents = await service
+            .ParentsOf(FamilyTreeConsumerScenario.FamilyId, FamilyTreeConsumerScenario.Child)
+            .ToListAsync(token);
+
+        // Assert
+        Assert.Equal(GraphAddOutcome.Added, added.Outcome);
+        Assert.Equal(GraphAddOutcome.AlreadyPresent, repeated.Outcome);
+        Assert.Equal(added.Edge.Key, repeated.Edge.Key);
+        Assert.Equal(3, parents.Count);
+        Assert.Contains(parents, parent => parent.Key == FamilyTreeConsumerScenario.Isolated);
+        Assert.Empty(host.ChangeTracker.Entries());
+    }
+
+    /// <summary>Direct removal preserves the second parent and Host rollback restores both relations.</summary>
+    [Theory]
+    [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
+    public async Task SelectedParentageRemovalAndHostRollbackPreserveTheRemainingFamily(
+        string target
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, token);
+        await using var host = Context(database);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            token);
+
+        var service = new FamilyTreeService(host);
+
+        // Act
+        var receipt = await service.RemoveParentageAsync(
+            FamilyTreeConsumerScenario.FamilyId,
+            FamilyTreeConsumerScenario.FirstParent,
+            FamilyTreeConsumerScenario.Child,
+            token);
+
+        var during = await service
+            .ParentsOf(FamilyTreeConsumerScenario.FamilyId, FamilyTreeConsumerScenario.Child)
+            .ToListAsync(token);
+
+        await transaction.RollbackAsync(token);
+        await using var fresh = Context(database);
+        await using var read = await fresh.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        var after = await new FamilyTreeService(fresh)
+            .ParentsOf(
+                FamilyTreeConsumerScenario.FamilyId,
+                FamilyTreeConsumerScenario.Child)
+            .ToListAsync(token);
+
+        // Assert
+        Assert.Equal(GraphRemoveOutcome.Removed, receipt.Outcome);
+        Assert.Equal(
+            FamilyTreeConsumerScenario.SecondParent,
+            Assert.Single(during)
+                .Key);
+
+        Assert.Equal(
+            new[] { FamilyTreeConsumerScenario.FirstParent, FamilyTreeConsumerScenario.SecondParent }.Order(),
+            after
+                .Select(person => person.Key)
+                .Order());
+
+        Assert.Empty(host.ChangeTracker.Entries());
+        Assert.Empty(fresh.ChangeTracker.Entries());
+    }
+
+    private async Task<ProviderDatabase> CreateAsync(
+        string target,
+        CancellationToken token
+    )
+    {
+        var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        await using var host = Context(database);
+        await FamilyTreeConsumerScenario.SeedAsync(host, ProviderTarget.MutationIsolation, token);
+
+        return database;
+    }
+
+    private static FamilyTreeContext Context(
+        ProviderDatabase database
+    ) =>
+        database.CreateContext<FamilyTreeContext>(options => new FamilyTreeContext(options));
+
+    private static GraphScope<Guid, Guid, SimpleEdgeKey<Guid>> Scope(
+        FamilyTreeContext host
+    ) =>
+        host
+            .Graph<FamilyTreeGraph>()
+            .InGraph(FamilyTreeConsumerScenario.FamilyId)
+            .Structural();
+}

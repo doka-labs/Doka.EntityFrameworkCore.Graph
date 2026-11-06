@@ -1,0 +1,99 @@
+namespace Doka.Graph.Providers.Tests;
+
+/// <summary>Preserves logical input fields when EF shares repeated native projection values.</summary>
+public sealed class ProviderProjectedInputTests
+{
+    private readonly ProviderDatabaseFixture _fixture;
+
+    public ProviderProjectedInputTests(
+        ProviderDatabaseFixture fixture
+    )
+    {
+        _fixture = fixture;
+    }
+
+    /// <summary>Gets repeated physical-column and repeated constant input variants for each native target.</summary>
+    public static TheoryData<string, bool> Inputs
+    {
+        get
+        {
+            var data = new TheoryData<string, bool>();
+
+            foreach (var target in ProviderTarget.Selected())
+            {
+                data.Add(target.Alias, false);
+                data.Add(target.Alias, true);
+            }
+
+            return data;
+        }
+    }
+
+    /// <summary>Copies each logical endpoint even when both are bound to the same SQL projection ordinal.</summary>
+    [Theory]
+    [MemberData(nameof(Inputs))]
+    public async Task RepeatedColumnsAndConstantsPreserveEveryProjectedInputField(
+        string target,
+        bool constants
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, token);
+        await using var host = database.CreateContext();
+        await ProviderSeed.InitializeAsync(database, host, token);
+        await using var transaction = await host.Database.BeginTransactionAsync(
+            ProviderTarget.MutationIsolation,
+            token);
+
+        var inputs = constants
+            ? host
+                .Inputs
+                .OrderBy(row => row.Id)
+                .Select(row => new NamedEdgeInput<long, long>(
+                    row.EdgeId,
+                    new EdgeInput<long>(1L, 1L)))
+            : host
+                .Inputs
+                .OrderBy(row => row.Id)
+                .Select(row => new NamedEdgeInput<long, long>(
+                    row.EdgeId,
+                    new EdgeInput<long>(row.Source, row.Source)));
+
+        var expected = constants
+            ? 1L
+            : 5L;
+
+        var operation = ProviderSeed
+            .Writer(host)
+            .AddNamedEdgesFrom(inputs);
+
+        // Act
+        var receipt = await operation.ExecuteAsync(token);
+        var stored = await host
+            .Edges
+            .AsNoTracking()
+            .OrderBy(row => row.Id)
+            .ToListAsync(token);
+
+        var report = await ProviderSeed
+            .Scope(host)
+            .Maintenance()
+            .ValidateAsync(token);
+
+        // Assert
+        Assert.Equal(new GraphAddBatchReceipt(2, 0), receipt);
+        Assert.Equal(new long[] { 101, 102 }, stored.Select(row => row.Id));
+        Assert.All(
+            stored,
+            row =>
+            {
+                Assert.Equal(expected, row.Source);
+                Assert.Equal(expected, row.Target);
+            });
+
+        Assert.True(report.IsValid);
+        Assert.Same(transaction, host.Database.CurrentTransaction);
+        Assert.Empty(host.ChangeTracker.Entries());
+    }
+}

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup Label="Shared runner configuration">
+    <None Include="../Shared/xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Label="Shared scale workload">
+    <Compile Include="../Shared/GraphScalabilityWorkload.cs" Link="Scalability/GraphScalabilityWorkload.cs" />
+  </ItemGroup>
+  <ItemGroup Label="Shared comparison workload choices">
+    <Compile Include="../Shared/ComparisonWorkloads/GraphComparisonChoices.cs" Link="Comparisons/GraphComparisonChoices.cs" />
+  </ItemGroup>
+  <ItemGroup Label="Shared provider target catalog">
+    <Compile Include="../Shared/Providers/ProviderTarget.cs" Link="Fixtures/ProviderTarget.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/GraphSourceExplainObserver.cs" Link="Diagnostics/GraphSourceExplainObserver.cs" />
+    <Compile Include="../Shared/GraphScalabilityScenario.cs" Link="Scalability/GraphScalabilityScenario.cs" />
+    <Compile Include="../Shared/GraphPopulationRegressionScenario.cs" Link="Scalability/GraphPopulationRegressionScenario.cs" />
+    <Compile Include="../Shared/GraphAdjacencyReadRegressionScenario.cs"
+             Link="Scalability/GraphAdjacencyReadRegressionScenario.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.Postgres/Doka.EntityFrameworkCore.Graph.Postgres.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.Sqlite/Doka.EntityFrameworkCore.Graph.Sqlite.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.SqlServer/Doka.EntityFrameworkCore.Graph.SqlServer.csproj" />
+    <ProjectReference Include="../../samples/Doka.Graph.Scim.Consumer/Doka.Graph.Scim.Consumer.csproj" />
+    <ProjectReference Include="../../samples/Doka.Graph.Routing.Consumer/Doka.Graph.Routing.Consumer.csproj" />
+    <ProjectReference Include="../../samples/Doka.Graph.FamilyTree.Consumer/Doka.Graph.FamilyTree.Consumer.csproj" />
+    <Compile Include="../Shared/FamilyTreeConsumerScenario.cs" Link="FamilyTreeConsumerScenario.cs" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Testcontainers.MariaDb" />
+  </ItemGroup>
+</Project>

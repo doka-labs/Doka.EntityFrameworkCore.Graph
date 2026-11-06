@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup Label="Shared runner configuration">
+    <None Include="../Shared/xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../samples/Doka.Graph.FamilyTree.Consumer/Doka.Graph.FamilyTree.Consumer.csproj" />
+    <Compile Include="../Shared/FamilyTreeConsumerScenario.cs" Link="FamilyTreeConsumerScenario.cs" />
+    <ProjectReference Include="../../samples/Doka.Graph.Scim.Consumer/Doka.Graph.Scim.Consumer.csproj" />
+    <ProjectReference Include="../../samples/Doka.Graph.Routing.Consumer/Doka.Graph.Routing.Consumer.csproj" />
+    <PackageReference Include="Testcontainers.MariaDb" />
+    <Compile Include="../Shared/MySql/MariaDbTarget.cs" Link="MariaDbTarget.cs" />
+    <Compile Include="../Shared/MySql/MariaDbGraphServer.cs"
+             Link="MariaDbGraphServer.cs" />
+    <Compile Include="../Shared/MySql/NativeCleanupDiagnostics.cs"
+             Link="NativeCleanupDiagnostics.cs" />
+    <EmbeddedResource Include="../TestImages.Dockerfile" LogicalName="Doka.Graph.TestImages" />
+  </ItemGroup>
+</Project>

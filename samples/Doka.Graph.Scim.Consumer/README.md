@@ -1,0 +1,96 @@
+# SCIM membership consumer
+
+## Run
+
+With .NET 10 and Docker running, choose this project in Rider and click **Run**, or:
+
+```sh
+dotnet run --project samples/Doka.Graph.Scim.Consumer
+```
+
+[Program.cs](Program.cs) runs [ScimMembershipDemo](ScimMembershipDemo.cs), starts
+its own MariaDB 12.3, saves a new directory, initializes Graph's private proofs and
+adjacency, then populates resources and memberships through a coordinated Host save.
+It prints direct/inherited groups, removes one
+alternative membership path, displays journal effects and rolls the Host
+transaction back. A fresh context shows the restored memberships and empty journal.
+See [execution options](../README.md) for external servers and cancellation.
+
+This .NET 10 example consumes only public Graph and EF APIs. The accompanying
+`Doka.EntityFrameworkCore.Graph.Consumer.Tests` assembly has no friend access
+to any Graph package. It exercises the actual mapped MariaDB provider.
+
+`ScimMembershipGraph` describes direct membership from a typed subject to its
+containing Group. Subjects can be Users, Groups, Devices or EndpointApps.
+`ScimResourceKey` preserves the original opaque string ID and resource kind.
+`ScimDirectory` isolates a tenant/source pair and owns its lifetime. Host
+entities do not inherit from Graph access types.
+
+The sample's MariaDB mapping uses `utf8mb4_nopad_bin` for opaque identifiers
+and `utf8mb4_unicode_ci` for display values. Case and trailing spaces therefore
+remain significant in identifiers. Its narrow physical keys are separate
+from logical resource identity. GUID directory keys use explicit string
+conversion. No UUID interpretation is applied to SCIM wire IDs.
+
+## Query and mutation
+
+Configure Doka's provider with `provider.UseGraphs()` and use the normal EF
+migration/schema workflow. The model includes its required indexes, private
+version/incarnation proofs and explicitly configured maintained adjacency.
+When introducing Graph over existing Host rows, initialize their private
+proofs and explicitly rebuild derived storage through `Maintenance()`.
+New ordinary Graph writes maintain their own proofs and adjacency atomically.
+
+```csharp
+await using var transaction = await context.Database.BeginTransactionAsync(
+    IsolationLevel.RepeatableRead, cancellationToken);
+
+var memberships = new ScimMembershipService(context);
+var user = new ScimResourceKey(ScimResourceKinds.User, opaqueUserId);
+var direct = await memberships.DirectGroups(directoryId, user)
+    .OrderBy(group => group.Value)
+    .ToListAsync(cancellationToken);
+
+var inherited = await memberships.TransitiveGroups(directoryId, user)
+    .Where(group => group.Display.StartsWith("Engineering"))
+    .OrderBy(group => group.Value)
+    .ToPageAsync(new GraphPageRequest.Offset(0, 50, IncludeCount: true),
+        cancellationToken);
+
+await memberships.ChangeAsync(directoryId, user, opaqueGroupId, add: true,
+    operationId, beforeSave: null, cancellationToken: cancellationToken);
+await transaction.CommitAsync(cancellationToken);
+```
+
+The Host supplies the compatible read/write transaction and owns commit.
+Graph does not automatically save tracked entities. `ChangeAsync` explicitly
+coordinates its one Host save within the graph mutation group.
+Rollback restores database state. After a failed callback the Host must also
+coordinate its tracked entries or discard that unit of work; Graph does not
+restore or refresh EF tracking state automatically.
+
+`DirectGroups` is the default direct view. `TransitiveGroups` is an explicit
+selection. Both filter and join in the database. Transitive output is
+deduplicated, terminates cycles and retains direct-membership precedence.
+Removing one alternative path does not revoke an otherwise reachable Group.
+The example contains no consumer-side graph traversal.
+
+`ChangeAsync` requests both direct changes and the exact beginning-to-end
+reachability delta. A changed direct edge updates its containing Group's
+representation. Affected non-Group subjects receive new representation
+revisions when their transitive membership changes. Directness changes also
+update the subject even if reachability is unchanged. The Host saves these
+revisions and journal entries within the same rollback boundary. A no-op
+creates no journal event. Journal delivery and HTTP ETags remain Host concerns.
+Effect reading uses bounded batches; representation reads group at most 128
+opaque IDs per native query. The example retains distinct affected IDs and
+Host tracked revisions/journal rows until its explicit save. Revision is an
+EF concurrency token, so a stale Host representation cannot silently overwrite
+another writer's revision.
+
+The example implements this Graph integration boundary. SCIM HTTP parsing,
+authorization, mapping policies and protocol responses belong to the SCIM
+application. The distinction between direct stored membership and derived
+User groups follows [RFC 7643 sections 4.1.2 and 4.2](https://www.rfc-editor.org/rfc/rfc7643.html).
+Representation-version ownership is described in
+[RFC 7644 section 3.14](https://www.rfc-editor.org/rfc/rfc7644.html).
