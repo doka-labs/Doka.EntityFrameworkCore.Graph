@@ -1,0 +1,448 @@
+# Scalability workloads and actual SCIM Host-save cost
+
+## Runtime and allocation evidence
+
+The [BDN measurement contract](../../benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks/README.md)
+defines separate .NET 10 runtime/allocation workloads. Build/discovery, Dry
+execution and repeated measurements are separate evidence gates; see the
+[current repair status](../review-remediation.md#review-04-follow-up). xUnit retains structural and
+correctness controls. Historical tables retain their source scope; superseded
+one-shot timing/GC samples do not justify a performance ranking or decision.
+
+Status: 2026-11-03. All 24 native and sixteen PostgreSQL 10k/100k workload
+cases passed, with actual local SCIM and native plan evidence below. The six
+complete MySQL/MariaDB processes retain only their [two known external transport failures](../testing.md#known-external-transport-failures) each; the complete portable suite passed all 1,902 cases. These are
+functional/source qualification results, not a claim of universally faster
+adjacency, application-invisible footprint or native SQL Server execution.
+
+The 16/48-node measurements in [identity layouts](identity-layouts.md) and
+[adjacency layouts](adjacency-layouts.md) are explicitly **PRE-REMEDIATION
+BASELINE** results. Their values remain intact. They describe an older source
+that performed complete-population work before local portable Host changes.
+The results here use different declared workloads and must retain their own
+scope rather than becoming an invented before/after speedup ratio.
+
+## Executed local SCIM Host-save comparison
+
+The [public SCIM mapping](../../samples/Doka.Graph.Scim.Consumer/ScimGraphContext.cs)
+is used unchanged: converted Guid directory scopes, composite resource-kind and
+opaque string node identities, private node/edge/instance proofs and compact
+node adjacency. Opaque identifiers preserve case and trailing spaces through
+the selected native comparison. This is the published example mapping, rather
+than the simplified Int64 large-workload model below.
+
+The [footprint regression](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderScimHostSaveFootprintTests.cs)
+creates two independently owned databases containing the same foreground and
+either 8 or 40 additional resources/memberships in the same graph instance. Both
+contexts use their actual measured native connection and mutation-qualified
+Host transaction. The joint action performs:
+
+1. One tracked membership insertion through public `SaveGraphHostChangesAsync`.
+2. A save with no new tracked change.
+3. Actual membership deletion/persistence followed by an injected Host callback
+   failure, requiring the stored removal to roll back.
+
+The completed November 3 local comparison observed:
+
+| Target / unit | Background memberships | Add | No tracked change | Removal plus callback-failure rollback |
+| --- | ---: | ---: | ---: | ---: |
+| PostgreSQL 18, native command executions | 8 | 98 | 0 | 104 |
+| PostgreSQL 18, native command executions | 40 | 98 | 0 | 104 |
+| SQLite memory, native statement starts | 8 | 71 | 0 | 68 |
+| SQLite memory, native statement starts | 40 | 71 | 0 | 68 |
+
+Both footprint cases passed; the accompanying six public SCIM service scenarios
+also passed on each of those two targets at this checkpoint. Those are two
+local footprint cases and twelve service cases. The final complete portable
+process separately passed all six footprint cases and all thirty-six public
+SCIM service cases on PostgreSQL 15/16/17/18 and SQLite file/memory. The dated
+native counter observations below are not inferred for another target by
+changing their label.
+
+PostgreSQL reports balanced starts/stops and zero native command failures for
+these spans. The application callback failure occurs after successful native
+persistence, so zero native command failures does not mean the application
+operation succeeded. Its original failure object is preserved. SQLite's native
+trace reports statement starts; it does not supply equivalent completion,
+failure or protocol-byte counters.
+
+For PostgreSQL 18, the two populations also produced equal measured protocol
+traffic in corresponding spans: insertion wrote 23,752/read 194,463 bytes;
+removal/rollback wrote 25,331/read 285,279 bytes; the no-change span reported zero.
+These are connection protocol observations, not per-row payload sizes or a
+portable round-trip unit. Setup, transaction begin, final verification reads and
+observer ownership remain outside the measured local spans.
+
+The assertions retain the inserted membership's generated physical identity
+after failed removal, preserve the original membership and opaque subject key,
+verify groups A/B/D, leave tracking empty and retain the caller's transaction.
+The Host explicitly clears tracked state after the failed attempt; Graph rolls
+back the database boundary rather than rewinding EF objects.
+
+The regression's equal-work assertion is about native execution/statement starts
+across these two same-instance background populations. It is hardware-independent.
+Elapsed time, throughput, allocations and RAM do not decide pass/fail. Equal
+command counts do not by themselves prove equal database examined rows or a
+universally negligible footprint. The fixed cost of 98 PostgreSQL commands is still material
+fixed cost worth including in an application's budget.
+
+This operation does not request the complete initial/final reachability delta
+used by `ScimMembershipService.ChangeAsync`. Requested global net effects retain
+their own population-dependent evaluation. The zero no-change measurement is
+an empty tracked save; it is not a promise that every idempotent Graph mutation
+can return without database work.
+
+## Shared 10k/100k workload definition
+
+The [shared public workload](../../tests/Shared/GraphScalabilityWorkload.cs)
+is consumed by both the
+[native MySQL/MariaDB tests](../../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Adjacency/GraphScalabilityTests.cs)
+and [PostgreSQL tests](../../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderScalabilityTests.cs).
+The two source representations are direct authoritative access and explicitly
+maintained adjacency. Each runs with 10,000 and 100,000 authoritative edges.
+
+One graph instance contains E edges and E+4 nodes. Its fixed foreground is
+1->2->3. The remaining E-2 memberships point from nodes 6..E+3 to node 5,
+creating a large incoming-neighbor population in that same instance. Two nodes
+are isolated. This distinguishes a stable local foreground from large unrelated
+same-instance population, while still forcing an actual large result query.
+
+The declared graph is a directed multigraph with direct non-null Int64 graph,
+node and edge keys and scoped physical primary keys. Its optional adjacency
+contains no compact identities, private proofs, filters, converters, temporal
+features or cost roles. The actual SCIM mapping above has separate evidence;
+these large-layout results cannot be transferred to its initial proof/compact
+bootstrap by changing the workload label.
+
+Setup inserts only authoritative Host rows through finite server-side numeric
+relations. It does not seed derived tables privately. Adjacency is populated
+through actual public `Maintenance().RebuildAsync`. Seed and initial public rebuild have separately recorded structural native work. The
+[shared set-population owner](../../src/Doka.EntityFrameworkCore.Graph/Adjacency/GraphAdjacencySetPopulation.cs)
+is qualified only for its explicit closed layout; other admitted mappings
+retain their complete reference population route.
+
+Each workload executes these separately observed stages:
+
+| Stage | Required behavior |
+| --- | --- |
+| Initial public rebuild, adjacency only | Build real derived coverage from authoritative rows under the maintenance boundary. |
+| First and warm foreground reads | Forward reachability true, reverse false and an original-preserving two-edge shortest path. |
+| Large native neighbor count | Exactly E-2 incoming neighbors of node 5. |
+| Large native neighbor page | 50 ordered keys 6..55 and exact pre-slice total E-2. A 50-row result does not imply only 50 database rows were examined. |
+| Local Graph add/read/remove | Add the independently named 1->3 shortcut, observe one hop, then remove it. |
+| Coordinated Host add/update/remove | Persist an actual tracked edge, observe it, change its endpoint, observe replacement, then remove it through the public Host-save adapter. |
+| Final reads/counts | Restore the initial reachability/path and exactly E authoritative edges plus E+4 nodes. |
+
+The Host transaction uses RepeatableRead on MariaDB/MySQL and Serializable on
+PostgreSQL. Public maintenance and ordinary reads retain their distinct
+[isolation requirements](../provider-quickstart.md#protected-inspection-versus-ordinary-reads).
+The workload commits only after all stages and final authoritative checks.
+
+## Native measurements and diagnostic boundaries
+
+PostgreSQL uses the same physical connection for EF, Graph and the native probe.
+Measurements include direct Graph ADO command starts/stops/failures and protocol
+bytes. MariaDB/MySQL use actual same-session status deltas for Questions,
+statement classes, handlers, rows and bytes. Those deltas include the ending
+status probe. A client command count, native execution count, server Questions
+value and SQLite statement-start count are different units.
+
+`GRAPH_SCALABILITY_STAGE` records each completed stage and
+`GRAPH_SCALABILITY` records the complete case. Failure diagnostics preserve
+completed stages and the original exception; a failed case does not acquire a
+successful final record. Dedicated EXPLAIN tests run separately and are not
+included in the measured workload counters.
+
+The first `cold-read` means the first workload read after model creation,
+schema, seed and any rebuild. It is not a cold process, EF model, server buffer
+pool or operating-system cache. Functional large workloads retain the suite's shared-engine parallelism and
+isolated databases. Runtime/allocation runs use separate BDN processes rather
+than interpreting concurrent xUnit process samples as Graph attribution.
+
+Native EF query-compilation diagnostics use the fixture's existing
+[NativeCommandProbe](../../tests/Shared/MySql/NativeCommandProbe.cs).
+Its `Observe()` scope starts after authoritative seed, and stage records use
+`QueryCompilations` deltas. A redundant singleton compilation observer was
+removed after the complete MySQL 9.7 process exposed EF's service-profile limit
+before workload execution. No additional native DI root or different fixture
+options are needed. The portable scale fixture instead owns its compatible
+native/Graph service root so its intentional engine-specific model profiles do
+not accumulate in EF's automatic process-global provider cache. The
+[qualification ledger](../coverage.md#review-remediation-qualification) preserves
+the failed complete-process attempts, completed native and portable reruns separately
+from the selected passing measurements below.
+
+Existing native command timeouts are retained. There are no CPU/wallclock,
+latency, throughput, allocation or RAM pass/fail thresholds. Correct results,
+identity, rollback and bounded ownership remain functional assertions.
+
+## Intermediate large-input evidence and remaining qualification
+
+The earlier MariaDB 12.3 100k direct/adjacency pair completed its functional
+assertions, but exposed substantial native read amplification:
+
+| Earlier 100k stage | Direct Questions / Rows_read | Adjacency Questions / Rows_read |
+| --- | ---: | ---: |
+| Large neighbor count | 2372 / 1,502,990 | 2374 / 80,079,266 |
+| Large neighbor page with exact total | 2373 / 1,502,990 | 2375 / 80,079,266 |
+
+These are preserved intermediate measurements, before the current native query
+repair. A passing result did not establish an efficient adjacency plan. The
+similar command counts hid a large difference in database row work; therefore
+command-count independence alone is insufficient for large-read qualification.
+
+An intermediate complete MariaDB 12.3 native run then reported 3,417 passed and
+five failed cases: two known external transport controls and three adjacency
+query timeouts, covering the diagnostic neighbor scan and 10k/100k workloads.
+The scalar-only revision did not qualify: these three query failures were
+Graph execution failures, not external driver failures or removed tests. They
+prompted the catalog-qualified native access path described below. The corrected
+four-case MariaDB workload now passes inside the completed repaired native
+process, whose only failures are the two external transport controls.
+The other completed provider results retain their separate actual execution
+scope below; MariaDB success alone was not used to infer them.
+
+## Corrected MariaDB 12.3 workload
+
+All four selected direct/adjacency cases at 10,000 and 100,000 edges passed,
+including exact neighbors/page totals, original-preserving paths, local Graph
+writes, real Host endpoint changes and final authoritative counts. This is the
+executed corrected MariaDB workload, not a result inferred for MySQL, PostgreSQL
+or another complete native profile. The complete MariaDB 12.3 process has
+separate executed evidence, with its two retained external transport failures.
+
+### Qualified native access path
+
+The [named-arc reader](../../src/Doka.EntityFrameworkCore.Graph.MySql/Adjacency/MySqlGraphAdjacencyRead.cs)
+uses the [existing native index reader](../../src/Doka.EntityFrameworkCore.Graph.MySql/Mapping/MySqlGraphNativeIndexFacts.cs)
+to inspect the actual complete primary-key tuple before selecting its logical
+original lookup. It verifies ordered columns, uniqueness, no prefix, BTREE,
+ascending direction and native visibility against the mapped scope/generation/
+logical-key/kind/orientation tuple. Qualifying this named-adjacency reader adds
+one native catalog inventory. It does not require SHOW privileges or select an
+index merely from a model annotation.
+
+The selected native root uses that qualified `PRIMARY` path while retaining the
+original ownership/decoder predicates and correlated scalar check. Mutation-frame
+current roots keep their existing `LOCK IN SHARE MODE`; ordinary reads retain
+their captured read view. A nonmatching native tuple does not receive the hint
+and retains the existing qualified unhinted route. The scalar expression alone
+was not an accepted performance fix; actual native access and executed work
+are part of this qualification.
+
+### Actual native work
+
+The following structural native counters are from the completed
+November 3 corrected-observer MariaDB 12.3 four-case repetition, including
+configuration projection and typed parameter reuse. All four passed. The prior
+complete 3,440-case native process passed 3,438 and failed only the two known
+external transport controls; product assemblies are byte-identical across those
+executions. The test-only observer lifetime changed. Runtime/allocation
+comparisons now belong to BDN rather than those historical process samples.
+
+Each measured cell below is **Questions / Rows_read**, including the ending
+status probe. Rows_read is a server status count, not physical disk IO or a
+distinct-row count. A dash means the direct layout has no derived public rebuild.
+First and warm foreground reads have equal Questions/Rows_read in these records;
+this is not an assertion of equal elapsed time, allocations or cache warmth.
+
+| Edges | Layout | Initial public rebuild | First / warm foreground read | Large neighbor count | Page with exact total |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 10,000 | Direct | - | 60 / 40,063 | 263 / 149,475 | 264 / 149,475 |
+| 10,000 | Adjacency | 60 / 250,053 | 69 / 40,083 | 266 / 189,213 | 267 / 189,213 |
+| 100,000 | Direct | - | 60 / 400,063 | 2,372 / 1,502,990 | 2,373 / 1,502,990 |
+| 100,000 | Adjacency | 60 / 2,500,053 | 69 / 400,083 | 2,375 / 1,902,728 | 2,376 / 1,902,728 |
+
+At 100k, the corrected adjacency count now records 1,902,728 rows versus the
+preserved earlier 80,079,266-row observation for that workload. Direct count
+records 1,502,990. The corrected page adds one Question to its count workload
+and reports the same Rows_read in each layout. This is actual selected native
+work; it does not make adjacency a universal read winner.
+
+The first/warm foreground bundle still reads about 4E rows: 400,063 direct and
+400,083 with adjacency at 100k. Public rebuild reads 2,500,053 rows at 100k despite
+a fixed 60 Questions. Passing the large-neighbor case does not establish that
+small pair reads or maintenance are independent of the total population.
+
+| Edges | Layout | Local Graph add | Local Graph remove | Host add | Host endpoint update | Host remove |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 10,000 | Direct | 44 / 20,044 | 29 / 20,013 | 5 / 0 | 6 / 1 | 6 / 1 |
+| 10,000 | Adjacency | 95 / 64 | 45 / 21 | 57 / 27 | 75 / 46 | 52 / 21 |
+| 100,000 | Direct | 44 / 200,044 | 29 / 200,013 | 5 / 0 | 6 / 1 | 6 / 1 |
+| 100,000 | Adjacency | 95 / 64 | 45 / 21 | 57 / 27 | 75 / 46 | 52 / 21 |
+
+Maintained local-write row work is stable across these two populations, but the
+fixed overhead remains visible: 95 Questions for Graph add and 57/75/52 for the
+three Host stages. Direct Graph writes use fewer Questions but read about 2E
+rows for their broader protection. The direct Host-save layout has no selected
+proof/adjacency upkeep and forwards ordinary EF persistence. Comparing its 5/6/6
+Questions to protected maintained Host work is not an equal-obligation benchmark.
+
+### Runtime and allocation reproduction
+
+The earlier single-pass GC/RSS observations are not retained as performance
+rankings. Execute `ScalabilityBenchmarks` and `ScimBenchmarks` through BDN for
+warmed, repeated complete workloads. Structural counts below remain scoped to
+their recorded inputs; a correct result does not prove negligible footprint.
+
+## Retained MariaDB branches and MySQL 9.7
+
+All six native targets completed their full native processes, with only the two
+known transport controls failing per target. MySQL 9.7 used the corrected native
+compilation observer for its complete rerun; the other five completed their full
+processes on the prior test assembly and then passed all twenty changed-harness
+scale repetitions. Product assemblies are unchanged. The six external public
+consumer processes passed 105 cases each, and actual NestedSet coexistence
+passed four per target. These are distinct execution scopes; repeated scale
+cases are not additional unique contract cases.
+
+The 100k MariaDB branch comparison below uses the corrected-observer execution.
+Each cell is Questions / Rows_read. A branch-specific difference of a few rows
+is preserved rather than copying MariaDB 12.3 measurements to another server.
+
+| MariaDB | Layout | Rebuild | First foreground read | Neighbor count | Page with exact total |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 10.11 | Direct | - | 60 / 400,063 | 2,372 / 1,502,990 | 2,373 / 1,502,990 |
+| 10.11 | Adjacency | 60 / 2,500,057 | 69 / 400,085 | 2,375 / 1,902,728 | 2,376 / 1,902,728 |
+| 11.4 | Direct | - | 60 / 400,063 | 2,372 / 1,502,990 | 2,373 / 1,502,990 |
+| 11.4 | Adjacency | 60 / 2,500,054 | 69 / 400,083 | 2,375 / 1,902,728 | 2,376 / 1,902,728 |
+| 11.8 | Direct | - | 60 / 400,063 | 2,372 / 1,502,990 | 2,373 / 1,502,990 |
+| 11.8 | Adjacency | 60 / 2,500,053 | 69 / 400,083 | 2,375 / 1,902,728 | 2,376 / 1,902,728 |
+| 12.3 | Direct | - | 60 / 400,063 | 2,372 / 1,502,990 | 2,373 / 1,502,990 |
+| 12.3 | Adjacency | 60 / 2,500,053 | 69 / 400,083 | 2,375 / 1,902,728 | 2,376 / 1,902,728 |
+
+MySQL does not expose MariaDB's `Rows_read` status value in these records. The
+following MySQL 9.7 cells are Questions / Handler_read_key /
+Handler_read_next / Handler_read_rnd_next. Handler calls are different native
+operations, not distinct examined rows, physical IO or a sum interchangeable
+with MariaDB Rows_read. They retain the ending session-status observation.
+
+| Edges | Layout | Rebuild | First / warm read | Neighbor count | Page with exact total |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 10,000 | Direct | - | 60 / 121 / 40,024 / 12 | 263 / 208,942 / 19,796 / 40,008 | 264 / 208,943 / 19,845 / 40,008 |
+| 10,000 | Adjacency | 66 / 200,538 / 140,374 / 74 | 69 / 309 / 127 / 27 | 266 / 248,736 / 39,693 / 40,013 | 267 / 248,737 / 39,742 / 40,013 |
+| 100,000 | Direct | - | 60 / 121 / 400,024 / 12 | 2,372 / 2,101,051 / 199,093 / 400,008 | 2,373 / 2,101,052 / 215,549 / 400,008 |
+| 100,000 | Adjacency | 66 / 1,900,524 / 1,200,358 / 74 | 69 / 309 / 127 / 27 | 2,375 / 2,533,641 / 431,797 / 400,013 | 2,376 / 2,533,642 / 431,846 / 400,013 |
+
+The first/warm native operation cells are equal within each MySQL 9.7 case.
+At 100k the direct foreground uses 400,024 sequential handler reads, versus 127
+with adjacency. This useful native distinction does not eliminate the large
+neighbor workload's population work or command batches.
+
+| MySQL 9.7, both populations | Local Graph add / remove Questions | Host add / endpoint update / remove Questions |
+| --- | ---: | ---: |
+| Direct | 50 / 35 | 5 / 6 / 6 |
+| Adjacency | 103 / 53 | 65 / 83 / 60 |
+
+The existing native compilation probe reports six EF query compilations for
+the 100k neighbor count and two for its exact-total page in both layouts.
+These are actual observer deltas, not query execution counts or an absence of
+compilation. MySQL 8.4's four changed-harness scale cases also passed; its
+native full process retains only the same two transport failures. Runtime
+and allocation rankings require BDN output, not shared-process samples.
+
+## Corrected PostgreSQL 18 workload
+
+The final complete portable process passed sixteen corresponding
+direct/adjacency cases at 10k/100k edges, four on each PostgreSQL 15/16/17/18,
+plus four separate native plan controls and four service-root lifetime/model
+controls. The PostgreSQL 18 measurements below come from that complete
+1,902-passing-case process. Every measured stage reports equal command
+starts/stops and zero native failures. The source still uses its qualified Host
+transaction; these measurements are not performance evidence for another
+mapping or an unmeasured database engine.
+
+| Edges | Layout | Rebuild command starts | First / warm read starts | Neighbor count starts | Page with exact total starts |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 10,000 | Direct | - | 78 / 78 | 192 | 193 |
+| 10,000 | Adjacency | 142 | 96 / 96 | 198 | 199 |
+| 100,000 | Direct | - | 78 / 78 | 1,598 | 1,599 |
+| 100,000 | Adjacency | 142 | 96 / 96 | 1,604 | 1,605 |
+
+| Layout, both populations | Local Graph add / remove starts | Host add / endpoint update / remove starts |
+| --- | ---: | ---: |
+| Direct | 29 / 23 | 3 / 3 / 3 |
+| Adjacency | 67 / 69 | 69 / 128 / 79 |
+
+The adjacency Host update has a substantial fixed 128-command cost, although
+these two populations report the same local counts. The direct Host mapping
+has no selected proof/adjacency upkeep, so its three ordinary EF commands do
+not represent the same obligations.
+
+At the later post-parameter-reuse 100k checkpoint, direct count reads
+12,558,537/writes 9,154,966 protocol bytes; adjacency reads
+12,584,360/writes 9,501,459. Their exact-total pages read
+12,560,167 and 12,585,990 bytes, respectively. These are native connection
+transport measurements, not server examined-row counts; they cannot establish
+population-independent database read work from stable foreground starts.
+
+The repeated BDN scalability cases retain this actual public workload and
+its native isolation/cleanup. Historical single-pass timing/GC figures are
+not an authority for runtime or memory conclusions. Structural observations
+above do not imply population-independent database work.
+
+## Shared configuration, parameter and index ownership
+
+The [configured-route projection cache](../../src/Doka.EntityFrameworkCore.Graph/Storage/GraphConnectionConfigurationCache.cs)
+is shared by the MySQL/MariaDB, PostgreSQL, SQLite and SQL Server reference
+providers. Weak connection keys and a weak reference to the exact immutable
+configuration string avoid rooting closed connections or retaining credentials.
+Only an allowlisted nonsecret projection is retained. An equal-content replacement
+string is reparsed: SQLite private stores can have different reference identities.
+This cache does not replace native connection/database/session authority checks.
+SQLite resolves relative paths and `DataDirectory` against the current Host
+environment on each capture, rather than caching their resolved location.
+
+The [uniform-column classifier](../../src/Doka.EntityFrameworkCore.Graph/Storage/GraphUniformBatchColumn.cs)
+is consumed by both the
+[native typed set writer](../../src/Doka.EntityFrameworkCore.Graph.MySql/Queries/Results/MySqlGraphSetTable.cs)
+and [shared relational set writer](../../src/Doka.EntityFrameworkCore.Graph/Queries/Relational/Sets/GraphRelationalSetTable.cs).
+One typed parameter can serve an identical eligible immutable value in one
+column of the current command chunk. Reuse does not cross columns or chunks,
+collapse rows or change input ordinals. The closed value set and unconverted
+mapping, or exact EF `EnumToNumberConverter<,>`, avoid custom equality/converter
+calls. Custom, composed and subclassed converters and mutable values retain
+individual cell bindings. This is parameter representation, not native key
+comparison or a second bulk-mutation semantic contract.
+
+The [common model index planner](../../src/Doka.EntityFrameworkCore.Graph/Indexes/GraphIndexPlanner.cs)
+adds the complete logical original identity to endpoint-leading multigraph
+adjacency lookup tuples only when the provider's existing native key-width
+policy admits the full index. Otherwise it retains the original narrower tuple;
+there is no implicit key truncation or new rejection of wide keys. Migration
+metadata owns the resulting index DDL. The MySQL catalog-qualified `PRIMARY`
+lookup described above separately verifies actual installed native facts before
+using its hint. An intended model index is not a native execution proof.
+
+## Provider and integration qualification
+
+| Required scope | Status on this page |
+| --- | --- |
+| Corrected MariaDB 12.3 direct/adjacency 10k and 100k public workload | Executed: four passed, with the native work and remaining costs above. |
+| Corrected MySQL 9.7 direct/adjacency 10k and 100k public workload | Executed: four passed inside its complete corrected-harness native process; actual handlers/commands/process costs above. |
+| Corrected PostgreSQL 18 direct/adjacency 10k and 100k public workload | Executed: four PostgreSQL 18 cases plus its native plan control; sixteen large cases/four plans passed across PostgreSQL 15-18 inside complete integration. |
+| Complete repaired provider/native integration | All six native profiles completed with only the two retained transport failures each; all 24 native large cases, 630 public consumer cases and 24 coexistence cases passed. Complete portable matrix passed 1,902 cases, with zero failed/unexecuted and exit zero. |
+
+The measured primary-provider workload scope is qualified. Residual work,
+external transport failures, optional-mapping boundaries and the absence of
+native SQL Server evidence remain explicit. There is no claim of universally
+faster adjacency or an application-invisible footprint.
+
+## Reproduction
+
+Use the repository's pinned .NET 10 SDK and Docker/Testcontainers configuration.
+Build the actual solution before selecting cases:
+
+```sh
+dotnet build Doka.EntityFrameworkCore.Graph.slnx --configuration Release
+DOKA_GRAPH_TEST_TARGET=mariadb123 dotnet test tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj --configuration Release --no-build --no-restore --filter "FullyQualifiedName~GraphScalabilityTests.Large_graph_reports_native_read_local_mutation_and_host_save"
+DOKA_GRAPH_TEST_TARGET=mysql97 dotnet test tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj --configuration Release --no-build --no-restore --filter "FullyQualifiedName~GraphScalabilityTests.Large_graph_reports_native_read_local_mutation_and_host_save"
+DOKA_GRAPH_PROVIDER_TARGET=postgres18 dotnet test tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Doka.EntityFrameworkCore.Graph.Providers.Tests.csproj --configuration Release --no-build --no-restore --filter "FullyQualifiedName~ProviderScalabilityTests.Large_graph_reports_native_read_local_mutation_and_host_save"
+DOKA_GRAPH_PROVIDER_TARGET=postgres18 dotnet test tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Doka.EntityFrameworkCore.Graph.Providers.Tests.csproj --configuration Release --no-build --no-restore --filter "FullyQualifiedName~ProviderScimHostSaveFootprintTests"
+DOKA_GRAPH_PROVIDER_TARGET=sqlite-memory dotnet test tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Doka.EntityFrameworkCore.Graph.Providers.Tests.csproj --configuration Release --no-build --no-restore --filter "FullyQualifiedName~ProviderScimHostSaveFootprintTests"
+```
+
+Use separate processes for retained native target profiles. The focused selectors
+reproduce these declared workloads; they do not replace the complete suites.
+SQL Server remains secondary and has no native large-input result in this ARM
+environment. [Coverage](../coverage.md) owns the complete execution ledger.
