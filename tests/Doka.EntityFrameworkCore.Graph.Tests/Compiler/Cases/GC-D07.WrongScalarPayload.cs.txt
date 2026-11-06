@@ -1,0 +1,4 @@
+internal static class WrongScalarPayload
+{
+    internal static void Check(GraphDataBuilder<MembershipRow, string?> data) => data.Value(row => row.Adjustment);
+}

@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup Label="Shared runner configuration">
+    <None Include="../Shared/xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Label="Shared comparison workload choices">
+    <Compile Include="../Shared/ComparisonWorkloads/GraphComparisonChoices.cs" Link="Comparisons/GraphComparisonChoices.cs" />
+  </ItemGroup>
+  <PropertyGroup>
+    <RunSettingsFilePath
+      Condition="'$(RunSettingsFilePath)' == '' and '$(DOKA_GRAPH_TEST_TARGET)' == ''"
+    >$(MSBuildProjectDirectory)/LocalMariaDb123.runsettings</RunSettingsFilePath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/GraphSourceExplainObserver.cs" Link="Diagnostics/GraphSourceExplainObserver.cs" />
+    <Compile Include="../Shared/GraphScalabilityScenario.cs" Link="Scalability/GraphScalabilityScenario.cs" />
+    <Compile Include="../Shared/GraphScalabilityWorkload.cs" Link="Scalability/GraphScalabilityWorkload.cs" />
+    <Compile Include="../Shared/ComparisonWorkloads/NativeDynamicReachabilityStudy.cs" Link="Studies/NativeDynamicReachabilityStudy.cs" />
+    <Compile Include="../Shared/ComparisonWorkloads/NativeStudyModel.cs" Link="Studies/NativeStudyModel.cs" />
+    <Compile Include="../Shared/GraphPopulationRegressionScenario.cs" Link="Scalability/GraphPopulationRegressionScenario.cs" />
+    <Compile Include="../Shared/GraphAdjacencyReadRegressionScenario.cs"
+             Link="Scalability/GraphAdjacencyReadRegressionScenario.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- WHY: Process studies build and copy their actual helper in Debug and Release alike. -->
+    <ProjectReference Include="../../eng/Doka.Graph.Experiments/Doka.Graph.Experiments.csproj"
+                      ReferenceOutputAssembly="false" OutputItemType="GraphStudyWriter" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" IncludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Testcontainers.MariaDb" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- WHY: Reuse the actual compiler protocol; a copied driver would let provider checks drift. -->
+    <Compile Include="../Shared/Compiler/GraphCompilerDriver.cs" Link="Compiler/GraphCompilerDriver.cs" />
+    <Compile Include="../Shared/GraphFeatureOwnerIndexModel.cs" Link="Fixtures/GraphFeatureOwnerIndexModel.cs" />
+    <EmbeddedResource Include="../TestImages.Dockerfile" LogicalName="Doka.Graph.TestImages" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- WHY: Both pure and native studies execute the same paper-derived candidate implementations. -->
+    <Compile Include="../../eng/Doka.Graph.Experiments/DynamicReachability/*.cs"
+             Link="Studies/DynamicReachability/%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- WHY: Native and coexistence cases consume one shared fixture source owner. -->
+    <Compile Include="../Shared/MySql/Imports.cs" Link="Imports.cs" />
+    <Compile Include="../Shared/MySql/GraphDatabaseFixture.cs" Link="Fixtures/GraphDatabaseFixture.cs" />
+    <Compile Include="../Shared/MySql/NativeServiceProviderOwner.cs" Link="Fixtures/NativeServiceProviderOwner.cs" />
+    <Compile Include="../Shared/MySql/MariaDbGraphServer.cs" Link="Fixtures/MariaDbGraphServer.cs" />
+    <Compile Include="../Shared/MySql/NativeCleanupDiagnostics.cs" Link="Fixtures/NativeCleanupDiagnostics.cs" />
+    <Compile Include="../Shared/MySql/MariaDbTarget.cs" Link="Fixtures/MariaDbTarget.cs" />
+    <Compile Include="../Shared/MySql/NativeCommandProbe.cs" Link="Fixtures/NativeCommandProbe.cs" />
+    <Compile Include="../Shared/MySql/NativeNullInterceptors.cs" Link="Fixtures/NativeNullInterceptors.cs" />
+    <Compile Include="../Shared/MySql/NativeGraphDefinitions.cs" Link="Fixtures/NativeGraphDefinitions.cs" />
+    <Compile Include="../Shared/MySql/NativeHostModels.cs" Link="Fixtures/NativeHostModels.cs" />
+  </ItemGroup>
+</Project>

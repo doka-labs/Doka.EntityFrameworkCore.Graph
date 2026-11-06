@@ -1,0 +1,5 @@
+internal static class WrongTimeConverter
+{
+    internal static void Check(GraphTimeBuilder time, ValueConverter<DateTime, long> converter)
+        => time.UseInputConverter(converter);
+}

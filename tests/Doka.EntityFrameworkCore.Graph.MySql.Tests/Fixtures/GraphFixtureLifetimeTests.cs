@@ -1,0 +1,88 @@
+using Xunit.v3;
+
+namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
+
+/// <summary>Checks fixture cancellation against the pinned framework's actual context transitions.</summary>
+public sealed class GraphFixtureLifetimeTests
+{
+    /// <summary>Run cancellation reaches shared startup after xUnit disposes its initialization snapshot.</summary>
+    [Fact]
+    public async Task RunCancellationReachesTheFixtureAfterInitializationContextDisposal()
+    {
+        // WHY: Each synthetic framework context stays inside its own execution flow. The real
+        // test context is inherited into Task.Run and is never modified or disposed in the parent.
+        await Task.Run(
+            async () =>
+            {
+                // Arrange
+                var assembly = (IXunitTestAssembly)TestContext.Current.TestAssembly!;
+                using var runCancellation = new CancellationTokenSource();
+                TestContext.SetForTestAssembly(assembly, TestEngineStatus.Initializing, runCancellation.Token);
+                using var initializationContext = (TestContext)TestContext.Current;
+                var initializationToken = initializationContext.CancellationToken;
+                await using var fixture = new GraphDatabaseFixture();
+                await fixture.InitializeAsync();
+                TestContext.SetForTestAssembly(assembly, TestEngineStatus.Running, runCancellation.Token);
+                using var runningContext = (TestContext)TestContext.Current;
+                initializationContext.Dispose();
+                ((INotifyTestAssemblyLifecycle)fixture).OnTestAssemblyStarting(assembly);
+                var startupToken = ReadStartupToken(fixture);
+
+                // Act
+                runCancellation.Cancel();
+
+                // Assert
+                Assert.False(initializationToken.IsCancellationRequested);
+                Assert.True(startupToken.IsCancellationRequested);
+            },
+            TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Fixture teardown cancels pending startup after the framework's running snapshot ends.</summary>
+    [Fact]
+    public async Task FixtureTeardownCancelsStartupAfterRunningContextDisposal()
+    {
+        await Task.Run(
+            async () =>
+            {
+                // Arrange
+                var assembly = (IXunitTestAssembly)TestContext.Current.TestAssembly!;
+                using var runCancellation = new CancellationTokenSource();
+                TestContext.SetForTestAssembly(assembly, TestEngineStatus.Initializing, runCancellation.Token);
+                using var initializationContext = (TestContext)TestContext.Current;
+                await using var fixture = new GraphDatabaseFixture();
+                await fixture.InitializeAsync();
+                TestContext.SetForTestAssembly(assembly, TestEngineStatus.Running, runCancellation.Token);
+                using var runningContext = (TestContext)TestContext.Current;
+                initializationContext.Dispose();
+                ((INotifyTestAssemblyLifecycle)fixture).OnTestAssemblyStarting(assembly);
+                var startupToken = ReadStartupToken(fixture);
+                ((INotifyTestAssemblyLifecycle)fixture).OnTestAssemblyFinished(assembly);
+                runningContext.Dispose();
+
+                // Act
+                await fixture.DisposeAsync();
+
+                // Assert
+                Assert.False(runCancellation.IsCancellationRequested);
+                Assert.True(startupToken.IsCancellationRequested);
+            },
+            TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Reads the token consumed by the startup factory without adding a fixture API for tests.</summary>
+    private static CancellationToken ReadStartupToken(
+        GraphDatabaseFixture fixture
+    )
+    {
+        // WHY: This focused regression pins resource ownership; a public test-only fixture knob
+        // would make production-style fixture code carry another declared configuration surface.
+        var field = typeof(GraphDatabaseFixture).GetField(
+                "_lifetimeToken",
+                BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new InvalidOperationException("The fixture startup token field is missing.");
+
+        return (CancellationToken)(field.GetValue(fixture)
+            ?? throw new InvalidOperationException("The fixture startup token was not initialized."));
+    }
+}

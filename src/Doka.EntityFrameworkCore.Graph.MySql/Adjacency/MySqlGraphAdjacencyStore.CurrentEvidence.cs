@@ -1,0 +1,149 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql;
+
+internal static partial class MySqlGraphAdjacencyStore
+{
+    /// <summary>Correlates anomalous candidate effects through the existing complete current-source scalar
+    /// proof.</summary>
+    private static async ValueTask<GraphAdjacencyContributionEvidence> ReadCurrentContributionAsync(
+        MySqlGraphWriteProtection.MaintenanceScope scope,
+        ulong generation,
+        MySqlGraphWriteProtection.CurrentPage page,
+        object?[] row,
+        GraphArcSet arcs,
+        CancellationToken token
+    )
+    {
+        var protection = scope.Protection;
+        var frame = protection.Frame;
+        var inputs = page.NativeInputs(row);
+        RelationalDataReader? reader = null;
+        MySqlGraphMutationScope.NativeObservation? processing = null;
+        Exception? failure = null;
+        var reserved = false;
+        var evidence = default(GraphAdjacencyContributionEvidence);
+
+        try
+        {
+            page.RequireRow(scope, row);
+            processing = frame.BeginNativeScalarObservation(token);
+            var parameters = new List<MySqlGraphParameter>();
+            var sql = BindOriginalInspectionSql(
+                scope,
+                generation,
+                page,
+                row,
+                0,
+                parameters,
+                processing.Value);
+
+            frame.Execution.Retain(1);
+            reserved = true;
+            var actual = await MySqlGraphCommand
+                .ReadProtectionAsync(frame.Lease, frame.Execution, sql, parameters, token)
+                .ConfigureAwait(false);
+
+            reader = actual.Reader;
+            var native = actual.NativeReader
+                ?? throw Invariant("The candidate contribution proof has no genuine native scalar owner.");
+
+            inputs.RequireCurrent(frame, protection.Descriptor);
+            processing.Value.RequireScalarCurrent(frame, token);
+
+            if (native.FieldCount != 12
+                || !await native
+                    .ReadAsync(token)
+                    .ConfigureAwait(false))
+            {
+                throw Invariant("The candidate contribution proof lost its complete current-source tuple.");
+            }
+
+            frame.Execution.AcquireTransition();
+            var aggregate = new GraphAdjacencyAggregateEvidence(
+                native.GetInt64(4),
+                native.GetInt64(5),
+                native.GetInt64(6),
+                native.GetInt64(7),
+                native.GetInt64(8),
+                native.GetInt64(9),
+                native.GetInt64(10),
+                native.GetInt64(11));
+
+            if (native.GetInt32(0) != 0
+                || GraphAdjacencyMaintenance.InspectContribution(
+                    aggregate,
+                    protection.Descriptor.IsMultigraph,
+                    arcs.Count) is not GraphAdjacencyContributionDefect.None)
+            {
+                throw Invariant("An unproved candidate insertion lacks its complete actual native contribution.");
+            }
+
+            evidence = new GraphAdjacencyContributionEvidence(
+                true,
+                checked((int)aggregate.Orientations),
+                (aggregate.FirstOrientation == 1
+                    ? 1U
+                    : 0)
+                | (aggregate.SecondOrientation == 1
+                    ? 2U
+                    : 0));
+
+            _ = GraphAdjacencyMaintenance.RequireContribution(evidence, arcs.Count);
+
+            if (await native
+                .ReadAsync(token)
+                .ConfigureAwait(false))
+            {
+                frame.Execution.AcquireTransition();
+                throw Invariant("The candidate contribution proof returned multiple current-source tuples.");
+            }
+
+            if (await native
+                .NextResultAsync(token)
+                .ConfigureAwait(false))
+            {
+                throw Invariant("The candidate contribution proof returned an unrelated native result set.");
+            }
+        }
+        catch (Exception primary)
+        {
+            failure = primary;
+        }
+
+        failure = await MySqlGraphMutationCleanup
+            .DisposeAsync(frame.Boundary, reader, failure)
+            .ConfigureAwait(false);
+
+        if (reserved)
+        {
+            failure = MySqlGraphMutationCleanup.Release(frame.Boundary, frame.Execution, 1, failure);
+        }
+
+        if (processing is { } observation)
+        {
+            try
+            {
+                inputs.RequireCurrent(frame, protection.Descriptor);
+                observation.RequireScalarCurrent(frame, CancellationToken.None);
+            }
+            catch (Exception secondary)
+            {
+                failure = MySqlGraphMutationCleanup.Append(frame.Boundary, failure, secondary);
+            }
+
+            try
+            {
+                observation.Dispose();
+            }
+            catch (Exception secondary)
+            {
+                failure = MySqlGraphMutationCleanup.Append(frame.Boundary, failure, secondary);
+            }
+        }
+
+        GraphReadCleanup.Throw(failure);
+        protection.Validate();
+        page.RequireRow(scope, row);
+
+        return evidence;
+    }
+}

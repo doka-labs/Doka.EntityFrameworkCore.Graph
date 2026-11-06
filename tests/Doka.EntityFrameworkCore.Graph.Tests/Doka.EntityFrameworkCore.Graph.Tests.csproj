@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph/Doka.EntityFrameworkCore.Graph.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.Sqlite/Doka.EntityFrameworkCore.Graph.Sqlite.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" IncludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- WHY: Both offline and native generated-model checks compile through one maintained SDK driver. -->
+    <Compile Include="../Shared/Compiler/GraphCompilerDriver.cs" Link="Compiler/GraphCompilerDriver.cs" />
+    <Compile Include="../Shared/GraphFeatureOwnerIndexModel.cs" Link="Fixtures/GraphFeatureOwnerIndexModel.cs" />
+    <EmbeddedResource Include="Compiler/Cases/*.cs.txt" WithCulture="false" />
+  </ItemGroup>
+</Project>

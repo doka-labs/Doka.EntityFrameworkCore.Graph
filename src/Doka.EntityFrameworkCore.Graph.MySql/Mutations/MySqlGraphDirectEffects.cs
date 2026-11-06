@@ -1,0 +1,309 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql;
+
+internal interface IMySqlGraphDirectEffects
+{
+    MySqlGraphMutationScope Scope { get; }
+
+    ValueTask RecordAsync(
+        object change,
+        CancellationToken cancellationToken
+    );
+}
+
+/// <summary>Stages requested direct events in bounded batches with the shared native result domains.</summary>
+internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
+    : IMySqlGraphDirectEffects, IMySqlGraphHostChangePublisher, IAsyncDisposable
+    where TGraphKey : notnull
+    where TNodeKey : notnull
+    where TEdgeKey : notnull
+{
+    private const int BatchSize = 128;
+    private readonly GraphMutationBinding<TGraphKey> _binding;
+    private readonly List<object?[]> _buffer = new(BatchSize);
+    private readonly string[] _columns;
+    private readonly GraphKeyDescriptor? _edges;
+    private readonly GraphKeyDescriptor _nodes;
+    private readonly MySqlGraphSetTable _table;
+    private string _address = null!;
+    private bool _disposed;
+    private bool _published;
+
+    private MySqlGraphDirectEffects(
+        GraphMutationBinding<TGraphKey> binding,
+        MySqlGraphMutationScope scope,
+        MySqlGraphSetTable table
+    )
+    {
+        _binding = binding;
+        Scope = scope;
+        _table = table;
+        _nodes = MySqlGraphWorksetModelPolicy.NodeKey(binding.Descriptor);
+        _edges = binding.Descriptor.IsMultigraph
+            ? binding.Descriptor.Sources.First(source => source.Kind is GraphSourceKind.Edge)
+                .Key
+            : null;
+
+        var columns = new List<string>
+        {
+            "EffectOperation",
+            "EffectKind",
+            "Kind",
+        };
+
+        columns.AddRange(_nodes.Components.Select((_, index) => "S" + index.ToString(CultureInfo.InvariantCulture)));
+        columns.AddRange(_nodes.Components.Select((_, index) => "T" + index.ToString(CultureInfo.InvariantCulture)));
+
+        if (_edges is { } edges)
+        {
+            columns.AddRange(edges.Components.Select((_, index) => "E" + index.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        _columns = columns.ToArray();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        Scope.Execution.Release(_buffer.Count);
+        _buffer.Clear();
+        await _table
+            .DisposeAsync()
+            .ConfigureAwait(false);
+    }
+
+    public MySqlGraphMutationScope Scope { get; }
+
+    public async ValueTask RecordAsync(
+        object value,
+        CancellationToken cancellationToken
+    )
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        Scope.Validate(cancellationToken);
+
+        if (_published || value is not GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey> change)
+        {
+            throw new InvalidOperationException("A direct event must retain its actual graph's typed native relation.");
+        }
+
+        change.Edge.EnsureValid();
+        var values = new object?[_columns.Length];
+        values[0] = change.OperationIndex;
+        values[1] = change.Kind;
+        values[2] = change.Edge.Kind;
+        var source = MySqlGraphProjection.Split(_nodes, change.Edge.Source);
+        var target = MySqlGraphProjection.Split(_nodes, change.Edge.Target);
+        var offset = 3;
+
+        for (var index = 0; index < source.Length; index++)
+        {
+            values[offset++] = source[index];
+        }
+
+        for (var index = 0; index < target.Length; index++)
+        {
+            values[offset++] = target[index];
+        }
+
+        if (_edges is { } edges)
+        {
+            var key = MySqlGraphProjection.Split(edges, change.Edge.Key);
+
+            for (var index = 0; index < key.Length; index++)
+            {
+                values[offset++] = key[index];
+            }
+        }
+
+        Scope.Execution.Retain(1);
+
+        try
+        {
+            _buffer.Add(values);
+        }
+        catch
+        {
+            Scope.Execution.Release(1);
+
+            throw;
+        }
+
+        if (_buffer.Count == BatchSize)
+        {
+            await FlushAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    public ValueTask<IMySqlGraphHostEdgeBefore?> CaptureHostBeforeAsync(
+        MySqlGraphWriteProtection protection,
+        MySqlGraphWriteProtection.ProtectedRow before,
+        CancellationToken cancellationToken
+    ) => MySqlGraphEdgeWriter.CaptureHostBeforeAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        _binding,
+        protection,
+        before,
+        cancellationToken);
+
+    public ValueTask PublishHostChangeAsync(
+        MySqlGraphWriteProtection protection,
+        IMySqlGraphHostEdgeBefore? before,
+        MySqlGraphWriteProtection.ProtectedRow? current,
+        CancellationToken cancellationToken
+    ) => MySqlGraphEdgeWriter.PublishHostChangeAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        _binding,
+        protection,
+        before,
+        current,
+        cancellationToken);
+
+    internal static async ValueTask<MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>> OpenAsync(
+        GraphMutationBinding<TGraphKey> binding,
+        MySqlGraphMutationScope scope,
+        CancellationToken cancellationToken
+    )
+    {
+        var session = await MySqlGraphSession
+            .BorrowAsync(scope, binding.HostBinding, cancellationToken)
+            .ConfigureAwait(false);
+
+        var capture = new MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>(
+            binding,
+            scope,
+            new MySqlGraphSetTable(session, binding.Graph.Key));
+
+        try
+        {
+            capture._address = await capture
+                ._table
+                .CreateAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            return capture;
+        }
+        catch (Exception primary)
+        {
+            GraphReadCleanup.Throw(
+                await GraphReadCleanup
+                    .CaptureAsync(capture, primary)
+                    .ConfigureAwait(false));
+
+            throw;
+        }
+    }
+
+    internal async ValueTask<GraphEffectSet<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>>> PublishAsync(
+        Action<CancellationToken> validate,
+        GraphEffectLifetime lifetime,
+        CancellationToken cancellationToken
+    )
+    {
+        var relation = await PublishRelationAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return new GraphEffectSet<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>>(relation, validate, lifetime);
+    }
+
+    internal async ValueTask<GraphQueryRelation<GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>>>
+        PublishRelationAsync(
+            CancellationToken cancellationToken
+        )
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_published)
+        {
+            throw new InvalidOperationException("A requested direct relation may be published only once.");
+        }
+
+        await FlushAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        _published = true;
+        _table.Publish();
+        var row = Expression.Parameter(typeof(Dictionary<string, object>), "directEffect");
+        var graph = MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>.BuildGraphReference(
+            _binding.Graph,
+            row,
+            _table.Metadata,
+            MySqlGraphWorksetModelPolicy.GraphKey(_binding.Descriptor));
+
+        var source = MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>.BuildResultKey(
+            _nodes,
+            "S",
+            row,
+            _table.Metadata);
+
+        var target = MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>.BuildResultKey(
+            _nodes,
+            "T",
+            row,
+            _table.Metadata);
+
+        var kind = MySqlGraphProjection.Property(row, _table.Metadata.FindProperty("Kind")!);
+        var edgeKey = _edges is { } edges
+            ? MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>.BuildResultKey(edges, "E", row, _table.Metadata)
+            : Expression.New(
+                typeof(SimpleEdgeKey<TNodeKey>)
+                    .GetConstructors()
+                    .Single(),
+                source,
+                target,
+                kind);
+
+        var edge = Expression.New(
+            typeof(EdgeReference<TGraphKey, TNodeKey, TEdgeKey>)
+                .GetConstructors()
+                .Single(),
+            graph,
+            edgeKey,
+            source,
+            target,
+            kind);
+
+        var output = Expression.New(
+            typeof(GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>)
+                .GetConstructors()
+                .Single(constructor => constructor.GetParameters()
+                        .Length
+                    == 3),
+            MySqlGraphProjection.Property(row, _table.Metadata.FindProperty("EffectOperation")!),
+            MySqlGraphProjection.Property(row, _table.Metadata.FindProperty("EffectKind")!),
+            edge);
+
+        var selector = Expression.Lambda<Func<Dictionary<string, object>,
+            GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>>>(output, row);
+
+        var order = Expression.Lambda(
+            MySqlGraphProjection.Property(
+                row,
+                _table.Metadata.FindProperty("Sequence")!),
+            row);
+
+        var relation = GraphQueryRelation.Create(_table.Root(_address), selector, [new GraphQueryOrder(order, false)]);
+
+        return relation;
+    }
+
+    private async ValueTask FlushAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        if (_buffer.Count == 0)
+        {
+            return;
+        }
+
+        await _table
+            .AppendAsync(_address, _columns, _buffer, cancellationToken)
+            .ConfigureAwait(false);
+
+        Scope.Execution.Release(_buffer.Count);
+        _buffer.Clear();
+    }
+}

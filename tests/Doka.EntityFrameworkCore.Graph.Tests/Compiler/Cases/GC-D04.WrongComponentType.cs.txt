@@ -1,0 +1,9 @@
+internal static class WrongComponentType
+{
+    internal static void Check(NodeBuilder<ResourceRow> node)
+    {
+        var key = GraphKey.Components((ResourceKey value) => new { value.Kind, value.LocalId },
+            parts => new ResourceKey(parts.Kind, parts.LocalId));
+        node.HasNodeKey(key, row => new { row.Kind, LocalId = row.LocalId.ToString() });
+    }
+}

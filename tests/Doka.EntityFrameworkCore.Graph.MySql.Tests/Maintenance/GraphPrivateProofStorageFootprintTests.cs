@@ -1,0 +1,244 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
+
+/// <summary>Checks bounded metadata dispatch after the actual complete constraint inventory witness.</summary>
+public sealed class GraphPrivateProofStorageFootprintTests
+{
+    private readonly GraphDatabaseFixture _servers;
+
+    public GraphPrivateProofStorageFootprintTests(
+        GraphDatabaseFixture servers
+    )
+    {
+        _servers = servers;
+    }
+
+    /// <summary>Pairs real profiles with empty detail inventories and genuine schema drift.</summary>
+    public static TheoryData<string, string> Cases
+    {
+        get
+        {
+            var result = new TheoryData<string, string>();
+
+            foreach (var target in MariaDbTarget.Selected())
+            {
+                foreach (var shape in new[] { "empty", "unexpected-check", "unexpected-fk", "missing-column" })
+                {
+                    result.Add(target.Alias, shape);
+                }
+            }
+
+            return result;
+        }
+    }
+
+    /// <summary>Skips only already witnessed empty details and reuses exact requested-column completeness.</summary>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task CompleteInventoryAvoidsEmptyDetailsAndDuplicateColumnDiscovery(
+        string target,
+        string shape
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _servers.CreateDatabaseAsync(
+            target,
+            Configure,
+            hostFilters: false,
+            accessRuleFilter: false,
+            cancellationToken: cancellationToken);
+
+        await using var context = database.CreateContext();
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        var definition = GraphBinding.Create(context, typeof(EmptyPrivateGraph));
+        var binding = GraphPrivateProofSchema.Bind(definition.Descriptor, null);
+        Assert.Empty(binding.Source.Metadata.GetForeignKeys());
+        Assert.Empty(
+            definition.Descriptor.StorageChecks.Single(check =>
+                    check.EntityName == binding.Source.Metadata.Name)
+                .Sql);
+
+        var store = StoreObjectIdentifier.Table(
+            binding.Source.Metadata.GetTableName()!,
+            binding.Source.Metadata.GetSchema());
+
+        var helper = context.GetService<ISqlGenerationHelper>();
+        var table = helper.DelimitIdentifier(store.Name, store.Schema);
+        var graph = binding.Address.Single();
+        var column = helper.DelimitIdentifier(graph.GetColumnName(store)!);
+
+        if (shape is "unexpected-check")
+        {
+            await MaintenanceFixture.ExecuteAsync(
+                context,
+                "ALTER TABLE "
+                + table
+                + " ADD CONSTRAINT `UnexpectedPrivateCheck` CHECK ("
+                + column
+                + ">=0)",
+                cancellationToken);
+        }
+        else if (shape is "unexpected-fk")
+        {
+            await MaintenanceFixture.ExecuteAsync(
+                context,
+                "ALTER TABLE "
+                + table
+                + " ADD CONSTRAINT `UnexpectedPrivateOwner` FOREIGN KEY ("
+                + column
+                + ") REFERENCES `EmptyScopeOwners` (`Id`)",
+                cancellationToken);
+        }
+        else if (shape is "missing-column")
+        {
+            var version = binding.Components.Single(property => property.Name == "PrivateVersion");
+            await MaintenanceFixture.ExecuteAsync(
+                context,
+                "ALTER TABLE "
+                + table
+                + " DROP COLUMN "
+                + helper.DelimitIdentifier(version.GetColumnName(store)!),
+                cancellationToken);
+        }
+
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            cancellationToken);
+
+        var execution = new GraphExecutionScope(definition.QueryOptions, cancellationToken);
+        var facts = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            definition,
+            execution,
+            facts,
+            cancellationToken);
+
+        using var observation = database.Probe.Observe();
+
+        // Act
+        var failure = await Record.ExceptionAsync(async () =>
+        {
+            using var range = await MySqlGraphPhysicalSource.AcquireAsync(
+                frame,
+                binding.Source.Metadata,
+                new Dictionary<IProperty, object?> { [graph] = 7L },
+                cancellationToken);
+
+            using var columns = await MySqlGraphPrivateProofStorage.RequireAsync(
+                frame,
+                definition,
+                binding,
+                range,
+                cancellationToken);
+
+            if (shape is "empty")
+            {
+                await frame.CompleteAsync(cancellationToken);
+            }
+        });
+
+        // Assert
+        if (shape is "empty")
+        {
+            Assert.Null(failure);
+            Assert.Single(
+                database.Probe.Commands,
+                command => command.Sql.Contains(
+                    "information_schema.TABLE_CONSTRAINTS",
+                    StringComparison.Ordinal));
+
+            Assert.DoesNotContain(
+                database.Probe.Commands,
+                command => command.Sql.Contains(
+                    "information_schema.REFERENTIAL_CONSTRAINTS",
+                    StringComparison.Ordinal));
+
+            Assert.DoesNotContain(
+                database.Probe.Commands,
+                command => command.Sql.Contains(
+                    "information_schema.CHECK_CONSTRAINTS",
+                    StringComparison.Ordinal));
+
+            Assert.DoesNotContain(
+                database.Probe.Commands,
+                command => command.Sql.StartsWith(
+                    "SELECT COLUMN_NAME FROM information_schema.COLUMNS",
+                    StringComparison.Ordinal));
+
+            Assert.Contains(
+                database.Probe.Commands,
+                command => command.Sql.StartsWith(
+                    "SELECT r.positionId, c.COLUMN_TYPE",
+                    StringComparison.Ordinal));
+        }
+        else
+        {
+            var unavailable = Assert.IsType<GraphQueryException>(failure);
+            Assert.True(
+                unavailable.Reason is GraphQueryFailureReason.UnsupportedCombination
+                    or GraphQueryFailureReason.QualificationUndetermined,
+                unavailable.ToString());
+        }
+
+        Assert.DoesNotContain(
+            database.Probe.Commands,
+            command =>
+                command.Sql.StartsWith("INSERT ", StringComparison.Ordinal)
+                || command.Sql.StartsWith("UPDATE ", StringComparison.Ordinal)
+                || command.Sql.StartsWith("DELETE ", StringComparison.Ordinal));
+
+        Assert.Empty(context.ChangeTracker.Entries());
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Equal(0, database.Probe.HostConstructions);
+        Assert.Equal(0, database.Probe.HostMaterializations);
+    }
+
+    private static void Configure(
+        ModelBuilder model
+    )
+    {
+        model
+            .HasCharSet("utf8mb4")
+            .UseCollation("utf8mb4_unicode_ci");
+
+        model
+            .Entity<EmptyOwner>()
+            .ToTable("EmptyScopeOwners")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<EmptyOwner>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model.HasGraph<EmptyPrivateGraph>(graph =>
+        {
+            graph
+                .IsDirected()
+                .FixedInstance(7L)
+                .PrivateInstanceProofs(proof => proof
+                    .Version()
+                    .Incarnation()
+                    .ToTable("EmptyScopePrivateProofs"));
+
+            graph.HostNodes<EmptyOwner>(node => node.HasNodeKey(row => row.Id));
+        });
+    }
+
+    /// <summary>Declares only fixed global private storage.</summary>
+    public sealed class EmptyPrivateGraph : GraphAccess<long, long> { }
+
+    /// <summary>Supplies the required ordinary graph source without declaring an instance owner.</summary>
+    public sealed class EmptyOwner : INativeHostEntity
+    {
+        /// <summary>Records forbidden Host construction during metadata observation.</summary>
+        public EmptyOwner()
+        {
+            NativeCommandProbe.ObserveConstruction();
+        }
+
+        /// <summary>Gets or sets the genuine mapped physical and canonical owner identity.</summary>
+        public long Id { get; set; }
+    }
+}

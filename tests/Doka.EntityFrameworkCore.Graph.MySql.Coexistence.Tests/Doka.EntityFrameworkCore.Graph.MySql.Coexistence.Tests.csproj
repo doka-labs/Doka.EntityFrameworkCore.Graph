@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup Label="Shared runner configuration">
+    <None Include="../Shared/xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <PropertyGroup>
+    <NativeTestProjectDirectory>../Doka.EntityFrameworkCore.Graph.MySql.Tests</NativeTestProjectDirectory>
+    <RunSettingsFilePath
+      Condition="'$(RunSettingsFilePath)' == '' and '$(DOKA_GRAPH_TEST_TARGET)' == ''"
+    >$(MSBuildProjectDirectory)/$(NativeTestProjectDirectory)/LocalMariaDb123.runsettings</RunSettingsFilePath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference
+      Include="../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
+    <PackageReference Include="Doka.EntityFrameworkCore.NestedSet.MySql" PrivateAssets="all" />
+    <PackageReference Include="Doka.EntityFrameworkCore.MySql" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" IncludeAssets="all" PrivateAssets="all" />
+    <PackageReference Include="Testcontainers.MariaDb" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- WHY: Keep the existing native creation, cleanup, observation and compiler authorities as source links. -->
+    <Compile Include="../Shared/MySql/Imports.cs" Link="Fixtures/NativeImports.cs" />
+    <Compile Include="../Shared/MySql/GraphDatabaseFixture.cs"
+             Link="Fixtures/GraphDatabaseFixture.cs" />
+    <Compile Include="../Shared/MySql/NativeServiceProviderOwner.cs"
+             Link="Fixtures/NativeServiceProviderOwner.cs" />
+    <Compile Include="../Shared/MySql/MariaDbGraphServer.cs"
+             Link="Fixtures/MariaDbGraphServer.cs" />
+    <Compile Include="../Shared/MySql/NativeCleanupDiagnostics.cs"
+             Link="Fixtures/NativeCleanupDiagnostics.cs" />
+    <Compile Include="../Shared/MySql/MariaDbTarget.cs"
+             Link="Fixtures/MariaDbTarget.cs" />
+    <Compile Include="../Shared/MySql/NativeCommandProbe.cs"
+             Link="Fixtures/NativeCommandProbe.cs" />
+    <Compile Include="../Shared/MySql/NativeNullInterceptors.cs"
+             Link="Fixtures/NativeNullInterceptors.cs" />
+    <Compile Include="../Shared/MySql/NativeGraphDefinitions.cs"
+             Link="Fixtures/NativeGraphDefinitions.cs" />
+    <Compile Include="../Shared/MySql/NativeHostModels.cs"
+             Link="Fixtures/NativeHostModels.cs" />
+    <Compile Include="../Shared/Compiler/GraphCompilerDriver.cs" Link="Compiler/GraphCompilerDriver.cs" />
+    <EmbeddedResource Include="../TestImages.Dockerfile" LogicalName="Doka.Graph.TestImages" />
+    <None Include="$(NativeTestProjectDirectory)/LocalMariaDb123.runsettings"
+          Link="LocalMariaDb123.runsettings" />
+  </ItemGroup>
+</Project>

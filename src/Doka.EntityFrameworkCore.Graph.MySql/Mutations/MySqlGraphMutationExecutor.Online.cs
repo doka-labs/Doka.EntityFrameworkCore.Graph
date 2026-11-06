@@ -1,0 +1,38 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql;
+
+internal sealed partial class MySqlGraphMutationExecutor : IGraphOnlineRebuildExecutor
+{
+    /// <inheritdoc />
+    public IsolationLevel OnlineRebuildIsolation => IsolationLevel.RepeatableRead;
+
+    /// <inheritdoc />
+    public GraphSupport InspectOnlineRebuildSupport<TGraphKey, TNodeKey, TEdgeKey>(
+        GraphMutationBinding<TGraphKey> binding
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull =>
+        MySqlGraphAdjacencyRebuild.InspectSupport<TGraphKey, TNodeKey, TEdgeKey>(
+            binding,
+            GraphMaintenanceOperation.PlanOnlineRebuild);
+
+    /// <inheritdoc />
+    public Task<GraphOnlineRebuildObservation> ObserveOnlineRebuildAsync<TGraphKey>(
+        GraphMutationBinding<TGraphKey> binding,
+        GraphOnlineRebuildOperation? operation,
+        CancellationToken token
+    )
+        where TGraphKey : notnull => MySqlGraphAdjacencyRebuild.ObserveOnlineAsync(binding, operation, token);
+
+    /// <inheritdoc />
+    public Task<GraphOnlineRebuildObservation> ExecuteOnlineRebuildPhaseAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        GraphMutationBinding<TGraphKey> binding,
+        GraphOnlineRebuildOperation operation,
+        GraphRebuildPhaseKind phase,
+        CancellationToken token
+    )
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull =>
+        MySqlGraphAdjacencyRebuild.ExecuteOnlineAsync<TGraphKey, TNodeKey, TEdgeKey>(binding, operation, phase, token);
+}

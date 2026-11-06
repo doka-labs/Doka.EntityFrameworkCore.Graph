@@ -1,0 +1,2588 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
+
+/// <summary>Qualifies read admission separately from shared-row mutation permission.</summary>
+public sealed class SharedTableReadBasisTests
+{
+    private static readonly AsyncLocal<Exception?> s_conversionFailure = new();
+    private static readonly AsyncLocal<PayloadCounter?> s_payloadReads = new();
+    private readonly GraphDatabaseFixture _servers;
+
+    /// <summary>Initializes the service with the borrowed Host context.</summary>
+    /// <param name="servers">Owns isolated native databases for the selected profiles.</param>
+    public SharedTableReadBasisTests(
+        GraphDatabaseFixture servers
+    )
+    {
+        _servers = servers;
+    }
+
+    /// <summary>Exercises actual principal and dependent roots under both acquisition paths.</summary>
+    public static TheoryData<string, bool, bool, bool> Shapes
+    {
+        get
+        {
+            var result = new TheoryData<string, bool, bool, bool>();
+
+            foreach (var target in MariaDbTarget.Selected())
+            {
+                foreach (var required in new[] { false, true })
+                {
+                    foreach (var principal in new[] { false, true })
+                    {
+                        foreach (var configured in new[] { false, true })
+                        {
+                            result.Add(target.Alias, required, principal, configured);
+                        }
+                    }
+                }
+            }
+
+            return result;
+        }
+    }
+
+    /// <summary>Executes the same configured public maintenance control for both shared populations.</summary>
+    public static TheoryData<string, bool> Populations
+    {
+        get
+        {
+            var result = new TheoryData<string, bool>();
+
+            foreach (var target in MariaDbTarget.Selected())
+            {
+                result.Add(target.Alias, false);
+                result.Add(target.Alias, true);
+            }
+
+            return result;
+        }
+    }
+
+    /// <summary>Changes actual native identity or an otherwise implicit presence input.</summary>
+    public static TheoryData<string, string> DriftCases => Cases(
+        "primary",
+        "primary-prefix",
+        "presence-width",
+        "presence-sign",
+        "presence-null",
+        "presence-missing",
+        "text-collation");
+
+    /// <summary>Interrupts each independently owned source read stage.</summary>
+    public static TheoryData<string, string> Failures => Cases("dispatch", "dispose", "converter", "cancel");
+
+    /// <summary>Locks excluded physical rows and a genuinely empty native range.</summary>
+    public static TheoryData<string, string> Ranges => Cases("global-hidden", "source-hidden", "presence", "empty");
+
+    /// <summary>Exercises complete dependency coverage and stale ordinary/current predecessors.</summary>
+    public static TheoryData<string, string> DependencyCases => Cases("complete", "missing-union", "stale");
+
+    /// <summary>Uses complete native addresses, a collation alias and a foreign graph counter.</summary>
+    public static TheoryData<string, string> PointCases => Cases("native-ci", "foreign-graph", "partial");
+
+    /// <summary>
+    /// Exercises runtime/generated compact maps for both shared-row populations and native decoys.
+    /// </summary>
+    public static TheoryData<string, bool, bool, bool> CompactOriginalCases
+    {
+        get
+        {
+            var cases = new TheoryData<string, bool, bool, bool>();
+
+            foreach (var target in MariaDbTarget.Selected())
+            {
+                foreach (var required in new[] { false, true })
+                {
+                    foreach (var generated in new[] { false, true })
+                    {
+                        cases.Add(target.Alias, required, generated, false);
+                        cases.Add(target.Alias, required, generated, true);
+                    }
+                }
+            }
+
+            return cases;
+        }
+    }
+
+    private static async ValueTask DropPartitionReferencesAsync(
+        DbContext context,
+        CancellationToken cancellationToken
+    )
+    {
+        var references = new List<(string Table, string Constraint)>();
+
+        await using (var command = context
+            .Database
+            .GetDbConnection()
+            .CreateCommand())
+        {
+            command.CommandText = "SELECT DISTINCT TABLE_NAME, CONSTRAINT_NAME"
+                + " FROM information_schema.KEY_COLUMN_USAGE WHERE REFERENCED_TABLE_SCHEMA = DATABASE()"
+                + " AND REFERENCED_TABLE_NAME = 'SharedRows' AND REFERENCED_COLUMN_NAME = 'Partition'";
+
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                references.Add((reader.GetString(0), reader.GetString(1)));
+            }
+        }
+
+        foreach (var reference in references)
+        {
+            var table = "`" + reference.Table.Replace("`", "``", StringComparison.Ordinal) + "`";
+            var constraint = "`" + reference.Constraint.Replace("`", "``", StringComparison.Ordinal) + "`";
+            await using var command = context
+                .Database
+                .GetDbConnection()
+                .CreateCommand();
+
+            command.CommandText = "ALTER TABLE " + table + " DROP FOREIGN KEY " + constraint;
+            command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+    }
+
+    private static async ValueTask CompleteGuardAsync(
+        MySqlGraphMutationScope frame,
+        MySqlGraphNativeProofGuard? guard,
+        CancellationToken cancellationToken
+    )
+    {
+        if (guard is not null)
+        {
+            guard.SealSourceBefore();
+            await guard.VerifyUnchangedAsync(cancellationToken);
+        }
+
+        await frame.CompleteAsync(cancellationToken);
+        guard?.Complete(frame);
+        guard?.Dispose();
+    }
+
+    private static TheoryData<string, string> Cases(
+        params string[] names
+    )
+    {
+        var result = new TheoryData<string, string>();
+
+        foreach (var target in MariaDbTarget.Selected())
+        {
+            foreach (var name in names)
+            {
+                result.Add(target.Alias, name);
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>Genuine protected pages retain complete native PK positions and exact EF admission.</summary>
+    [Theory]
+    [MemberData(nameof(Shapes))]
+    public async Task SharedSourcesMatchOrdinaryEFAcrossNativePages(
+        string target,
+        bool required,
+        bool principal,
+        bool configured
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, principal, configured, token);
+        await using var context = database.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        using var counter = new PayloadCounter();
+        var expected = principal
+            ? await context
+                .Set<Principal>()
+                .Where(row => row.GraphId == 7 && row.Enabled)
+                .OrderBy(row => row.Id)
+                .Select(row => new object?[]
+                {
+                    row.Id, row.Storage, row.Payload, EF.Property<int?>(row, "payload"),
+                })
+                .ToListAsync(token)
+            : await context
+                .Set<Detail>()
+                .Where(row => row.GraphId == 7 && row.Enabled)
+                .OrderBy(row => row.Id)
+                .Select(row => new object?[]
+                {
+                    row.Id, row.Storage, row.Payload, EF.Property<int?>(row, "payload"),
+                })
+                .ToListAsync(token);
+
+        var expectedCalls = counter.Calls;
+        counter.Calls = 0;
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        using var guard = configured
+            ? new MySqlGraphNativeProofGuard(frame)
+            : null;
+
+        if (guard is not null)
+        {
+            var proof = Assert.Single(binding.Descriptor.HostReadProofs);
+            await guard.ProtectAsync(
+                [new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, 7L, [])],
+                token);
+        }
+
+        var actual = new List<object?[]>();
+        var properties = new[]
+        {
+            source.Metadata.FindProperty(nameof(Detail.Id))!,
+            source.Metadata.FindProperty(nameof(Detail.Storage))!,
+            source.Metadata.FindProperty(nameof(Detail.Payload))!,
+            source.Metadata.FindProperty("payload")!,
+        };
+
+        using var observation = database.Probe.Observe();
+
+        // Act
+        using (var scope = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, token))
+        {
+            using var current = scope.OpenSource(source, properties);
+            var ended = false;
+
+            for (var turn = 0; turn < 8; turn++)
+            {
+                using var page = await current.ReadAsync(1, token);
+
+                if (page is null)
+                {
+                    ended = true;
+
+                    break;
+                }
+
+                Assert.Equal(1, page.Count);
+                actual.Add(
+                    properties
+                        .Select(property => page.Root.Value(page[0], property))
+                        .ToArray());
+            }
+
+            Assert.True(ended);
+            await scope.ValidateCapturedProofsAsync(token);
+        }
+
+        await CompleteGuardAsync(frame, guard, token);
+
+        // Assert
+        Assert.Equal(
+            principal && !required
+                ? new long[] { 11, 12, 13, 94 }
+                : [11L, 12L, 13L],
+            expected.Select(row => (long)row[0]!));
+
+        Assert.Equal(expected.Count, actual.Count);
+        Assert.Equal(expectedCalls, counter.Calls);
+        actual = actual
+            .OrderBy(row => (long)row[0]!)
+            .ToList();
+
+        for (var index = 0; index < actual.Count; index++)
+        {
+            Assert.Equal(expected[index], actual[index]);
+            Assert.Equal(100L, actual[index][1]);
+        }
+
+        Assert.Throws<GraphQueryException>(() => MySqlGraphWriterSourceQuery.ValidatePhysicalShape(source.Metadata));
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Empty(context.ChangeTracker.Entries());
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Equal(0, database.Probe.HostConstructions);
+        Assert.Equal(0, database.Probe.HostMaterializations);
+        Assert.Same(transaction, context.Database.CurrentTransaction);
+    }
+
+    /// <summary>Public maintenance acquires the declared B/P union before opening shared source reads.</summary>
+    [Theory]
+    [MemberData(nameof(Populations))]
+    public async Task ConfiguredPublicMaintenanceReadsTheSameSharedDefinition(
+        string target,
+        bool required
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, true, token);
+        await using var context = database.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        using var observation = database.Probe.Observe();
+
+        // Act
+        var graph = context
+            .Graph<SharedGraph>()
+            .InGraph(7L);
+
+        var plan = await graph.PlanRebuildAsync(token);
+        await graph.RebuildAsync(token);
+        var report = await graph.ValidateAsync(token);
+        var edge = graph
+            .Mutations()
+            .Edge(11L);
+
+        var mutationSupport = edge.InspectSupport(GraphEdgeMutationOperation.Remove);
+        var mutation = await Record.ExceptionAsync(() => edge.RemoveAsync(token));
+        var principalRows = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT COUNT(*) FROM `SharedRows` WHERE `Partition`='ALPHA' AND `Storage`=101",
+            token);
+
+        // Assert
+        Assert.Equal(GraphRebuildReadiness.Ready, plan.Readiness);
+        Assert.True(report.IsValid);
+        Assert.Equal(GraphSupportStatus.Unsupported, mutationSupport.Status);
+        Assert.NotNull(mutation);
+        Assert.Equal(1L, principalRows);
+        Assert.DoesNotContain(
+            database.Probe.Commands,
+            command => command.Sql.StartsWith(
+                "DELETE FROM `SharedRows`",
+                StringComparison.OrdinalIgnoreCase));
+
+        Assert.Same(transaction, context.Database.CurrentTransaction);
+        Assert.Empty(context.ChangeTracker.Entries());
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Equal(0, database.Probe.HostConstructions);
+        Assert.Equal(0, database.Probe.HostMaterializations);
+    }
+
+    /// <summary>
+    /// A valid FK to another physical row cannot replace the participating original's native witness.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Populations))]
+    public async Task DerivedOwnerDistinguishesNative101And102WithTheSameDecodedLocator(
+        string target,
+        bool required
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, true, token);
+        await using var context = database.CreateContext();
+        await context.Database.OpenConnectionAsync(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await MaintenanceFixture.ExecuteAsync(
+            context,
+            "UPDATE `SharedRows` SET `Id`=11,`Enabled`=0 WHERE `Partition`='ALPHA' AND `Storage`=102",
+            token);
+
+        var decoded = await context
+            .Set<Detail>()
+            .Where(row => row.GraphId == 7
+                && row.Id == 11
+                && row.Partition == "ALPHA")
+            .OrderBy(row => row.Storage)
+            .Select(row => row.Storage)
+            .ToArrayAsync(token);
+
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var adjacency = binding.Descriptor.Adjacency!;
+        var original = adjacency.Originals.Single(candidate => candidate.SourcePaths.Contains(source.Path));
+        var storage = original
+            .ScopedPrincipalTuple
+            .Select((property, index) => (property, index))
+            .Single(item => item.property.Name == nameof(Detail.Storage))
+            .index;
+
+        var ownerRole = adjacency.Tables.Single(table => table.Role is GraphAdjacencyTableRole.MultiOwner);
+        var ownerType = context.Model.FindEntityType(ownerRole.EntityName)!;
+        var owner = new MySqlGraphMutationTable(
+            ownerType,
+            context.GetService<ISqlGenerationHelper>());
+
+        var physical = owner.Column(original.WitnessTuple[storage].Metadata);
+        var identity = owner.Column(owner.Property("S0")) + "=7 AND " + owner.Column(owner.Property("L0")) + "=11";
+        var graph = context
+            .Graph<SharedGraph>()
+            .InGraph(7L);
+
+        // Act
+        await graph.RebuildAsync(token);
+        var correct = await graph.ValidateAsync(token);
+        var before = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT " + physical + " FROM " + owner.Address + " WHERE " + identity,
+            token);
+
+        await transaction.CommitAsync(token);
+        await MaintenanceFixture.ExecuteAsync(
+            context,
+            "UPDATE " + owner.Address + " SET " + physical + "=102 WHERE " + identity,
+            token);
+
+        var after = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT " + physical + " FROM " + owner.Address + " WHERE " + identity,
+            token);
+
+        var foreignKeys = await MaintenanceFixture.ScalarAsync(context, "SELECT @@FOREIGN_KEY_CHECKS", token);
+        await using var verification = await context.Database.BeginTransactionAsync(token);
+        var corrupted = await graph.ValidateAsync(token);
+
+        // Assert
+        Assert.Equal([100L, 100L], decoded);
+        Assert.True(correct.IsValid);
+        Assert.Equal(101L, before);
+        Assert.Equal(102L, after);
+        Assert.Equal(1L, foreignKeys);
+        Assert.False(corrupted.IsValid);
+        Assert.Contains(corrupted.Findings, finding => finding.Code is GraphValidationCode.DerivedState);
+        Assert.Same(verification, context.Database.CurrentTransaction);
+        Assert.Empty(context.ChangeTracker.Entries());
+        Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    /// <summary>Compact references preserve actual source PKs and reject a different valid-FK decoded alias.</summary>
+    [Theory]
+    [MemberData(nameof(CompactOriginalCases))]
+    public async Task CompactOriginalMapsPreserveNativeIdentityAndCurrentWitness(
+        string target,
+        bool required,
+        bool generated,
+        bool corrupt
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(
+            target,
+            required,
+            false,
+            true,
+            token,
+            filters: !generated,
+            compactOriginals: true);
+
+        using var compiler = generated
+            ? new GraphCompilerDriver()
+            : null;
+
+        IModel? compiledModel = null;
+
+        if (generated)
+        {
+            await using var ordinary = database.CreateContext();
+            using var services = GraphWorksetModelTests.DesignServices(ordinary);
+            var options = new CompiledModelCodeGenerationOptions
+            {
+                ContextType = typeof(NativeContext),
+                ModelNamespace = "Doka.Graph.SharedReadBasis.Compact.Generated",
+                Language = "C#",
+                UseNullableReferenceTypes = true,
+            };
+
+            var files = services
+                .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
+                .Select(options)
+                .GenerateModel(
+                    ordinary.GetService<IDesignTimeModel>()
+                        .Model,
+                    options);
+
+            var actualCompiler = compiler ?? throw new InvalidOperationException("The compiler owner is absent.");
+            var compilation = await actualCompiler.CompileAsync(
+                files.ToDictionary(file => file.Path, file => file.Code),
+                additionalReferences: null,
+                assemblyName: null,
+                cancellationToken: token);
+
+            Assert.True(compilation.ExitCode == 0, compilation.Output);
+            var type = compilation
+                .Load()
+                .GetTypes()
+                .Single(candidate => typeof(IModel).IsAssignableFrom(candidate)
+                    && candidate.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static) is not null);
+
+            compiledModel = (IModel)type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
+                .GetValue(null)!;
+        }
+
+        await using var context = database.CreateContext(model: compiledModel);
+        await context.Database.OpenConnectionAsync(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+
+        if (corrupt)
+        {
+            await MaintenanceFixture.ExecuteAsync(
+                context,
+                "UPDATE `SharedRows` SET `Id`=11,`Enabled`=0 WHERE `Partition`='ALPHA' AND `Storage`=102",
+                token);
+        }
+
+        var expected = await context
+            .Set<Detail>()
+            .Where(row => row.GraphId == 7 && row.Enabled)
+            .Select(row => row.Id)
+            .ToArrayAsync(token);
+
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var adjacency = binding.Descriptor.Adjacency!;
+        var role = adjacency.Tables.Single(table => table.Role is GraphAdjacencyTableRole.CompactOriginal);
+        var map = new MySqlGraphMutationTable(
+            context.Model.FindEntityType(role.EntityName)!,
+            context.GetService<ISqlGenerationHelper>());
+
+        var original = adjacency.Originals.Single(candidate => candidate.SourcePaths.Contains(source.Path));
+        var storage = original
+            .ScopedPrincipalTuple
+            .Select((property, index) => (property, index))
+            .Single(item => item.property.Name == nameof(Detail.Storage))
+            .index;
+
+        var physical = map.Column(original.WitnessTuple[storage].Metadata);
+        var identity = map.Column(map.Property("S0")) + "=7 AND " + map.Column(map.Property("L0")) + "=11";
+        var graph = context
+            .Graph<SharedGraph>()
+            .InGraph(7L);
+
+        // Act
+        var plan = await graph.PlanRebuildAsync(token);
+        await graph.RebuildAsync(token);
+        var correct = await graph.ValidateAsync(token);
+        var count = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM " + map.Address, token);
+        var native = await MaintenanceFixture.ScalarAsync(
+            context,
+            "SELECT " + physical + " FROM " + map.Address + " WHERE " + identity,
+            token);
+
+        // Assert
+        Assert.Equal(GraphRebuildReadiness.Ready, plan.Readiness);
+        Assert.True(correct.IsValid);
+        Assert.Equal(expected.LongLength, count);
+        Assert.Equal(101L, native);
+
+        if (corrupt)
+        {
+            var decoded = await context
+                .Set<Detail>()
+                .Where(row => row.GraphId == 7
+                    && row.Id == 11
+                    && row.Partition == "ALPHA")
+                .OrderBy(row => row.Storage)
+                .Select(row => row.Storage)
+                .ToArrayAsync(token);
+
+            Assert.Equal([100L, 100L], decoded);
+            await transaction.CommitAsync(token);
+            await MaintenanceFixture.ExecuteAsync(
+                context,
+                "UPDATE " + map.Address + " SET " + physical + "=102 WHERE " + identity,
+                token);
+
+            var foreignKeys = await MaintenanceFixture.ScalarAsync(context, "SELECT @@FOREIGN_KEY_CHECKS", token);
+            await using var verification = await context.Database.BeginTransactionAsync(token);
+            var report = await graph.ValidateAsync(token);
+            Assert.Equal(1L, foreignKeys);
+            Assert.False(report.IsValid);
+            Assert.Contains(report.Findings, finding => finding.Code is GraphValidationCode.DerivedState);
+        }
+
+        Assert.Empty(context.ChangeTracker.Entries());
+        Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    /// <summary>Qualifies implicit presence facets before any dependent row is returned.</summary>
+    [Theory]
+    [MemberData(nameof(DriftCases))]
+    public async Task ActualPrimaryAndImplicitPresenceDriftRejectBeforeDependentUse(
+        string target,
+        string drift
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, false, false, false, token);
+        await using var context = database.CreateContext();
+        await context.Database.OpenConnectionAsync(token);
+        var sql = drift switch
+        {
+            "primary" => "ALTER TABLE `SharedRows` DROP PRIMARY KEY, ADD PRIMARY KEY (`Storage`,`Partition`,`Id`)",
+            "primary-prefix" => "ALTER TABLE `SharedRows` DROP PRIMARY KEY, ADD PRIMARY KEY (`Partition`(4),`Storage`)",
+            "presence-width" => "ALTER TABLE `SharedRows` MODIFY `PresenceMarker` bigint NULL",
+            "presence-sign" => "ALTER TABLE `SharedRows` MODIFY `PresenceMarker` int unsigned NULL",
+            "presence-null" => "ALTER TABLE `SharedRows` MODIFY `PresenceMarker` int NOT NULL",
+            "text-collation" => "ALTER TABLE `SharedRows` MODIFY `Partition` varchar(16)"
+                + " CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL",
+            _ => "ALTER TABLE `SharedRows` CHANGE `PresenceMarker` `UnmappedPresence` int NULL",
+        };
+
+        if (drift is "presence-null")
+        {
+            await MaintenanceFixture.ExecuteAsync(
+                context,
+                "UPDATE `SharedRows` SET `PresenceMarker`=0 WHERE `PresenceMarker` IS NULL",
+                token);
+        }
+
+        if (drift is "text-collation")
+        {
+            // WHY: Generated adjacency FKs otherwise reject fixture DDL before Graph observes the drift.
+            // Drop only actual references to the altered column; retain every unrelated constraint.
+            await DropPartitionReferencesAsync(context, token);
+        }
+
+        await MaintenanceFixture.ExecuteAsync(context, sql, token);
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        var consumed = 0;
+
+        // Act
+        var failure = await Record.ExceptionAsync(async () =>
+        {
+            using var current = MySqlGraphWriterSourceQuery.BindScope(frame, source, 7L, MySqlGraphWriterLock.Share);
+            using var rows = await current.ReadAsync(execution, 1, token);
+            consumed += rows?.Count ?? 0;
+        });
+
+        await frame.CompensateAsync(
+            failure ?? throw new InvalidOperationException("Native drift was not rejected."),
+            CancellationToken.None);
+
+        // Assert
+        Assert.True(failure is GraphQueryException, failure?.ToString());
+        Assert.IsType<GraphQueryException>(failure);
+
+        if (drift is "presence-missing")
+        {
+            var query = Assert.IsType<GraphQueryException>(failure);
+            var native = Assert.IsType<MySqlException>(query.InnerException);
+            Assert.Equal(MySqlErrorCode.BadFieldError, native.ErrorCode);
+            Assert.Equal(1054, native.Number);
+        }
+
+        Assert.Equal(0, consumed);
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.False(boundary.EffectsMayHaveDispatched);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    /// <summary>Unrelated failures in the same physical source dispatch retain their native contract.</summary>
+    [Theory]
+    [MemberData(nameof(Populations))]
+    public async Task NativeSourceLockFailuresKeepTheOriginalDriverException(
+        string target,
+        bool required
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, false, token);
+        await using var writer = database.CreateContext();
+        await using var held = await writer.Database.BeginTransactionAsync(token);
+        await MaintenanceFixture.ExecuteAsync(
+            writer,
+            "UPDATE `SharedRows` SET `Cost`=1 WHERE `Partition`='ALPHA' AND `Storage`=101",
+            token);
+
+        await using var context = database.CreateContext();
+        await context.Database.OpenConnectionAsync(token);
+        await MaintenanceFixture.ExecuteAsync(context, "SET SESSION innodb_lock_wait_timeout = 1", token);
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        var consumed = 0;
+
+        // Act
+        var failure = await Record.ExceptionAsync(async () =>
+        {
+            using var current = MySqlGraphWriterSourceQuery.BindScope(frame, source, 7L, MySqlGraphWriterLock.Share);
+            using var rows = await current.ReadAsync(execution, 1, token);
+            consumed += rows?.Count ?? 0;
+        });
+
+        await frame.CompensateAsync(
+            failure
+            ?? throw new InvalidOperationException("The native source lock failure was not observed."),
+            CancellationToken.None);
+
+        await held.RollbackAsync(token);
+
+        // Assert
+        var native = Assert.IsType<MySqlException>(failure);
+        Assert.Equal(MySqlErrorCode.LockWaitTimeout, native.ErrorCode);
+        Assert.Equal(1205, native.Number);
+        Assert.Equal(0, consumed);
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(context.ChangeTracker.Entries());
+        Assert.False(boundary.EffectsMayHaveDispatched);
+        Assert.Same(transaction, context.Database.CurrentTransaction);
+    }
+
+    /// <summary>Protects physical rows excluded by EF population or source predicates.</summary>
+    [Theory]
+    [MemberData(nameof(Ranges))]
+    public async Task PhysicalRangeBlocksPresenceAndFilterChangesIncludingEmptyGaps(
+        string target,
+        string range
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, false, false, false, token);
+        await using var context = database.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            token);
+
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        var graph = source.Metadata.FindProperty(nameof(Detail.GraphId))!;
+        using var physical = await MySqlGraphPhysicalSource.AcquireAsync(
+            frame,
+            source.Metadata,
+            new Dictionary<IProperty, object?>
+            {
+                [graph] = range is "empty"
+                    ? 9L
+                    : 7L,
+            },
+            token);
+
+        await using var writer = database.CreateContext();
+        await writer.Database.OpenConnectionAsync(token);
+        await MaintenanceFixture.ExecuteAsync(writer, "SET SESSION innodb_lock_wait_timeout = 1", token);
+        var mutation = range switch
+        {
+            "global-hidden" => "UPDATE `SharedRows` SET `Visible`=1 WHERE `Partition`='ALPHA' AND `Storage`=105",
+            "source-hidden" => "UPDATE `SharedRows` SET `Enabled`=1 WHERE `Partition`='ALPHA' AND `Storage`=104",
+            "presence" => "UPDATE `SharedRows` SET `Cost`=0,`PresenceMarker`=1"
+                + " WHERE `Partition`='ALPHA' AND `Storage`=107",
+            _ => "INSERT INTO `SharedRows` (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,`Enabled`,"
+                + "`Cost`,`PresenceMarker`) VALUES ('ALPHA',201,9,101,1,2,1,1,0,1)",
+        };
+
+        // Act
+        var failure = await Record.ExceptionAsync(() => MaintenanceFixture.ExecuteAsync(writer, mutation, token));
+        physical.Dispose();
+        await frame.CompleteAsync(token);
+
+        // Assert
+        Assert.Equal(
+            1205,
+            Assert.IsType<MySqlException>(failure)
+                .Number);
+
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Same(transaction, context.Database.CurrentTransaction);
+    }
+
+    /// <summary>Equal native tables cannot substitute another graph source or a disposed native page.</summary>
+    [Theory]
+    [MemberData(nameof(Populations))]
+    public async Task ActualSourceAndPageOwnershipSurviveTableAliasing(
+        string target,
+        bool required
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, true, token);
+        await using var context = database.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var alias = GraphBinding.Create(context, typeof(AliasGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var aliasSource = alias.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        using var guard = new MySqlGraphNativeProofGuard(frame);
+        await guard.ProtectAsync(
+            [
+                new MySqlGraphHostDomainProtection.DomainRequest(
+                    binding,
+                    Assert.Single(binding.Descriptor.HostReadProofs),
+                    7L,
+                    []),
+            ],
+            token);
+
+        using var scope = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, token);
+        using var current = scope.OpenSource(source);
+        using var page = await current.ReadAsync(1, token)
+            ?? throw new InvalidOperationException("The genuine shared source page is absent.");
+
+        var native = page.NativePage;
+        await page.EnsureNativeRelationAsync(token);
+        using var direct = MySqlGraphDirectQuery.Create(
+            frame,
+            binding.Descriptor,
+            source,
+            page.NativeRelation.Query,
+            MySqlGraphSourceQuery.Locator(source),
+            1);
+
+        await using var command = direct.CreateDbCommand();
+
+        // Act
+        var foreignPage = Record.Exception(() => native.RequireCurrent(frame, aliasSource));
+        var foreignRoot = Record.Exception(() => page.Root.ValidateOwner(frame, aliasSource, 7L, scope.Protection));
+        page.Dispose();
+        var disposedPage = Record.Exception(() => native.RequireCurrent(frame, source));
+        current.Dispose();
+        scope.Dispose();
+        var disposedScope = Record.Exception(() => scope.OpenSource(source));
+        direct.Dispose();
+        await CompleteGuardAsync(frame, guard, token);
+        command.CommandText = "EXPLAIN FORMAT=JSON " + command.CommandText;
+        var json = await MySqlExplainFacts.ReadLinearJsonAsync(command, token);
+        using var plan = JsonDocument.Parse(json);
+        var tables = PlanTables(plan.RootElement)
+            .ToArray();
+
+        // Assert
+        Assert.NotNull(foreignPage);
+        Assert.NotNull(foreignRoot);
+        Assert.NotNull(disposedPage);
+        Assert.IsType<ObjectDisposedException>(disposedScope);
+        Assert.Contains(
+            tables,
+            table => table.TryGetProperty("key", out var key)
+                && key.GetString() == "PRIMARY"
+                && table.TryGetProperty("used_key_parts", out var parts)
+                && parts
+                    .EnumerateArray()
+                    .Select(part => part.GetString())
+                    .SequenceEqual(["Partition", "Storage"])
+                && table.TryGetProperty("access_type", out var access)
+                && access.GetString() is "const" or "eq_ref" or "ref" or "range");
+
+        Assert.Contains("LIMIT", command.CommandText, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    /// <summary>Preserves the originating failure and releases native readers and finite state.</summary>
+    [Theory]
+    [MemberData(nameof(Failures))]
+    public async Task FailedSharedPagePreservesFailureAndClosesEveryOwnedResource(
+        string target,
+        string stage
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, false, false, false, token);
+        using var interrupted = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var fault = new SourceFault(stage, interrupted);
+        await using var context = database.CreateContext(interceptor: fault);
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            interrupted.Token);
+
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            interrupted.Token);
+
+        using var scope = await MySqlGraphWriteProtection.InspectAsync(
+            frame,
+            binding,
+            7L,
+            [source],
+            null,
+            interrupted.Token);
+
+        var properties = new[] { source.Metadata.FindProperty(nameof(Detail.Payload))! };
+        fault.Armed = true;
+        s_conversionFailure.Value = stage is "converter"
+            ? fault.Failure
+            : null;
+
+        Exception? failure;
+
+        // Act
+        try
+        {
+            failure = await Record.ExceptionAsync(async () =>
+            {
+                using var current = scope.OpenSource(source, properties);
+                using var page = await current.ReadAsync(1, interrupted.Token);
+            });
+        }
+        finally
+        {
+            s_conversionFailure.Value = null;
+            fault.Armed = false;
+            scope.Dispose();
+        }
+
+        await frame.CompensateAsync(
+            failure ?? throw new InvalidOperationException("The source fault was lost."),
+            CancellationToken.None);
+
+        // Assert
+        if (stage is "cancel")
+        {
+            Assert.Equal(
+                interrupted.Token,
+                Assert.IsAssignableFrom<OperationCanceledException>(failure)
+                    .CancellationToken);
+        }
+        else
+        {
+            Assert.Same(fault.Failure, failure);
+        }
+
+        Assert.True(fault.Reached || stage is "converter");
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(context.ChangeTracker.Entries());
+        Assert.False(boundary.EffectsMayHaveDispatched);
+    }
+
+    /// <summary>Independent predicate roots require their own complete actual protected union.</summary>
+    [Theory]
+    [MemberData(nameof(DependencyCases))]
+    public async Task IndependentSourcePredicatesConsumeTheActualDeclaredUnion(
+        string target,
+        string coverage
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(
+            target,
+            false,
+            false,
+            true,
+            token,
+            dependencies: true,
+            coverDependency: coverage is not "missing-union");
+
+        await using var context = database.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            token);
+
+        if (coverage is "stale")
+        {
+            _ = await context
+                .Set<Owner>()
+                .Select(row => row.Version)
+                .ToListAsync(token);
+
+            await using var writer = database.CreateContext();
+            await writer.Database.OpenConnectionAsync(token);
+            await MaintenanceFixture.ExecuteAsync(
+                writer,
+                "UPDATE `SharedOwners` SET `Version`='changed-before-protection' WHERE `Id`=7",
+                token);
+        }
+
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        var ids = new List<long>();
+        using var guard = new MySqlGraphNativeProofGuard(frame);
+
+        // Act
+        var failure = await Record.ExceptionAsync(async () =>
+        {
+            _ = MySqlGraphWriterSourceQuery.InspectShape(binding, source);
+            await guard.ProtectAsync(
+                [
+                    new MySqlGraphHostDomainProtection.DomainRequest(
+                        binding,
+                        Assert.Single(binding.Descriptor.HostReadProofs),
+                        7L,
+                        []),
+                ],
+                token);
+
+            using var scope = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, token);
+            using var current = scope.OpenSource(source);
+            using var page = await current.ReadAsync(8, token)
+                ?? throw new InvalidOperationException("The covered dependency source is absent.");
+
+            for (var index = 0; index < page.Count; index++)
+            {
+                ids.Add((long)page.Root.Value(page[index], source.Metadata.FindProperty(nameof(Detail.Id))!)!);
+            }
+        });
+
+        if (failure is null)
+        {
+            await CompleteGuardAsync(frame, guard, token);
+        }
+        else
+        {
+            await frame.CompensateAsync(failure, CancellationToken.None);
+        }
+
+        guard.Dispose();
+
+        // Assert
+        if (coverage is "complete")
+        {
+            Assert.Null(failure);
+            Assert.Equal([11L, 13L], ids.Order());
+        }
+        else
+        {
+            Assert.NotNull(failure);
+            Assert.Empty(ids);
+        }
+
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    /// <summary>Native original binders retain the actual row, page and scalar-loan boundaries.</summary>
+    [Theory]
+    [MemberData(nameof(Populations))]
+    public async Task CurrentOriginalNativeInputsRejectForeignRowsAndExpiredOwners(
+        string target,
+        bool required
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, false, token);
+        await using var context = database.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        using var scope = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], null, token);
+        using var current = scope.OpenSource(source);
+        using var other = scope.OpenSource(source);
+        using var page = await current.ReadAsync(1, token)
+            ?? throw new InvalidOperationException("The genuine current original page is absent.");
+
+        using var second = await other.ReadAsync(1, token)
+            ?? throw new InvalidOperationException("The independent current original page is absent.");
+
+        var row = page[0];
+        var inputs = page.NativeInputs(row);
+        var parameters = new List<MySqlGraphParameter>();
+        var observation = frame.BeginNativeScalarObservation(token);
+
+        // Act
+        var foreign = Record.Exception(() => page.NativeInputs(second[0]));
+        _ = scope.Protection.BindStoredOriginalSql(page, row, parameters, observation);
+        await using var command = context
+            .Database
+            .GetDbConnection()
+            .CreateCommand();
+
+        var storage = MySqlGraphCommand.BindNativeParameter(command, parameters[1]);
+        observation.Dispose();
+        var staleLoan = Record.Exception(() => scope.Protection.BindStoredOriginalSql(
+            page,
+            row,
+            new List<MySqlGraphParameter>(),
+            observation));
+
+        page.Dispose();
+        var expired = Record.Exception(inputs.RequireCurrent);
+        second.Dispose();
+        other.Dispose();
+        current.Dispose();
+        scope.Dispose();
+        await frame.CompleteAsync(token);
+
+        // Assert
+        Assert.IsType<InvalidOperationException>(foreign);
+        Assert.Equal(101L, storage.Value);
+        Assert.IsType<GraphMutationRejectedException>(staleLoan);
+        Assert.IsType<ObjectDisposedException>(expired);
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(context.ChangeTracker.Entries());
+        Assert.False(boundary.EffectsMayHaveDispatched);
+    }
+
+    /// <summary>Cold capture and real generated publication retain the same implicit mapped presence inputs.</summary>
+    [Theory]
+    [MemberData(nameof(Populations))]
+    public async Task GeneratedModelsPreserveActualOptionalPresenceFacts(
+        string target,
+        bool required
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, true, token, filters: false);
+        await using var ordinary = database.CreateContext();
+        var descriptor = GraphModelMapping.Get(ordinary.Model, typeof(SharedGraph));
+        var source = descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var expected = GraphModelFactSelection
+            .ImplicitPresenceProperties(source.Metadata)
+            .Select(property => property.Name)
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+
+        using var services = GraphWorksetModelTests.DesignServices(ordinary);
+        using var compiler = new GraphCompilerDriver();
+        var options = new CompiledModelCodeGenerationOptions
+        {
+            ContextType = typeof(NativeContext),
+            ModelNamespace = "Doka.Graph.SharedReadBasis.Generated",
+            Language = "C#",
+            UseNullableReferenceTypes = true,
+        };
+
+        var generated = services
+            .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
+            .Select(options)
+            .GenerateModel(
+                ordinary.GetService<IDesignTimeModel>()
+                    .Model,
+                options);
+
+        // Act
+        var compilation = await compiler.CompileAsync(
+            generated.ToDictionary(file => file.Path, file => file.Code),
+            additionalReferences: null,
+            assemblyName: null,
+            cancellationToken: token);
+
+        Assert.True(compilation.ExitCode == 0, compilation.Output);
+        var generatedType = compilation
+            .Load()
+            .GetTypes()
+            .Single(type => typeof(IModel).IsAssignableFrom(type)
+                && type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static) is not null);
+
+        var model = (IModel)generatedType.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
+            .GetValue(null)!;
+
+        await using var compiled = database.CreateContext(model: model);
+        var restored = GraphModelMapping.Get(compiled.Model, typeof(SharedGraph));
+        var restoredSource = restored.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        MySqlGraphWriterSourceQuery.ValidateShape(restoredSource);
+        await using var transaction = await compiled.Database.BeginTransactionAsync(token);
+        await compiled
+            .Graph<SharedGraph>()
+            .InGraph(7L)
+            .RebuildAsync(token);
+
+        var report = await compiled
+            .Graph<SharedGraph>()
+            .InGraph(7L)
+            .ValidateAsync(token);
+
+        // Assert
+        Assert.Equal(
+            expected,
+            GraphModelFactSelection
+                .ImplicitPresenceProperties(restoredSource.Metadata)
+                .Select(property => property.Name)
+                .Order(StringComparer.Ordinal));
+
+        Assert.All(
+            expected,
+            name => Assert.Contains(
+                restored.NativeFacts!.Properties,
+                fact => fact.EntityName == restoredSource.Metadata.Name && fact.PropertyName == name));
+
+        Assert.Equal(!required, expected.Contains(nameof(Detail.PresenceMarker)));
+        Assert.True(report.IsValid);
+        Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    /// <summary>Actual runtime context values remain part of the exact EF root used by current source reads.</summary>
+    [Theory]
+    [MemberData(nameof(Populations))]
+    public async Task RuntimeNamedFiltersPreserveTheExecutingContextValue(
+        string target,
+        bool otherGraph
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, false, false, true, token);
+        var options = new DbContextOptionsBuilder<FilteredContext>();
+        database.ConfigureOptions(options, false, true);
+        await using var context = new FilteredContext(options.Options)
+        {
+            CurrentGraph = otherGraph
+                ? 8L
+                : 7L,
+        };
+
+        database.TrackContext(context);
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        var expected = await context
+            .Set<Detail>()
+            .Where(row => row.GraphId == 7 && row.Enabled)
+            .OrderBy(row => row.Id)
+            .Select(row => row.Id)
+            .ToListAsync(token);
+
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        var actual = new List<long>();
+
+        // Act
+        using (var current = MySqlGraphWriterSourceQuery.BindScope(frame, source, 7L, MySqlGraphWriterLock.Share))
+        {
+            using var rows = await current.ReadAsync(execution, 8, token);
+
+            if (rows is not null)
+            {
+                actual.AddRange(
+                    rows.Rows.Select(row => (long)current.Value(
+                        row,
+                        source.Metadata.FindProperty(nameof(Detail.Id))!)!));
+            }
+        }
+
+        await frame.CompleteAsync(token);
+
+        // Assert
+        Assert.Equal(
+            otherGraph
+                ? []
+                : new long[] { 11, 12, 13 },
+            expected);
+
+        Assert.Equal(expected, actual.Order());
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    /// <summary>Keeps every physical PK coordinate and the separately requested graph scope.</summary>
+    [Theory]
+    [MemberData(nameof(PointCases))]
+    public async Task CompleteNativePointsPreserveCollationAndGraphScope(
+        string target,
+        string point
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, false, false, false, token);
+        await using var context = database.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        var locator = MySqlGraphSourceQuery.Locator(source);
+        var ids = new List<long>();
+
+        // Act
+        var failure = await Record.ExceptionAsync(async () =>
+        {
+            using var current = MySqlGraphWriterSourceQuery.BindAddress(
+                frame,
+                source,
+                7L,
+                point is "partial"
+                    ? [locator[0]]
+                    : locator,
+                point is "partial"
+                    ? ["alpha"]
+                    :
+                    [
+                        "alpha", point is "foreign-graph"
+                            ? 106L
+                            : 101L,
+                    ],
+                MySqlGraphWriterLock.Share);
+
+            using var rows = await current.ReadAsync(execution, 1, token);
+
+            if (rows is not null)
+            {
+                ids.AddRange(
+                    rows.Rows.Select(row => (long)current.Value(
+                        row,
+                        source.Metadata.FindProperty(nameof(Detail.Id))!)!));
+            }
+        });
+
+        if (failure is null)
+        {
+            await frame.CompleteAsync(token);
+        }
+        else
+        {
+            await frame.CompensateAsync(failure, CancellationToken.None);
+        }
+
+        // Assert
+        if (point is "partial")
+        {
+            Assert.IsType<GraphQueryException>(failure);
+        }
+        else
+        {
+            Assert.Null(failure);
+        }
+
+        Assert.Equal(
+            point is "native-ci"
+                ? [11L]
+                : Array.Empty<long>(),
+            ids);
+
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    /// <summary>A raw-only read drain cannot qualify decoded ordinary positions or owner-stamp addresses.</summary>
+    [Theory]
+    [MemberData(nameof(Populations))]
+    public async Task LossyReadLocatorsDoNotQualifyDecodedKeyConsumers(
+        string target,
+        bool required
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, true, token);
+        await using var context = database.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        using var guard = new MySqlGraphNativeProofGuard(frame);
+        await guard.ProtectAsync(
+            [
+                new MySqlGraphHostDomainProtection.DomainRequest(
+                    binding,
+                    Assert.Single(binding.Descriptor.HostReadProofs),
+                    7L,
+                    []),
+            ],
+            token);
+
+        var root = MySqlGraphSourceQuery.Root(context, source, 7L);
+        var range = new MySqlGraphHostProofStore.Range(
+            binding,
+            source.Metadata,
+            new Dictionary<IProperty, object?> { [source.Metadata.FindProperty(nameof(Detail.GraphId))!] = 7L });
+
+        var component = new MySqlGraphHostProofStore.Component(
+            range,
+            source.Metadata.FindProperty(nameof(Detail.Cost))!,
+            root);
+
+        // Act
+        await range.DrainAsync(frame, token);
+        var ordinary = Record.Exception(() => MySqlGraphWriterSourceQuery.After(root, frame, source, null));
+        var owner = await Record.ExceptionAsync(async () => await component.ReadCurrentAsync(frame, token));
+        await CompleteGuardAsync(frame, guard, token);
+
+        // Assert
+        Assert.IsType<GraphQueryException>(ordinary);
+        Assert.IsType<GraphQueryException>(owner);
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+    }
+
+    /// <summary>Cancellation of a genuinely returned pending source reader closes its actual native owner.</summary>
+    [Theory]
+    [MemberData(nameof(Populations))]
+    public async Task PendingSharedReaderCancellationPreservesOwnership(
+        string target,
+        bool required
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, false, token);
+        var barrier = new SourceBarrier();
+        await using var context = database.CreateContext(interceptor: barrier);
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        using var interrupted = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            interrupted.Token);
+
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            boundary,
+            interrupted.Token);
+
+        using var scope = await MySqlGraphWriteProtection.InspectAsync(
+            frame,
+            binding,
+            7L,
+            [source],
+            null,
+            interrupted.Token);
+
+        using var current = scope.OpenSource(source);
+        barrier.Armed = true;
+        var pending = current
+            .ReadAsync(1, interrupted.Token)
+            .AsTask();
+
+        Exception? failure;
+
+        // Act
+        try
+        {
+            await barrier.Reached.WaitAsync(token);
+            Assert.False(pending.IsCompleted);
+            Assert.True(database.Probe.OpenReaders > 0);
+            interrupted.Cancel();
+        }
+        finally
+        {
+            barrier.Release();
+        }
+
+        failure = await Record.ExceptionAsync(async () =>
+        {
+            using var page = await pending;
+        });
+
+        current.Dispose();
+        scope.Dispose();
+        await frame.CompensateAsync(
+            failure ?? throw new InvalidOperationException("Pending cancellation was lost."),
+            CancellationToken.None);
+
+        // Assert
+        Assert.Equal(
+            interrupted.Token,
+            Assert.IsAssignableFrom<OperationCanceledException>(failure)
+                .CancellationToken);
+
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(context.ChangeTracker.Entries());
+        Assert.Same(transaction, context.Database.CurrentTransaction);
+    }
+
+    /// <summary>A source used only inside membership still requires fresh presence facts after native MDL.</summary>
+    [Theory]
+    [MemberData(nameof(Populations))]
+    public async Task MembershipOnlySourceRequiresFreshNativePresenceFacts(
+        string target,
+        bool drift
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, false, false, false, token);
+        await using var context = database.CreateContext();
+        await context.Database.OpenConnectionAsync(token);
+
+        if (drift)
+        {
+            await MaintenanceFixture.ExecuteAsync(
+                context,
+                "ALTER TABLE `SharedRows` MODIFY `PresenceMarker` int unsigned NULL",
+                token);
+        }
+
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        var admitted = new List<int>();
+        var composed = false;
+
+        // Act
+        var failure = await Record.ExceptionAsync(async () =>
+        {
+            using var scope = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], null, token);
+            using var current = scope.OpenSource(source);
+            var inner = current.CurrentQuery();
+            var edge = Expression.Parameter(inner.ElementType, "membershipEdge");
+            var node = Expression.Parameter(typeof(Node), "membershipNode");
+            var match = Expression.Equal(
+                Expression.Property(edge, nameof(Detail.From)),
+                Expression.Property(node, nameof(Node.Id)));
+
+            var nodes = MySqlGraphSourceQuery.Where(
+                context.Set<Node>(),
+                Expression.Lambda(
+                    MySqlGraphSourceQuery.Any(inner, Expression.Lambda(match, edge)),
+                    node));
+
+            var selected = MySqlGraphSourceQuery.Select<int>(
+                nodes,
+                Expression.Lambda(Expression.Property(node, nameof(Node.Id)), node));
+
+            composed = true;
+            using var rows = await MySqlGraphRows<int>.ReadAsync(
+                selected,
+                execution,
+                8,
+                lease: frame.Lease,
+                cancellationToken: token);
+
+            if (rows is not null)
+            {
+                admitted.AddRange(rows.Rows);
+            }
+        });
+
+        if (failure is null)
+        {
+            await frame.CompleteAsync(token);
+        }
+        else
+        {
+            await frame.CompensateAsync(failure, CancellationToken.None);
+        }
+
+        // Assert
+        if (drift)
+        {
+            Assert.IsType<GraphQueryException>(failure);
+            Assert.False(composed);
+            Assert.Empty(admitted);
+        }
+        else
+        {
+            Assert.Null(failure);
+            Assert.True(composed);
+            Assert.Equal([1], admitted);
+        }
+
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    /// <summary>Native baseline address batches cannot outlive or substitute their genuine producing page.</summary>
+    [Theory]
+    [MemberData(nameof(Populations))]
+    public async Task NativeBaselineAddressesRejectDisposedAndOtherGenuinePages(
+        string target,
+        bool otherPage
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, false, false, true, token);
+        await using var context = database.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        using var guard = new MySqlGraphNativeProofGuard(frame);
+        await guard.ProtectAsync(
+            [
+                new MySqlGraphHostDomainProtection.DomainRequest(
+                    binding,
+                    Assert.Single(binding.Descriptor.HostReadProofs),
+                    7L,
+                    []),
+            ],
+            token);
+
+        using var scope = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, token);
+        using var current = scope.OpenSource(source);
+        using var page = await current.ReadAsync(1, token)
+            ?? throw new InvalidOperationException("The genuine native address page is absent.");
+
+        var first = MySqlGraphHostDomainProtection.SourceAddress.FromNative(frame, binding, page.NativePage, 0);
+        var addresses = new List<MySqlGraphHostDomainProtection.SourceAddress> { first };
+        using var next = otherPage
+            ? scope.OpenSource(source)
+            : null;
+
+        using var second = next is null
+            ? null
+            : await next.ReadAsync(1, token);
+
+        if (otherPage)
+        {
+            Assert.NotNull(second);
+            addresses.Add(
+                MySqlGraphHostDomainProtection.SourceAddress.FromNative(
+                    frame,
+                    binding,
+                    second.NativePage,
+                    0));
+        }
+        else
+        {
+            page.Dispose();
+        }
+
+        var read = await guard.OpenSourceReadAsync(scope.Protection, source, token);
+        using var observation = database.Probe.Observe();
+
+        // Act
+        var failure = await Record.ExceptionAsync(async () =>
+        {
+            using var before = await guard.ObserveSourceBeforeAsync(read, addresses, token);
+        });
+
+        second?.Dispose();
+        next?.Dispose();
+        page.Dispose();
+        current.Dispose();
+        scope.Dispose();
+        guard.Dispose();
+        await frame.CompensateAsync(
+            failure
+            ?? throw new InvalidOperationException("The native input was not rejected."),
+            CancellationToken.None);
+
+        // Assert
+        if (otherPage)
+        {
+            Assert.IsType<GraphMutationRejectedException>(failure);
+        }
+        else
+        {
+            Assert.IsType<ObjectDisposedException>(failure);
+        }
+
+        Assert.DoesNotContain(
+            database.Probe.Commands,
+            command => command.Parameters.Any(parameter =>
+                parameter.Name.Contains("source_address_", StringComparison.Ordinal)));
+
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    /// <summary>Nullable unshared columns contribute an OR group alongside the required-column conjunction.</summary>
+    [Theory]
+    [MemberData(nameof(Populations))]
+    public async Task NullableUnsharedPresenceMatchesTheOrdinaryEFSource(
+        string target,
+        bool configured
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, false, false, configured, token, nullablePresence: true);
+        await using var context = database.CreateContext();
+        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        var expected = await context
+            .Set<Detail>()
+            .Where(row => row.GraphId == 7 && row.Enabled)
+            .OrderBy(row => row.Id)
+            .Select(row => new object?[] { row.Id, row.Payload })
+            .ToListAsync(token);
+
+        var binding = GraphBinding.Create(context, typeof(SharedGraph));
+        var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var boundary = new MySqlGraphMutationBoundary();
+        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        using var guard = configured
+            ? new MySqlGraphNativeProofGuard(frame)
+            : null;
+
+        if (guard is not null)
+        {
+            await guard.ProtectAsync(
+                [
+                    new MySqlGraphHostDomainProtection.DomainRequest(
+                        binding,
+                        Assert.Single(binding.Descriptor.HostReadProofs),
+                        7L,
+                        []),
+                ],
+                token);
+        }
+
+        var properties = new[]
+        {
+            source.Metadata.FindProperty(nameof(Detail.Id))!, source.Metadata.FindProperty(nameof(Detail.Payload))!,
+        };
+
+        var actual = new List<object?[]>();
+
+        // Act
+        using (var scope = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, token))
+        {
+            using var current = scope.OpenSource(source, properties);
+            using var page = await current.ReadAsync(8, token)
+                ?? throw new InvalidOperationException("The nullable-presence source is absent.");
+
+            for (var index = 0; index < page.Count; index++)
+            {
+                actual.Add(
+                    properties
+                        .Select(property => page.Root.Value(page[index], property))
+                        .ToArray());
+            }
+        }
+
+        await CompleteGuardAsync(frame, guard, token);
+
+        // Assert
+        Assert.Equal([11L, 12L, 13L], expected.Select(row => (long)row[0]!));
+        Assert.Equal(expected.Count, actual.Count);
+        actual = actual
+            .OrderBy(row => (long)row[0]!)
+            .ToList();
+
+        for (var index = 0; index < expected.Count; index++)
+        {
+            Assert.Equal(expected[index], actual[index]);
+        }
+
+        var presence = GraphModelFactSelection.ImplicitPresence(source.Metadata);
+        Assert.Equal(
+            "NullablePresence",
+            Assert.Single(presence.AnyNonNull)
+                .Name);
+
+        Assert.DoesNotContain(
+            presence.Required,
+            property => property.Name is nameof(Detail.Cost)
+                or nameof(Detail.PresenceMarker));
+
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    private static IEnumerable<JsonElement> PlanTables(
+        JsonElement value
+    )
+    {
+        if (value.ValueKind is JsonValueKind.Object)
+        {
+            if (value.TryGetProperty("table_name", out _))
+            {
+                yield return value;
+            }
+
+            foreach (var property in value.EnumerateObject())
+            {
+                foreach (var table in PlanTables(property.Value))
+                {
+                    yield return table;
+                }
+            }
+        }
+        else if (value.ValueKind is JsonValueKind.Array)
+        {
+            foreach (var item in value.EnumerateArray())
+            {
+                foreach (var table in PlanTables(item))
+                {
+                    yield return table;
+                }
+            }
+        }
+    }
+
+    private async Task<NativeDatabase> CreateAsync(
+        string target,
+        bool required,
+        bool principal,
+        bool configured,
+        CancellationToken token,
+        bool dependencies = false,
+        bool coverDependency = true,
+        bool filters = true,
+        bool nullablePresence = false,
+        bool compactOriginals = false
+    )
+    {
+        var database = await _servers.CreateDatabaseAsync(
+            target,
+            model => Configure(
+                model,
+                required,
+                principal,
+                configured,
+                dependencies,
+                coverDependency,
+                filters,
+                nullablePresence,
+                compactOriginals),
+            hostFilters: false,
+            accessRuleFilter: false,
+            cancellationToken: token);
+
+        try
+        {
+            await using var context = database.CreateContext();
+            await context.Database.OpenConnectionAsync(token);
+            await MaintenanceFixture.ExecuteAsync(
+                context,
+                "INSERT INTO `SharedOwners` (`Id`,`Version`,`Incarnation`) VALUES (7,'initial',1001),(8,'other',2001)",
+                token);
+
+            await MaintenanceFixture.ExecuteAsync(
+                context,
+                "INSERT INTO `SharedNodes` (`Id`,`GraphId`) VALUES (1,7),(2,7),(3,8),(4,8)",
+                token);
+
+            if (nullablePresence)
+            {
+                await MaintenanceFixture.ExecuteAsync(
+                    context,
+                    "INSERT INTO `SharedRows` (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,`Enabled`,"
+                    + "`NullablePresence`,`SharedPayload`) VALUES"
+                    + " ('ALPHA',101,7,11,1,2,1,1,1,NULL),('ALPHA',102,7,12,1,2,1,1,1,8),"
+                    + " ('BETA',101,7,13,1,2,1,1,1,NULL),('ALPHA',104,7,91,1,2,1,0,1,NULL),"
+                    + " ('ALPHA',105,7,92,1,2,0,1,1,NULL),('ALPHA',106,8,93,3,4,1,1,1,NULL)",
+                    token);
+            }
+            else
+            {
+                await MaintenanceFixture.ExecuteAsync(
+                    context,
+                    "INSERT INTO `SharedRows` (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,`Enabled`,"
+                    + "`Cost`,`PresenceMarker`,`SharedPayload`) VALUES"
+                    + " ('ALPHA',101,7,11,1,2,1,1,0,1,NULL),('ALPHA',102,7,12,1,2,1,1,0,1,8),"
+                    + " ('BETA',101,7,13,1,2,1,1,0,1,NULL),('ALPHA',104,7,91,1,2,1,0,0,1,NULL),"
+                    + " ('ALPHA',105,7,92,1,2,0,1,0,1,NULL),('ALPHA',106,8,93,3,4,1,1,0,1,NULL)",
+                    token);
+            }
+
+            if (!required)
+            {
+                await MaintenanceFixture.ExecuteAsync(
+                    context,
+                    "INSERT INTO `SharedRows` (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,"
+                    + "`Enabled`,`SharedPayload`) VALUES ('ALPHA',107,7,94,1,2,1,1,99)",
+                    token);
+            }
+
+            if (dependencies)
+            {
+                await MaintenanceFixture.ExecuteAsync(
+                    context,
+                    "INSERT INTO `SharedRules` (`Id`,`GraphId`,`Partition`,`Storage`,`Enabled`,`Visible`) VALUES"
+                    + " (1,7,'ALPHA',101,1,1),(2,7,'ALPHA',102,1,0),(3,7,'BETA',101,1,1)",
+                    token);
+            }
+
+            return database;
+        }
+        catch
+        {
+            await database.DisposeAsync();
+
+            throw;
+        }
+    }
+
+    private static void Configure(
+        ModelBuilder model,
+        bool required,
+        bool principal,
+        bool configured,
+        bool dependencies = false,
+        bool coverDependency = true,
+        bool filters = true,
+        bool nullablePresence = false,
+        bool compactOriginals = false
+    )
+    {
+        model
+            .HasCharSet("utf8mb4")
+            .UseCollation("utf8mb4_unicode_ci");
+
+        model
+            .Entity<Owner>()
+            .ToTable("SharedOwners")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<Owner>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<Owner>()
+            .Property(row => row.Version)
+            .HasMaxLength(80);
+
+        model
+            .Entity<Node>()
+            .ToTable("SharedNodes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<Node>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<Principal>()
+            .ToTable("SharedRows")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Partition,
+                row.Storage,
+            });
+
+        model
+            .Entity<Detail>()
+            .ToTable("SharedRows")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => new
+            {
+                row.Partition,
+                row.Storage,
+            });
+
+        model
+            .Entity<Principal>()
+            .Property(row => row.Partition)
+            .HasMaxLength(16);
+
+        model
+            .Entity<Detail>()
+            .Property(row => row.Partition)
+            .HasMaxLength(16);
+
+        model
+            .Entity<Principal>()
+            .Property(row => row.Storage)
+            .ValueGeneratedNever()
+            .HasConversion(new ValueConverter<long, long>(value => value, value => 100L));
+
+        model
+            .Entity<Detail>()
+            .Property(row => row.Storage)
+            .ValueGeneratedNever()
+            .HasConversion(new ValueConverter<long, long>(value => value, value => 100L));
+
+        model
+            .Entity<Principal>()
+            .Property(row => row.Payload)
+            .HasColumnName("SharedPayload")
+            .HasConversion(new PrincipalPayloadConverter());
+
+        model
+            .Entity<Detail>()
+            .Property(row => row.Payload)
+            .HasColumnName("SharedPayload")
+            .HasConversion(new NullPayloadConverter());
+
+        model
+            .Entity<Principal>()
+            .Property<int?>("payload")
+            .HasColumnName("CasePayload");
+
+        model
+            .Entity<Detail>()
+            .Property<int?>("payload")
+            .HasColumnName("CasePayload");
+
+        if (nullablePresence)
+        {
+            model
+                .Entity<Detail>()
+                .Ignore(row => row.Cost);
+
+            model
+                .Entity<Detail>()
+                .Ignore(row => row.PresenceMarker);
+
+            model
+                .Entity<Detail>()
+                .Property<int?>("NullablePresence");
+        }
+
+        model
+            .Entity<Principal>()
+            .HasOne(row => row.Detail)
+            .WithOne()
+            .HasForeignKey<Detail>(row => new
+            {
+                row.Partition,
+                row.Storage,
+            });
+
+        model
+            .Entity<Principal>()
+            .Navigation(row => row.Detail)
+            .IsRequired(required);
+
+        if (filters)
+        {
+            model
+                .Entity<Principal>()
+                .HasQueryFilter("principal-visibility", row => row.Visible);
+
+            model
+                .Entity<Detail>()
+                .HasQueryFilter("dependent-visibility", row => row.Visible);
+        }
+
+        if (dependencies)
+        {
+            model
+                .Entity<Rule>()
+                .ToTable("SharedRules")
+                .UseStorageEngine("InnoDB")
+                .HasKey(row => row.Id);
+
+            model
+                .Entity<Rule>()
+                .Property(row => row.Id)
+                .ValueGeneratedNever();
+
+            model
+                .Entity<Rule>()
+                .Property(row => row.Partition)
+                .HasMaxLength(16);
+
+            model
+                .Entity<Rule>()
+                .HasQueryFilter(row => row.Visible);
+
+            model
+                .Entity<Rule>()
+                .HasOne<Detail>()
+                .WithMany(row => row.Rules)
+                .HasForeignKey(row => new
+                {
+                    row.Partition,
+                    row.Storage,
+                });
+        }
+        else
+        {
+            model.Ignore<Rule>();
+            model
+                .Entity<Detail>()
+                .Ignore(row => row.Rules);
+        }
+
+        foreach (var type in new[] { typeof(Principal), typeof(Detail) })
+        {
+            foreach (var name in new[]
+                {
+                    "GraphId",
+                    "Id",
+                    "From",
+                    "To",
+                    "Visible",
+                    "Enabled",
+                })
+            {
+                model
+                    .Entity(type)
+                    .Property(name)
+                    .HasColumnName(name);
+            }
+        }
+
+        model.HasGraph<SharedGraph>(graph =>
+        {
+            graph
+                .IsDirected()
+                .IsMultigraph();
+
+            graph.Instances<Owner>(source => source
+                .HasGraphKey(row => row.Id)
+                .HasVersion(row => row.Version)
+                .HasIncarnation(row => row.Incarnation));
+
+            graph.Nodes<Node>(source => source
+                .HasGraphKey(row => row.GraphId)
+                .HasNodeKey(row => row.Id));
+
+            if (principal)
+            {
+                graph.Edges<Principal>(source => source
+                    .HasGraphKey(row => row.GraphId)
+                    .HasEdgeKey(row => row.Id)
+                    .HasSource(row => row.From)
+                    .HasTarget(row => row.To)
+                    .WhereSource(row => row.Enabled));
+            }
+            else
+            {
+                graph.Edges<Detail>(source =>
+                {
+                    source
+                        .HasGraphKey(row => row.GraphId)
+                        .HasEdgeKey(row => row.Id)
+                        .HasSource(row => row.From)
+                        .HasTarget(row => row.To);
+
+                    if (dependencies)
+                    {
+                        source.WhereSource(row => row.Enabled && row.Rules.Any(rule => rule.Enabled));
+                    }
+                    else
+                    {
+                        source.WhereSource(row => row.Enabled);
+                    }
+                });
+            }
+
+            if (configured)
+            {
+                graph.HasHostReadProof<long>(
+                    "shared-read",
+                    proof =>
+                    {
+                        var owner = proof
+                            .FromInstance<Owner>()
+                            .Nodes<Node>();
+
+                        if (principal)
+                        {
+                            owner.Edges<Principal>();
+                        }
+                        else
+                        {
+                            owner.Edges<Detail>();
+                        }
+
+                        if (dependencies && coverDependency)
+                        {
+                            owner.Dependency<Rule>(row => row.GraphId);
+                        }
+                    });
+            }
+
+            graph.Adjacency(storage =>
+            {
+                storage.ToTables("SharedAdj_");
+
+                if (compactOriginals)
+                {
+                    storage.CompactOriginalReferences();
+                }
+            });
+        });
+
+        model.HasGraph<AliasGraph>(graph =>
+        {
+            graph
+                .IsDirected()
+                .IsMultigraph();
+
+            graph.Instances<Owner>(source => source.HasGraphKey(row => row.Id));
+            graph.Nodes<Node>(source => source
+                .HasGraphKey(row => row.GraphId)
+                .HasNodeKey(row => row.Id));
+
+            graph.Edges<Principal>(source => source
+                .HasGraphKey(row => row.GraphId)
+                .HasEdgeKey(row => row.Id)
+                .HasSource(row => row.From)
+                .HasTarget(row => row.To)
+                .WhereSource(row => row.Enabled));
+        });
+    }
+
+    private sealed class SourceFault : DbCommandInterceptor
+    {
+        private readonly CancellationTokenSource _interrupted;
+        private readonly string _stage;
+
+        public SourceFault(
+            string stage,
+            CancellationTokenSource interrupted
+        )
+        {
+            _stage = stage;
+            _interrupted = interrupted;
+        }
+
+        internal bool Armed { get; set; }
+        internal bool Reached { get; private set; }
+        internal Exception Failure { get; } = new IOException("The actual shared source stage failed.");
+
+        /// <inheritdoc />
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken
+        )
+        {
+            if (Armed
+                && _stage is "dispatch"
+                && IsSource(command, eventData.CommandSource))
+            {
+                Reached = true;
+
+                throw Failure;
+            }
+
+            return ValueTask.FromResult(result);
+        }
+
+        /// <inheritdoc />
+        public override ValueTask<DbDataReader> ReaderExecutedAsync(
+            DbCommand command,
+            CommandExecutedEventData eventData,
+            DbDataReader result,
+            CancellationToken cancellationToken
+        )
+        {
+            if (!Armed
+                || !IsSource(command, eventData.CommandSource))
+            {
+                return ValueTask.FromResult(result);
+            }
+
+            Reached = true;
+
+            if (_stage is "cancel")
+            {
+                _interrupted.Cancel();
+            }
+
+            return ValueTask.FromResult(
+                _stage is "dispose"
+                    ? new DisposeFailure(result, Failure)
+                    : result);
+        }
+
+        private static bool IsSource(
+            DbCommand command,
+            CommandSource source
+        ) => source is CommandSource.LinqQuery
+            && command.CommandText.Contains("SharedRows", StringComparison.Ordinal);
+    }
+
+    private sealed class SourceBarrier : DbCommandInterceptor
+    {
+        private readonly TaskCompletionSource _reached = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _released = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal bool Armed { get; set; }
+        internal Task Reached => _reached.Task;
+        internal void Release() => _released.TrySetResult();
+
+        /// <inheritdoc />
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(
+            DbCommand command,
+            CommandExecutedEventData eventData,
+            DbDataReader result,
+            CancellationToken cancellationToken
+        )
+        {
+            if (Armed
+                && eventData.CommandSource is CommandSource.LinqQuery
+                && command.CommandText.Contains("SharedRows", StringComparison.Ordinal))
+            {
+                _reached.TrySetResult();
+                await _released.Task;
+            }
+
+            return result;
+        }
+    }
+
+    private sealed class DisposeFailure : ForwardingDbDataReader
+    {
+        private readonly Exception _failure;
+
+        public DisposeFailure(
+            DbDataReader inner,
+            Exception failure
+        )
+            : base(inner)
+        {
+            _failure = failure;
+        }
+
+        /// <inheritdoc />
+        protected override async ValueTask DisposeReaderAsync()
+        {
+            await Inner.DisposeAsync();
+
+            throw _failure;
+        }
+    }
+
+    private sealed class PayloadCounter : IDisposable
+    {
+        private readonly PayloadCounter? _previous = s_payloadReads.Value;
+
+        internal PayloadCounter()
+        {
+            s_payloadReads.Value = this;
+        }
+
+        internal int Calls { get; set; }
+
+        public void Dispose() => s_payloadReads.Value = _previous;
+    }
+
+    /// <summary>Provides actual context-valued named filters on the same shared physical model.</summary>
+    public sealed class FilteredContext : DbContext
+    {
+        public FilteredContext(
+            DbContextOptions<FilteredContext> options
+        )
+            : base(options) { }
+
+        /// <summary>Gets or sets the actual context-owned filter operand.</summary>
+        public long CurrentGraph { get; set; }
+
+        /// <inheritdoc />
+        protected override void OnModelCreating(
+            ModelBuilder modelBuilder
+        )
+        {
+            Configure(modelBuilder, false, false, true);
+            modelBuilder
+                .Entity<Detail>()
+                .HasQueryFilter("runtime-domain", row => row.GraphId == CurrentGraph);
+        }
+    }
+
+    /// <summary>Keeps actual nullable-provider behavior visible in both ordinary and protected model reads.</summary>
+    public sealed class NullPayloadConverter : ValueConverter<int?, int>
+    {
+        public NullPayloadConverter()
+            : base(value => value ?? -1, value => Read(value)) { }
+
+        /// <inheritdoc />
+        public override bool ConvertsNulls => true;
+
+        /// <summary>Uses the ordinary provider-default input while preserving an injected converter failure.</summary>
+        public static int? Read(
+            int value
+        )
+        {
+            if (s_payloadReads.Value is { } counter)
+            {
+                counter.Calls++;
+            }
+
+            return s_conversionFailure.Value is { } failure
+                ? throw failure
+                : value + 17;
+        }
+    }
+
+    /// <summary>Retains a different legitimate model decoder on the same actual shared native payload column.</summary>
+    public sealed class PrincipalPayloadConverter : ValueConverter<int?, int>
+    {
+        public PrincipalPayloadConverter()
+            : base(
+                value => value ?? -1,
+                value => Read(value)) { }
+
+        /// <inheritdoc />
+        public override bool ConvertsNulls => true;
+
+        /// <summary>Records its own use without replacing the dependent property's original decoder.</summary>
+        public static int? Read(
+            int value
+        )
+        {
+            if (s_payloadReads.Value is { } counter)
+            {
+                counter.Calls++;
+            }
+
+            return value + 117;
+        }
+    }
+
+    /// <summary>Selects the actual shared root and native maintenance roles.</summary>
+    public sealed class SharedGraph : GraphAccess<long, int, long> { }
+
+    /// <summary>Declares a different actual source over the same native rows.</summary>
+    public sealed class AliasGraph : GraphAccess<long, int, long> { }
+
+    /// <summary>Owns the declared Host version and incarnation.</summary>
+    public sealed class Owner : INativeHostEntity
+    {
+        /// <summary>Records forbidden construction during protected observation.</summary>
+        public Owner()
+        {
+            NativeCommandProbe.ObserveConstruction();
+        }
+
+        /// <summary>Gets or sets the graph coordinate.</summary>
+        public long Id { get; set; }
+
+        /// <summary>Gets or sets the opaque version.</summary>
+        public string Version { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the nonreused incarnation.</summary>
+        public long Incarnation { get; set; }
+    }
+
+    /// <summary>Supplies independent structural endpoints.</summary>
+    public sealed class Node : INativeHostEntity
+    {
+        /// <summary>Records forbidden construction during protected observation.</summary>
+        public Node()
+        {
+            NativeCommandProbe.ObserveConstruction();
+        }
+
+        /// <summary>Gets or sets the endpoint identity.</summary>
+        public int Id { get; set; }
+
+        /// <summary>Gets or sets the graph coordinate.</summary>
+        public long GraphId { get; set; }
+    }
+
+    /// <summary>Provides a required principal and genuine aliases for the optional dependent.</summary>
+    public sealed class Principal : INativeHostEntity
+    {
+        /// <summary>Records forbidden construction during protected observation.</summary>
+        public Principal()
+        {
+            NativeCommandProbe.ObserveConstruction();
+        }
+
+        /// <summary>Gets or sets the native collation-sensitive PK coordinate.</summary>
+        public string Partition { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the deliberately lossy decoded PK coordinate.</summary>
+        public long Storage { get; set; }
+
+        /// <summary>Gets or sets the graph coordinate.</summary>
+        public long GraphId { get; set; }
+
+        /// <summary>Gets or sets the injective logical edge key.</summary>
+        public long Id { get; set; }
+
+        /// <summary>Gets or sets the source endpoint.</summary>
+        public int From { get; set; }
+
+        /// <summary>Gets or sets the target endpoint.</summary>
+        public int To { get; set; }
+
+        /// <summary>Gets or sets the global-filter input.</summary>
+        public bool Visible { get; set; }
+
+        /// <summary>Gets or sets the source-filter input.</summary>
+        public bool Enabled { get; set; }
+
+        /// <summary>Gets or sets the differently named shared physical payload.</summary>
+        public int? Payload { get; set; }
+
+        /// <summary>Gets or sets the real row-sharing navigation.</summary>
+        public Detail? Detail { get; set; }
+    }
+
+    /// <summary>Consumes implicit required presence columns outside the explicit Graph role set.</summary>
+    public sealed class Detail : INativeHostEntity
+    {
+        /// <summary>Records forbidden construction during protected observation.</summary>
+        public Detail()
+        {
+            NativeCommandProbe.ObserveConstruction();
+        }
+
+        /// <summary>Gets or sets the complete native text PK coordinate.</summary>
+        public string Partition { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the deliberately lossy decoded PK coordinate.</summary>
+        public long Storage { get; set; }
+
+        /// <summary>Gets or sets the graph coordinate.</summary>
+        public long GraphId { get; set; }
+
+        /// <summary>Gets or sets the injective logical edge key.</summary>
+        public long Id { get; set; }
+
+        /// <summary>Gets or sets the source endpoint.</summary>
+        public int From { get; set; }
+
+        /// <summary>Gets or sets the target endpoint.</summary>
+        public int To { get; set; }
+
+        /// <summary>Gets or sets the global-filter input.</summary>
+        public bool Visible { get; set; }
+
+        /// <summary>Gets or sets the source-filter input.</summary>
+        public bool Enabled { get; set; }
+
+        /// <summary>Gets or sets one implicit required non-PK presence input.</summary>
+        public long Cost { get; set; }
+
+        /// <summary>Gets or sets a required presence input with no Graph role.</summary>
+        public int PresenceMarker { get; set; }
+
+        /// <summary>Gets or sets the principal-shared nullable payload.</summary>
+        public int? Payload { get; set; }
+
+        /// <summary>Gets the actual independent predicate dependency.</summary>
+        public ICollection<Rule> Rules { get; } = new List<Rule>();
+    }
+
+    /// <summary>Supplies an independent filtered table in the declared complete protected union.</summary>
+    public sealed class Rule : INativeHostEntity
+    {
+        /// <summary>Records forbidden construction during protected observation.</summary>
+        public Rule()
+        {
+            NativeCommandProbe.ObserveConstruction();
+        }
+
+        /// <summary>Gets or sets the independent physical key.</summary>
+        public long Id { get; set; }
+
+        /// <summary>Gets or sets the protected graph coordinate.</summary>
+        public long GraphId { get; set; }
+
+        /// <summary>Gets or sets the actual dependent FK text coordinate.</summary>
+        public string Partition { get; set; } = string.Empty;
+
+        /// <summary>Gets or sets the actual dependent FK numeric coordinate.</summary>
+        public long Storage { get; set; }
+
+        /// <summary>Gets or sets the source-predicate input.</summary>
+        public bool Enabled { get; set; }
+
+        /// <summary>Gets or sets the dependency's own global-filter input.</summary>
+        public bool Visible { get; set; }
+    }
+}

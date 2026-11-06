@@ -1,0 +1,319 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql;
+
+/// <summary>Shares actual protected lifecycle execution with edge children and the outer native boundary.</summary>
+internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraphEdgeWriter.Unit<TGraphKey, TResult>
+    where TGraphKey : notnull
+{
+    private readonly List<MySqlGraphNativeProofGuard.Observation> _affected = [];
+    private bool _retiring;
+
+    protected MySqlGraphLifecycleUnit(
+        GraphMutationBinding<TGraphKey> binding,
+        CancellationToken cancellationToken
+    ) : base(binding, cancellationToken) { }
+
+    protected virtual bool EndsInstance => false;
+
+    protected async ValueTask ProtectAsync(
+        MySqlGraphMutationScope scope,
+        object operation,
+        CancellationToken cancellationToken
+    )
+    {
+        await ReadRuntimeAsync(scope, cancellationToken)
+            .ConfigureAwait(false);
+
+        await ProtectSourceClosureAsync(scope, cancellationToken)
+            .ConfigureAwait(false);
+
+        Protection = await MySqlGraphWriteProtection
+            .HostAsync(
+                scope,
+                Binding,
+                OperationBinding.Graph.Key,
+                operation,
+                SourceGuard,
+                cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    protected async ValueTask AffectAsync(
+        MySqlGraphWriteProtection.ProtectedRow row,
+        CancellationToken cancellationToken
+    )
+    {
+        var observations = await RequireAffectedAsync(
+                row.Source,
+                row,
+                static (current, property) =>
+                    current.Value(property),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        AddAffected(observations);
+    }
+
+    protected async ValueTask AffectAsync(
+        GraphSourceDescriptor source,
+        IReadOnlyDictionary<IProperty, object?> values,
+        CancellationToken cancellationToken
+    )
+    {
+        var observations = await RequireAffectedAsync(
+                source,
+                values,
+                static (current, property) =>
+                    current.TryGetValue(property, out var value)
+                        ? value
+                        : throw new GraphQueryException(
+                            GraphQueryFailureReason.UnsupportedCombination,
+                            "A lifecycle write omitted a required affected proof-domain coordinate."),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        AddAffected(observations);
+    }
+
+    protected async ValueTask AffectReplacementAsync(
+        MySqlGraphWriteProtection.ProtectedRow row,
+        IReadOnlyDictionary<IProperty, object?> values,
+        CancellationToken cancellationToken
+    )
+    {
+        await AffectAsync(row, cancellationToken)
+            .ConfigureAwait(false);
+
+        var observations = await RequireAffectedAsync(
+                row.Source,
+                (Row: row, Values: values),
+                static (input, property) => input.Values.TryGetValue(property, out var value)
+                    ? value
+                    : input.Row.Value(property),
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        AddAffected(observations);
+    }
+
+    private void AddAffected(
+        IReadOnlyList<MySqlGraphNativeProofGuard.Observation> observations
+    )
+    {
+        for (var index = 0; index < observations.Count; index++)
+        {
+            if (!_affected.Contains(observations[index]))
+            {
+                _affected.Add(observations[index]);
+            }
+        }
+    }
+
+    protected async ValueTask PrepareLifecycleRetirementsAsync(
+        IReadOnlyList<MySqlGraphWriteProtection.ProtectedRow> rows,
+        CancellationToken cancellationToken
+    )
+    {
+        await PrepareRetiredProofsAsync(rows, cancellationToken)
+            .ConfigureAwait(false);
+
+        _retiring = true;
+    }
+
+    /// <summary>Verifies feature-data effects without asserting a Host lifecycle transition.</summary>
+    protected ValueTask VerifyFeatureProofsAsync(
+        bool changed,
+        CancellationToken cancellationToken
+    )
+        => VerifyProofsAsync(
+            changed
+                ? _affected
+                : null,
+            cancellationToken);
+
+    protected async ValueTask VerifyLifecycleProofsAsync(
+        bool changed,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!EndsInstance)
+        {
+            await Protection!
+                .RequireHostInstanceAsync(cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (changed)
+        {
+            await MySqlGraphVersions
+                .VerifyMappedInstanceAsync(Protection!, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (_retiring)
+        {
+            await VerifyRetiredProofsAsync(_affected, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        else
+        {
+            await VerifyProofsAsync(
+                    changed
+                        ? _affected
+                        : null,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    protected async ValueTask DeleteOriginalAsync<TNodeKey, TEdgeKey>(
+        MySqlGraphWriteProtection.ProtectedRow row,
+        CancellationToken cancellationToken
+    )
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+    {
+        var protection = Protection ?? throw Invalid("A lifecycle deletion has no actual protection.");
+        EdgeReference<TGraphKey, TNodeKey, TEdgeKey>? reference = null;
+
+        if (MySqlGraphMutationGroup.Find(Binding) is { CaptureDirect: true })
+        {
+            var endpoints = await protection
+                .ReadOriginalEndpointsAsync(
+                    row.Source,
+                    row.Root,
+                    row.Values,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            Exception? failure = null;
+
+            try
+            {
+                var from = Canonical<TNodeKey>(endpoints.From);
+                var to = Canonical<TNodeKey>(endpoints.To);
+                var key = Binding.Descriptor.IsMultigraph
+                    ? Canonical<TEdgeKey>(row)
+                    : MySqlGraphSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(from, to, endpoints.Kind);
+
+                reference = new EdgeReference<TGraphKey, TNodeKey, TEdgeKey>(
+                    OperationBinding.Graph,
+                    key,
+                    from,
+                    to,
+                    endpoints.Kind);
+            }
+            catch (Exception primary)
+            {
+                failure = primary;
+            }
+
+            GraphReadCleanup.Throw(endpoints.Release(failure));
+        }
+
+        await DeleteAsync(row, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (reference is { } removed)
+        {
+            await MySqlGraphMutationGroup
+                .Record(
+                    protection.Frame,
+                    new GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>(
+                        0,
+                        GraphDirectEdgeChangeKind.Removed,
+                        removed),
+                    operationToken: cancellationToken)
+                .ConfigureAwait(false);
+        }
+    }
+
+    private static TKey Canonical<TKey>(
+        MySqlGraphWriteProtection.ProtectedRow row
+    )
+        where TKey : notnull
+    {
+        var key = row.Source.Key ?? throw Invalid("The actual lifecycle row has no canonical identity.");
+
+        return (TKey)MySqlGraphProjection.Compose(key, row.Root.Components(key, row.Values));
+    }
+
+    protected async ValueTask DeleteAsync(
+        MySqlGraphWriteProtection.ProtectedRow row,
+        CancellationToken cancellationToken
+    )
+    {
+        var protection = Protection ?? throw Invalid("A lifecycle deletion has no actual protection.");
+        var table = new MySqlGraphMutationTable(
+            row.Source.Metadata,
+            Binding.Context.GetService<ISqlGenerationHelper>());
+
+        if (row.Source.Kind is GraphSourceKind.Edge
+            && Binding.Descriptor.Adjacency is not null)
+        {
+            await MySqlGraphAdjacencyStore
+                .RemoveOriginalAsync(
+                    protection,
+                    row.Source,
+                    row.Root,
+                    row.Values,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        await MySqlGraphVersions
+            .RetirePrivateAsync(protection, row, cancellationToken)
+            .ConfigureAwait(false);
+
+        var affected = await table
+            .DeleteAsync(protection, protection.LifecycleAddress(row), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (affected != 1)
+        {
+            throw Invalid("Lifecycle deletion did not affect exactly its protected physical row.");
+        }
+
+        await protection
+            .RequireLifecycleDeletedAsync(row, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    protected async ValueTask<IReadOnlyList<MySqlGraphWriteProtection.ProtectedRow>> CaptureSourcesAsync(
+        GraphSourceKind kind,
+        CancellationToken cancellationToken
+    )
+    {
+        var protection = Protection ?? throw Invalid("Lifecycle capture has no actual protection.");
+        var rows = new List<MySqlGraphWriteProtection.ProtectedRow>();
+        var stored = new HashSet<MySqlGraphStoredRowIdentity>();
+
+        for (var index = 0; index < Binding.Descriptor.Sources.Count; index++)
+        {
+            var source = Binding.Descriptor.Sources[index];
+
+            if (source.Kind != kind)
+            {
+                continue;
+            }
+
+            var captured = await protection
+                .LifecycleSourceAsync(source, cancellationToken)
+                .ConfigureAwait(false);
+
+            for (var row = 0; row < captured.Count; row++)
+            {
+                if (stored.Add(protection.LifecycleStoredIdentity(captured[row])))
+                {
+                    rows.Add(captured[row]);
+                }
+            }
+        }
+
+        return rows;
+    }
+
+    protected static GraphMutationRejectedException Invalid(
+        string message
+    ) =>
+        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+}

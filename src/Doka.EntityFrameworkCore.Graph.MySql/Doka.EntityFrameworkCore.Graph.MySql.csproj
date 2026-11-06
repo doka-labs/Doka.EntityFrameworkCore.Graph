@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup Label="Shipping package metadata">
+    <IsPackable>true</IsPackable>
+    <PackageTags>efcore;graph;mysql;mariadb</PackageTags>
+    <Description>MySQL and MariaDB graph integration through the Doka EF Core provider.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Benchmarks" />
+
+    <ProjectReference Include="../Doka.EntityFrameworkCore.Graph/Doka.EntityFrameworkCore.Graph.csproj" />
+    <PackageReference Include="Doka.EntityFrameworkCore.MySql" />
+    <!-- WHY: The native adapter consumes driver APIs directly and retains its qualified 2.6.2 floor.
+         This replaces implicit transitive promotion rather than lowering production to Doka's driver minimum. -->
+    <PackageReference Include="MySqlConnector" />
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Tests" />
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.MySql.Tests" />
+  </ItemGroup>
+</Project>

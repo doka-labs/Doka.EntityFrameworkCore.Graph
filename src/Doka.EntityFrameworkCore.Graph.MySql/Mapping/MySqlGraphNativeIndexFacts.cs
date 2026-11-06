@@ -1,0 +1,179 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql;
+
+/// <summary>Observes actual native index rows without asserting an access path or uniqueness policy.</summary>
+internal static class MySqlGraphNativeIndexFacts
+{
+    /// <summary>Consumes genuine catalog rows on the caller's existing frame and metadata lifetime.</summary>
+    internal static ValueTask ReadAsync(
+        MySqlGraphMutationScope frame,
+        IEntityType metadata,
+        Action<Row> consume,
+        CancellationToken cancellationToken
+    ) =>
+        ReadCoreAsync(new MySqlGraphNativeMetadataReader(frame), metadata, consume, null, cancellationToken);
+
+    /// <summary>Applies a complete-inventory policy before the original EF reader owner is released.</summary>
+    internal static ValueTask ReadAsync(
+        MySqlGraphMutationScope frame,
+        IEntityType metadata,
+        Action<Row> consume,
+        Action complete,
+        CancellationToken cancellationToken
+    ) =>
+        ReadCoreAsync(new MySqlGraphNativeMetadataReader(frame), metadata, consume, complete, cancellationToken);
+
+    /// <summary>Uses the same genuine inventory under an existing read-session metadata owner.</summary>
+    internal static ValueTask ReadAsync(
+        MySqlGraphSession session,
+        IEntityType metadata,
+        Action<Row> consume,
+        Action complete,
+        CancellationToken cancellationToken
+    ) =>
+        ReadCoreAsync(new MySqlGraphNativeMetadataReader(session), metadata, consume, complete, cancellationToken);
+
+    private static async ValueTask ReadCoreAsync(
+        MySqlGraphNativeMetadataReader owner,
+        IEntityType metadata,
+        Action<Row> consume,
+        Action? complete,
+        CancellationToken cancellationToken
+    )
+    {
+        owner.Validate(cancellationToken);
+
+        if (!ReferenceEquals(metadata.Model, owner.Context.Model))
+        {
+            throw Unqualified("The native index inventory belongs to another actual mapped model.");
+        }
+
+        var table = StoreObjectIdentifier.Create(metadata, StoreObjectType.Table)
+            ?? throw Unqualified("A native index inventory requires its actual physical table.");
+
+        owner.RequireTransaction();
+        var runtime = await owner
+            .RuntimeFactsAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        var visibility = runtime.IsMariaDb
+            ? "IGNORED"
+            : "IS_VISIBLE";
+
+        var mapping = owner
+                .Context
+                .GetService<IRelationalTypeMappingSource>()
+                .FindMapping(typeof(string))
+            ?? throw Unqualified("Native index metadata requires the actual native text parameter mapping.");
+
+        var parameters = new[]
+        {
+            new MySqlGraphParameter("schema", mapping, table.Schema, true),
+            new MySqlGraphParameter("table", mapping, table.Name, false),
+        };
+
+        RelationalDataReader? reader = null;
+        Exception? failure = null;
+
+        try
+        {
+            var dispatched = await owner
+                .ReadAsync(
+                    "SELECT INDEX_NAME,SEQ_IN_INDEX,COLUMN_NAME,SUB_PART,NON_UNIQUE,"
+                    + "INDEX_TYPE,COLLATION,"
+                    + visibility
+                    + " FROM information_schema.STATISTICS "
+                    + "WHERE TABLE_SCHEMA=COALESCE(@schema,DATABASE()) AND TABLE_NAME=@table "
+                    + "ORDER BY INDEX_NAME,SEQ_IN_INDEX",
+                    parameters,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            reader = dispatched.Reader;
+            var data = MySqlGraphNativeMetadataReader.RequireNativeProjection(dispatched.NativeReader);
+
+            if (data.FieldCount != 8)
+            {
+                throw Unqualified("The genuine native index inventory returned an unexpected projection.");
+            }
+
+            while (await data
+                .ReadAsync(cancellationToken)
+                .ConfigureAwait(false))
+            {
+                owner.Validate(cancellationToken);
+
+                if (owner.Scope is { } frame)
+                {
+                    // WHY: Retain mutation inventory accounting; read qualification examines no graph transition.
+                    frame.Execution.AcquireTransition();
+                }
+
+                var visible = data.IsDBNull(7)
+                    ? null
+                    : data.GetString(7);
+
+                var ignored = (runtime.IsMariaDb, visible) switch
+                {
+                    (true, "NO") or (false, "YES") => "NO",
+                    (true, "YES") or (false, "NO") => "YES",
+                    _ => throw Unqualified("The actual native index visibility is not qualified."),
+                };
+
+                consume(
+                    new Row(
+                        data.GetString(0),
+                        data.GetInt32(1),
+                        data.IsDBNull(2)
+                            ? null
+                            : data.GetString(2),
+                        data.IsDBNull(3)
+                            ? null
+                            : data.GetInt64(3),
+                        data.GetInt32(4) == 0,
+                        data.GetString(5),
+                        data.IsDBNull(6)
+                            ? null
+                            : data.GetString(6),
+                        ignored));
+            }
+
+            if (await data
+                .NextResultAsync(cancellationToken)
+                .ConfigureAwait(false))
+            {
+                throw Unqualified("The native index inventory returned an unexpected additional result.");
+            }
+
+            owner.Validate(cancellationToken);
+            complete?.Invoke();
+        }
+        catch (Exception primary)
+        {
+            failure = primary;
+        }
+
+        failure = await owner
+            .DisposeAsync(reader, failure)
+            .ConfigureAwait(false);
+
+        GraphReadCleanup.Throw(failure);
+        owner.Validate(cancellationToken);
+    }
+
+    private static GraphQueryException Unqualified(
+        string message
+    ) =>
+        new(GraphQueryFailureReason.QualificationUndetermined, message);
+
+    /// <summary>Retains only observed index facets; an empty stream proves no expected index.</summary>
+    internal readonly record struct Row(
+        string Name,
+        int Position,
+        string? Column,
+        long? Prefix,
+        bool Unique,
+        string Type,
+        string? Direction,
+        string Ignored
+    );
+}

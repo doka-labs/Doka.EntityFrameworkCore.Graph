@@ -1,0 +1,4 @@
+internal static class NotGraphAccess
+{
+    internal static void Check(ModelBuilder model) => model.HasGraph<object>(_ => { });
+}

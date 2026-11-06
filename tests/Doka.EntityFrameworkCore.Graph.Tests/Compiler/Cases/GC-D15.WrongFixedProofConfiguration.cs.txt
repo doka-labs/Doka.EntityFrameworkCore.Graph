@@ -1,0 +1,5 @@
+internal static class WrongFixedProofConfiguration
+{
+    internal static void Check(GraphModelBuilder<FixedGraph> graph)
+        => graph.PrivateInstanceProofs(new GraphQueryOptions());
+}

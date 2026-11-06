@@ -1,0 +1,4 @@
+internal static class WrongDurationRead
+{
+    internal static void Check(GraphDurationBuilder<RouteEdge> duration) => duration.Read(row => row.Fare);
+}

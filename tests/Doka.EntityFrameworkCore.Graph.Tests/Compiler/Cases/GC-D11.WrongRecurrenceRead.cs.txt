@@ -1,0 +1,4 @@
+internal static class WrongRecurrenceRead
+{
+    internal static void Check(GraphRecurrenceRowBuilder<RouteEdge> rule) => rule.Read(row => row.Fare);
+}

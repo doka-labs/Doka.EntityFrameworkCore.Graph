@@ -1,0 +1,151 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql;
+
+/// <summary>Owns graph reads and workspace lifetime within one unchanged, borrowed native host session.</summary>
+internal sealed class MySqlGraphSession : IAsyncDisposable
+{
+    private bool _borrowed;
+    private MySqlGraphRuntimeFacts? _runtimeFacts;
+
+    private MySqlGraphSession(
+        GraphBinding binding,
+        GraphExecutionScope execution,
+        MySqlGraphReadScope readScope
+    )
+    {
+        Binding = binding;
+        Execution = execution;
+        ReadScope = readScope;
+    }
+
+    internal MySqlGraphMutationScope? MutationOwner { get; private set; }
+
+    internal GraphBinding Binding { get; }
+    internal DbContext Context => Binding.Context;
+    internal GraphModelDescriptor Descriptor => Binding.Descriptor;
+    internal GraphExecutionScope Execution { get; }
+    internal MySqlGraphReadScope ReadScope { get; }
+    internal IRelationalConnection Connection => ReadScope.Connection;
+
+    internal MySqlGraphRuntimeFacts RuntimeFacts => _runtimeFacts
+        ?? throw new InvalidOperationException("Native session qualification has not completed.");
+
+    /// <summary>Releases the graph session lease; the executor cleans readers/workspaces first.</summary>
+    public ValueTask DisposeAsync() => _borrowed
+        ? ValueTask.CompletedTask
+        : ReadScope.DisposeAsync();
+
+    /// <summary>Adapts the same read owner for another compatible definition on the actual context.</summary>
+    internal MySqlGraphSession ForBinding(
+        GraphBinding binding
+    )
+    {
+        binding.Validate();
+
+        if (!ReferenceEquals(binding.Context, Context))
+        {
+            throw new GraphQueryException(
+                GraphQueryFailureReason.IncompatibleReadView,
+                "Composed graph sources must borrow the same actual Host context.");
+        }
+
+        binding.ReferenceProvider.ValidateExecutionAddress(
+            binding.ReferenceDomain.StoreAddress,
+            ReadScope.NativeConnection,
+            RuntimeFacts.Database);
+
+        return new MySqlGraphSession(binding, Execution, ReadScope)
+        {
+            _runtimeFacts = RuntimeFacts,
+            _borrowed = true,
+            MutationOwner = MutationOwner,
+        };
+    }
+
+    /// <summary>Uses the actual mutation frame and its runtime facts without acquiring transaction ownership.</summary>
+    internal static async ValueTask<MySqlGraphSession> BorrowAsync(
+        MySqlGraphMutationScope frame,
+        GraphBinding binding,
+        CancellationToken cancellationToken
+    )
+    {
+        var owner = await MySqlGraphWorksetContext
+            .BorrowAsync(frame, binding, cancellationToken)
+            .ConfigureAwait(false);
+
+        return new MySqlGraphSession(binding, owner.Execution, MySqlGraphReadScope.Borrow(owner.Lease))
+        {
+            _runtimeFacts = owner.RuntimeFacts,
+            MutationOwner = frame,
+            _borrowed = true,
+        };
+    }
+
+    /// <summary>Starts qualifying IO inside the caller's existing graph execution clock.</summary>
+    internal static async ValueTask<MySqlGraphSession> OpenAsync(
+        GraphBinding binding,
+        GraphExecutionScope execution,
+        bool requireConsistentView,
+        CancellationToken cancellationToken
+    )
+    {
+        var readScope = await MySqlGraphReadScope
+            .OpenAsync(
+                binding,
+                execution,
+                requireConsistentView,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        var session = new MySqlGraphSession(binding, execution, readScope);
+
+        try
+        {
+            session._runtimeFacts = await MySqlGraphRuntimeFacts
+                .ReadAsync(
+                    session,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            binding.ReferenceProvider.ValidateExecutionAddress(
+                binding.ReferenceDomain.StoreAddress,
+                readScope.NativeConnection,
+                session._runtimeFacts.Database);
+
+            return session;
+        }
+        catch (Exception primary)
+        {
+            try
+            {
+                await session
+                    .DisposeAsync()
+                    .ConfigureAwait(false);
+            }
+            catch (Exception cleanup)
+            {
+                throw new AggregateException(primary, cleanup);
+            }
+
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Checks the same scope before/after each native stage without acquiring outer transaction authority.
+    /// </summary>
+    internal void Validate(
+        CancellationToken cancellationToken
+    )
+    {
+        if (MutationOwner is { } owner)
+        {
+            owner.Validate(cancellationToken);
+        }
+        else
+        {
+            ReadScope.Validate();
+        }
+
+        Execution.Checkpoint(cancellationToken);
+    }
+}

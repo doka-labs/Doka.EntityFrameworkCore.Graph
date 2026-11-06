@@ -1,0 +1,378 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
+
+/// <summary>Observes constant-sensitive native comparison on a genuinely mapped opaque YEAR owner.</summary>
+public sealed class GraphPrivateProofInputStageYearTests
+{
+    private readonly ITestOutputHelper _output;
+    private readonly GraphDatabaseFixture _servers;
+
+    public GraphPrivateProofInputStageYearTests(
+        GraphDatabaseFixture servers,
+        ITestOutputHelper output
+    )
+    {
+        _servers = servers;
+        _output = output;
+    }
+
+    /// <summary>Uses each selected native server without deriving semantics from its version label.</summary>
+    public static TheoryData<string> Targets => GraphPrivateProofSharedCoordinateTests.Targets;
+
+    /// <summary>Distinguishes an original once-bound YEAR comparison from a widened integer-column join.</summary>
+    [Theory]
+    [MemberData(nameof(Targets))]
+    public async Task NativeYEAROwnerConstantNormalizationIsNotAGenericIntegerStage(
+        string target
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _servers.CreateDatabaseAsync(
+            target,
+            Configure,
+            hostFilters: false,
+            accessRuleFilter: false,
+            cancellationToken: cancellationToken);
+
+        await using var context = database.CreateContext();
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        var definition = GraphBinding.Create(context, typeof(YearGraph))
+            .Descriptor;
+
+        var child = definition.Sources.Single(source => source.Kind is GraphSourceKind.Window);
+        var key = GraphSourceScope.OwnerRole(child)
+            .KeyBinding!;
+
+        Assert.Equal(typeof(SimpleEdgeKey<long>), key.CanonicalType);
+        var property = key.Components.Single()
+            .Property!.Metadata;
+
+        Assert.Equal("year", MySqlGraphIdentityFacts.ScalarTypeNameBase(property.GetRelationalTypeMapping()));
+        var helper = context.GetService<ISqlGenerationHelper>();
+        var table = new MySqlGraphMutationTable(child.Metadata, helper);
+        var stage = helper.DelimitIdentifier("proof_year_input_stage");
+        var inputs = new[]
+        {
+            24L,
+            0L,
+            69L,
+            70L,
+            1880L,
+            2160L,
+        };
+
+        await ExecuteAsync(
+            context,
+            "INSERT INTO "
+            + table.Address
+            + " (`Id`,`Owner`) VALUES (1,2024),(2,0),(3,2069),(4,1970)",
+            null,
+            cancellationToken);
+
+        var created = false;
+
+        try
+        {
+            await ExecuteAsync(
+                context,
+                "CREATE TEMPORARY TABLE "
+                + stage
+                + " (`Sequence` INT NOT NULL PRIMARY KEY,`Input` BIGINT NOT NULL) ENGINE=InnoDB",
+                null,
+                cancellationToken);
+
+            created = true;
+            var actual = new List<(long Input, long Direct, long Staged, string Echo)>();
+
+            for (var ordinal = 0; ordinal < inputs.Length; ordinal++)
+            {
+                await using var binder = context
+                    .Database
+                    .GetDbConnection()
+                    .CreateCommand();
+
+                var model = new SimpleEdgeKey<long>(inputs[ordinal], 999L, EdgeKind.Directed);
+                var mapping = property.GetRelationalTypeMapping();
+                var native = Assert.IsType<MySqlParameter>(
+                    MySqlGraphCommand.BindNativeParameter(
+                        binder,
+                        new MySqlGraphParameter("input", mapping, model, false)));
+
+                var captured = MySqlGraphNativeParameter.CaptureNative(native);
+                var recipe = captured.RetainInputValue();
+                Assert.Equal(inputs[ordinal], Convert.ToInt64(native.Value, CultureInfo.InvariantCulture));
+                var parameter = new MySqlGraphParameter("input", mapping, recipe, false);
+                var direct = await CountAsync(
+                    context,
+                    "SELECT COUNT(*),CAST(@input AS CHAR) FROM "
+                    + table.Address
+                    + " WHERE "
+                    + table.Column(property)
+                    + "=@input",
+                    parameter,
+                    cancellationToken);
+
+                await ExecuteAsync(
+                    context,
+                    "INSERT INTO "
+                    + stage
+                    + " (`Sequence`,`Input`) VALUES ("
+                    + ordinal.ToString(CultureInfo.InvariantCulture)
+                    + ",@input)",
+                    [parameter],
+                    cancellationToken);
+
+                actual.Add((inputs[ordinal], direct.Count, 0L, direct.Echo));
+            }
+
+            var locator = Assert.Single(child.Metadata.FindPrimaryKey()!.Properties);
+            var staged = await ReadStagedAsync(
+                context,
+                "SELECT i.`Sequence`,COUNT("
+                + table.Column(locator, "c")
+                + ") FROM "
+                + stage
+                + " AS i LEFT JOIN "
+                + table.Address
+                + " AS c ON "
+                + table.Column(property, "c")
+                + "=i.`Input` GROUP BY i.`Sequence`"
+                + " ORDER BY i.`Sequence`",
+                cancellationToken);
+
+            Assert.Equal(inputs.Length, staged.Count);
+
+            for (var ordinal = 0; ordinal < staged.Count; ordinal++)
+            {
+                Assert.Equal(ordinal, staged[ordinal].Sequence);
+                var original = actual[ordinal];
+                actual[ordinal] = (original.Input, original.Direct, staged[ordinal].Count, original.Echo);
+            }
+
+            // Assert
+            _output.WriteLine(
+                JsonSerializer.Serialize(
+                    actual.Select(row => new
+                    {
+                        row.Input,
+                        row.Direct,
+                        row.Staged,
+                        row.Echo,
+                    })));
+
+            Assert.Equal(24L, actual[0].Input);
+            Assert.Equal("24", actual[0].Echo);
+            Assert.Equal(1L, actual[0].Direct);
+            Assert.Equal(0L, actual[0].Staged);
+            Assert.All(actual, row => Assert.Equal(row.Input.ToString(CultureInfo.InvariantCulture), row.Echo));
+            Assert.Empty(context.ChangeTracker.Entries());
+            Assert.Equal(0, database.Probe.OpenReaders);
+            Assert.Equal(0, database.Probe.HostConstructions);
+            Assert.Equal(0, database.Probe.HostMaterializations);
+        }
+        finally
+        {
+            if (created)
+            {
+                await ExecuteAsync(context, "DROP TEMPORARY TABLE " + stage, null, CancellationToken.None);
+            }
+        }
+    }
+
+    private static async Task ExecuteAsync(
+        NativeContext context,
+        string sql,
+        IReadOnlyList<MySqlGraphParameter>? parameters,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var command = context
+            .Database
+            .GetDbConnection()
+            .CreateCommand();
+
+        command.CommandText = sql;
+
+        if (parameters is not null)
+        {
+            foreach (var parameter in parameters)
+            {
+                command.Parameters.Add(MySqlGraphCommand.BindNativeParameter(command, parameter));
+            }
+        }
+
+        await command.PrepareAsync(cancellationToken);
+        Assert.True(
+            Assert.IsType<MySqlCommand>(command)
+                .IsPrepared);
+
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task<(long Count, string Echo)> CountAsync(
+        NativeContext context,
+        string sql,
+        MySqlGraphParameter? parameter,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var command = context
+            .Database
+            .GetDbConnection()
+            .CreateCommand();
+
+        command.CommandText = sql;
+
+        if (parameter is { } actual)
+        {
+            command.Parameters.Add(MySqlGraphCommand.BindNativeParameter(command, actual));
+        }
+
+        await command.PrepareAsync(cancellationToken);
+        Assert.True(
+            Assert.IsType<MySqlCommand>(command)
+                .IsPrepared);
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var native = Assert.IsType<MySqlDataReader>(reader);
+        Assert.True(await native.ReadAsync(cancellationToken));
+        var result = (native.GetInt64(0), native.IsDBNull(1)
+            ? string.Empty
+            : native.GetString(1));
+
+        Assert.False(await native.ReadAsync(cancellationToken));
+        Assert.False(await native.NextResultAsync(cancellationToken));
+
+        return result;
+    }
+
+    private static async Task<List<(int Sequence, long Count)>> ReadStagedAsync(
+        NativeContext context,
+        string sql,
+        CancellationToken cancellationToken
+    )
+    {
+        await using var command = context
+            .Database
+            .GetDbConnection()
+            .CreateCommand();
+
+        command.CommandText = sql;
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var native = Assert.IsType<MySqlDataReader>(reader);
+        var result = new List<(int, long)>();
+
+        while (await native.ReadAsync(cancellationToken))
+        {
+            result.Add((native.GetInt32(0), native.GetInt64(1)));
+        }
+
+        Assert.False(await native.NextResultAsync(cancellationToken));
+
+        return result;
+    }
+
+    private static void Configure(
+        ModelBuilder model
+    )
+    {
+        model
+            .Entity<YearNode>()
+            .ToTable("ProofYearNodes")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<YearNode>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<YearEdge>()
+            .ToTable("ProofYearEdges")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<YearEdge>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<YearWindow>()
+            .ToTable("ProofYearWindows")
+            .UseStorageEngine("InnoDB")
+            .HasKey(row => row.Id);
+
+        model
+            .Entity<YearWindow>()
+            .Property(row => row.Id)
+            .ValueGeneratedNever();
+
+        model
+            .Entity<YearWindow>()
+            .Property(row => row.Owner)
+            .HasColumnType("year")
+            .HasConversion(
+                new ValueConverter<SimpleEdgeKey<long>, short>(
+                    key => checked((short)key.First),
+                    value => new SimpleEdgeKey<long>(value, 777L, EdgeKind.Directed)));
+
+        model.HasGraph<YearGraph>(graph =>
+        {
+            graph
+                .IsDirected()
+                .FixedInstance(7L);
+
+            graph.HostNodes<YearNode>(node => node.HasNodeKey(row => row.Id));
+            graph.Edges<YearEdge>(edge => edge
+                .HasSource(row => row.From)
+                .HasTarget(row => row.To)
+                .WhereSource(row => row.Id > 0)
+                .Validity(validity => validity
+                    .MultipleIntervals()
+                    .Intervals<YearWindow>(window => window
+                        .HasEdgeKey(row => row.Owner)
+                        .HasWindow(row => row.Start, row => row.End))));
+        });
+    }
+
+    /// <summary>Declares an opaque native YEAR child owner.</summary>
+    public sealed class YearGraph : GraphAccess<long, long> { }
+
+    /// <summary>Supplies canonical parent endpoint values.</summary>
+    public sealed class YearNode
+    {
+        /// <summary>Gets or sets the canonical and physical identity.</summary>
+        public long Id { get; set; }
+    }
+
+    /// <summary>Declares the real simple-edge parent of the converted owner.</summary>
+    public sealed class YearEdge
+    {
+        /// <summary>Gets or sets the physical identity.</summary>
+        public long Id { get; set; }
+
+        /// <summary>Gets or sets the first canonical endpoint.</summary>
+        public long From { get; set; }
+
+        /// <summary>Gets or sets the second canonical endpoint.</summary>
+        public long To { get; set; }
+    }
+
+    /// <summary>Maps an intentionally non-injective whole simple key to native YEAR.</summary>
+    public sealed class YearWindow
+    {
+        /// <summary>Gets or sets the actual physical identity.</summary>
+        public long Id { get; set; }
+
+        /// <summary>Gets or sets the actual opaque owner.</summary>
+        public SimpleEdgeKey<long> Owner { get; set; }
+
+        /// <summary>Gets or sets the inclusive availability bound.</summary>
+        public DateTime? Start { get; set; }
+
+        /// <summary>Gets or sets the exclusive availability bound.</summary>
+        public DateTime? End { get; set; }
+    }
+}

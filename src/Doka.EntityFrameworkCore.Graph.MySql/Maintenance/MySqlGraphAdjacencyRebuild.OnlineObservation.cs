@@ -1,0 +1,161 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql;
+
+internal static partial class MySqlGraphAdjacencyRebuild
+{
+    /// <summary>
+    /// Reads committed ownership without creating a target, taking write locks or opening a transaction.
+    /// </summary>
+    internal static async Task<GraphOnlineRebuildObservation> ObserveOnlineAsync<TGraphKey>(
+        GraphMutationBinding<TGraphKey> binding,
+        GraphOnlineRebuildOperation? operation,
+        CancellationToken token
+    )
+        where TGraphKey : notnull
+    {
+        binding.Validate();
+
+        if (binding.Context.Database.CurrentTransaction is not null)
+        {
+            throw new InvalidOperationException("Observe committed online state outside the Host phase transaction.");
+        }
+
+        var execution = new GraphExecutionScope(binding.Options, token);
+        MySqlGraphSession? session = null;
+        RelationalDataReader? reader = null;
+        Exception? failure = null;
+        var result = operation is null
+            ? new GraphOnlineRebuildObservation(true, 0, 0, GraphOnlineRebuildStage.Cleaned, null, null)
+            : default;
+
+        try
+        {
+            session = await MySqlGraphSession
+                .OpenAsync(binding.HostBinding, execution, false, token)
+                .ConfigureAwait(false);
+
+            var descriptor = binding.Descriptor.Adjacency?.Tables.Single(table =>
+                    table.Role is GraphAdjacencyTableRole.Scope)
+                ?? throw Invalid("Online observation requires its explicitly installed adjacency scope.");
+
+            var metadata = binding.Context.Model.FindEntityType(descriptor.EntityName)
+                ?? throw Invalid("The online scope has no actual model binding.");
+
+            var table = new MySqlGraphMutationTable(metadata, binding.Context.GetService<ISqlGenerationHelper>());
+            var values = OnlineScopeValues(binding, table);
+            var names = new string[GraphAdjacencyOnlineState.ColumnCount];
+
+            for (var index = 0; index < names.Length; index++)
+            {
+                var coordinate = (GraphAdjacencyOnlineCoordinate)index;
+                names[index] = table.Column(table.Property(GraphAdjacencyOnlineState.ColumnName(coordinate)));
+            }
+
+            var parameters = new List<MySqlGraphParameter>();
+            var columns = string.Join(", ", names);
+            var sql = "SELECT " + columns + " FROM " + table.Address + " WHERE " + table.Match(values, parameters);
+            reader = await MySqlGraphCommand
+                .ReadAsync(session.ReadScope.Lease, execution, sql, parameters, token)
+                .ConfigureAwait(false);
+
+            if (await reader
+                .DbDataReader
+                .ReadAsync(token)
+                .ConfigureAwait(false))
+            {
+                var row = new object?[names.Length];
+
+                for (var index = 0; index < row.Length; index++)
+                {
+                    row[index] = MySqlGraphValueReader.Read(
+                        reader.DbDataReader,
+                        index,
+                        table
+                            .Property(GraphAdjacencyOnlineState.ColumnName((GraphAdjacencyOnlineCoordinate)index))
+                            .GetRelationalTypeMapping());
+                }
+
+                result = GraphAdjacencyOnlineState.TryObserve(
+                    new ObservedOnlineValues(row),
+                    operation,
+                    out var observed)
+                    ? observed
+                    : default;
+
+                if (await reader
+                    .DbDataReader
+                    .ReadAsync(token)
+                    .ConfigureAwait(false))
+                {
+                    throw Invalid("One complete graph scope returned ambiguous online ownership.");
+                }
+            }
+        }
+        catch (Exception primary)
+        {
+            failure = primary;
+        }
+
+        failure = await GraphReadCleanup
+            .CaptureAsync(reader, failure)
+            .ConfigureAwait(false);
+
+        failure = await GraphReadCleanup
+            .CaptureAsync(session, failure)
+            .ConfigureAwait(false);
+
+        GraphReadCleanup.Throw(failure);
+
+        return result;
+    }
+
+    private static Dictionary<IProperty, object?> OnlineScopeValues<TGraphKey>(
+        GraphMutationBinding<TGraphKey> binding,
+        MySqlGraphMutationTable table
+    )
+        where TGraphKey : notnull
+    {
+        var key = binding
+            .Descriptor
+            .Sources
+            .Select(source => source.GraphKey)
+            .FirstOrDefault(value => value is not null);
+
+        var values = key is null
+            ? [(byte)1]
+            : MySqlGraphProjection.Split(key, binding.Graph.Key);
+
+        var properties = table.Metadata.FindPrimaryKey()!.Properties;
+
+        if (properties.Count != values.Length)
+        {
+            throw Invalid("The actual online scope differs from the complete graph key.");
+        }
+
+        var result = new Dictionary<IProperty, object?>(properties.Count);
+
+        for (var index = 0; index < values.Length; index++)
+        {
+            result.Add(properties[index], values[index]);
+        }
+
+        return result;
+    }
+
+    /// <summary>Preserves native scalar materialization while sharing complete tuple interpretation.</summary>
+    private readonly struct ObservedOnlineValues : IGraphAdjacencyOnlineValues
+    {
+        private readonly object?[] _row;
+
+        public ObservedOnlineValues(
+            object?[] row
+        )
+        {
+            _row = row;
+        }
+
+        /// <inheritdoc />
+        public object? Read(
+            GraphAdjacencyOnlineCoordinate coordinate
+        ) => _row[(int)coordinate];
+    }
+}

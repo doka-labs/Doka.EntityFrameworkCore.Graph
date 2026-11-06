@@ -1,0 +1,4 @@
+internal static class WrongCostRead
+{
+    internal static void Check(GraphCostBuilder<RouteEdge, long> cost) => cost.Read(row => row.Balance);
+}

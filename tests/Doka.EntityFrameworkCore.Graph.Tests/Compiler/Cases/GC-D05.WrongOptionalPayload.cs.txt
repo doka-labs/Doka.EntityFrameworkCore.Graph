@@ -1,0 +1,5 @@
+internal static class WrongOptionalPayload
+{
+    internal static void Check(GraphDataBuilder<MembershipRow, OptionalRelationValues> data)
+        => data.MapOptional(value => value.Origin, row => row.Adjustment);
+}

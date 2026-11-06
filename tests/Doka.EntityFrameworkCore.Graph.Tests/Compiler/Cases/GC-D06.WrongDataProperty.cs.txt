@@ -1,0 +1,5 @@
+internal static class WrongDataProperty
+{
+    internal static void Check(GraphDataBuilder<MembershipRow, RelationValues> data)
+        => data.Map(value => value.Origin, row => row.Adjustment);
+}

@@ -1,0 +1,268 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql;
+
+internal sealed partial class MySqlGraphMutationExecutor
+{
+    internal MySqlGraphMutationGroup? ActiveGroup { get; set; }
+
+    internal override GraphSupport InspectGroup<TGraphKey, TNodeKey, TEdgeKey>(
+        GraphMutationBinding<TGraphKey> binding,
+        GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>? delta,
+        bool direct
+    ) => GraphQueryQualification.Combine(
+        InspectCommon<TGraphKey, TNodeKey, TEdgeKey>(binding, GraphEdgeMutationOperation.Ensure, null, null),
+        MySqlGraphEdgeWriter.Inspect<TGraphKey, TNodeKey, TEdgeKey>(
+            binding,
+            GraphEdgeMutationOperation.Ensure,
+            null,
+            null,
+            requireOriginalSource: false));
+
+    internal override Task<GraphGroupReceipt> ExecuteGroupAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey> writer,
+        Func<GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task> work,
+        Func<GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task>? consume,
+        GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>? delta,
+        bool direct,
+        CancellationToken cancellationToken
+    )
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        cancellationToken.ThrowIfCancellationRequested();
+        writer.Binding.HostBinding.ValidateReferenceAddress();
+        delta?.RequireBinding(writer.Binding);
+        delta?.Binding.RequireSameGraph(writer.Binding);
+        GraphQueryQualification.EnsureExecutable(
+            InspectGroup<TGraphKey, TNodeKey, TEdgeKey>(writer.Binding, delta, direct));
+
+        if (ActiveGroup is not null)
+        {
+            throw new InvalidOperationException("An explicit mutation group cannot nest inside another group.");
+        }
+
+        return MySqlGraphMutationBoundaryRunner.RunAsync(
+            new GroupUnit<TGraphKey, TNodeKey, TEdgeKey>(writer, work, consume, delta, direct, cancellationToken),
+            cancellationToken);
+    }
+
+    private sealed class GroupUnit<TGraphKey, TNodeKey, TEdgeKey>
+        : MySqlGraphEdgeWriter.Unit<TGraphKey, GraphGroupReceipt>, MySqlGraphMutationGroup.ICapture
+        where TGraphKey : notnull
+        where TNodeKey : notnull
+        where TEdgeKey : notnull
+    {
+        private readonly Func<GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task>? _consume;
+        private readonly GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>? _delta;
+        private readonly Func<GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task> _work;
+        private readonly GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey> _writer;
+        private MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey>? _capture;
+        private MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>? _direct;
+        private MySqlGraphWriteProtection.MaintenanceScope? _inspection;
+
+        internal GroupUnit(
+            GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey> writer,
+            Func<GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task> work,
+            Func<GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task>? consume,
+            GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>? delta,
+            bool direct,
+            CancellationToken token
+        ) : base(
+            writer.Binding,
+            token,
+            delta is null
+                ? null
+                : new GraphExecutionScope(
+                    GraphQueryOptions.Resolve(delta.Options, writer.Binding.Options, writer.Binding.Options),
+                    token))
+        {
+            _writer = writer;
+            _work = work;
+            _consume = consume;
+            _delta = delta;
+            CaptureDirect = direct;
+        }
+
+        public bool CaptureDirect { get; }
+
+        public override async ValueTask<GraphGroupReceipt> ExecuteAsync(
+            MySqlGraphMutationScope scope,
+            CancellationToken token
+        )
+        {
+            await ReadRuntimeAsync(scope, token)
+                .ConfigureAwait(false);
+
+            await ProtectSourceClosureAsync(scope, token)
+                .ConfigureAwait(false);
+
+            _inspection = await MySqlGraphWriteProtection
+                .InspectAsync(
+                    scope,
+                    Binding,
+                    OperationBinding.Graph.Key,
+                    Binding
+                        .Descriptor
+                        .Sources
+                        .Where(source => source.Kind is GraphSourceKind.Instance
+                            or GraphSourceKind.Node
+                            or GraphSourceKind.HostNode
+                            or GraphSourceKind.Edge)
+                        .ToArray(),
+                    SourceGuard,
+                    token)
+                .ConfigureAwait(false);
+
+            Protection = _inspection.Protection;
+            await RequireGroupVersionAsync(scope, token)
+                .ConfigureAwait(false);
+
+            SealSourceBefore();
+            await VerifyProofsAsync(null, token)
+                .ConfigureAwait(false);
+
+            var group = Active(scope);
+
+            if (CaptureDirect)
+            {
+                _direct = await MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
+                    .OpenAsync(OperationBinding, scope, token)
+                    .ConfigureAwait(false);
+
+                group.AttachDirect(_direct);
+            }
+
+            if (_delta is not null)
+            {
+                _capture = await MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey>
+                    .OpenAsync(
+                        _delta,
+                        OperationBinding,
+                        scope,
+                        Protection,
+                        token)
+                    .ConfigureAwait(false);
+            }
+
+            await _work(_writer, token)
+                .ConfigureAwait(false);
+
+            group.ThrowIfFailed();
+            scope.Validate(token);
+            GraphReachabilityDelta<TGraphKey, TNodeKey>? reachability = null;
+
+            if (_capture is not null)
+            {
+                reachability = await _capture
+                    .FinishAsync(group.ValidateEffects, group.EffectLifetime, token)
+                    .ConfigureAwait(false);
+            }
+
+            var direct = _direct is null
+                ? null
+                : await _direct
+                    .PublishAsync(group.ValidateEffects, group.EffectLifetime, token)
+                    .ConfigureAwait(false);
+
+            var receipt = group.Receipt;
+
+            if (_consume is not null)
+            {
+                group.BeginHanding();
+
+                Exception? consumptionFailure = null;
+
+                try
+                {
+                    await _consume(
+                            new GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>(
+                                receipt,
+                                reachability,
+                                direct),
+                            token)
+                        .ConfigureAwait(false);
+
+                    scope.Validate(token);
+                }
+                catch (Exception primary)
+                {
+                    consumptionFailure = primary;
+                }
+
+                try
+                {
+                    await group
+                        .EndHandingAsync()
+                        .ConfigureAwait(false);
+                }
+                catch (Exception cleanup)
+                {
+                    if (consumptionFailure is null)
+                    {
+                        consumptionFailure = cleanup;
+                    }
+                    else
+                    {
+                        scope.Boundary.RecordCleanup(cleanup);
+                    }
+                }
+
+                GraphReadCleanup.Throw(consumptionFailure);
+            }
+
+            return receipt;
+        }
+
+        public override async ValueTask DisposeAsync()
+        {
+            Exception? failure = null;
+
+            if (_direct is { } direct)
+            {
+                _direct = null;
+                failure = await GraphReadCleanup
+                    .CaptureAsync(direct, failure)
+                    .ConfigureAwait(false);
+            }
+
+            if (_capture is { } capture)
+            {
+                _capture = null;
+
+                try
+                {
+                    await capture
+                        .DisposeAsync()
+                        .ConfigureAwait(false);
+                }
+                catch (Exception cleanup)
+                {
+                    failure = cleanup;
+                }
+            }
+
+            try
+            {
+                await base
+                    .DisposeAsync()
+                    .ConfigureAwait(false);
+            }
+            catch (Exception cleanup)
+            {
+                failure ??= cleanup;
+            }
+
+            if (_inspection is { } inspection)
+            {
+                _inspection = null;
+                failure = GraphReadCleanup.Capture(inspection, failure);
+            }
+
+            GraphReadCleanup.Throw(failure);
+        }
+
+        private static MySqlGraphMutationGroup Active(
+            MySqlGraphMutationScope scope
+        ) =>
+            MySqlGraphMutationGroup.Find(scope.Binding)
+            ?? throw new InvalidOperationException("The mutation group lost its actual scoped owner.");
+    }
+}

@@ -1,0 +1,6 @@
+internal static class WrongHostOptions
+{
+    // WHY: Pin the provider so other provider extensions cannot change this options-type diagnostic.
+    internal static void Check(MySqlDbContextOptionsBuilder provider) =>
+        MySqlGraphOptionsBuilderExtensions.UseGraphs(provider, new GraphQueryOptions());
+}

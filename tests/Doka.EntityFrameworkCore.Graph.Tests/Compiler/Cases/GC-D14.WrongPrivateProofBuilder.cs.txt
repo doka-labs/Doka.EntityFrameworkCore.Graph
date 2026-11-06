@@ -1,0 +1,5 @@
+internal static class WrongPrivateProofBuilder
+{
+    internal static void Check(NodeBuilder<BasicNode> node)
+        => node.PrivateProofs(proof => proof.QueryDefaults(new GraphQueryOptions()));
+}

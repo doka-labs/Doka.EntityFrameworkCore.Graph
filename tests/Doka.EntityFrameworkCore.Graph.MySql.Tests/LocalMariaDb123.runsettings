@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <RunConfiguration>
+    <EnvironmentVariables>
+      <DOKA_GRAPH_TEST_TARGET>mariadb123</DOKA_GRAPH_TEST_TARGET>
+    </EnvironmentVariables>
+  </RunConfiguration>
+</RunSettings>

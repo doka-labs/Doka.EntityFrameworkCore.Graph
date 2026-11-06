@@ -1,0 +1,5 @@
+internal static class WrongKeyComposition
+{
+    internal static object Check() => GraphKey.Components(
+        (ScopeKey key) => new { key.TenantId, key.SourceId }, parts => parts.TenantId);
+}

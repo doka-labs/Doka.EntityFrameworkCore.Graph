@@ -1,0 +1,205 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
+
+/// <summary>Observes the actual selected engine without assuming MariaDB-only session variables.</summary>
+internal static class MySqlTestSessionFacts
+{
+    /// <summary>Checks the native temporary DDL independently of SHOW COLUMNS' Extra rendering.</summary>
+    internal static async Task RequireInertTemporaryDeclarationAsync(
+        MySqlConnection connection,
+        MySqlTransaction transaction,
+        string table,
+        CancellationToken token
+    )
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SHOW CREATE TABLE `" + table.Replace("`", "``", StringComparison.Ordinal) + "`";
+        await using var reader = Assert.IsType<MySqlDataReader>(await command.ExecuteReaderAsync(token));
+        Assert.Equal(2, reader.FieldCount);
+        Assert.True(await reader.ReadAsync(token));
+        Assert.Equal(table, reader.GetString(0));
+        var declaration = reader.GetString(1);
+
+        Assert.StartsWith("CREATE TEMPORARY TABLE ", declaration, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("AUTO_INCREMENT", declaration, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("GENERATED ALWAYS", declaration, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(" ON UPDATE ", declaration, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("CURRENT_TIMESTAMP", declaration, StringComparison.OrdinalIgnoreCase);
+        Assert.False(await reader.ReadAsync(token));
+        Assert.False(await reader.NextResultAsync(token));
+    }
+
+    /// <summary>Records original native header and NULL/value evidence without interpreting text as SQL NULL.</summary>
+    internal static object DescribeCell(
+        MySqlDataReader reader,
+        int ordinal
+    )
+    {
+        var value = reader.GetValue(ordinal);
+        var text = value as string;
+
+        return new
+        {
+            ordinal,
+            name = reader.GetName(ordinal),
+            providerType = reader.GetDataTypeName(ordinal),
+            fieldType = reader.GetFieldType(ordinal)
+                .FullName,
+            isDBNull = reader.IsDBNull(ordinal),
+            valueType = value.GetType()
+                .FullName,
+            text,
+            utf8Hex = text is null
+                ? null
+                : Convert.ToHexString(Encoding.UTF8.GetBytes(text)),
+            readerType = reader.GetType()
+                .FullName,
+        };
+    }
+
+    /// <summary>Reads the connected server handshake family, rather than inferring it from a version number.</summary>
+    internal static bool IsMariaDb(
+        DbContext context
+    ) => context
+        .Database
+        .GetDbConnection()
+        .ServerVersion
+        .Contains("MariaDB", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Gets the engine's native variable projection without visiting an InnoDB data table.</summary>
+    internal static string SessionSql(
+        DbContext context
+    ) => IsMariaDb(context)
+        ? "SELECT VERSION(), @@session.tx_isolation, @@session.autocommit, "
+        + "@@session.innodb_snapshot_isolation, @@session.optimizer_switch, @@in_transaction, CONNECTION_ID()"
+
+        // WHY: MySQL has current locking reads without MariaDB's strict-snapshot option. Its false value
+        // here describes that effective profile; the retained VERSION identifies the absent option.
+        : "SELECT VERSION(), @@session.transaction_isolation, @@session.autocommit, "
+        + "FALSE, @@session.optimizer_switch, FALSE, CONNECTION_ID()";
+
+    /// <summary>Applies a real MariaDB profile or proves MySQL rejects that exact extension request.</summary>
+    internal static async Task ApplySnapshotProfileAsync(
+        DbContext context,
+        bool enabled,
+        CancellationToken token
+    )
+    {
+        await using var command = context
+            .Database
+            .GetDbConnection()
+            .CreateCommand();
+
+        command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
+        command.CommandText = enabled
+            ? "SET SESSION innodb_snapshot_isolation = 1"
+            : "SET SESSION innodb_snapshot_isolation = 0";
+
+        if (IsMariaDb(context))
+        {
+            await command.ExecuteNonQueryAsync(token);
+
+            return;
+        }
+
+        // WHY: The extension's absence is an asserted native negative control. Each caller then
+        // exercises the ordinary MySQL locking/protection route instead of pretending to enable it.
+        var unsupported = await Record.ExceptionAsync(async () => await command.ExecuteNonQueryAsync(token));
+        Assert.Equal(
+            1193,
+            Assert.IsType<MySqlException>(unsupported)
+                .Number);
+    }
+
+    /// <summary>Reads the actual extension flag, returning null when this engine exposes no such variable.</summary>
+    internal static async Task<bool?> ReadSnapshotProfileAsync(
+        DbContext context,
+        CancellationToken token
+    )
+    {
+        await using var command = context
+            .Database
+            .GetDbConnection()
+            .CreateCommand();
+
+        command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
+        command.CommandText = "SHOW SESSION VARIABLES LIKE 'innodb_snapshot_isolation'";
+        await using var reader = await command.ExecuteReaderAsync(token);
+
+        if (!await reader.ReadAsync(token))
+        {
+            return null;
+        }
+
+        var value = reader
+                .GetString(1)
+                .ToUpperInvariant() switch
+            {
+                "ON" or "1" => true,
+                "OFF" or "0" => false,
+                _ => throw new InvalidOperationException("The observed native snapshot flag has an unknown value."),
+            };
+
+        if (await reader.ReadAsync(token))
+        {
+            throw new InvalidOperationException("The actual native snapshot variable is not unique.");
+        }
+
+        return value;
+    }
+
+    /// <summary>Proves transaction activity using an owned native marker when no system variable exists.</summary>
+    internal static Task<bool> ReadTransactionActiveAsync(
+        DbContext context,
+        CancellationToken token,
+        Action<DbCommand, string>? observe = null
+    ) => ReadTransactionActiveAsync(
+        context.Database.GetDbConnection(),
+        context.Database.CurrentTransaction?.GetDbTransaction(),
+        token,
+        observe);
+
+    /// <summary>Uses the same native witness for fixtures borrowing an already open raw connection.</summary>
+    internal static async Task<bool> ReadTransactionActiveAsync(
+        DbConnection connection,
+        DbTransaction? transaction,
+        CancellationToken token,
+        Action<DbCommand, string>? observe = null
+    )
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+
+        if (connection.ServerVersion.Contains("MariaDB", StringComparison.OrdinalIgnoreCase))
+        {
+            command.CommandText = "SELECT @@in_transaction";
+            observe?.Invoke(command, "scalar");
+
+            return Convert.ToBoolean(await command.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+        }
+
+        // WHY: SAVEPOINT does not start an InnoDB consistent read. Outside a transaction MySQL
+        // forgets it immediately; successful release proves this actual session retained the marker.
+        var marker = "graph_test_activity_"
+            + Guid
+                .NewGuid()
+                .ToString("N");
+
+        command.CommandText = "SAVEPOINT `" + marker + "`";
+        observe?.Invoke(command, "nonquery");
+        await command.ExecuteNonQueryAsync(token);
+        command.CommandText = "RELEASE SAVEPOINT `" + marker + "`";
+        observe?.Invoke(command, "nonquery");
+
+        try
+        {
+            await command.ExecuteNonQueryAsync(token);
+
+            return true;
+        }
+        catch (MySqlException failure) when (failure.Number == 1305)
+        {
+            return false;
+        }
+    }
+}

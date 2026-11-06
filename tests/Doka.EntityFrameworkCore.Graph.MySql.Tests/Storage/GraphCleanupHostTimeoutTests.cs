@@ -1,0 +1,143 @@
+namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
+
+/// <summary>Checks genuine cleanup command policy after the forward execution was canceled.</summary>
+public sealed class GraphCleanupHostTimeoutTests
+{
+    private readonly GraphDatabaseFixture _fixture;
+
+    public GraphCleanupHostTimeoutTests(
+        GraphDatabaseFixture fixture
+    )
+    {
+        _fixture = fixture;
+    }
+
+    /// <summary>Checks the native default, unlimited and finite Host policy for both storage lifetimes.</summary>
+    public static TheoryData<string, bool, int?> Cases
+    {
+        get
+        {
+            var cases = new TheoryData<string, bool, int?>();
+
+            foreach (var target in MariaDbTarget.Selected())
+            {
+                foreach (var installed in new[] { false, true })
+                {
+                    cases.Add(target.Alias, installed, null);
+                    cases.Add(target.Alias, installed, 0);
+                    cases.Add(target.Alias, installed, 67);
+                }
+            }
+
+            return cases;
+        }
+    }
+
+    /// <summary>Retains Host timeout and original native ownership without another Graph wallclock deadline.</summary>
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public async Task CanceledForwardScopeDoesNotCancelOrRetimeOwnedCleanup(
+        string target,
+        bool installed,
+        int? configuredTimeout
+    )
+    {
+        // Arrange
+        var token = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target,
+            model =>
+            {
+                NativeGraphDefinitions.ConfigureScalar(model);
+
+                if (installed)
+                {
+                    model.HasGraph<NativeDirectedGraph>(graph => graph.UseInstalledWorksets("CleanupPolicy"));
+                }
+            },
+            hostFilters: false,
+            accessRuleFilter: false,
+            cancellationToken: token);
+
+        var capture = new CleanupCapture();
+        await using var context = database.CreateContext(interceptor: capture);
+        context.Database.SetCommandTimeout(configuredTimeout);
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
+            token);
+
+        using var forward = CancellationTokenSource.CreateLinkedTokenSource(token);
+
+        // WHY: Unlimited executions omit retained-state accounting; this check explicitly
+        // enables that account so successful cleanup must prove a balanced zero.
+        var execution = new GraphExecutionScope(
+            new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
+            forward.Token);
+
+        await using var session = await MySqlGraphSession.OpenAsync(
+            GraphBinding.Create(context, typeof(NativeDirectedGraph)),
+            execution,
+            true,
+            forward.Token);
+
+        await using var tables = new MySqlGraphSetTable(session, 7L);
+        capture.Address = await tables.CreateAsync(forward.Token);
+        int nativeDefault;
+
+        using (var command = context
+            .Database
+            .GetDbConnection()
+            .CreateCommand())
+        {
+            nativeDefault = command.CommandTimeout;
+        }
+
+        // Act
+        forward.Cancel();
+        capture.Enabled = true;
+        await tables.DisposeAsync();
+        await session.DisposeAsync();
+
+        // Assert
+        Assert.NotEmpty(capture.Commands);
+        Assert.All(
+            capture.Commands,
+            command =>
+            {
+                Assert.Equal(configuredTimeout ?? nativeDefault, command.Timeout);
+                Assert.False(command.Token.CanBeCanceled);
+            });
+
+        Assert.True(forward.IsCancellationRequested);
+        Assert.Equal(0L, execution.RetainedRecords);
+        Assert.Equal(0, database.Probe.OpenReaders);
+        Assert.Empty(context.ChangeTracker.Entries());
+        Assert.Same(transaction, context.Database.CurrentTransaction);
+    }
+
+    private sealed class CleanupCapture : DbCommandInterceptor
+    {
+        internal string? Address { get; set; }
+        internal bool Enabled { get; set; }
+        internal List<(int Timeout, CancellationToken Token)> Commands { get; } = [];
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken
+        )
+        {
+            if (Enabled
+                && Address is { } address
+                && command.CommandText.Contains(address, StringComparison.Ordinal)
+                && (command.CommandText.StartsWith("DELETE ", StringComparison.Ordinal)
+                    || command.CommandText.StartsWith("DROP ", StringComparison.Ordinal)))
+            {
+                Commands.Add((command.CommandTimeout, cancellationToken));
+            }
+
+            return ValueTask.FromResult(result);
+        }
+    }
+}
