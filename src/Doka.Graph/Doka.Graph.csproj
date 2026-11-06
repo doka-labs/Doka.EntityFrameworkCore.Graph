@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup Label="Shipping package metadata">
+    <IsPackable>true</IsPackable>
+    <PackageTags>graph;directed;undirected;multigraph;pathfinding</PackageTags>
+    <Description>Typed graph semantics and algorithms independent of Entity Framework Core.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Benchmarks" />
+
+    <InternalsVisibleTo Include="Doka.Graph.Tests" />
+    <!-- WHY: The EF facade consumes the same internal execution and numeric rules as core algorithms. -->
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph" />
+    <!-- WHY: EF protocol tests verify the real owner bridge against the same internal execution and budget rules. -->
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Tests" />
+    <!-- WHY: Native readers implement the same bounded source and budget contracts as the core algorithms. -->
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.MySql" />
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Postgres" />
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Sqlite" />
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.SqlServer" />
+    <!-- WHY: Native tests exercise real session and workset ownership with the existing core execution scope. -->
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.MySql.Tests" />
+    <!-- WHY: Native comparison tests select internal reference/candidate routes without public knobs. -->
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Providers.Tests" />
+  </ItemGroup>
+</Project>
