@@ -21,10 +21,12 @@ global using System.Text.RegularExpressions;
 global using System.Threading;
 global using System.Threading.Tasks;
 global using Doka.Graph;
+
 // WHY: Linked server sources use the policy's short type name after IDE reference cleanup.
 global using Doka.Graph.Testing;
 global using Doka.Graph.Testing.Compilation;
 global using Doka.EntityFrameworkCore.Graph;
+
 // WHY: The linked assembly-fixture attribute is outside its file-scoped namespace.
 global using Doka.EntityFrameworkCore.Graph.MySql.Tests;
 global using Doka.EntityFrameworkCore.MySql;

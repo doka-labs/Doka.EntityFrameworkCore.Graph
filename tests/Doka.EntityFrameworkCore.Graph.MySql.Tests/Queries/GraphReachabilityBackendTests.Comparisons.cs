@@ -1,5 +1,3 @@
-using Doka.Graph.Testing;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphReachabilityBackendTests

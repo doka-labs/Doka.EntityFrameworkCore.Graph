@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace Doka.Graph.Providers.Tests;
 
 /// <summary>Compares complete direct/native/compact public workloads on the selected native engines.</summary>

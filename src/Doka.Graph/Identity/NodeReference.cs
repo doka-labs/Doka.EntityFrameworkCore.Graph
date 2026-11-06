@@ -61,7 +61,7 @@ public readonly struct NodeReference<TGraphKey, TNodeKey> : IEquatable<NodeRefer
     public override int GetHashCode() => HashCode.Combine(Graph, Key);
 
     /// <summary>Compares complete node addresses using CLR key equality.</summary>
-    public static bool operator==(
+    public static bool operator ==(
         NodeReference<TGraphKey, TNodeKey> left,
         NodeReference<TGraphKey, TNodeKey> right
     )
@@ -70,7 +70,7 @@ public readonly struct NodeReference<TGraphKey, TNodeKey> : IEquatable<NodeRefer
     }
 
     /// <summary>Compares complete node addresses for inequality using CLR key equality.</summary>
-    public static bool operator!=(
+    public static bool operator !=(
         NodeReference<TGraphKey, TNodeKey> left,
         NodeReference<TGraphKey, TNodeKey> right
     )

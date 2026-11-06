@@ -1,5 +1,3 @@
-using Doka.Graph.Testing;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Exercises the same exact set projection through genuine MySQL and MariaDB maintenance.</summary>

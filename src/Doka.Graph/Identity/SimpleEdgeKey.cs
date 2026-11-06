@@ -69,7 +69,7 @@ public readonly struct SimpleEdgeKey<TNodeKey> : IEquatable<SimpleEdgeKey<TNodeK
     public override int GetHashCode() => GetHashCode(EqualityComparer<TNodeKey>.Default);
 
     /// <summary>Compares simple-edge identity using CLR node-key equality.</summary>
-    public static bool operator==(
+    public static bool operator ==(
         SimpleEdgeKey<TNodeKey> left,
         SimpleEdgeKey<TNodeKey> right
     )
@@ -78,7 +78,7 @@ public readonly struct SimpleEdgeKey<TNodeKey> : IEquatable<SimpleEdgeKey<TNodeK
     }
 
     /// <summary>Compares simple-edge identity for inequality using CLR node-key equality.</summary>
-    public static bool operator!=(
+    public static bool operator !=(
         SimpleEdgeKey<TNodeKey> left,
         SimpleEdgeKey<TNodeKey> right
     )

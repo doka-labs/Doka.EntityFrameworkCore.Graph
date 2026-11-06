@@ -2,6 +2,7 @@ global using System;
 global using System.Collections.Generic;
 global using System.Collections.Immutable;
 global using System.Data;
+
 // WHY: The shared execution policy is linked into every executable test assembly.
 global using System.Globalization;
 global using System.IO;

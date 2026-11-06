@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Doka.Graph.Testing;
 
 namespace Doka.Graph.Providers.Tests;

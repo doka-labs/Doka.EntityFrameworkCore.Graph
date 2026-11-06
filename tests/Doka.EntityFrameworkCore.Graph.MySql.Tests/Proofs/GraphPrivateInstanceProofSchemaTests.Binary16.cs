@@ -56,8 +56,14 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             model =>
             {
                 ConfigureRange<T>(model, "binary(16)", "binary(16)", "binary(16)", globalProof: false);
-                model.Entity<RangeA<T>>().Property<Guid>("Revision");
-                model.Entity<RangeA<T>>().Property<Guid>("Incarnation");
+                model
+                    .Entity<RangeA<T>>()
+                    .Property<Guid>("Revision");
+
+                model
+                    .Entity<RangeA<T>>()
+                    .Property<Guid>("Incarnation");
+
                 model.HasGraph<RangeGraph<T>>(graph =>
                 {
                     graph.Instances<RangeA<T>>(owner => owner
@@ -66,15 +72,28 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
                     graph.HasHostReadProof<RangeKey<T>>(
                         "fixed-binary-host-domain",
-                        proof => proof.FromInstance<RangeA<T>>().Nodes<RangeNode<T>>());
+                        proof => proof
+                            .FromInstance<RangeA<T>>()
+                            .Nodes<RangeNode<T>>());
                 });
 
                 if (typeof(T) == typeof(Guid))
                 {
                     // WHY: Deliberately little-endian user bytes detect accidental double GUID adaptation.
-                    model.Entity<RangeA<T>>().Property(row => row.Id).HasConversion<GuidToBytesConverter>();
-                    model.Entity<RangeB<T>>().Property(row => row.Id).HasConversion<GuidToBytesConverter>();
-                    model.Entity<RangeNode<T>>().Property(row => row.GraphId).HasConversion<GuidToBytesConverter>();
+                    model
+                        .Entity<RangeA<T>>()
+                        .Property(row => row.Id)
+                        .HasConversion<GuidToBytesConverter>();
+
+                    model
+                        .Entity<RangeB<T>>()
+                        .Property(row => row.Id)
+                        .HasConversion<GuidToBytesConverter>();
+
+                    model
+                        .Entity<RangeNode<T>>()
+                        .Property(row => row.GraphId)
+                        .HasConversion<GuidToBytesConverter>();
                 }
             },
             hostFilters: false,
@@ -96,17 +115,23 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
                 UseNullableReferenceTypes = true,
             };
 
-            var files = services.GetRequiredService<ICompiledModelCodeGeneratorSelector>()
+            var files = services
+                .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
                 .Select(options)
-                .GenerateModel(design.GetService<IDesignTimeModel>().Model, options);
+                .GenerateModel(design.GetService<IDesignTimeModel>()
+                        .Model,
+                    options);
 
             var compilation = await compiler.CompileAsync(files.ToDictionary(file => file.Path, file => file.Code),
                 additionalReferences: null,
                 assemblyName: null,
                 cancellationToken);
 
-            var type = compilation.Load().GetTypes().Single(candidate => typeof(IModel).IsAssignableFrom(candidate)
-                && candidate.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static) is not null);
+            var type = compilation
+                .Load()
+                .GetTypes()
+                .Single(candidate => typeof(IModel).IsAssignableFrom(candidate)
+                    && candidate.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static) is not null);
 
             runtimeModel = (IModel)type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
                 .GetValue(null)!;
@@ -127,11 +152,28 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,
             cancellationToken);
 
-        var owner = await context.Set<RangeA<T>>().SingleAsync(cancellationToken);
+        var owner = await context
+            .Set<RangeA<T>>()
+            .SingleAsync(cancellationToken);
+
         // WHY: The Host advances its declared version in the same EF save as the relevant node write.
-        context.Entry(owner).Property<Guid>("Revision").CurrentValue = Guid.NewGuid();
-        context.Add(new RangeNode<T> { Id = 1, Kind = 0, GraphId = value });
-        var scope = context.Graph<RangeGraph<T>>().InGraph(new RangeKey<T>(0, value)).Structural();
+        context
+            .Entry(owner)
+            .Property<Guid>("Revision")
+            .CurrentValue = Guid.NewGuid();
+
+        context.Add(new RangeNode<T>
+        {
+            Id = 1,
+            Kind = 0,
+            GraphId = value,
+        });
+
+        var scope = context
+            .Graph<RangeGraph<T>>()
+            .InGraph(new RangeKey<T>(0, value))
+            .Structural();
+
         var expectedBytes = value switch
         {
             byte[] bytes => bytes,
@@ -141,14 +183,24 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         // Act
         var saved = await context.SaveGraphHostChangesAsync(save => context.SaveChangesAsync(save), cancellationToken);
-        var keys = await scope.Nodes.Join(context.Set<RangeNode<T>>().AsNoTracking(),
+        var keys = await scope
+            .Nodes
+            .Join(context
+                    .Set<RangeNode<T>>()
+                    .AsNoTracking(),
                 node => node.Key,
                 row => row.Id,
                 (_, row) => row.GraphId)
             .ToListAsync(cancellationToken);
 
-        var host = await context.Set<RangeA<T>>().AsNoTracking().SingleAsync(cancellationToken);
-        var stored = await context.Database.SqlQuery<string>(
+        var host = await context
+            .Set<RangeA<T>>()
+            .AsNoTracking()
+            .SingleAsync(cancellationToken);
+
+        var stored = await context
+            .Database
+            .SqlQuery<string>(
                 $"SELECT HEX(`GraphId`) AS `Value` FROM `RangeNodes` WHERE `Id` = 1")
             .SingleAsync(cancellationToken);
 

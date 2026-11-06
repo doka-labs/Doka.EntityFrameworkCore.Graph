@@ -1,5 +1,3 @@
-using Doka.Graph.Testing;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Supplies native MySQL JSON/error domains and the existing traversal classifier.</summary>

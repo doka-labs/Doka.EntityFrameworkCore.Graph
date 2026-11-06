@@ -1,5 +1,3 @@
-using Doka.Graph.Testing;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Runs the shared large-graph public workload on actual selected MariaDB and MySQL servers.</summary>

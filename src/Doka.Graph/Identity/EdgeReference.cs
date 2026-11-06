@@ -92,7 +92,7 @@ public readonly struct
     public override int GetHashCode() => HashCode.Combine(Graph, Key);
 
     /// <summary>Compares graph-scoped edge identity using CLR keys.</summary>
-    public static bool operator==(
+    public static bool operator ==(
         EdgeReference<TGraphKey, TNodeKey, TEdgeKey> left,
         EdgeReference<TGraphKey, TNodeKey, TEdgeKey> right
     )
@@ -101,7 +101,7 @@ public readonly struct
     }
 
     /// <summary>Compares graph-scoped edge identity for inequality using CLR keys.</summary>
-    public static bool operator!=(
+    public static bool operator !=(
         EdgeReference<TGraphKey, TNodeKey, TEdgeKey> left,
         EdgeReference<TGraphKey, TNodeKey, TEdgeKey> right
     )

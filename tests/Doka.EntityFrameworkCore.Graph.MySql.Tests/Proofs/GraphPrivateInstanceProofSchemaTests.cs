@@ -1650,7 +1650,10 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
                 }
             });
 
-        options.UseQueryTrackingBehavior(tracking ? QueryTrackingBehavior.TrackAll : QueryTrackingBehavior.NoTracking);
+        options.UseQueryTrackingBehavior(tracking
+            ? QueryTrackingBehavior.TrackAll
+            : QueryTrackingBehavior.NoTracking);
+
         await using var context = new NativeContext(options.Options)
         {
             Configuration = model => ConfigureRange<byte[]>(model, "binary(16)", "binary(16)", "binary(16)"),
@@ -1669,8 +1672,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         // Act
         await InsertRangeAsync(context, 0, value, operationToken: token);
-        var host = await context.Set<RangeA<byte[]>>().SingleAsync(token);
-        var actualProof = await context.Set<Dictionary<string, object>>(proof.Name).SingleAsync(token);
+        var host = await context
+            .Set<RangeA<byte[]>>()
+            .SingleAsync(token);
+
+        var actualProof = await context
+            .Set<Dictionary<string, object>>(proof.Name)
+            .SingleAsync(token);
 
         await using var query = context
             .Database
@@ -1684,11 +1692,21 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         var copied = reader.GetBytes(0, 0, stored, 0, stored.Length);
 
         // Assert
-        Assert.Equal(buffered, context.Database.CreateExecutionStrategy().RetriesOnFailure);
+        Assert.Equal(buffered,
+            context.Database.CreateExecutionStrategy()
+                .RetriesOnFailure);
+
         Assert.Equal(value, host.Id);
         Assert.Equal(value, Assert.IsType<byte[]>(actualProof["GraphAddress1"]));
         Assert.Equal(Guid.Empty, Assert.IsType<Guid>(actualProof["PrivateVersion"]));
-        Assert.Equal(tracking ? 2 : 0, context.ChangeTracker.Entries().Count());
+        Assert.Equal(tracking
+                ? 2
+                : 0,
+            context
+                .ChangeTracker
+                .Entries()
+                .Count());
+
         Assert.Equal(16, copied);
         Assert.Equal(value, stored);
         Assert.Equal("binary(16)", proof.FindProperty("GraphAddress1")!.GetColumnType());

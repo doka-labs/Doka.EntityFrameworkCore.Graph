@@ -1,4 +1,5 @@
 global using System;
+
 // WHY: Linked native fixtures use this import in every consuming assembly after reference cleanup.
 global using System.Collections.ObjectModel;
 global using System.Collections.Generic;

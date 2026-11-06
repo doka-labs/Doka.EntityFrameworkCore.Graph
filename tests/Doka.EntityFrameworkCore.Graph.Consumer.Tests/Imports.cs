@@ -1,6 +1,7 @@
 global using System;
 global using System.Collections.Generic;
 global using System.Collections.Concurrent;
+
 // WHY: Shared native fixture sources must resolve the same imports in every consumer.
 global using System.Collections.ObjectModel;
 global using System.Data;

@@ -1,4 +1,5 @@
 global using System;
+
 // WHY: The shared execution policy is linked into every executable test assembly.
 global using System.Globalization;
 global using System.IO;

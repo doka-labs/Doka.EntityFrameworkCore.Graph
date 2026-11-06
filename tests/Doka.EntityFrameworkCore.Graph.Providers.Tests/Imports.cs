@@ -7,6 +7,7 @@ global using System.Globalization;
 global using System.IO;
 global using System.Linq;
 global using System.Runtime.InteropServices;
+
 // WHY: Linked query diagnostics and adjacency fixtures also compile in the native suite.
 global using System.Text;
 global using System.Text.Json;

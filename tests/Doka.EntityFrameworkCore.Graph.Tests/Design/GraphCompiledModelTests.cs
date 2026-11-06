@@ -622,8 +622,8 @@ public sealed class GraphCompiledModelTests
 
         switch (variant)
         {
-            case "channel":       comparison[0] = 999; break;
-            case "declaration":   comparison[1]![0] = "Not.The.Selected.Declaring.Entity"; break;
+            case "channel": comparison[0] = 999; break;
+            case "declaration": comparison[1]![0] = "Not.The.Selected.Declaring.Entity"; break;
             case "provider-type": comparison[2] = GraphCompiledModelBindings.TypeToken(typeof(int)); break;
             case "equals":
                 comparison[3] = JsonNode.Parse(
@@ -812,11 +812,11 @@ public sealed class GraphCompiledModelTests
                 key
                     .AsArray()
                     .RemoveAt(2); break;
-            case "component-tag":      key[2]![0]![3] = "other"; break;
+            case "component-tag": key[2]![0]![3] = "other"; break;
             case "component-position": key[2]![1]![0] = 0; break;
-            case "component-type":     key[2]![0]![2] = GraphCompiledModelBindings.TypeToken(typeof(int)); break;
-            case "table-role":         profile[15]![4]![1]![0]![0] = 999; break;
-            case "witness-property":   profile[15]![5]![0]![8]![0]![1] = "MissingWitness"; break;
+            case "component-type": key[2]![0]![2] = GraphCompiledModelBindings.TypeToken(typeof(int)); break;
+            case "table-role": profile[15]![4]![1]![0]![0] = 999; break;
+            case "witness-property": profile[15]![5]![0]![8]![0]![1] = "MissingWitness"; break;
             case "legacy-authorization":
                 root[0] = 1;
                 profile

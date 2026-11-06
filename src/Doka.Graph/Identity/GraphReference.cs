@@ -86,7 +86,7 @@ public readonly struct GraphReference<TGraphKey> : IEquatable<GraphReference<TGr
     }
 
     /// <summary>Compares references using CLR key equality within their bound definition and store.</summary>
-    public static bool operator==(
+    public static bool operator ==(
         GraphReference<TGraphKey> left,
         GraphReference<TGraphKey> right
     )
@@ -95,7 +95,7 @@ public readonly struct GraphReference<TGraphKey> : IEquatable<GraphReference<TGr
     }
 
     /// <summary>Compares references for inequality using CLR key equality.</summary>
-    public static bool operator!=(
+    public static bool operator !=(
         GraphReference<TGraphKey> left,
         GraphReference<TGraphKey> right
     )

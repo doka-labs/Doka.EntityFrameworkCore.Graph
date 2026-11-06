@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace Doka.Graph.Providers.Tests;
 
 public sealed partial class ProviderAdjacencyComparisonTests
