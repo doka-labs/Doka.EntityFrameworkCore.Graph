@@ -1,0 +1,65 @@
+<Project>
+  <PropertyGroup Label="Central package management">
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+
+  <ItemGroup Label="Production EF Core baseline">
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.14" />
+  </ItemGroup>
+
+  <ItemGroup Label="Production analyzers">
+    <PackageVersion Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="Database provider qualification baselines">
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.14" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <PackageVersion Include="Npgsql" Version="10.0.3" />
+    <PackageVersion Include="Doka.EntityFrameworkCore.MySql" Version="10.6.4" />
+    <PackageVersion Include="MySqlConnector" Version="2.6.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="SQL Server transitive security floor">
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+  </ItemGroup>
+
+  <ItemGroup Label="Optional NestedSet coexistence">
+    <PackageVersion Include="Doka.EntityFrameworkCore.NestedSet.MySql" Version="10.1.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="Test and design tooling">
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <PackageVersion Include="xunit.v3.mtp-off" Version="4.0.2" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+  </ItemGroup>
+
+  <ItemGroup Label="Container-backed tests">
+    <PackageVersion Include="Testcontainers.MariaDb" Version="4.16.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="Isolated benchmarks">
+    <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+  </ItemGroup>
+
+  <!-- WHY: Qualification stays on the fixed baselines above. Shipping adapters bound their supported
+       major/provider line; changing a floor still requires a qualified dependency update. -->
+  <ItemGroup Label="Production EF Core compatibility" Condition="'$(MSBuildProjectName)' == 'Doka.EntityFrameworkCore.Graph'">
+    <PackageVersion Update="Microsoft.EntityFrameworkCore.Relational" Version="[10.0.14,11.0.0)" />
+  </ItemGroup>
+  <ItemGroup Label="Production MySql compatibility" Condition="'$(MSBuildProjectName)' == 'Doka.EntityFrameworkCore.Graph.MySql'">
+    <PackageVersion Update="Doka.EntityFrameworkCore.MySql" Version="[10.6.4,10.7.0)" />
+    <PackageVersion Update="MySqlConnector" Version="[2.6.2,3.0.0)" />
+  </ItemGroup>
+  <ItemGroup Label="Production Postgres compatibility" Condition="'$(MSBuildProjectName)' == 'Doka.EntityFrameworkCore.Graph.Postgres'">
+    <PackageVersion Update="Npgsql.EntityFrameworkCore.PostgreSQL" Version="[10.0.3,11.0.0)" />
+  </ItemGroup>
+  <ItemGroup Label="Production Sqlite compatibility" Condition="'$(MSBuildProjectName)' == 'Doka.EntityFrameworkCore.Graph.Sqlite'">
+    <PackageVersion Update="Microsoft.EntityFrameworkCore.Sqlite" Version="[10.0.14,11.0.0)" />
+  </ItemGroup>
+  <ItemGroup Label="Production SqlServer compatibility" Condition="'$(MSBuildProjectName)' == 'Doka.EntityFrameworkCore.Graph.SqlServer'">
+    <PackageVersion Update="Microsoft.EntityFrameworkCore.SqlServer" Version="[10.0.14,11.0.0)" />
+    <PackageVersion Update="System.Security.Cryptography.Pkcs" Version="[10.0.14,11.0.0)" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,37 @@
+# Build outputs
+**/bin/
+**/obj/
+**/__pycache__/
+**/*.pyc
+
+# NuGet packages and local pack output
+**/*.nupkg
+**/*.snupkg
+**/packages/
+artifacts/
+artifactsbin/
+artifactsobj/
+**/BenchmarkDotNet.Artifacts/
+
+# .NET / Rider / VS local state
+.vs/
+.idea/
+*.user
+*.suo
+*.userprefs
+.DS_Store
+
+# Test results and coverage
+TestResults/
+coverage*/
+*.trx
+*.coveragexml
+
+# Local environment / secrets
+.env
+*.local
+appsettings.Local.json
+appsettings.*.Local.json
+
+# Local source-index model cache (never product input)
+**/.fastembed_cache/

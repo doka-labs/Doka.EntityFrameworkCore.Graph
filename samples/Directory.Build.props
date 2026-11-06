@@ -1,0 +1,17 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup Label="Consumer example defaults">
+    <IsTestProject>false</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+    <!-- WHY: Executable qualification pins existing transitive dependencies without adding them to core. -->
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <ItemGroup Label="Executable sample infrastructure">
+    <!-- WHY: Share resource ownership without coupling the independent example domains to one another. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Shared/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
+    <PackageReference Include="Testcontainers.MariaDb" />
+  </ItemGroup>
+</Project>

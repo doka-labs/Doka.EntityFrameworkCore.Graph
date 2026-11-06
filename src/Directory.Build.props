@@ -1,0 +1,40 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup Label="Library documentation and package metadata">
+    <!-- WHY: The first candidate identity is shared by every shipping package and its private ABI. -->
+    <VersionPrefix>10.0.0</VersionPrefix>
+    <VersionSuffix>rc.1</VersionSuffix>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Authors>Dominic Kalkbrenner</Authors>
+    <Company>Doka Labs</Company>
+    <Copyright>Copyright (c) 2026 Dominic Kalkbrenner</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <RepositoryUrl>https://github.com/doka-labs/Doka.EntityFrameworkCore.Graph</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>$(RepositoryUrl)</PackageProjectUrl>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <DebugType>portable</DebugType>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <PropertyGroup Label="Shipping dependency locks">
+    <!-- WHY: Shipping restores must preserve the reviewed dependency resolution. SDK project-reference
+         lock ranges remain untouched; exact private-ABI bounds are applied only to packed dependencies. -->
+    <RestoreLockedMode Condition="'$(RuntimeIdentifier)' == ''">true</RestoreLockedMode>
+  </PropertyGroup>
+
+  <ItemGroup Label="Production analyzers and package documents">
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
+    <None Include="$(MSBuildThisFileDirectory)../LICENSE" Pack="true" PackagePath="/" />
+    <None Include="$(MSBuildThisFileDirectory)../README.md" Pack="true" PackagePath="/"
+          Condition="!Exists('$(MSBuildProjectDirectory)/README.md')" />
+    <None Update="README.md" Pack="true" PackagePath="/"
+          Condition="Exists('$(MSBuildProjectDirectory)/README.md')" />
+  </ItemGroup>
+</Project>

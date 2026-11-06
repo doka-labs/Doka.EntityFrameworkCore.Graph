@@ -1,0 +1,20 @@
+<Project>
+  <ItemGroup Condition="'$(IsTestProject)' == 'true'">
+    <!-- WHY: Fixtures and their linked sources consume one policy in every executable test assembly. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Shared/GraphTestExecutionPolicy.cs"
+             Link="Infrastructure/GraphTestExecutionPolicy.cs" />
+  </ItemGroup>
+  <Target Name="CopyGraphStudyWriter" AfterTargets="Build" Condition="'@(GraphStudyWriter)' != ''">
+    <PropertyGroup>
+      <GraphStudyWriterDirectory>@(GraphStudyWriter->'%(RootDir)%(Directory)')</GraphStudyWriterDirectory>
+    </PropertyGroup>
+    <ItemGroup>
+      <GraphStudyWriterFile Include="$(GraphStudyWriterDirectory)**/*" />
+    </ItemGroup>
+    <!-- WHY: The child needs its own runtime configuration and dependency closure, not the test host's.
+         ResolveProjectReferences supplies the actual output directory instead of a hard-coded bin layout. -->
+    <Copy SourceFiles="@(GraphStudyWriterFile)"
+          DestinationFiles="@(GraphStudyWriterFile->'$(TargetDir)StudyWriter/%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+</Project>

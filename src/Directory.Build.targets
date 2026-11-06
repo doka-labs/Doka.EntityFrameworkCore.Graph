@@ -1,0 +1,28 @@
+<Project>
+  <Target Name="PinGraphPrivateAbiDependencies"
+          AfterTargets="_GetProjectReferenceVersions"
+          Condition="'$(IsPackable)' == 'true'">
+    <!-- WHY: Both execution layers expose a private friend ABI to their consumers. Pin the SDK's
+         actual referenced package versions only at pack time; changing ProjectReference metadata
+         would also change the separately reviewed restore-lock representation. -->
+    <ItemGroup>
+      <_ProjectReferencesWithVersions Condition="'%(_ProjectReferencesWithVersions.Filename)' == 'Doka.Graph'
+                                              or '%(_ProjectReferencesWithVersions.Filename)' == 'Doka.EntityFrameworkCore.Graph'">
+        <ProjectVersion>[%(_ProjectReferencesWithVersions.ProjectVersion)]</ProjectVersion>
+      </_ProjectReferencesWithVersions>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="DescribeGraphSourceProvenance"
+          AfterTargets="InitializeSourceControlInformation"
+          Condition="'$(SourceRevisionId)' == ''">
+    <!-- WHY: This uncommitted source tree has no addressable Git revision. Keep the package's
+         approved repository URL, but never emit a fabricated source mapping or commit identity.
+         Once an actual revision exists, the SDK's built-in SourceLink behavior remains enabled. -->
+    <PropertyGroup>
+      <EnableSourceLink>false</EnableSourceLink>
+    </PropertyGroup>
+    <Message Importance="normal"
+             Text="No source revision is available for $(MSBuildProjectName); this local package has no repository commit or SourceLink mapping." />
+  </Target>
+</Project>
