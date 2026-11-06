@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Benchmarks.Tests" />
+    <PackageReference Include="BenchmarkDotNet" />
+    <PackageReference Include="Testcontainers.MariaDb" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.Postgres/Doka.EntityFrameworkCore.Graph.Postgres.csproj" />
+    <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.Sqlite/Doka.EntityFrameworkCore.Graph.Sqlite.csproj" />
+    <ProjectReference Include="../../samples/Doka.Graph.Scim.Consumer/Doka.Graph.Scim.Consumer.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- WHY: Workloads share real input, candidate and fixture owners without loading xUnit assemblies. -->
+    <Compile Include="../../tests/Shared/MySql/MariaDbTarget.cs" Link="Infrastructure/MariaDbTarget.cs" />
+    <Compile Include="../../tests/Shared/MySql/MariaDbGraphServer.cs" Link="Infrastructure/MariaDbGraphServer.cs" />
+    <Compile Include="../../tests/Shared/MySql/NativeCleanupDiagnostics.cs" Link="Infrastructure/NativeCleanupDiagnostics.cs" />
+    <Compile Include="../../tests/Shared/MySql/NativeHostModels.cs" Link="Studies/NativeHostModels.cs" />
+    <Compile Include="../../tests/Shared/MySql/NativeGraphDefinitions.cs" Link="Studies/NativeGraphDefinitions.cs" />
+    <Compile Include="../../tests/Shared/MySql/NativeCommandProbe.cs" Link="Studies/NativeCommandProbe.cs" />
+    <Compile Include="../../tests/Shared/Providers/ProviderTarget.cs" Link="Infrastructure/ProviderTarget.cs" />
+    <Compile Include="../../tests/Shared/GraphTestExecutionPolicy.cs" Link="Infrastructure/GraphTestExecutionPolicy.cs" />
+    <Compile Include="../../tests/Shared/ComparisonWorkloads/*.cs" Link="Workloads/%(Filename)%(Extension)" />
+    <Compile Include="../../tests/Shared/GraphScalabilityWorkload.cs" Link="Workloads/GraphScalabilityWorkload.cs" />
+    <Compile Include="../../eng/Doka.Graph.Experiments/DynamicReachability/*.cs" Link="Studies/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../tests/TestImages.Dockerfile" LogicalName="Doka.Graph.TestImages" />
+  </ItemGroup>
+</Project>
