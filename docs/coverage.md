@@ -2478,3 +2478,49 @@ semantic change is its Markdown flag. The coverage expressions are restored as
 inline code. Both engineering standards versions retain matching structure and
 examples. Source checks found no C# line over 120 characters; local documentation
 file links resolve. No global Rider settings, staged content or commit changed.
+
+
+## Fresh-process startup qualification (2026-11-07)
+
+The explicit `ContainerStartup` lane extends actual-client regression coverage
+beyond the native fixture. It uses the existing executable xUnit assemblies,
+without new projects, dependencies, sample switches or shipping changes. One
+shared test-only observer reads the actual initialized cache; it does not
+initialize the Graph endpoint while observing. Each selected process first
+requires that cache to be empty.
+
+| Executed scope | Passed | Failed | Boundary |
+| --- | ---: | ---: | --- |
+| Portable provider, three sample entry points and intentional early-builder rejection | 5 | 0 | One fresh child per case; real PostgreSQL 18 or owned MariaDB 12.3 |
+| Native and PostgreSQL benchmark startup branches | 2 | 0 | Actual database owner startup and cleanup; no generated BDN workload builds |
+| Existing native actual-client control on all six profiles | 6 | 0 | Same shared cache observer, real fixture servers |
+| Ordinary benchmark/policy selection | 72 | 0 | Sixteen explicit cases not run: fourteen BDN smoke cases and two startup cases |
+
+The sample checks invoke each executable assembly's actual compiler-generated
+entry point, require exit zero and inspect the initialized client afterward.
+The external sample connection override is removed in the child so a configured
+external server cannot bypass the container path. Samples retain their normal
+console cancellation contract; the parent owns the child process lifetime.
+
+The intentional early-builder case must produce a failing child with the
+specific finite-client assertion, which the parent verifies as its expected
+negative result. An unrelated failure or a passing child cannot satisfy that
+control. The parent checks exactly one selected type/method and a completed XML
+outcome consistent with exit status. Ordinary guards reject empty selections,
+skipped outcomes and calls canceled before launching. The post-launch
+kill/reap/output-drain cancellation path was source-reviewed, not separately
+fault-injected during this qualification.
+
+The actual nineteen-project .NET 10 Release solution builds with zero warnings
+and errors. Initial test harness attempts expected a Task from the sample entry
+point; the compiler-generated binary entry point actually returned an integer
+after completing the sample. Correcting that expectation required no sample or
+product change, and the complete seven-case startup lane then passed.
+
+This is targeted startup qualification without CPU-load injection or a new
+complete product matrix. The fourteen BDN Dry workloads, native SQL Server and
+the known Connector escaping control were not rerun here. Earlier evidence
+retains its original scope. The ordinary selection starts no extra containers
+for the new startup lane. The accepted fixed resource environment is documented
+as a prerequisite; there is no reduced fallback profile or change to consumer
+database support. ADR approval status remains unchanged.

@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup Label="Isolated Docker startup checks">
+    <Compile Include="../Shared/ContainerChecks/*.cs" Link="Fixtures/%(Filename)%(Extension)" />
+  </ItemGroup>
   <ItemGroup Label="Owned container policy">
     <Compile Include="../Shared/Containers/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
   </ItemGroup>

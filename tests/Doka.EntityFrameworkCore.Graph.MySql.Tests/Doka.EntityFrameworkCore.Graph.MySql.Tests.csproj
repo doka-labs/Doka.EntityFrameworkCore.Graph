@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup Label="Actual Docker client observation">
+    <Compile Include="../Shared/ContainerChecks/GraphDockerClientObservation.cs" Link="Fixtures/GraphDockerClientObservation.cs" />
+  </ItemGroup>
   <ItemGroup Label="Owned container policy">
     <Compile Include="../Shared/Containers/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
   </ItemGroup>

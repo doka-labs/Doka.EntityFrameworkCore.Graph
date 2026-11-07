@@ -150,6 +150,15 @@ unconfigurable boundaries; the precise version-specific table belongs in
 [testing documentation](../testing.md#owned-server-and-docker-request-boundaries).
 This decision does not claim that all dependency time limits disappeared.
 
+Fresh-process regression cases cover the actual portable provider owner, both
+benchmark server branches and each sample's real console entry point. They use
+the existing executable xUnit assemblies and one shared test-only cache reader.
+The initial cache must be empty before the actual owner runs; observing the
+Graph endpoint first could initialize it and mask a regression. One early-builder
+negative control must fail that same assertion after genuine server startup.
+These cases belong to an explicit `ContainerStartup` lane without a new runner,
+project, dependency or sample instrumentation.
+
 The database profiles bound total container memory and prevent extra swap:
 2 GiB for MySQL/MariaDB, 1 GiB for PostgreSQL and 3 GiB for secondary SQL Server,
 whose internal engine limit is 2 GiB. Compact engine buffers complement the container
@@ -176,6 +185,10 @@ This supplies MySQL's documented descriptor requirement without inheriting a
 smaller daemon default that silently clamps its caches. Unrelated requested
 limits remain intact; no Host/daemon setting is changed. A daemon unable to
 honor the configured limit fails visibly instead of changing expectations.
+The fixed, qualified resource profile is a prerequisite for operators executing
+the repository's owned-container tests, benchmarks and samples. No alternative
+reduced profile or automatic adaptation is provided. The prerequisite does not
+change database support or configure Graph consumers' production databases.
 
 MySQL table caches retain native defaults. A new low-cache optimization was
 rejected after an engine-only control showed it triggered stored-CHECK reparse
@@ -313,6 +326,11 @@ approval history remain unchanged; benchmark implementation is not acceptance.
   allocation with the existing runner's multiplier instead of multiplying the
   single-process CPU allowance by six. This records resource allocation, not a
   diagnosed transport root cause or completed runtime confirmation.
+
+- 2026-11-07: The user explicitly accepted the fixed resource environment as an
+  execution prerequisite (option A), and targeted fresh-process coverage of the
+  additional startup owners (option B). This accepts those specific choices;
+  it does not change this record's overall proposed status.
 
 ### Implementation References
 

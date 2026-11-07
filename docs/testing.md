@@ -144,6 +144,7 @@ inference is implied by the provider's fixed-binary reader correction.
 | `Lane=Comparison` | Qualified implementation alternatives checked against their reference paths. |
 | `Lane=Study` | Experimental reachability strategies, including process and concurrency studies. |
 | `Lane=BenchmarkSmoke` | Real generated-process BDN Dry jobs in the benchmark test project. |
+| `Lane=ContainerStartup` | Fresh-process checks of actual provider, benchmark and sample client initialization. |
 | `Lane=Packaging` | Inspection of already generated local shipping artifacts in the packaging test project. |
 
 These methods use xUnit's `Explicit = true`. The default explicit mode is
@@ -314,6 +315,31 @@ paths do not initialize Docker merely by loading the policy type.
 only its subsequent stream already had an infinite request timeout upstream.
 This distinction matters when collecting evidence from a slow Docker host.
 
+The explicit `ContainerStartup` lane runs one genuine entry point per fresh
+xUnit process: the portable PostgreSQL fixture, both benchmark database branches
+and each of the three console samples. All processes first require an empty
+client cache. Samples execute their actual `Main` with no external-connection
+override. A deliberately premature builder exercises the same real provider
+startup and must be rejected specifically for its retained finite client timer.
+The parent requires exactly one selected, completed child case and rejects
+skipped or not-run records even when the child exits successfully. It reaps owned processes and
+drains output independently of forward cancellation. No test hook or cache
+reflection is added to samples or shipping libraries. The native fixture and
+these controls use the same test-only cache observation.
+
+Run the two existing test assemblies separately with explicit selection:
+
+```sh
+dotnet artifacts/bin/Doka.EntityFrameworkCore.Graph.Providers.Tests/release/Doka.EntityFrameworkCore.Graph.Providers.Tests.dll -explicit only -trait "Lane=ContainerStartup"
+dotnet artifacts/bin/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests/release/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests.dll -explicit only -trait "Lane=ContainerStartup"
+```
+
+The seven cases cover independent startup owners rather than duplicating the
+complete engine or BDN workload matrices. Each assembly serializes these process
+cases with xUnit's supported setting; an ordinary run schedules no additional
+container starts for them. Their internal child-selection variable is a private
+test protocol, not a Host or sample configuration option.
+
 The native server settings are explicit and checked at startup and in tests:
 
 | Setting | MySQL | MariaDB |
@@ -425,7 +451,11 @@ its automatic adjustment to a smaller inherited descriptor budget must not
 silently alter the test configuration. Unrelated requested process limits are
 preserved. This changes only owned containers, not the Host shell or Docker
 daemon configuration. A daemon unable to grant the requested limit fails startup
-visibly. See the [MySQL descriptor calculation](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html#sysvar_open_files_limit).
+visibly. This fixed resource profile is an execution prerequisite for repository
+tests and owned sample/benchmark containers. Operators running them must provide
+that environment; there is no automatically reduced profile or fallback. This
+requirement does not configure an application's existing database or impose a
+container limit on Graph package consumers. See the [MySQL descriptor calculation](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html#sysvar_open_files_limit).
 
 Other buffers and cache settings are defined once in the linked policy. MySQL's
 native table-cache defaults are retained: reducing those caches caused stored

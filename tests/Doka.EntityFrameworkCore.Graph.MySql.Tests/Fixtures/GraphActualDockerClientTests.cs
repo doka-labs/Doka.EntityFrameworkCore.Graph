@@ -1,6 +1,4 @@
 using Doka.Graph.Testing.Containers;
-using DockerClientCache =
-    System.Collections.Concurrent.ConcurrentDictionary<System.Uri, System.Lazy<Docker.DotNet.IDockerClient>>;
 
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
@@ -27,23 +25,11 @@ public sealed class GraphActualDockerClientTests
         // Arrange
         var token = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateEmptyDatabaseAsync(target, token);
-        var endpoint = GraphContainerPolicy.DockerEndpoint.Endpoint;
 
         // Act
-        // WHY: The pinned dependency has no public cached-client accessor. This test only reads it;
-        // production configuration never reflects over, clears or replaces that private cache.
-        var clientType = typeof(ContainerBuilder).Assembly
-            .GetType("DotNet.Testcontainers.Clients.DockerApiClient", throwOnError: true)!;
-
-        var field = clientType.GetField("Clients", BindingFlags.NonPublic | BindingFlags.Static);
-        var clients = Assert.IsType<DockerClientCache>(field?.GetValue(null));
-        var present = clients.TryGetValue(endpoint, out var actual);
+        var timeout = GraphDockerClientObservation.ReadSingleClientTimeout();
 
         // Assert
-        Assert.True(present);
-        Assert.NotNull(actual);
-        Assert.True(actual.IsValueCreated);
-        Assert.Equal(Timeout.InfiniteTimeSpan, actual.Value.Options.Timeout);
-        Assert.Equal(endpoint, actual.Value.Options.Endpoint);
+        Assert.Equal(Timeout.InfiniteTimeSpan, timeout);
     }
 }
