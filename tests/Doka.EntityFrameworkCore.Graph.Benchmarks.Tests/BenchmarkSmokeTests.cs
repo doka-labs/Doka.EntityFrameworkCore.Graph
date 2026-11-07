@@ -20,7 +20,7 @@ public sealed class BenchmarkSmokeTests
     /// <summary>Every selected method produces a successful actual workload result in an isolated .NET 10 Dry
     /// job.</summary>
     /// <param name="type">The real workload whose first declared input tuple is executed.</param>
-    [Theory(Explicit = true)]
+    [Theory(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "BenchmarkSmoke")]
     [MemberData(nameof(Workloads))]
     public void EveryWorkloadExecutesItsRealDryMethods(
@@ -35,17 +35,18 @@ public sealed class BenchmarkSmokeTests
                 .NewGuid()
                 .ToString("N"));
 
-        var configuration = BenchmarkSmokeSelection.DryConfiguration(artifacts);
-        using var discovery = BenchmarkConverter.TypeToBenchmarks(type, configuration);
+        var prepared = BenchmarkSmokeSelection.DryBenchmarks(type, artifacts);
+        var expectedCases = prepared.BenchmarksCases.Length;
         _output.WriteLine("Benchmark smoke artifacts: " + artifacts);
 
         // Act
-        var summary = BenchmarkRunner.Run(type, configuration);
+        // WHY: This overload consumes the final configuration without another attribute merge.
+        var summary = BenchmarkRunner.Run(prepared);
 
         // Assert
-        Assert.NotEmpty(discovery.BenchmarksCases);
+        Assert.True(expectedCases > 0);
         Assert.False(summary.HasCriticalValidationErrors);
-        Assert.Equal(discovery.BenchmarksCases.Length, summary.Reports.Length);
+        Assert.Equal(expectedCases, summary.Reports.Length);
         Assert.All(
             summary.Reports,
             report =>

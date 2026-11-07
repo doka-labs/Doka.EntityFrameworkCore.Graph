@@ -75,7 +75,8 @@ public sealed class ProviderScimHostSaveFootprintTests
                     Small = smallResult,
                     Large = largeResult,
                     Boundary = "actual shared-connection native executions for a local coordinated Host write; "
-                        + "no explicit whole-graph reachability delta, setup, verification reads or hardware timing gate",
+                        + "no explicit whole-graph reachability delta, setup, "
+                        + "verification reads or hardware timing gate",
                 }));
 
         // Assert

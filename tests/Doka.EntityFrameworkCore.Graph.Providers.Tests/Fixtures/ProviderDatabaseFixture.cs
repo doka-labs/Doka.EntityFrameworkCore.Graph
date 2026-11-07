@@ -1,5 +1,6 @@
 using Doka.Graph.Providers.Tests;
 using Doka.Graph.Testing;
+using Doka.Graph.Testing.Containers;
 using DotNet.Testcontainers.Configurations;
 using Xunit.Sdk;
 using Xunit.v3;
@@ -107,9 +108,9 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
     {
         token.ThrowIfCancellationRequested();
 
-        var target = ProviderTarget
-            .Selected()
-            .Single(item => item.Alias == alias);
+        // WHY: Discovery owns selection; fixed engine-specific controls can request a known catalog
+        // target independently. Reapplying selection here breaks those controls in provider-only lanes.
+        var target = ProviderTarget.Resolve(alias);
 
         var name = "dg_provider_"
             + Guid
@@ -186,7 +187,9 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
                 .ToString("N")
             + "!aA1";
 
-        var builder = new ContainerBuilder(target.Image!);
+        GraphContainerPolicy.InitializeDocker();
+        var builder = new ContainerBuilder(target.Image!)
+            .WithDockerEndpoint(GraphContainerPolicy.DockerEndpoint);
 
         if (target.IsPostgres)
         {
@@ -198,7 +201,7 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
                 // WHY: Real generated coverage queries exceed PostgreSQL's 1kB activity-text
                 // default. Retaining their full text enables test-only EXPLAIN diagnosis without
                 // changing command timeouts, query semantics or product instrumentation.
-                .WithCommand("postgres", "-c", "track_activity_query_size=65536")
+                .WithCommand(GraphContainerPolicy.PostgresArguments)
                 .WithPortBinding(5432, true)
                 .WithWaitStrategy(
                     Wait
@@ -217,6 +220,7 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
             builder = builder
                 .WithEnvironment("ACCEPT_EULA", "Y")
                 .WithEnvironment("MSSQL_SA_PASSWORD", password)
+                .WithEnvironment("MSSQL_MEMORY_LIMIT_MB", "2048")
                 .WithPortBinding(1433, true)
                 .WithWaitStrategy(
                     Wait
@@ -232,6 +236,12 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
         var container = builder
             .WithCreateParameterModifier(parameters =>
             {
+                GraphContainerPolicy.ConfigureMemory(
+                    parameters,
+                    target.IsSqlServer
+                        ? GraphContainerPolicy.SqlServerMemoryBytes
+                        : GraphContainerPolicy.PostgresMemoryBytes);
+
                 var bindings = parameters.HostConfig?.PortBindings
                     ?? throw new InvalidOperationException("The native server port was not published.");
 

@@ -39,8 +39,9 @@ printf '%s\n' mariadb1011 mariadb114 mariadb118 mariadb123 mysql84 mysql97 |
 Each process owns one engine server and independent case databases. The visible
 `-maxThreads 0.166666x` gives each runner approximately one sixth of the host CPU
 worker count, subject to xUnit's minimum of one. This balances the aggregate
-allocation while all six engines run concurrently. A single-engine run retains
-the ordinary CPU-based default; an operator can adjust the explicit runner option.
+allocation while all six engines run concurrently. A single-engine run uses
+the shared eight-worker database-runner limit; an operator can request fewer
+workers through the explicit runner option.
 The child runner's exit code reaches `xargs`; a failed test makes this command
 fail, with per-engine logs and TRX results retained. Known external transport
 failures remain visible; their provider/driver attribution is documented below.
@@ -67,6 +68,9 @@ DOKA_GRAPH_PROVIDER_TARGET=all dotnet test tests/Doka.EntityFrameworkCore.Graph.
 SQL Server aliases defined by `ProviderTarget`; comma-separated selections are
 supported there. `all` selects the six primary portable targets, excluding
 SQL Server. A result qualifies only its selected targets.
+The selection drives parameterized discovery. Fixed SQLite corruption controls
+retain their explicit catalog targets even in a PostgreSQL-only selection;
+these two controls create no additional server container.
 
 ## Known external transport failures
 
@@ -200,13 +204,14 @@ Local packaging performs no publication or release workflow.
 
 Native MySQL/MariaDB, portable, consumer and coexistence assemblies use xUnit's
 `ParallelMode.All` and conservative scheduling. This permits parallel cases
-within the same class, including individual theory rows. With no fixed thread
-cap in the repository configuration, xUnit uses its CPU-based default; runner
-options can override that choice. This CPU-based limit applies per process.
-The six-engine command above explicitly divides that allocation among its
-processes using `-maxThreads`; it does not multiply the ordinary CPU allowance
-by six. This is a visible runner argument, not an additional fixture scheduler
-or a time-based pass/fail threshold.
+within the same class, including individual theory rows. The shared database
+runner configuration caps each process at eight workers; runner options can
+explicitly request a smaller or larger allocation. Increasing that allocation
+requires capacity for the additional concurrent databases and connections.
+The six-engine command above uses approximately one sixth of the host CPU
+count per process through `-maxThreads`; it does not multiply a full ordinary
+worker allowance by six. Core and common EF retain their existing scheduling.
+There is no additional fixture scheduler or time-based pass/fail threshold.
 
 An assembly fixture lazily starts one server per selected engine. Each case
 receives an independently named database or SQLite store. Shared server startup
@@ -231,8 +236,16 @@ signal. Review 04 found that the previous sixty-second diagnostics mostly
 reported queued cases under concurrent execution. Enable such diagnostics
 explicitly for an investigation through the runner's documented options; they
 do not cancel a test or establish a pass/fail time budget.
-The shared file is linked only by native, portable, public consumer and
-coexistence projects; Core and common EF keep their existing scheduling policy.
+The shared file is linked by native, portable, public consumer, coexistence
+and benchmark-test projects. Benchmark smoke theory rows additionally use
+xUnit's `DisableParallelization = true`: only one real generated-project Dry
+build runs at a time, including with `ParallelMode.All`. Ordinary cheap benchmark
+checks retain the shared worker configuration. After all attributed BDN configs
+have merged, the explicit smoke entry point sets the final run and case build
+timeouts to `Timeout.InfiniteTimeSpan`; actual build partitions are checked.
+This removes BDN's incidental 120-second generated-build deadline without
+extending a performance acceptance threshold.
+Core and common EF keep their existing scheduling policy.
 
 For an explicit native investigation, the executable runner accepts:
 
@@ -277,11 +290,220 @@ native command default remains applicable. Explicit cleanup cancellation is
 respected where the operation exposes that contract. The test-only environment
 settings are not new product configuration.
 
-Dependency boundaries remain visible: Testcontainers 4.16.0 has an internal
-15-second port-binding wait with no public configuration hook. The fixtures
-configure its public readiness-wait timeout, but cannot remove that separate
-upstream limit. Driver, Docker, database-server and runner behavior can impose their own limits;
-this policy does not claim to remove deadlines inside those dependencies.
+### Owned server and Docker request boundaries
+
+All owned database factories in tests, benchmarks and samples call the shared
+[container policy](../tests/Shared/Containers/GraphContainerPolicy.cs)'s
+`InitializeDocker()` before constructing any Testcontainers builder. The public
+`TestcontainersSettings.OS` default is decorated to retain platform path
+normalization and expose the [endpoint adapter](../tests/Shared/Containers/GraphDockerEndpointConfiguration.cs).
+That adapter preserves endpoint discovery, authentication, session headers and
+the original client builder while selecting `Timeout.InfiniteTimeSpan` for
+ordinary Docker HTTP requests. Caller cancellation remains effective. Mandatory
+disposal and failure-log capture retain independent, noncancelable ownership.
+There is no blanket retry of create/start/dispose requests.
+
+Testcontainers caches clients per endpoint URI inside builder construction.
+A chained `WithDockerEndpoint(...)` runs too late to replace an already cached
+client. Initialization must precede the first builder in the process, including
+any unrelated factory using the same URI. Graph does not replace private cache
+entries. Actual-container regression tests inspect the client's effective timer;
+a passing isolated adapter test is insufficient. Discovery/listing and SQLite-only
+paths do not initialize Docker merely by loading the policy type.
+`GetContainerLogsAsync` first inspects the container using an ordinary request;
+only its subsequent stream already had an infinite request timeout upstream.
+This distinction matters when collecting evidence from a slow Docker host.
+
+The native server settings are explicit and checked at startup and in tests:
+
+| Setting | MySQL | MariaDB |
+| --- | --- | --- |
+| `connect_timeout`, `net_read_timeout`, `net_write_timeout`, `lock_wait_timeout` | 31,536,000 seconds | 31,536,000 seconds |
+| `innodb_lock_wait_timeout` | 1,073,741,824 seconds, finite native maximum | 100,000,000, native infinity |
+
+The general server maxima remain finite: they are not represented as disabled
+or infinite. A zero is not interchangeable with infinity; MariaDB uses zero
+InnoDB lock wait for no waiting. A test deliberately checking a native timeout
+still applies its own session value and checks the actual error/rollback contract.
+PostgreSQL's owned profile explicitly disables statement, lock and idle-in-
+transaction deadlines. External sample connections are never reconfigured.
+
+Engine-internal health watchdogs remain enabled. In particular, MariaDB's
+dictionary-latch monitor can abort the whole server after an internal semaphore
+wait; it is separate from SQL row-lock or query deadlines. See the pinned
+[11.4.13 implementation](https://github.com/MariaDB/server/blob/mariadb-11.4.13/storage/innobase/srv/srv0srv.cc#L967)
+and [12.3.3 implementation](https://github.com/MariaDB/server/blob/mariadb-12.3.3/storage/innobase/srv/srv0srv.cc#L966).
+Keep the host and Docker VM awake during native qualification. Suspending a VM
+is not an ordinary slow query, and removing a client timer cannot make that
+environment interruption transparent. Preserve its server logs and repeat the
+interrupted lane unchanged; do not disable an engine health check to turn the
+interrupted run into a pass.
+
+Unconfigurable upstream boundaries remain visible:
+
+| Dependency path in the pinned version | Boundary |
+| --- | --- |
+| Docker.DotNet.Enhanced 4.3.3 ordinary request default | 100 seconds; replaced by the adapter for owned container/version/inspect/log-preflight requests |
+| Testcontainers 4.16.0 endpoint autodiscovery ping | Its separate client precedes the public adapter and retains the upstream 100-second request default |
+| Testcontainers port-binding discovery | Internal 15-second wait, no public configuration hook |
+| Testcontainers Ryuk initialization/registration | Separate internal 60-second boundaries |
+
+The fixture does not fork those dependencies, patch private state, or silently
+retry operations to hide their outcomes. Public readiness timeout configuration
+does not disable these separate upstream boundaries. Driver, daemon and runner
+limits are not claimed to have disappeared.
+
+Primary implementation references: [Docker request options](https://github.com/testcontainers/Docker.DotNet/blob/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet.Handler.Abstractions/ClientOptions.cs),
+[request cancellation](https://github.com/testcontainers/Docker.DotNet/blob/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet/DockerClient.cs),
+[endpoint client cache](https://github.com/testcontainers/testcontainers-dotnet/blob/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Clients/DockerApiClient.cs),
+[endpoint discovery](https://github.com/testcontainers/testcontainers-dotnet/blob/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Builders/DockerEndpointAuthenticationProvider.cs),
+[resource reaper](https://github.com/testcontainers/testcontainers-dotnet/blob/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Containers/ResourceReaper.cs),
+[MySQL server variables](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html),
+[MySQL InnoDB variables](https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html#sysvar_innodb_lock_wait_timeout)
+and [MariaDB InnoDB variables](https://mariadb.com/docs/server/server-usage/storage-engines/innodb/innodb-system-variables#innodb_lock_wait_timeout)
+(retrieved 2026-11-06).
+
+### Native deadlock fixture
+
+The MySQL abort fixture keeps its one host conflict record and its 256 competitor
+weight records in different tables. Preparation updates only the competitor's
+table. Even a legal full scan cannot prematurely wait on the host conflict row.
+The later two-session cycle and the smaller-host native victim assertions remain
+real. An adversarial test forces the scan and observes any writer lock wait
+before the intentional conflict update is dispatched, independently of the
+preparation SQL text. A separately blocked ballast row proves that this observer
+actually detects a premature wait and drains cancellation. Readers of
+`INNODB_TRX` share the server's diagnostic gate and a 125-ms quiet interval:
+the pinned [MySQL cache](https://github.com/mysql/mysql-server/blob/mysql-8.4.13/storage/innobase/trx/trx0i_s.cc#L627)
+and [MariaDB cache](https://github.com/MariaDB/server/blob/mariadb-12.3.3/storage/innobase/trx/trx0i_s.cc)
+require more than 100 ms since the last read before refreshing. This is cache
+coordination, without an elapsed-time failure condition. MySQL's existing live
+`performance_schema` observer keeps its direct path. A missing-cycle control
+verifies rejection and transaction cleanup.
+
+### Owned server resource profiles
+
+These are nonshipping test/sample settings, not Graph Host or provider defaults.
+Each owned server has a Docker memory limit and an equal memory-plus-swap limit,
+so it cannot spill additional allocation into container swap. Docker's ordinary
+OOM protection is not disabled. Existing port isolation and random schema
+ownership remain intact.
+
+| Family | Container memory | Main engine settings |
+| --- | --- | --- |
+| MySQL / MariaDB | 2 GiB | `MALLOC_ARENA_MAX=2`; InnoDB pool 128 MiB; log buffer 16 MiB; 128 connections; temporary/heap table limits 16 MiB; MySQL TempTable aggregate 32 MiB and mmap disabled; MariaDB Aria cache 16 MiB |
+| PostgreSQL | 1 GiB | Shared buffers 64 MiB; work memory 1 MiB; temp buffers 1 MiB; maintenance memory 32 MiB; 128 connections |
+| SQL Server, secondary target | 3 GiB | `MSSQL_MEMORY_LIMIT_MB=2048`; native x64 host required |
+
+The native allowance covers a complete shared-server test lifetime, including
+accumulated engine metadata and online-rebuild work; pool size alone does not
+bound that allocation. A 1-GiB native candidate passed shorter subsets and
+representative edge loads but failed full-lifetime qualification with OOM-killed
+servers. It was rejected rather than treated as qualified from those shorter runs.
+
+Newly owned native servers also set `MALLOC_ARENA_MAX=2` before process startup.
+The pinned native images use glibc; the setting bounds its allocator arena count
+independently of CPU count. It does not cap live allocations, thread caches or
+resident bytes, and it does not replace the container memory ceiling. Live
+engine accounting substantially below anonymous resident allocation motivated
+this candidate for the connection/DDL-heavy test workload. It is not evidence
+that all engine memory is instrumented or that every retained byte is fragmentation.
+The full-lifetime qualification must still pass.
+
+The setting is scoped to owned MySQL/MariaDB containers and never changes the
+Host's environment, PostgreSQL, SQL Server or production Graph configuration.
+Fewer arenas can increase allocator contention; their presence is an explicit
+benchmark condition, not a general production tuning recommendation. See the
+versioned GNU descriptions of [arena startup parameters](https://sourceware.org/glibc/manual/2.39/html_node/Malloc-Tunable-Parameters.html)
+and [allocator concurrency](https://sourceware.org/glibc/manual/2.39/html_node/The-GNU-Allocator.html).
+
+Owned native containers explicitly set both soft and hard `nofile` limits to
+16,384 and request `open_files_limit=16384` at server startup. The eleven native
+startup facts include that effective value and the retained table-cache values.
+MySQL needs 8,138 descriptors for this 128-connection, 4,000-table-cache profile;
+its automatic adjustment to a smaller inherited descriptor budget must not
+silently alter the test configuration. Unrelated requested process limits are
+preserved. This changes only owned containers, not the Host shell or Docker
+daemon configuration. A daemon unable to grant the requested limit fails startup
+visibly. See the [MySQL descriptor calculation](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html#sysvar_open_files_limit).
+
+Other buffers and cache settings are defined once in the linked policy. MySQL's
+native table-cache defaults are retained: reducing those caches caused stored
+CHECK expressions to be reparsed after eviction and exposed the engine defects
+already identified in the native fixture. No CHECK assertion, literal printer,
+SQL mode or provider implementation is changed to hide that behavior.
+The existing [native CHECK controls](../tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Maintenance/GraphPrivateProofStorageTests.cs)
+retain their original expectations. This engine-only sequence reproduces the
+forced-reopen boundary on the pinned MySQL 8.4.13 and 9.7.4 versions in an
+isolated scratch schema:
+
+```sql
+SET SESSION sql_mode = '';
+CREATE TABLE GraphCheckCacheProbe (
+    `Value` varchar(32) NOT NULL,
+    CHECK (`Value` <> 'a''b')
+);
+INSERT INTO GraphCheckCacheProbe VALUES ('allowed');
+SET SESSION sql_mode = 'NO_BACKSLASH_ESCAPES';
+SELECT COUNT(*) FROM GraphCheckCacheProbe;
+FLUSH TABLES;
+SELECT COUNT(*) FROM GraphCheckCacheProbe;
+```
+
+The cached read succeeds; the read after the explicit flush raises native
+syntax error 1064. A separate same-session control opening 64 unrelated tables
+caused the newly lowered cache profile to reopen early, while the native
+4,000/2,000 table-cache defaults retained the cached representation. The fixture
+therefore removes that introduced tuning and leaves the original engine caches
+in place. Neither a larger arbitrary cache nor a different SQL mode is used
+to redefine the test's expected semantics.
+
+PostgreSQL work memory is per operation and possibly per parallel worker; its
+value is not a server-wide memory ceiling. The container ceiling is the total
+protection, and passing representative workloads is separate evidence.
+
+Plan host capacity before combining processes. Limits are ceilings, not reserved
+RAM, and cannot prevent global OOM when their aggregate exceeds the host's
+available memory. Count a server per selected engine per fixture process, not
+one global server shared by every test executable. In the ordinary solution
+selection, native, consumer and coexistence each own a MariaDB server and the
+portable suite can own four PostgreSQL servers: three 2-GiB native ceilings
+plus four 1-GiB PostgreSQL ceilings total 10 GiB. Allow at least 2 GiB for the
+Docker VM/daemon, reapers and other processes in addition to that sum, and
+account separately for unrelated containers and for .NET processes on the
+host. A 14-GiB Docker VM is a planning baseline for that ordinary selection,
+not a performance promise or a RAM-based test assertion.
+
+The six native engine processes alone total 12 GiB. Replacing the ordinary
+native selection with those six while retaining ordinary consumer, coexistence
+and four PostgreSQL servers totals 20 GiB; plan a 24-GiB Docker VM before
+unrelated workloads. Selecting all six engines in consumer and coexistence as
+well totals 40 GiB before benchmarks, samples and reserve. Each simultaneous
+benchmark database or sample adds its own family's ceiling. Each secondary
+SQL Server image adds 3 GiB; all three selected images add 9 GiB per process. Do not overlap complete duplicate matrices merely because
+each process is individually within its limit. Smaller workers can use fewer
+concurrent engine processes or selected provider batches without omitting target coverage.
+Use the existing runner's `-maxThreads` and process concurrency arguments;
+there is no cross-process orchestration framework.
+
+All owned servers carry `io.doka.graph.server-policy=bounded-v1` so diagnostics
+can select them without touching unrelated containers:
+
+```sh
+docker ps --filter label=io.doka.graph.server-policy=bounded-v1
+docker stats --no-stream
+```
+
+Resource observations qualify only the executed load/parallel combination.
+No elapsed-time, allocation or memory measurement becomes a portable performance
+pass/fail threshold. Container limit enforcement and actual OOM outcomes remain
+correctness/infrastructure facts. The [coverage ledger](coverage.md) distinguishes
+the executed resource qualification from unexecuted combinations.
+
+Primary resource references: [Docker memory and swap limits](https://docs.docker.com/engine/containers/resource_constraints/),
+[PostgreSQL resource settings](https://www.postgresql.org/docs/18/runtime-config-resource.html)
+and [SQL Server memory configuration](https://learn.microsoft.com/en-us/sql/linux/configure/environment-variables?view=sql-server-ver17)
+(retrieved 2026-11-06).
 
 ## Native cleanup failure evidence
 
@@ -297,6 +519,12 @@ TestResults/container-cleanup/<target>/<container-id>/<unique-capture>/stderr.lo
 
 The cleanup exception message includes that directory; its `Data` entry
 `Doka.Graph.Testing.ContainerLogDirectory` provides the same path for tooling.
+The intentional diagnostic regression deletes only its own unique capture
+leaf after assertions, including assertion-failure paths. Unexpected real
+cleanup failures retain their captured evidence for investigation. The deliberate
+failure control also removes its empty container parent after deleting its own
+unique capture. Parent removal is nonrecursive, preserves sibling captures and
+stops before the profile directory.
 Original cleanup exceptions retain their identity and order. A log-read or
 file-write failure is appended as a separate diagnostic failure, with the
 requested path retained even when capture is incomplete. The fixture password
@@ -338,3 +566,29 @@ elapsed time is not the assertion. The
 [engineering contract](engineering-standards.md#async-and-cancellation) defines
 the ownership rules and the [coverage ledger](coverage.md#owned-asynchronous-work-qualification-2026-11-04)
 separates current qualification from earlier matrix results.
+
+## Shared cleanup profile
+
+The repository `Built-in: Custom` profile is versioned in the solution's
+[team-shared settings](../Doka.EntityFrameworkCore.Graph.sln.DotSettings).
+It derives from the saved personal Custom profile and deliberately disables
+Markdown reformatting for repository cleanup. It contains only the profile entry,
+not personal machine paths or other global Rider settings. Field-to-auto-property conversion remains disabled; making
+existing auto-properties getter-only is a separate retained profile operation.
+Rider combines this team layer with the repository EditorConfig.
+
+With an available approved JetBrains CLI, the source-controlled profile can be
+selected explicitly without depending on a maintainer's personal settings:
+
+```sh
+cleanupcode Doka.EntityFrameworkCore.Graph.slnx \
+  --settings=Doka.EntityFrameworkCore.Graph.sln.DotSettings \
+  --profile="Built-in: Custom" \
+  --exclude="**/*.md"
+```
+
+This is not a global tool installation instruction. Check the diff and actual
+solution build after cleanup; the profile also performs supported code
+transformations and is not proof of behavior preservation.
+See [JetBrains team-shared settings](https://www.jetbrains.com/help/rider/Sharing_Configuration_Options.html)
+(primary source; retrieved 2026-11-06).

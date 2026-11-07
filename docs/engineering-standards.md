@@ -534,6 +534,16 @@ Rider CLI and current `Built-in: Custom` profile. C# lines are at
 most 120 characters long. `dotnet format whitespace` is not run
 because its layout differs from the desired Rider formatting.
 
+Project-defined cleanup profiles are versioned in the solution's team-shared
+settings layer. Their effective options must be reproducible without a
+maintainer's personal settings. Cleanup is still followed by diff and build
+verification; a saved profile does not prove a behavior-preserving result.
+
+Automatic cleanup excludes Markdown documents. Prose, code notation and
+mathematical expressions are reviewed explicitly; a formatter must not silently
+rewrite their meaning. Repository profiles disable Markdown reformatting, and
+CLI cleanup invocations exclude Markdown files.
+
 The following explicit blank-line rules also apply:
 
 1. A completed `if`, `else`, or `switch` block is followed by a blank

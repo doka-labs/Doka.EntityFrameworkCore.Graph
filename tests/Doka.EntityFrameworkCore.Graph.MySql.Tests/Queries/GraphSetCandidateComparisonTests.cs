@@ -263,10 +263,12 @@ public sealed class GraphSetCandidateComparisonTests
                         "Diagnostic only. Native session counters include the ending status observation. EF command "
                         + "counts omit direct ADO workspace commands, which native Com_* and traffic counters "
                         + "still observe. "
-                        + "Logical peak includes every charged search/helper/DB copy; owner samples use the same native "
+                        + "Logical peak includes every charged search/helper/DB copy; "
+                        + "owner samples use the same native "
                         + "execution paths in separate controlled calls. Structural and native counters above "
                         + "use the actual "
-                        + "public terminals including position binding. Logical records are not measured native bytes or "
+                        + "public terminals including position binding. "
+                        + "Logical records are not measured native bytes or "
                         + "total process peak RAM. No thresholds.",
                 }));
 

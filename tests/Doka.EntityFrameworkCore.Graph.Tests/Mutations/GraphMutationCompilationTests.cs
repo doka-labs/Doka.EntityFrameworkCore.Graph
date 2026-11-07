@@ -11,43 +11,44 @@ public sealed class GraphMutationCompilationTests
                                    using Doka.EntityFrameworkCore.Graph.Tests;
                                    """;
 
-    private const string Positive = """
-                                    public static class MutationPositiveControl
-                                    {
-                                        public static async Task TypedCalls(
-                                            GraphScope<Guid, long, SimpleEdgeKey<long>> simple,
-                                            GraphScope<ScopeKey, ResourceKey, MembershipId> multi,
-                                            GraphData<string?> note,
-                                            CancellationToken cancellationToken)
-                                        {
-                                            GraphMutationWriter<Guid, long, SimpleEdgeKey<long>> writer = simple.Mutations();
-                                            EdgeInput<long> structure = new(1, 2);
-                                            GraphEdgeAddReceipt<Guid, long, SimpleEdgeKey<long>> added =
-                                                await writer.AddEdgeAsync(structure, cancellationToken);
-                                            GraphEdgeRemoveReceipt<Guid, long, SimpleEdgeKey<long>> removed =
-                                                await writer.Edge(added.Edge).RemoveAsync(cancellationToken);
-                                            GraphEdgeDataMutation<Guid, long, SimpleEdgeKey<long>, string?> data =
-                                                writer.Edge(removed.Key).WithData(note);
-                                            await data.EnsureAsync(structure, null, cancellationToken);
-                                            await writer.Edge(removed.Key).ReplaceWithAsync(structure, cancellationToken);
-                                            await writer.Edge(removed.Key).ReplaceWithAsync(structure, cancellationToken);
-                                            await data.ReplaceWithAsync(structure, null, cancellationToken);
-                                            await data.ReplaceWithAsync(structure, null, cancellationToken);
-                                            await writer.WithData(note).AddEdgeAsync(structure, null, cancellationToken);
-                                            await simple.AddEdgeAsync(1, 2, cancellationToken);
-                                            await simple.RemoveEdgeAsync(1, 2, cancellationToken);
-                                            GraphMutationWriter<ScopeKey, ResourceKey, MembershipId> independent = multi.Mutations();
-                                            EdgeInput<ResourceKey> relation = new(new ResourceKey(0, 1), new ResourceKey(1, 2));
-                                            GraphEdgeAddReceipt<ScopeKey, ResourceKey, MembershipId> named =
-                                                await independent.AddNamedEdgeAsync(default, relation, cancellationToken);
-                                            await independent.WithData(note).AddNamedEdgeAsync(default, relation, null, cancellationToken);
-                                            await independent.Edge(named.Edge).WithData(note).EnsureAsync(relation, null, cancellationToken);
-                                            _ = independent.InspectSupport(GraphMutationOperation.EnsureEdge);
-                                            _ = independent.Edge(named.Edge).InspectSupport(GraphEdgeMutationOperation.Remove);
-                                            _ = data.InspectSupport(GraphEdgeMutationOperation.Ensure);
-                                        }
-                                    }
-                                    """;
+    private const string Positive =
+        """
+        public static class MutationPositiveControl
+        {
+            public static async Task TypedCalls(
+                GraphScope<Guid, long, SimpleEdgeKey<long>> simple,
+                GraphScope<ScopeKey, ResourceKey, MembershipId> multi,
+                GraphData<string?> note,
+                CancellationToken cancellationToken)
+            {
+                GraphMutationWriter<Guid, long, SimpleEdgeKey<long>> writer = simple.Mutations();
+                EdgeInput<long> structure = new(1, 2);
+                GraphEdgeAddReceipt<Guid, long, SimpleEdgeKey<long>> added =
+                    await writer.AddEdgeAsync(structure, cancellationToken);
+                GraphEdgeRemoveReceipt<Guid, long, SimpleEdgeKey<long>> removed =
+                    await writer.Edge(added.Edge).RemoveAsync(cancellationToken);
+                GraphEdgeDataMutation<Guid, long, SimpleEdgeKey<long>, string?> data =
+                    writer.Edge(removed.Key).WithData(note);
+                await data.EnsureAsync(structure, null, cancellationToken);
+                await writer.Edge(removed.Key).ReplaceWithAsync(structure, cancellationToken);
+                await writer.Edge(removed.Key).ReplaceWithAsync(structure, cancellationToken);
+                await data.ReplaceWithAsync(structure, null, cancellationToken);
+                await data.ReplaceWithAsync(structure, null, cancellationToken);
+                await writer.WithData(note).AddEdgeAsync(structure, null, cancellationToken);
+                await simple.AddEdgeAsync(1, 2, cancellationToken);
+                await simple.RemoveEdgeAsync(1, 2, cancellationToken);
+                GraphMutationWriter<ScopeKey, ResourceKey, MembershipId> independent = multi.Mutations();
+                EdgeInput<ResourceKey> relation = new(new ResourceKey(0, 1), new ResourceKey(1, 2));
+                GraphEdgeAddReceipt<ScopeKey, ResourceKey, MembershipId> named =
+                    await independent.AddNamedEdgeAsync(default, relation, cancellationToken);
+                await independent.WithData(note).AddNamedEdgeAsync(default, relation, null, cancellationToken);
+                await independent.Edge(named.Edge).WithData(note).EnsureAsync(relation, null, cancellationToken);
+                _ = independent.InspectSupport(GraphMutationOperation.EnsureEdge);
+                _ = independent.Edge(named.Edge).InspectSupport(GraphEdgeMutationOperation.Remove);
+                _ = data.InspectSupport(GraphEdgeMutationOperation.Ensure);
+            }
+        }
+        """;
 
     private readonly ITestOutputHelper _output;
 
@@ -149,15 +150,16 @@ public sealed class GraphMutationCompilationTests
                              => mutation.EnsureAsync(new EdgeInput<long>(1, 2), 42, token);
                      }
                      """,
-        "anonymous-multi" => """
-                             public static class AnonymousMultigraph
-                             {
-                                 public static Task Run(GraphMutationWriter<ScopeKey, ResourceKey, MembershipId> writer,
-                                     CancellationToken token)
-                                     => GraphMutationExtensions.AddEdgeAsync<ScopeKey, ResourceKey>(writer,
-                                         new EdgeInput<ResourceKey>(new ResourceKey(0, 1), new ResourceKey(1, 2)), token);
-                             }
-                             """,
+        "anonymous-multi" =>
+            """
+            public static class AnonymousMultigraph
+            {
+                public static Task Run(GraphMutationWriter<ScopeKey, ResourceKey, MembershipId> writer,
+                    CancellationToken token)
+                    => GraphMutationExtensions.AddEdgeAsync<ScopeKey, ResourceKey>(writer,
+                        new EdgeInput<ResourceKey>(new ResourceKey(0, 1), new ResourceKey(1, 2)), token);
+            }
+            """,
         "add-receipt" => """
                          public static class WrongAddReceipt
                          {

@@ -56,19 +56,21 @@ because it separates measurement selection from functional feedback while
 retaining the actual tests and using the pinned runner's existing capabilities.
 
 Native MySQL/MariaDB, portable, consumer and coexistence assemblies use xUnit's
-`ParallelMode.All` with conservative scheduling and the CPU-based default worker
-limit. The built-in scheduler bounds active cases across asynchronous test
+`ParallelMode.All` with conservative scheduling and an explicit eight-worker
+database-runner limit. The built-in scheduler bounds active cases across asynchronous test
 bodies; Graph adds no competing CPU semaphore or scheduler. Exclusive collections
 remain for process-wide mutations and other genuine global test state. The
-CPU-based scheduling limit applies per runner process; operator overrides remain
-explicit rather than an additional hidden fixture cap.
+worker limit applies per runner process; operator overrides remain explicit
+rather than an additional hidden fixture cap. Core and common EF scheduling
+remain unchanged. Benchmark-test processes use the same database-runner profile.
 
 The complete native MySQL/MariaDB automatic-EF contract suite runs the same
 executable in six parallel engine-selected processes. Its qualification command
 explicitly supplies `-maxThreads 0.166666x` per process, dividing the host CPU
 worker allocation approximately across six runners, subject to the runner's
-minimum of one. Single-engine defaults stay CPU-based. This visible execution
-choice uses the existing runner and adds neither a framework nor a time gate.
+minimum of one. Single-engine database processes use the eight-worker profile.
+This visible execution choice uses the existing runner and adds neither a
+framework nor a time gate.
 
 The suite's genuine public `ReplaceService` and automatic service-cache controls
 create multiple valid
@@ -96,6 +98,13 @@ cache and `ReplaceService` behavior retain the automatic path; ownership is not
 implemented by suppressing warnings, disabling the cache or emulating EF's
 replacement parser.
 
+Explicit benchmark smoke theory rows additionally disable xUnit parallelization,
+including under `ParallelMode.All`. Their generated builds run one at a time.
+After BDN merges attributed configuration, final run and case configs select the
+supported infinite build timeout; actual build partitions verify that policy.
+The ordinary measurement CLI keeps its visible BDN build-timeout option. These
+are execution-ownership rules, not performance pass/fail gates.
+
 Methods for large loads, implementation comparisons and experimental studies
 use `Explicit = true` and respectively `Lane=Load`, `Lane=Comparison` and
 `Lane=Study`. Default execution leaves those cases not run. Explicit selection
@@ -114,6 +123,78 @@ source. Mandatory recovery uses independent cancellation ownership while each
 command respects the Host's EF timeout, including zero, or its native default
 when no Host value is set. Existing explicit cleanup-cancellation contracts
 remain explicit. No new product timeout option is introduced.
+
+### Server, request and resource ownership
+
+The shared nonshipping [container policy](../../tests/Shared/Containers/GraphContainerPolicy.cs)
+configures owned native, portable, benchmark and sample servers. SQL command
+cancellation alone does not cover server handshake/network/lock limits or
+Docker HTTP request timers. MySQL/MariaDB general server waits therefore use
+their supported 31,536,000-second maxima; these remain finite. MariaDB's
+100,000,000 InnoDB lock wait denotes infinity, whereas MySQL's 1,073,741,824
+maximum remains finite. Tests of timeout behavior retain their explicit
+per-session overrides and actual error/rollback assertions.
+
+Before constructing any owned builder, explicit initialization decorates the
+public `TestcontainersSettings.OS` process default. Platform normalization and
+endpoint authentication remain delegated to their original owner; the endpoint
+adapter selects an infinite ordinary Docker request timer. A builder constructor
+already populates Testcontainers' endpoint-URI cache, so a chained endpoint
+option alone is insufficient. Initialization must precede unrelated builders
+using that URI as well; private cache entries are never replaced. Real-container
+controls inspect the effective cached client, rather than only the adapter. Caller cancellation
+remains active, and mandatory cleanup retains independent ownership. There is
+no blind retry of non-idempotent lifecycle requests. Upstream autodiscovery
+ping, port-binding and Ryuk initialization/registration retain their separate
+unconfigurable boundaries; the precise version-specific table belongs in
+[testing documentation](../testing.md#owned-server-and-docker-request-boundaries).
+This decision does not claim that all dependency time limits disappeared.
+
+The database profiles bound total container memory and prevent extra swap:
+2 GiB for MySQL/MariaDB, 1 GiB for PostgreSQL and 3 GiB for secondary SQL Server,
+whose internal engine limit is 2 GiB. Compact engine buffers complement the container
+ceiling. Eight active database-test workers remain a parallel runner policy,
+not a graph-operation or stopwatch budget. Total host capacity still requires
+counting each process's owned engines; per-container caps cannot prevent global
+OOM when combined allocations exceed available RAM. SQL Server retains its
+native x64 qualification requirement.
+
+Owned MySQL/MariaDB process startup additionally sets `MALLOC_ARENA_MAX=2`,
+using the pinned images' glibc allocator. This bounds allocator arena count,
+not bytes, after connection/DDL-heavy lifetime runs exposed a substantial gap
+between engine accounting and anonymous resident allocation. It does not set a
+Host environment variable or modify production Graph behavior. Fewer arenas
+can trade allocation concurrency for less retention, so actual complete
+lifetime qualification remains required. The supported startup parameter and
+concurrency rationale come from the versioned [GNU parameter documentation](https://sourceware.org/glibc/manual/2.39/html_node/Malloc-Tunable-Parameters.html)
+and [allocator description](https://sourceware.org/glibc/manual/2.39/html_node/The-GNU-Allocator.html).
+Machine-specific memory samples are qualification evidence, not decision thresholds.
+
+Owned native containers also set soft and hard `nofile` to 16,384, request the
+same server `open_files_limit` and verify the effective value in startup facts.
+This supplies MySQL's documented descriptor requirement without inheriting a
+smaller daemon default that silently clamps its caches. Unrelated requested
+limits remain intact; no Host/daemon setting is changed. A daemon unable to
+honor the configured limit fails visibly instead of changing expectations.
+
+MySQL table caches retain native defaults. A new low-cache optimization was
+rejected after an engine-only control showed it triggered stored-CHECK reparse
+errors during table reopening. Reverting that unnecessary tuning preserves
+existing engine behavior without weakening CHECK tests or changing SQL modes.
+The shared policy's memory ceilings, other buffers and worker bounds remain.
+
+The native abort helper also separates competitor weight rows from the host
+conflict row. This removes an optimizer-dependent preparation lock: a legal
+full scan cannot visit the host-held table before the intended cycle exists.
+A native lock-wait observation supplies the regression trigger, rather than
+requiring the helper to finish before a wall-clock deadline.
+
+Resource qualification uses actual server facts, Docker memory/swap settings,
+OOM outcomes, representative loads and overlapping execution. It does not
+promote observed time, CPU or RAM values into portable performance gates.
+System-dependent measurements stay out of this decision record. The current
+profile requirements and [capacity model](../testing.md#owned-server-resource-profiles)
+are documented separately from the [executed evidence](../coverage.md).
 
 ### Consequences
 
@@ -255,3 +336,24 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - [xUnit parallel execution](https://xunit.net/docs/running-tests-in-parallel) (primary source; retrieved 2026-11-03)
 - [xUnit VSTest runsettings and explicit selection](https://xunit.net/docs/config-runsettings) (primary source; retrieved 2026-11-03)
 - [Testcontainers 4.16.0 DockerContainer port-binding wait](https://github.com/testcontainers/testcontainers-dotnet/blob/4.16.0/src/Testcontainers/Containers/DockerContainer.cs) (primary source; retrieved 2026-11-03)
+
+### Additional primary sources for server and container ownership
+
+- [Docker request timeout options](https://github.com/testcontainers/Docker.DotNet/blob/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet.Handler.Abstractions/ClientOptions.cs),
+  [cancellation handling](https://github.com/testcontainers/Docker.DotNet/blob/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet/DockerClient.cs)
+  and [endpoint client cache](https://github.com/testcontainers/testcontainers-dotnet/blob/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Clients/DockerApiClient.cs)
+  (retrieved 2026-11-06).
+- [MySQL server variables](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html),
+  [InnoDB variables](https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html#sysvar_innodb_lock_wait_timeout)
+  and [MariaDB InnoDB variables](https://mariadb.com/docs/server/server-usage/storage-engines/innodb/innodb-system-variables#innodb_lock_wait_timeout)
+  (retrieved 2026-11-06).
+- [Docker memory and swap limits](https://docs.docker.com/engine/containers/resource_constraints/),
+  [PostgreSQL memory ownership](https://www.postgresql.org/docs/18/runtime-config-resource.html)
+  and [SQL Server Linux memory](https://learn.microsoft.com/en-us/sql/linux/configure/environment-variables?view=sql-server-ver17)
+  (retrieved 2026-11-06).
+
+- [Testcontainers public process platform configuration](https://github.com/testcontainers/testcontainers-dotnet/blob/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Configurations/TestcontainersSettings.cs)
+  and [platform contract](https://github.com/testcontainers/testcontainers-dotnet/blob/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Configurations/IOperatingSystem.cs)
+  (retrieved 2026-11-06).
+- [MySQL file descriptor requirements](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html#sysvar_open_files_limit)
+  (retrieved 2026-11-06).

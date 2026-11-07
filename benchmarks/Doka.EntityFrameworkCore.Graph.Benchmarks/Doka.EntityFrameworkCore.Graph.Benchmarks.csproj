@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup Label="Owned container policy">
+    <Compile Include="../../tests/Shared/Containers/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
+  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Benchmarks.Tests" />
     <PackageReference Include="BenchmarkDotNet" />

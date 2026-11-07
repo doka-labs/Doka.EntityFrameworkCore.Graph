@@ -13,6 +13,12 @@ internal static class MySqlTestDeadlock
             "CREATE TABLE `GraphTestDeadlockRows` (`Id` int PRIMARY KEY, `Value` int NOT NULL) ENGINE=InnoDB",
             token);
 
+        // WHY: A legal full scan of the competitor's ballast must never visit the host-held conflict record.
+        // Separate tables make that isolation independent of optimizer estimates and access-path selection.
+        await context.Database.ExecuteSqlRawAsync(
+            "CREATE TABLE `GraphTestDeadlockWeightRows` (`Id` int PRIMARY KEY, `Value` int NOT NULL) ENGINE=InnoDB",
+            token);
+
         await context.Database.OpenConnectionAsync(token);
 
         try
@@ -22,11 +28,12 @@ internal static class MySqlTestDeadlock
                 .GetDbConnection()
                 .CreateCommand();
 
-            command.CommandText = "INSERT INTO `GraphTestDeadlockRows` (`Id`,`Value`) VALUES "
+            command.CommandText = "INSERT INTO `GraphTestDeadlockRows` (`Id`,`Value`) VALUES (1,0); "
+                + "INSERT INTO `GraphTestDeadlockWeightRows` (`Id`,`Value`) VALUES "
                 + string.Join(
                     ',',
                     Enumerable
-                        .Range(1, 257)
+                        .Range(2, 256)
                         .Select(value => "("
                             + value.ToString(CultureInfo.InvariantCulture)
                             + ",0)"));
@@ -51,7 +58,7 @@ internal static class MySqlTestDeadlock
             writer,
             null,
             current => dispatchHost(
-                "UPDATE `GraphTestDeadlockRows` SET `Value`=3 WHERE `Id`=2",
+                "UPDATE `GraphTestDeadlockWeightRows` SET `Value`=3 WHERE `Id`=2",
                 current),
             token);
 
@@ -79,7 +86,7 @@ internal static class MySqlTestDeadlock
             token);
 
         var competingAffected = await writer.Database.ExecuteSqlRawAsync(
-            "UPDATE `GraphTestDeadlockRows` SET `Value`=2 WHERE `Id` BETWEEN 2 AND 257",
+            "UPDATE `GraphTestDeadlockWeightRows` SET `Value`=2",
             token);
 
         Assert.Equal(1, hostAffected);

@@ -11,6 +11,8 @@
 
   <ItemGroup Label="Executable sample infrastructure">
     <!-- WHY: Share resource ownership without coupling the independent example domains to one another. -->
+    <Compile Include="$(MSBuildThisFileDirectory)../tests/Shared/Containers/*.cs"
+             Link="Infrastructure/%(Filename)%(Extension)" />
     <Compile Include="$(MSBuildThisFileDirectory)Shared/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
     <PackageReference Include="Testcontainers.MariaDb" />
   </ItemGroup>

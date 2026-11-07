@@ -1242,8 +1242,10 @@ public sealed class GraphJourneyObservationTests
                     final.SnapshotEntriesCopied,
                     execution.ExaminedTransitions,
                     note =
-                        "Logical global peak uses simultaneous roles; capacities are slots and numeric widths are encoding. "
-                        + "Clock snapshot reads are test observation work; no CPU or physical-byte threshold is asserted.",
+                        "Logical global peak uses simultaneous roles; capacities are slots "
+                        + "and numeric widths are encoding. "
+                        + "Clock snapshot reads are test observation work; "
+                        + "no CPU or physical-byte threshold is asserted.",
                 }));
 
     private static GraphJourneyReadSourceFixture<string> Chain(

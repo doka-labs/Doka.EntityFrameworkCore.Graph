@@ -57,6 +57,29 @@ internal static class MySqlTestSessionFacts
         };
     }
 
+    /// <summary>Serializes diagnostic reads and the native cache's required quiet interval per owned server.</summary>
+    internal static async Task<T> ReadLockObservationAsync<T>(
+        SemaphoreSlim gate,
+        Func<CancellationToken, Task<T>> read,
+        CancellationToken token
+    )
+    {
+        await gate.WaitAsync(token);
+
+        try
+        {
+            // WHY: INNODB_TRX snapshots need more than 100ms without another diagnostic read to refresh.
+            // Own the quiet interval and read together so concurrent observers cannot keep stale snapshots alive.
+            await Task.Delay(TimeSpan.FromMilliseconds(125), token);
+
+            return await read(token);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
     /// <summary>Reads the connected server handshake family, rather than inferring it from a version number.</summary>
     internal static bool IsMariaDb(
         DbContext context

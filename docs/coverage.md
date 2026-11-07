@@ -848,7 +848,7 @@ The calendar ledger below also preserves every native and atomic portion.
 
 [Undirected attempt tests](../tests/Doka.Graph.Tests/Traversal/GraphTraversalAttemptTests.cs)
 check three core cases. Projecting the real uncharged edge consumes zero work.
-Reachable(A) with one undirected original AB completes with only B as output
+`Reachable(A)` with one undirected original AB completes with only B as output
 and two attempts, including the already-visited return to A. A limit of one
 instead fails that second attempt. Batch/cursor ownership is released in each
 case. These are three additional structural executions, separate from the 503
@@ -1663,7 +1663,7 @@ proves NoRoute after two. That contrast is not two completed equal proofs.
 
 Optional observation is itself expensive. The DAG's observed reference
 records 6,381,064 arena-slot scans, 36,727,843 parent-link scans and 525,732,901
-map-entry scans. A sample can require O(S + L*D + L*M) work for used slots S,
+map-entry scans. A sample can require `O(S + L*D + L*M)` work for used slots S,
 live payloads L, parent depth D and current-map entries M. The normal
 collector-null path performs none of those ownership scans. The collector's
 five arrays hold 292 long cells, or 2,336 raw payload bytes, before its object,
@@ -1967,7 +1967,6 @@ token-last check.
 All 67 ADRs have the declared maintainer information group. Their approval
 statuses remain unchanged: 18 accepted and 49 proposed. No new analyzer
 suppression, dependency, performance threshold, staging or commit was introduced.
-
 
 ## Independent Review 04 baseline (2026-11-04)
 
@@ -2297,3 +2296,185 @@ The actual solution builds with 19 projects, zero warnings and zero errors.
 This is targeted qualification, not a fresh complete solution matrix or native
 SQL Server run. The conservative route remains available when the complete
 interval proof does not hold; no universal journey complexity guarantee follows.
+
+## Review 08 infrastructure qualification (2026-11-06)
+
+Review 09 supersedes the earlier Docker-request qualification claim: those
+adapter-only controls did not establish the actual cached client's timeout.
+Testcontainers had already cached a default 100-second client during builder
+construction. The recorded 60-case benchmark run also used a smaller explicit
+worker allocation; it did not qualify the shared eight-worker default, whose
+parallel generated builds later reached BDN's 120-second build deadline. The
+historical passing counts below are retained with those narrower boundaries.
+The later Review 09 section records the corrective runtime scope separately.
+
+The nonshipping infrastructure changes use .NET 10 and unchanged provider and
+Connector packages. No test or expectation was removed to hide a failure. This
+is complete affected native/provider lane qualification plus targeted consumer,
+compiler, benchmark and sample checks, not a fresh 124,000-case product audit.
+
+| Executed scope | Passed | Failed | Boundary |
+| --- | ---: | ---: | --- |
+| Complete native suite including Explicit cases, all six MySQL/MariaDB profiles | 21,189 | 6 | 21,195 executed, no skipped/not-run cases; exactly one unchanged Connector escaping control fails per profile |
+| Complete SQLite file/memory and PostgreSQL 18 selection including Explicit cases | 967 | 0 | Actual shared eight-worker default |
+| Complete PostgreSQL 15-17 selection including Explicit cases and two fixed SQLite controls | 987 | 0 | One unchanged no-data discovery placeholder for a SQLite-only theory; its two real cases passed in the separate SQLite selection |
+| Final benchmark/policy suite | 60 | 0 | Includes all 18 policy/request-ownership controls and all 14 real generated-process BenchmarkDotNet Dry entry points |
+| Directly executed samples | 3 | 0 | SCIM, family tree and routing, each with its own MariaDB 12.3 and final resource profile |
+| Public consumer suite | 218 | 0 | Earlier affected suite on MariaDB 12.3 and MySQL 9.7 |
+| NestedSet coexistence | 4 | 0 | Earlier default MariaDB 12.3 selection |
+| Affected common EF compiler/design fixtures | 79 | 0 | Actual compilation with preserved embedded source values |
+| Affected Core literal/observation fixtures | 36 | 0 | Exact literals and deterministic budgets remain intact |
+
+The initial native subsets and twelve representative 10,000/100,000-edge load
+cases also remain recorded as passing shorter observations. They did not
+qualify the first resource candidate for a complete shared-server lifetime.
+Some table rows repeat controls from larger selections; they are not a count
+of distinct new tests. SQL Server remains a secondary x64 target and is not
+claimed as natively executed on this ARM host.
+
+The actual solution built after the final source change with 19 projects,
+zero warnings and zero errors. The exact source-controlled Custom profile also
+ran through the actual CLI under .NET 10 without personal settings in an
+isolated one-file control: operator layout changed and the backing field stayed.
+All C# lines are at most 120 characters. The compiler fixtures' constant and
+raw-string values were compared before and after the layout correction.
+
+### Resource observations and limits
+
+The final owned-server profile uses independent 2-GiB native, 1-GiB PostgreSQL
+and 3-GiB secondary SQL Server ceilings, equal memory-plus-swap limits and the
+explicit engine buffers documented in the [capacity model](testing.md#owned-server-resource-profiles).
+Newly owned MySQL/MariaDB processes additionally set `MALLOC_ARENA_MAX=2`.
+The actual MariaDB 12.3 process confirmed glibc 2.39, the selected value and no
+observed `GLIBC_TUNABLES` or `LD_PRELOAD` override. This bounds allocator arena
+count; it is not a byte-allocation limit or proof that every retained byte was
+fragmentation. It does not change the Host's environment or production Graph.
+
+All six full native lanes completed under their actual eight-worker default
+with only the known Connector case. Docker inspection and cgroup observation
+recorded the configured limits and no OOM-killed state in the corrected runs.
+PostgreSQL 15-18 and both SQLite forms completed their selected portable lanes:
+1,954 executed cases passed. The one PostgreSQL-only no-data placeholder is
+not counted as an execution; its actual SQLite cases passed in their own selection.
+
+Docker CLI sampling is not an exact high-water mark. Teardown can race a
+read-only inspect/stats call after removal, and host sleep created explicit
+observation gaps; missing samples are never treated as zero memory. These
+observations qualify the executed workloads and concurrency, not arbitrary
+duplicate matrices or a smaller Docker VM. Configured caps and capacity sums
+are operating conditions, not machine-dependent performance pass/fail gates.
+Benchmark Dry success establishes execution, not steady-state performance.
+
+### Retained failure history and root-cause controls
+
+The first 1-GiB native candidate passed shorter subsets and edge loads but
+failed complete lifetimes with OOM-killed servers. A subsequent 2-GiB candidate
+without an allocator arena cap also OOM-killed MariaDB 12.3. The five remaining
+obsolete baseline runs were explicitly canceled once that candidate was
+rejected; they were not counted as successful qualification. Live engine
+accounting substantially below anonymous resident allocation motivated the
+supported allocator-arena experiment. The final complete native results,
+rather than the shorter runs, qualify the corrected native profile.
+
+An initial resource optimization also lowered MySQL table caches and triggered
+stored-CHECK reparsing after eviction. An engine-only same-session control
+reproduced this on both pinned MySQL versions. Only that newly introduced
+tuning was reverted; original CHECK tests, SQL modes, provider behavior and
+expected outcomes stayed intact. Startup facts now guard the retained native
+MySQL table-cache defaults.
+
+The old abort helper could legally full-scan and request the host-held conflict
+row before forming its intended cycle. Deterministic actual InnoDB lock-wait
+controls reproduced this on MySQL 8.4 and 9.7 without a stopwatch. Separate
+ballast and conflict tables removed that access-path dependency. Genuine native
+1213, row counts, victim/transaction assertions and a no-cycle negative control
+remain checked.
+
+During the first corrected full matrix, two MariaDB servers exited in their
+internal dictionary-latch watchdog at the same instant as documented host
+sleep/wake interruptions. This was distinct from OOM; the error string alone
+was not treated as proof of the environmental cause. Their complete unchanged
+awake repetitions passed with only the known Connector case. No engine health
+watchdog was raised or disabled. The original failed runs and captured server
+logs remain failures, not reclassified successes.
+
+A PostgreSQL-only selection exposed two fixed SQLite corruption controls whose
+fixture reapplied discovery selection when creating their explicit targets.
+The fixture now uses the existing catalog resolver; discovery still owns
+parameterized selection. Both controls remain active and create no additional
+server. The initial failures and explicit cancellation of obsolete-binary work
+remain recorded; the complete final repetition passed without weakening either control.
+
+The final request-ownership review also corrected an early-exit test task that
+needed independent draining. Adversarial observation-failure/cancellation
+controls passed as part of the 60-case benchmark/policy run. A restricted-sandbox
+attempt could not bind loopback; the unchanged socket tests passed with the
+required local permission. Deliberately induced diagnostic files are removed
+only by their owning test; unexpected-failure evidence remains retained.
+
+## Review 09 infrastructure corrections (2026-11-06)
+
+This qualification corrects the first-client, generated-build, descriptor and
+Markdown findings without changing shipping Graph code or dependency versions.
+All application, test, benchmark and cleanup-probe execution uses .NET 10.
+
+| Executed scope | Passed | Failed | Boundary |
+| --- | ---: | ---: | --- |
+| Actual cached-client, server facts, deadlock, cleanup and fault-origin selection on all six native profiles | 198 | 0 | Thirty-three cases per engine; real container startup, not only adapter construction |
+| Centralized diagnostic-cache and existing writer-isolation controls on all six profiles | 60 | 0 | Includes the blocked-ballast negative control and existing observer/physical-scope contracts |
+| PostgreSQL 15-18 owned-server facts | 4 | 0 | Real portable fixture startup |
+| Complete benchmark/policy suite, Explicit enabled | 83 | 0 | All fourteen actual generated-process Dry entry points; default shared runner settings without a worker override |
+| Direct sample execution | 3 | 0 | SCIM, family tree and routing, each on its own MariaDB 12.3 |
+
+These selected scopes overlap. They are not counts of distinct new tests, a
+fresh complete product matrix or native SQL Server qualification. The unchanged
+Connector escaping control remains ordinary; it was not selected in this targeted
+run, and no passing result is claimed for it.
+
+The actual nineteen-project Release solution builds with zero warnings and
+errors. The benchmark run used eight explicitly owned one-CPU load containers,
+each with a 32-MiB memory/swap ceiling, throughout execution. Native and sample
+checks used the same additional load. Server batches respected the documented
+capacity sums; the benchmark runner's actual start/end sequence had a maximum
+of one active BDN run. This qualifies that exercised contention pattern, not
+arbitrary aggregate workloads or a portable execution-time guarantee. Dry
+execution is functional evidence rather than steady-state measurement.
+
+A fresh-process negative reproduction constructed a builder before installing
+the process default and started a real container with the cached 100-second
+client. The corrected order started a real container with the effective infinite
+client timer. Native regressions read that actual cache on every profile. The
+public platform decorator preserves endpoint authentication, session metadata
+and platform normalization; private dependency state is never replaced. Separate
+upstream discovery, port-binding and Ryuk boundaries remain documented in
+[testing](testing.md#owned-server-and-docker-request-boundaries).
+
+The explicit smoke path sets infinity on final attributed run/case configs,
+after BDN merging, and ordinary tests inspect actual build partitions. The
+smoke theory disables parallel execution through xUnit's supported method-level
+setting; the shared ordinary worker profile remains intact. Native startup also
+owns soft/hard `nofile=16384`, requests the same server limit and verifies it
+alongside the unchanged MySQL cache facts. Unit controls preserve unrelated
+limits and replace inherited 1,024/4,096 descriptor values.
+
+The initial new ballast observer passed but repeatedly read a stale diagnostic
+snapshot. Its cached `INNODB_TRX` reads now use the existing server-owned gate
+and centrally defined quiet interval, including the existing MariaDB observer.
+MySQL's live `performance_schema` observer retains its direct path. The control
+observes actual premature lock waits independently of old SQL text, cancels and
+drains the blocked writer, and still verifies the genuine intended native abort.
+No elapsed-time threshold defines success.
+
+Deliberate failure diagnostics remove their unique leaf and only an empty
+container parent; sibling evidence and profile directories survive. Filesystem
+controls cover both forms. Existing empty parents were removed nonrecursively;
+nonempty failure evidence was retained.
+
+The repository Custom profile disables Markdown reformatting, and the documented
+CLI excludes Markdown. An isolated actual Custom CLI run under .NET 10 changed
+C# layout, preserved Markdown bytes and compiled all three linked container
+helpers in both narrow and broad import contexts. The profile's only additional
+semantic change is its Markdown flag. The coverage expressions are restored as
+inline code. Both engineering standards versions retain matching structure and
+examples. Source checks found no C# line over 120 characters; local documentation
+file links resolve. No global Rider settings, staged content or commit changed.

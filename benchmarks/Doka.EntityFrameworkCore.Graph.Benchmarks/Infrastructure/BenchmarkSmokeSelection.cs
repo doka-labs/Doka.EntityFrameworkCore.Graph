@@ -41,4 +41,55 @@ internal sealed class BenchmarkSmokeSelection : IFilter
     ) => Configuration()
         .AddJob(Job.Dry.WithRuntime(CoreRuntime.Core10_0))
         .WithArtifactsPath(artifactsPath);
+
+    /// <summary>Prepares the real attributed cases with no incidental generated-project build deadline.</summary>
+    /// <remarks>The returned run owns the discovered parameter instances; transfer it to the BDN runner
+    /// or dispose it when inspecting without execution. Do not also dispose the original discovery wrapper.</remarks>
+    internal static BenchmarkRunInfo DryBenchmarks(
+        Type type,
+        string artifactsPath
+    )
+    {
+        var discovered = BenchmarkConverter.TypeToBenchmarks(type, DryConfiguration(artifactsPath));
+
+        try
+        {
+            // WHY: BDN merges attribute configs after caller config; a later default can replace infinity.
+            // Apply the supported infinite value to the final cases and pass the prepared run directly.
+            var configuration = ManualConfig
+                .Create(discovered.Config)
+                .WithBuildTimeout(Timeout.InfiniteTimeSpan)
+                .CreateImmutableConfig();
+
+            var cases = new BenchmarkCase[discovered.BenchmarksCases.Length];
+
+            for (var index = 0; index < cases.Length; index++)
+            {
+                var original = discovered.BenchmarksCases[index];
+                var caseConfiguration = ManualConfig
+                    .Create(original.Config)
+                    .WithBuildTimeout(Timeout.InfiniteTimeSpan)
+                    .CreateImmutableConfig();
+
+                cases[index] = BenchmarkCase.Create(
+                    original.Descriptor,
+                    original.Job,
+                    original.Parameters,
+                    caseConfiguration);
+            }
+
+            // WHY: Both wrappers would dispose the same parameters. Only the returned owner is transferred.
+            return new BenchmarkRunInfo(
+                cases,
+                discovered.Type,
+                configuration,
+                discovered.ContainsBenchmarkDeclarations);
+        }
+        catch
+        {
+            discovered.Dispose();
+
+            throw;
+        }
+    }
 }

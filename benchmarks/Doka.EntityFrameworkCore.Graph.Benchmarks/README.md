@@ -5,11 +5,17 @@ BenchmarkDotNet 0.15.8. It measures the actual retained Graph candidates through
 complete operations. The normal entry point lists cases without starting Docker.
 No benchmark value or relative change is a test, build or CI threshold.
 
-BDN also owns its generated-project build timeout, exposed by the ordinary
-`--buildTimeout` option. This is a framework build limit, not a Graph query or
-performance threshold. Native readiness uses the shared explicit test policy;
+The ordinary measurement CLI retains BDN's generated-project build timeout,
+exposed by `--buildTimeout`. The explicit xUnit smoke lane instead removes that
+incidental deadline from the final merged run and case configurations. A slow
+generated build is not a failed Graph operation or a performance threshold. Native readiness uses the shared explicit test policy;
 the Testcontainers internal port-binding limitation remains documented in
 [testing](../../docs/testing.md).
+
+Owned benchmark databases use the shared [server resource profiles](../../docs/testing.md#owned-server-resource-profiles).
+MySQL/MariaDB startup includes `MALLOC_ARENA_MAX=2` and a 2-GiB container ceiling.
+Record this allocator condition with comparisons; it can affect contention and
+is not a production Host default or a performance pass/fail threshold.
 
 ## Run
 
@@ -82,9 +88,19 @@ dotnet test tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests/Doka.EntityFra
 dotnet test tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests/Doka.EntityFrameworkCore.Graph.Benchmarks.Tests.csproj -c Release --no-build --filter 'Lane=BenchmarkSmoke' -- xUnit.Explicit=only
 ```
 
-Run the explicit lane from Release binaries with Docker available. It verifies
-nonempty actual workload results and exact selected report counts, without
-runtime/allocation pass-fail thresholds. Raw artifacts remain in the printed
+Run the explicit lane from Release binaries with Docker available. Its smoke
+theory disables parallel execution using xUnit's supported method-level setting,
+including with the shared `ParallelMode.All` runner profile. Generated builds
+therefore do not contend with each other inside that test process. Cheap
+ordinary checks keep the normal parallel configuration. Smoke execution sets
+`Timeout.InfiniteTimeSpan` on the final attributed run and every final case,
+after BDN config merging; ordinary tests also inspect actual build partitions.
+Passing the prepared run directly to BDN preserves that configuration and gives
+the runner ownership of its discovered parameter instances. Caller/operator
+process cancellation remains available; no performance deadline is introduced.
+
+The lane verifies nonempty actual workload results and exact selected report
+counts, without runtime/allocation pass-fail thresholds. Raw artifacts remain in the printed
 temporary directory. These checks do not claim that a full parameter matrix or
 another provider has been measured.
 
@@ -191,3 +207,8 @@ that the new measurement method selects a universal winner.
 
 Verified 2026-11-04; the pinned source is authoritative for version-specific
 behavior when older narrative examples describe a different runtime.
+
+Smoke build ownership is verified against the pinned [BDN config merge](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Running/BenchmarkConverter.cs),
+[build partitioning](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Running/BenchmarkPartitioner.cs)
+and [process wait](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Toolchains/DotNetCli/DotNetCliCommandExecutor.cs)
+implementations (retrieved 2026-11-06).

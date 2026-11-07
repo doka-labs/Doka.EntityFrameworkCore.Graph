@@ -1,3 +1,5 @@
+using Doka.Graph.Testing.Containers;
+
 namespace Doka.Graph.Samples;
 
 /// <summary>Owns a new isolated schema and, by default, its disposable MariaDB server.</summary>
@@ -62,14 +64,20 @@ internal sealed class SampleDatabase : IAsyncDisposable
 
             // WHY: Interactive runs have no hidden readiness deadline; Ctrl+C cancels startup instead.
             TestcontainersSettings.WaitStrategyTimeout = Timeout.InfiniteTimeSpan;
+            GraphContainerPolicy.InitializeDocker();
             container = new MariaDbBuilder(
                     "mariadb:12.3.3@sha256:d46e102fa8b9b72bfcdeb56f9dd538742092119dc8b11f31fe662605cd234cd9")
+                .WithDockerEndpoint(GraphContainerPolicy.DockerEndpoint)
+                .WithCommand(GraphContainerPolicy.MySqlArguments(mariaDb: true))
+                .WithEnvironment("MALLOC_ARENA_MAX", GraphContainerPolicy.NativeAllocatorArenaLimit)
                 .WithDatabase("sample_bootstrap")
                 .WithUsername("root")
                 .WithPassword(Convert.ToHexString(RandomNumberGenerator.GetBytes(32)))
                 .WithLabel("io.doka.graph.sample", "interactive")
                 .WithCreateParameterModifier(parameters =>
                 {
+                    GraphContainerPolicy.ConfigureMemory(parameters, GraphContainerPolicy.NativeMemoryBytes);
+                    GraphContainerPolicy.ConfigureNativeLimits(parameters);
                     var ports = parameters.HostConfig?.PortBindings
                         ?? throw new InvalidOperationException("The sample database port was not published.");
 

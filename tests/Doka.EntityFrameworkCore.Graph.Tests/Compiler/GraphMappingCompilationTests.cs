@@ -12,17 +12,18 @@ public sealed class GraphMappingCompilationTests
                                    using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
                                    """;
 
-    private const string Positive = """
-                                    public static class PositiveControl
-                                    {
-                                        public static object Bind(MappingContext context)
-                                        {
-                                            var model = new ModelBuilder();
-                                            MappingDefinitions.ConfigureAll(model);
-                                            return context.Graph<ScimGraph>().InGraph(new ScopeKey(Guid.Empty, Guid.Empty)).Reference;
-                                        }
-                                    }
-                                    """;
+    private const string Positive =
+        """
+        public static class PositiveControl
+        {
+            public static object Bind(MappingContext context)
+            {
+                var model = new ModelBuilder();
+                MappingDefinitions.ConfigureAll(model);
+                return context.Graph<ScimGraph>().InGraph(new ScopeKey(Guid.Empty, Guid.Empty)).Reference;
+            }
+        }
+        """;
 
     private readonly ITestOutputHelper _output;
 

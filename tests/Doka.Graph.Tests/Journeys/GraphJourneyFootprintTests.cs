@@ -583,7 +583,8 @@ public sealed class GraphJourneyFootprintTests
                             + "CLR headers, padding, physical sizes and serializer allocations are unmeasured.",
                     },
                     interpretation = observed
-                        ? "Observed ownership/work; compare descriptively without a resource-winner or physical-byte claim."
+                        ? "Observed ownership/work; compare descriptively without a resource-winner "
+                        + "or physical-byte claim."
                         : "Collector-null control retains scalar diagnostics and this test recorder. "
                         + "It does not prove zero normal-path branches, reference slots or allocation overhead.",
                     comparisonNote =

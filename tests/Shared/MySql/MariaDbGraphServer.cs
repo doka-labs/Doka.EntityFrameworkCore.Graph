@@ -1,4 +1,5 @@
 using Docker.DotNet.Models;
+using Doka.Graph.Testing.Containers;
 using DotNet.Testcontainers.Configurations;
 using Version = System.Version;
 
@@ -61,25 +62,43 @@ internal sealed class MariaDbGraphServer : IAsyncDisposable
             .NewGuid()
             .ToString("N");
 
+        GraphContainerPolicy.InitializeDocker();
+
         // WHY: Keep the existing MariaDB module and its native readiness. MySQL uses the
         // already approved generic Testcontainers core rather than another module dependency.
         var container = target.IsMariaDb
             ? new MariaDbBuilder(target.Image)
+                .WithDockerEndpoint(GraphContainerPolicy.DockerEndpoint)
+                .WithCommand(GraphContainerPolicy.MySqlArguments(mariaDb: true))
+                .WithEnvironment("MALLOC_ARENA_MAX", GraphContainerPolicy.NativeAllocatorArenaLimit)
                 .WithDatabase("graph_bootstrap")
                 .WithUsername("root")
                 .WithPassword(password)
                 .WithLabel("io.doka.graph.native.suite", "structural")
                 .WithLabel("io.doka.graph.native.owner", owner)
-                .WithCreateParameterModifier(parameters => RestrictLoopback(parameters.HostConfig?.PortBindings))
+                .WithCreateParameterModifier(parameters =>
+                {
+                    GraphContainerPolicy.ConfigureMemory(parameters, GraphContainerPolicy.NativeMemoryBytes);
+                    GraphContainerPolicy.ConfigureNativeLimits(parameters);
+                    RestrictLoopback(parameters.HostConfig?.PortBindings);
+                })
                 .Build()
             : new ContainerBuilder(target.Image)
+                .WithDockerEndpoint(GraphContainerPolicy.DockerEndpoint)
+                .WithCommand(GraphContainerPolicy.MySqlArguments(mariaDb: false))
+                .WithEnvironment("MALLOC_ARENA_MAX", GraphContainerPolicy.NativeAllocatorArenaLimit)
                 .WithEnvironment("MYSQL_DATABASE", "graph_bootstrap")
                 .WithEnvironment("MYSQL_ROOT_PASSWORD", password)
                 .WithEnvironment("MYSQL_ROOT_HOST", "%")
                 .WithPortBinding(3306, true)
                 .WithLabel("io.doka.graph.native.suite", "structural")
                 .WithLabel("io.doka.graph.native.owner", owner)
-                .WithCreateParameterModifier(parameters => RestrictLoopback(parameters.HostConfig?.PortBindings))
+                .WithCreateParameterModifier(parameters =>
+                {
+                    GraphContainerPolicy.ConfigureMemory(parameters, GraphContainerPolicy.NativeMemoryBytes);
+                    GraphContainerPolicy.ConfigureNativeLimits(parameters);
+                    RestrictLoopback(parameters.HostConfig?.PortBindings);
+                })
                 .WithWaitStrategy(
                     Wait
                         .ForUnixContainer()
@@ -214,7 +233,11 @@ internal sealed class MariaDbGraphServer : IAsyncDisposable
                 ? "@@session.tx_isolation"
                 : "@@session.transaction_isolation")
             + ", "
-            + "@@session.sql_mode, CAST(@@global.read_only AS CHAR)";
+            + "@@session.sql_mode, CAST(@@global.read_only AS CHAR), "
+            + "@@global.connect_timeout, @@session.innodb_lock_wait_timeout, @@session.lock_wait_timeout, "
+            + "@@session.net_read_timeout, @@session.net_write_timeout, @@global.innodb_buffer_pool_size, "
+            + "@@global.innodb_log_buffer_size, @@global.max_connections, "
+            + "@@global.table_open_cache, @@global.table_definition_cache, @@global.open_files_limit";
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
@@ -234,6 +257,13 @@ internal sealed class MariaDbGraphServer : IAsyncDisposable
         {
             throw new InvalidOperationException("The native container started a different engine/version.");
         }
+
+        GraphContainerPolicy.ValidateMySqlFacts(
+            Target.IsMariaDb,
+            Enumerable
+                .Range(8, 11)
+                .Select(reader.GetInt64)
+                .ToArray());
 
         return new NativeServerFacts(
             version,

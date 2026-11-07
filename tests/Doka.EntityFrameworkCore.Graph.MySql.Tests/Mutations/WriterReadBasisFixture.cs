@@ -516,23 +516,16 @@ internal sealed class WriterReadBasisFixture : IAsyncDisposable
         var gate = observer.NativeLockObservationGate
             ?? throw new InvalidOperationException("The observer has no fixture-owned native server diagnostic gate.");
 
-        await gate.WaitAsync(cancellationToken);
-
-        try
+        if (!MySqlTestSessionFacts.IsMariaDb(observer))
         {
-            // WHY: Pinned MariaDB engines refresh this cache only after more than 100ms without a diagnostic read.
-            // Keep the quiet interval and read under one server-owned gate so parallel observers cannot starve it.
-            if (MySqlTestSessionFacts.IsMariaDb(observer))
-            {
-                await Task.Delay(TimeSpan.FromMilliseconds(125), cancellationToken);
-            }
-
+            // WHY: MySQL reads live performance_schema lock rows rather than the cached INNODB_TRX view.
             return await ReadLockWaitCoreAsync(observer, waitingThreadId, blockingThreadId, cancellationToken);
         }
-        finally
-        {
-            gate.Release();
-        }
+
+        return await MySqlTestSessionFacts.ReadLockObservationAsync(
+            gate,
+            current => ReadLockWaitCoreAsync(observer, waitingThreadId, blockingThreadId, current),
+            cancellationToken);
     }
 
     private static async Task<WriterLockWaitObservation?> ReadLockWaitCoreAsync(

@@ -12,105 +12,106 @@ public sealed class GraphRequiredCancellationCompilationTests
                                    using Doka.EntityFrameworkCore.Graph;
                                    """;
 
-    private const string Positive = """
-                                    public sealed class DependencyRow
-                                    {
-                                        public long Domain { get; set; }
-                                    }
+    private const string Positive =
+        """
+        public sealed class DependencyRow
+        {
+            public long Domain { get; set; }
+        }
 
-                                    public static class ExplicitCalls
-                                    {
-                                        public static void ValuesAndEquality(DateTimeOffset instant)
-                                        {
-                                            GraphValue<string?> omitted = GraphValue.Omitted<string?>();
-                                            GraphValue<string?> suppliedNull = GraphValue.Specified<string?>(null);
-                                            IEqualityComparer<GraphReference<string>> graphs =
-                                                GraphReference.CreateComparer(EqualityComparer<string>.Default);
+        public static class ExplicitCalls
+        {
+            public static void ValuesAndEquality(DateTimeOffset instant)
+            {
+                GraphValue<string?> omitted = GraphValue.Omitted<string?>();
+                GraphValue<string?> suppliedNull = GraphValue.Specified<string?>(null);
+                IEqualityComparer<GraphReference<string>> graphs =
+                    GraphReference.CreateComparer(EqualityComparer<string>.Default);
 
-                                            IEqualityComparer<NodeReference<string, string>> nodes =
-                                                NodeReference.CreateComparer<string, string>(
-                                                    StringComparer.OrdinalIgnoreCase, StringComparer.Ordinal);
+                IEqualityComparer<NodeReference<string, string>> nodes =
+                    NodeReference.CreateComparer<string, string>(
+                        StringComparer.OrdinalIgnoreCase, StringComparer.Ordinal);
 
-                                            IEqualityComparer<EdgeReference<string, long, string>> edges =
-                                                EdgeReference.CreateComparer<string, long, string>(StringComparer.Ordinal, StringComparer.Ordinal);
+                IEqualityComparer<EdgeReference<string, long, string>> edges =
+                    EdgeReference.CreateComparer<string, long, string>(StringComparer.Ordinal, StringComparer.Ordinal);
 
-                                            IEqualityComparer<SimpleEdgeKey<string>> simple =
-                                                SimpleEdgeKey.CreateComparer<string>(StringComparer.OrdinalIgnoreCase);
+                IEqualityComparer<SimpleEdgeKey<string>> simple =
+                    SimpleEdgeKey.CreateComparer<string>(StringComparer.OrdinalIgnoreCase);
 
-                                            _ = GraphTimePolicy.ToUtc(instant);
-                                        }
+                _ = GraphTimePolicy.ToUtc(instant);
+            }
 
-                                        public static void Maintenance(
-                                            GraphMaintenance<long, long, SimpleEdgeKey<long>> maintenance,
-                                            GraphValidationOptions options,
-                                            CancellationToken token)
-                                        {
-                                            _ = maintenance.ValidateAsync(token);
-                                            _ = maintenance.ValidateAsync(options, token);
-                                            _ = maintenance.PlanRebuildAsync(token);
-                                            _ = maintenance.PlanRebuildAsync(GraphRebuildMode.Online, token);
-                                            _ = maintenance.RebuildAsync(CancellationToken.None);
-                                        }
+            public static void Maintenance(
+                GraphMaintenance<long, long, SimpleEdgeKey<long>> maintenance,
+                GraphValidationOptions options,
+                CancellationToken token)
+            {
+                _ = maintenance.ValidateAsync(token);
+                _ = maintenance.ValidateAsync(options, token);
+                _ = maintenance.PlanRebuildAsync(token);
+                _ = maintenance.PlanRebuildAsync(GraphRebuildMode.Online, token);
+                _ = maintenance.RebuildAsync(CancellationToken.None);
+            }
 
-                                        public static void Dependencies(GraphHostReadProofBuilder<long> proof)
-                                        {
-                                            Expression<Func<DependencyRow, long>> domain = row => row.Domain;
-                                            var shape = GraphKey.Components((long key) => key, (long part) => part);
-                                            _ = proof.FixedDependency<DependencyRow>();
-                                            _ = proof.FixedDependency<DependencyRow>(entityTypeName: "Shared.Dependency");
-                                            _ = proof.Dependency(domain);
-                                            _ = proof.Dependency(domain, entityTypeName: "Shared.Dependency");
-                                            _ = proof.DependencyComponents(shape, domain);
-                                            _ = proof.DependencyComponents(shape, domain, entityTypeName: "Shared.Dependency");
-                                        }
+            public static void Dependencies(GraphHostReadProofBuilder<long> proof)
+            {
+                Expression<Func<DependencyRow, long>> domain = row => row.Domain;
+                var shape = GraphKey.Components((long key) => key, (long part) => part);
+                _ = proof.FixedDependency<DependencyRow>();
+                _ = proof.FixedDependency<DependencyRow>(entityTypeName: "Shared.Dependency");
+                _ = proof.Dependency(domain);
+                _ = proof.Dependency(domain, entityTypeName: "Shared.Dependency");
+                _ = proof.DependencyComponents(shape, domain);
+                _ = proof.DependencyComponents(shape, domain, entityTypeName: "Shared.Dependency");
+            }
 
-                                        public static void Durations(
-                                            GraphEdgeDurationMutation<long, long, SimpleEdgeKey<long>> duration,
-                                            GraphDurationProfile profile,
-                                            CancellationToken token)
-                                        {
-                                            _ = duration.ReplaceAsync(default, token);
-                                            _ = duration.ReplaceAsync(duration: TimeSpan.Zero, cancellationToken: token);
-                                            _ = duration.ReplaceProfileAsync(profile, token);
-                                            _ = duration.ReplaceProfileAsync(profile: profile, cancellationToken: token);
-                                        }
+            public static void Durations(
+                GraphEdgeDurationMutation<long, long, SimpleEdgeKey<long>> duration,
+                GraphDurationProfile profile,
+                CancellationToken token)
+            {
+                _ = duration.ReplaceAsync(default, token);
+                _ = duration.ReplaceAsync(duration: TimeSpan.Zero, cancellationToken: token);
+                _ = duration.ReplaceProfileAsync(profile, token);
+                _ = duration.ReplaceProfileAsync(profile: profile, cancellationToken: token);
+            }
 
-                                        public static void Mutations(
-                                            GraphScope<long, long, SimpleEdgeKey<long>> scope,
-                                            GraphMutationWriter<long, long, SimpleEdgeKey<long>> writer,
-                                            GraphEdgeDataWriter<long, long, SimpleEdgeKey<long>, string> data,
-                                            GraphEdgeMutation<long, long, SimpleEdgeKey<long>> edge,
-                                            GraphEdgeDataMutation<long, long, SimpleEdgeKey<long>, string> edgeData,
-                                            GraphData<string> mapping,
-                                            CancellationToken token)
-                                        {
-                                            EdgeInput<long> structure = new(1, 2);
-                                            _ = writer.AddEdgeAsync(structure, token);
-                                            _ = writer.AddEdgeAsync(1L, 2L, token);
-                                            _ = data.AddEdgeAsync(structure, "value", token);
-                                            _ = scope.AddEdgeAsync(1L, 2L, token);
-                                            _ = edge.ReplaceWithAsync(structure, token);
-                                            _ = edgeData.ReplaceWithAsync(structure, "value", token);
-                                            _ = writer.AddNodeAsync(1L, token);
-                                            _ = writer.AddNodeAsync(1L, mapping, "value", token);
-                                        }
+            public static void Mutations(
+                GraphScope<long, long, SimpleEdgeKey<long>> scope,
+                GraphMutationWriter<long, long, SimpleEdgeKey<long>> writer,
+                GraphEdgeDataWriter<long, long, SimpleEdgeKey<long>, string> data,
+                GraphEdgeMutation<long, long, SimpleEdgeKey<long>> edge,
+                GraphEdgeDataMutation<long, long, SimpleEdgeKey<long>, string> edgeData,
+                GraphData<string> mapping,
+                CancellationToken token)
+            {
+                EdgeInput<long> structure = new(1, 2);
+                _ = writer.AddEdgeAsync(structure, token);
+                _ = writer.AddEdgeAsync(1L, 2L, token);
+                _ = data.AddEdgeAsync(structure, "value", token);
+                _ = scope.AddEdgeAsync(1L, 2L, token);
+                _ = edge.ReplaceWithAsync(structure, token);
+                _ = edgeData.ReplaceWithAsync(structure, "value", token);
+                _ = writer.AddNodeAsync(1L, token);
+                _ = writer.AddNodeAsync(1L, mapping, "value", token);
+            }
 
-                                        public static void Queries(
-                                            GraphReachabilityQuery reachability,
-                                            GraphCostQuery<long, long, SimpleEdgeKey<long>, long> costs,
-                                            GraphJourneyQuery<long, long, SimpleEdgeKey<long>> journey,
-                                            GraphQuery<long> nodes,
-                                            CancellationToken token)
-                                        {
-                                            _ = reachability.ExecuteAsync(token);
-                                            _ = reachability.ExploreAsync(CancellationToken.None);
-                                            _ = costs.MinimumAsync(token);
-                                            _ = journey.EarliestArrivalAsync(token);
-                                            _ = nodes.ToListAsync(token);
-                                            _ = nodes.AsAsyncEnumerable(token);
-                                        }
-                                    }
-                                    """;
+            public static void Queries(
+                GraphReachabilityQuery reachability,
+                GraphCostQuery<long, long, SimpleEdgeKey<long>, long> costs,
+                GraphJourneyQuery<long, long, SimpleEdgeKey<long>> journey,
+                GraphQuery<long> nodes,
+                CancellationToken token)
+            {
+                _ = reachability.ExecuteAsync(token);
+                _ = reachability.ExploreAsync(CancellationToken.None);
+                _ = costs.MinimumAsync(token);
+                _ = journey.EarliestArrivalAsync(token);
+                _ = nodes.ToListAsync(token);
+                _ = nodes.AsAsyncEnumerable(token);
+            }
+        }
+        """;
 
     private readonly ITestOutputHelper _output;
 

@@ -622,8 +622,8 @@ public sealed class GraphCompiledModelTests
 
         switch (variant)
         {
-            case "channel": comparison[0] = 999; break;
-            case "declaration": comparison[1]![0] = "Not.The.Selected.Declaring.Entity"; break;
+            case "channel":       comparison[0] = 999; break;
+            case "declaration":   comparison[1]![0] = "Not.The.Selected.Declaring.Entity"; break;
             case "provider-type": comparison[2] = GraphCompiledModelBindings.TypeToken(typeof(int)); break;
             case "equals":
                 comparison[3] = JsonNode.Parse(
@@ -812,11 +812,11 @@ public sealed class GraphCompiledModelTests
                 key
                     .AsArray()
                     .RemoveAt(2); break;
-            case "component-tag": key[2]![0]![3] = "other"; break;
+            case "component-tag":      key[2]![0]![3] = "other"; break;
             case "component-position": key[2]![1]![0] = 0; break;
-            case "component-type": key[2]![0]![2] = GraphCompiledModelBindings.TypeToken(typeof(int)); break;
-            case "table-role": profile[15]![4]![1]![0]![0] = 999; break;
-            case "witness-property": profile[15]![5]![0]![8]![0]![1] = "MissingWitness"; break;
+            case "component-type":     key[2]![0]![2] = GraphCompiledModelBindings.TypeToken(typeof(int)); break;
+            case "table-role":         profile[15]![4]![1]![0]![0] = 999; break;
+            case "witness-property":   profile[15]![5]![0]![8]![0]![1] = "MissingWitness"; break;
             case "legacy-authorization":
                 root[0] = 1;
                 profile
@@ -1366,47 +1366,48 @@ public sealed class GraphCompiledModelTests
     [Fact]
     public async Task CompiledManifestBindsActualHostTypesAfterTheSameAssemblyChangesVersion()
     {
-        const string hostSource = """
-                                  using System;
-                                  using System.Reflection;
-                                  using Doka.EntityFrameworkCore.Graph;
-                                  using Doka.EntityFrameworkCore.MySql;
-                                  using Microsoft.EntityFrameworkCore;
-                                  [assembly: AssemblyVersion("__VERSION__")]
-                                  namespace VersionedHost;
-                                  public sealed class Access : GraphAccess<Guid, Guid> { }
-                                  public sealed class Scope { public Guid Id { get; set; } }
-                                  public sealed class Node { public Guid ScopeId { get; set; } public Guid Id { get; set; } }
-                                  public sealed class Link
-                                  {
-                                      public long StorageId { get; set; }
-                                      public Guid ScopeId { get; set; }
-                                      public Guid From { get; set; }
-                                      public Guid To { get; set; }
-                                  }
-                                  public static class Mapping
-                                  {
-                                      public static void Configure(ModelBuilder model)
-                                      {
-                                          model.Entity<Scope>().ToTable("VersionScopes").UseStorageEngine("InnoDB").HasKey(row => row.Id);
-                                          model.Entity<Scope>().Property(row => row.Id).ValueGeneratedNever();
-                                          model.Entity<Node>().ToTable("VersionNodes").UseStorageEngine("InnoDB")
-                                              .HasKey(row => new { row.ScopeId, row.Id });
-                                          model.Entity<Node>().Property(row => row.Id).ValueGeneratedNever();
-                                          model.Entity<Link>().ToTable("VersionLinks").UseStorageEngine("InnoDB")
-                                              .HasKey(row => row.StorageId);
-                                          model.HasGraph<Access>(graph =>
-                                          {
-                                              graph.HasIdentity("versioned-host").IsDirected();
-                                              graph.Instances<Scope>(row => row.HasGraphKey(value => value.Id));
-                                              graph.Nodes<Node>(row => row.HasGraphKey(value => value.ScopeId)
-                                                  .HasNodeKey(value => value.Id));
-                                              graph.Edges<Link>(row => row.HasGraphKey(value => value.ScopeId)
-                                                  .HasSource(value => value.From).HasTarget(value => value.To));
-                                          });
-                                      }
-                                  }
-                                  """;
+        const string hostSource =
+            """
+            using System;
+            using System.Reflection;
+            using Doka.EntityFrameworkCore.Graph;
+            using Doka.EntityFrameworkCore.MySql;
+            using Microsoft.EntityFrameworkCore;
+            [assembly: AssemblyVersion("__VERSION__")]
+            namespace VersionedHost;
+            public sealed class Access : GraphAccess<Guid, Guid> { }
+            public sealed class Scope { public Guid Id { get; set; } }
+            public sealed class Node { public Guid ScopeId { get; set; } public Guid Id { get; set; } }
+            public sealed class Link
+            {
+                public long StorageId { get; set; }
+                public Guid ScopeId { get; set; }
+                public Guid From { get; set; }
+                public Guid To { get; set; }
+            }
+            public static class Mapping
+            {
+                public static void Configure(ModelBuilder model)
+                {
+                    model.Entity<Scope>().ToTable("VersionScopes").UseStorageEngine("InnoDB").HasKey(row => row.Id);
+                    model.Entity<Scope>().Property(row => row.Id).ValueGeneratedNever();
+                    model.Entity<Node>().ToTable("VersionNodes").UseStorageEngine("InnoDB")
+                        .HasKey(row => new { row.ScopeId, row.Id });
+                    model.Entity<Node>().Property(row => row.Id).ValueGeneratedNever();
+                    model.Entity<Link>().ToTable("VersionLinks").UseStorageEngine("InnoDB")
+                        .HasKey(row => row.StorageId);
+                    model.HasGraph<Access>(graph =>
+                    {
+                        graph.HasIdentity("versioned-host").IsDirected();
+                        graph.Instances<Scope>(row => row.HasGraphKey(value => value.Id));
+                        graph.Nodes<Node>(row => row.HasGraphKey(value => value.ScopeId)
+                            .HasNodeKey(value => value.Id));
+                        graph.Edges<Link>(row => row.HasGraphKey(value => value.ScopeId)
+                            .HasSource(value => value.From).HasTarget(value => value.To));
+                    });
+                }
+            }
+            """;
 
         using var compiler = new GraphCompilerDriver();
         using var fixture = new OfflineModelFixture();

@@ -1,5 +1,6 @@
 using Docker.DotNet.Models;
 using Doka.Graph.Providers.Tests;
+using Doka.Graph.Testing.Containers;
 
 namespace Doka.EntityFrameworkCore.Graph.Benchmarks;
 
@@ -112,13 +113,19 @@ internal sealed class GraphBenchmarkDatabase : IAsyncDisposable
             {
                 var target = ProviderTarget.Resolve(engine);
                 var password = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+                GraphContainerPolicy.InitializeDocker();
                 database._postgres = new ContainerBuilder(target.Image!)
+                    .WithDockerEndpoint(GraphContainerPolicy.DockerEndpoint)
+                    .WithCommand(GraphContainerPolicy.PostgresArguments)
                     .WithEnvironment("POSTGRES_USER", "graph")
                     .WithEnvironment("POSTGRES_PASSWORD", password)
                     .WithEnvironment("POSTGRES_DB", "graph_bootstrap")
                     .WithPortBinding(5432, true)
                     .WithCreateParameterModifier(parameters =>
-                        Loopback(parameters.HostConfig?.PortBindings, "5432/tcp"))
+                    {
+                        GraphContainerPolicy.ConfigureMemory(parameters, GraphContainerPolicy.PostgresMemoryBytes);
+                        Loopback(parameters.HostConfig?.PortBindings, "5432/tcp");
+                    })
                     .WithWaitStrategy(
                         Wait
                             .ForUnixContainer()
