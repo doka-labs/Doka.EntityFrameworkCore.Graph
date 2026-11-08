@@ -78,12 +78,9 @@ internal sealed class GraphCostExpansion<TGraphKey, TNodeKey, TEdgeKey, TCost> :
 
         _execution.Checkpoint(cancellationToken);
 
-        if (_batch is { Count: 0 })
-        {
-            throw new InvalidOperationException("A source must report EOF without an empty weighted batch.");
-        }
-
-        return _batch;
+        return _batch is { Count: 0 }
+            ? throw new InvalidOperationException("A source must report EOF without an empty weighted batch.")
+            : _batch;
     }
 
     /// <summary>Attempts all resource owners and retains an existing primary failure.</summary>
@@ -97,12 +94,16 @@ internal sealed class GraphCostExpansion<TGraphKey, TNodeKey, TEdgeKey, TCost> :
         }
 
         _disposed = true;
+
         var batch = _batch;
         _batch = null;
+
         var failure = GraphReadCleanup.Capture(batch, primary);
         CleanupFailed |= !ReferenceEquals(failure, primary);
+
         var cursor = _cursor;
         _cursor = null;
+
         var beforeCursor = failure;
         failure = await GraphReadCleanup
             .CaptureAsync(cursor, failure)

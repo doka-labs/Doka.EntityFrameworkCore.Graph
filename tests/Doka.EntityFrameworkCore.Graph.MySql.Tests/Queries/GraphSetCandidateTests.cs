@@ -23,8 +23,13 @@ public sealed partial class GraphSetCandidateTests
 
     public static IEnumerable<object[]> Cases()
     {
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             yield return [target.Alias, false];
             yield return [target.Alias, true];
         }
@@ -32,8 +37,13 @@ public sealed partial class GraphSetCandidateTests
 
     public static IEnumerable<object[]> IdentityCases()
     {
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             yield return [target.Alias, false, false];
             yield return [target.Alias, true, false];
             yield return [target.Alias, false, true];
@@ -50,7 +60,7 @@ public sealed partial class GraphSetCandidateTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -78,7 +88,7 @@ public sealed partial class GraphSetCandidateTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
 
@@ -131,9 +141,11 @@ public sealed partial class GraphSetCandidateTests
                 });
         }
 
-        await host.SaveChangesAsync(token);
+        await host.SaveChangesAsync(cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = host
             .Graph<NativeCompositeGraph>()
             .InGraph(new NativeScopeKey(1, 7))
@@ -164,14 +176,14 @@ public sealed partial class GraphSetCandidateTests
                 (node, pair) => node.Key.Kind == pair.Source.Key.Kind
                     && node.Key.Local == pair.Source.Key.Local)
             .Select(node => node.Key.Kind)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var empty = await host
             .Graph<NativeCompositeGraph>()
             .InGraph(new NativeScopeKey(2, 7))
             .Structural()
             .ConnectionsFrom(_ => true)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(s_expectedInt12, origins.Order());
@@ -189,17 +201,19 @@ public sealed partial class GraphSetCandidateTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = Scope(host, candidate);
         var pairs = scope
             .ConnectionsFrom(node => node.Key <= 4)
@@ -215,20 +229,20 @@ public sealed partial class GraphSetCandidateTests
         var origins = await source
             .GraphWhereExists(pairs, (row, pair) => row.Id == pair.Source.Key)
             .Select(row => row.Id)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var output = await scope
             .Nodes
             .WhereExists(pairs, (node, pair) => node.Key == pair.Source.Key)
             .Select(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var directFallback = await source
             .GraphWhereExists(
                 pairs,
                 (row, pair) => row.Id == pair.Source.Key && pair.IsDirect)
             .Select(row => row.Id)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new long[] { 1, 2, 3 }, origins.Order());
@@ -246,17 +260,19 @@ public sealed partial class GraphSetCandidateTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = Scope(host, candidate);
         var query = scope
             .Nodes
@@ -281,23 +297,23 @@ public sealed partial class GraphSetCandidateTests
                 : 0);
 
         // Act
-        var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), token);
+        var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), cancellationToken);
         var second = await query.ToPageAsync(
             new GraphPageRequest.Seek(
                 query.ImportPosition(first.After!.Export()),
                 SeekDirection.Forward,
                 2,
                 true),
-            token);
+            cancellationToken);
 
         var previous = await query.ToPageAsync(
             new GraphPageRequest.Seek(
                 second.Before,
                 SeekDirection.Backward,
                 2),
-            token);
+            cancellationToken);
 
-        var empty = await query.ToPageAsync(new GraphPageRequest.Offset(long.MaxValue, 0, true), token);
+        var empty = await query.ToPageAsync(new GraphPageRequest.Offset(long.MaxValue, 0, true), cancellationToken);
 
         // Assert
         Assert.Equal(s_expectedInt01, first.Items);
@@ -327,7 +343,7 @@ public sealed partial class GraphSetCandidateTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -341,19 +357,21 @@ public sealed partial class GraphSetCandidateTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var host = database.CreateContext();
         await host.Database.ExecuteSqlRawAsync(
             "UPDATE `NativeNodes` SET `Payload` = 'value  ' WHERE `GraphId` = 7 AND `Id` = 1",
-            token);
+            cancellationToken);
 
         await host.Database.ExecuteSqlRawAsync(
             "UPDATE `NativeNodes` SET `Payload` = 'VALUE' WHERE `GraphId` = 7 AND `Id` = 2",
-            token);
+            cancellationToken);
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = Scope(host, candidate);
         var query = scope
             .Nodes
@@ -373,7 +391,7 @@ public sealed partial class GraphSetCandidateTests
             .Select(row => row.Payload);
 
         // Act
-        var page = await query.ToPageAsync(new GraphPageRequest.Offset(4, 2, true), token);
+        var page = await query.ToPageAsync(new GraphPageRequest.Offset(4, 2, true), cancellationToken);
 
         // Assert
         Assert.Equal(s_expectedStringValueVALUE, page.Items);
@@ -390,26 +408,28 @@ public sealed partial class GraphSetCandidateTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         _ = await host
             .Set<NativeNode>()
             .Where(row => row.GraphId == 7)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         await using var competing = database.CreateContext();
         await competing.Database.ExecuteSqlRawAsync(
             "UPDATE `NativeNodes` SET `Enabled` = 1 WHERE `GraphId` = 7 AND `Id` = 2",
-            token);
+            cancellationToken);
 
         var scope = Scope(host, candidate);
         var query = scope
@@ -432,13 +452,13 @@ public sealed partial class GraphSetCandidateTests
                 : 0);
 
         // Act
-        var page = await query.ToPageAsync(new GraphPageRequest.Offset(0, 1, true), token);
+        var page = await query.ToPageAsync(new GraphPageRequest.Offset(0, 1, true), cancellationToken);
         var current = await competing
             .Set<NativeNode>()
             .AsNoTracking()
             .Where(row => row.GraphId == 7 && row.Id == 2)
             .Select(row => row.Enabled)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(0, Assert.Single(page.Items));
@@ -454,18 +474,22 @@ public sealed partial class GraphSetCandidateTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
-        await using var read = ReadContext(host, new GraphQueryOptions { MaxRetainedSearchStates = 4 }, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        await using var read =
+            ReadContext(host, new GraphQueryOptions { MaxRetainedSearchStates = 4 }, cancellationToken);
+
         var source = host
             .Set<NativeNode>()
             .AsNoTracking()
@@ -476,10 +500,10 @@ public sealed partial class GraphSetCandidateTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
-            await GraphQueryPageBasis<long>.TryOpenAsync(relation, read, token));
+            await GraphQueryPageBasis<long>.TryOpenAsync(relation, read, cancellationToken));
 
         var retained = read.Execution.RetainedRecords;
-        var ordinaryCount = await source.LongCountAsync(token);
+        var ordinaryCount = await source.LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -499,18 +523,22 @@ public sealed partial class GraphSetCandidateTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
-        await using var read = ReadContext(host, new GraphQueryOptions { MaxRetainedSearchStates = 100 }, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        await using var read =
+            ReadContext(host, new GraphQueryOptions { MaxRetainedSearchStates = 100 }, cancellationToken);
+
         var source = host
             .Set<NativeNode>()
             .AsNoTracking()
@@ -518,15 +546,21 @@ public sealed partial class GraphSetCandidateTests
 
         Expression<Func<NativeNode, long>> id = row => row.Id;
         var relation = GraphQueryRelation.Create(source, id, [new GraphQueryOrder(id, false)]);
-        var basis = await GraphQueryPageBasis<long>.TryOpenAsync(relation, read, token)
+        var basis = await GraphQueryPageBasis<long>.TryOpenAsync(relation, read, cancellationToken)
             ?? throw new InvalidOperationException("The native Int64 result basis must qualify before this control.");
 
-        await transaction.RollbackAsync(token);
+        await transaction.RollbackAsync(cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            await foreach (var row in basis.ReadAsync(new GraphPageRequest.Offset(0, 1), null, token))
+            await foreach (var row in basis
+                .ReadAsync(new GraphPageRequest.Offset(0, 1), null, cancellationToken)
+
+                // WHY: ReadAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken))
             {
                 _ = row;
             }
@@ -551,21 +585,20 @@ public sealed partial class GraphSetCandidateTests
     private static GraphQueryReadContext ReadContext(
         NativeContext host,
         GraphQueryOptions options,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        var read = new GraphQueryReadContext(options, token);
+        var read = new GraphQueryReadContext(options, cancellationToken);
         read.PageBasisPlatform = new GraphQueryPageBasisPlatform(
             host,
             read.Execution,
-            selected => read.Execution.Checkpoint(selected),
-            static selected => selected.ThrowIfCancellationRequested(),
-            static (name, select) => "CREATE TEMPORARY TABLE "
-                + name
-                + " ENGINE=InnoDB ROW_FORMAT=DYNAMIC AS "
-                + select,
-            static name => "DROP TEMPORARY TABLE " + name,
-            static name => "SELECT COUNT(*) FROM " + name,
+            selectedCancellationToken => read.Execution.Checkpoint(selectedCancellationToken),
+            static selectedCancellationToken => selectedCancellationToken.ThrowIfCancellationRequested(),
+            static (name, select) => $$"""
+                CREATE TEMPORARY TABLE {{name}} ENGINE=InnoDB ROW_FORMAT=DYNAMIC AS {{select}}
+                """,
+            static name => $$"""DROP TEMPORARY TABLE {{name}}""",
+            static name => $$"""SELECT COUNT(*) FROM {{name}}""",
             canCopyDirect: static _ => false,
 
             // WHY: This owner-only control freshly creates ordinary scalar tables with no generated columns.
@@ -577,22 +610,21 @@ public sealed partial class GraphSetCandidateTests
     private static GraphScope<long, long, SimpleEdgeKey<long>> Scope(
         NativeContext host,
         bool candidate
-    ) =>
-        host
-            .Graph<NativeDirectedGraph>()
-            .InGraph(7)
-            .Structural()
-            .WithQueryOptions(
-                new GraphQueryOptions
+    ) => host
+        .Graph<NativeDirectedGraph>()
+        .InGraph(7)
+        .Structural()
+        .WithQueryOptions(
+            new GraphQueryOptions
+            {
+                Algorithms = new GraphAlgorithmOptions
                 {
-                    Algorithms = new GraphAlgorithmOptions
-                    {
-                        ExistentialStrategy = candidate
-                            ? GraphExistentialStrategy.CommonReverse
-                            : GraphExistentialStrategy.PairRelation,
-                        ResultBasisStrategy = candidate
-                            ? GraphResultBasisStrategy.Shared
-                            : GraphResultBasisStrategy.Direct,
-                    },
-                });
+                    ExistentialStrategy = candidate
+                        ? GraphExistentialStrategy.CommonReverse
+                        : GraphExistentialStrategy.PairRelation,
+                    ResultBasisStrategy = candidate
+                        ? GraphResultBasisStrategy.Shared
+                        : GraphResultBasisStrategy.Direct,
+                },
+            });
 }

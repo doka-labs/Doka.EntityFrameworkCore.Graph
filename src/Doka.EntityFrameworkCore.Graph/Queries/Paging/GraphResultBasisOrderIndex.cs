@@ -52,10 +52,9 @@ internal static class GraphResultBasisOrderIndex
             {
                 facts.Add(GraphRelationalResultLookupLayout.Value(mapping, null));
                 fields.Add(
-                    column(ordinal)
-                    + (order[index].Descending
-                        ? " DESC"
-                        : " ASC"));
+                    $$"""
+                    {{column(ordinal)}}{{(order[index].Descending ? " DESC" : " ASC")}}
+                    """);
             }
         }
 

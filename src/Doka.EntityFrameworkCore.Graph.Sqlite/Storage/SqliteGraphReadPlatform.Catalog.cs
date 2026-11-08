@@ -12,6 +12,8 @@ internal sealed partial class SqliteGraphReadPlatform
             CancellationToken cancellationToken
         )
         {
+            // WHY: Visit the indexed mapped-entity list while proving each physical relation once.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < consumedEntities.Count; index++)
             {
                 var entity = consumedEntities[index];
@@ -25,8 +27,11 @@ internal sealed partial class SqliteGraphReadPlatform
                     continue;
                 }
 
-                const string sql = "SELECT schema, type FROM pragma_table_list "
-                    + "WHERE name = @name AND schema IN ('main', 'temp')";
+                const string sql = """
+                    SELECT schema, type FROM pragma_table_list
+                    WHERE name = @name
+                    AND schema IN ('main', 'temp')
+                    """;
 
                 await using var command = Lease.CreateCommand(sql, cancellationToken);
                 var parameter = command.CreateParameter();

@@ -17,13 +17,16 @@ internal sealed partial class GraphRelationalDbMutationStore
             throw Invariant("A Host definition envelope must be captured before any marker or possible effect.");
         }
 
-        // WHY: Validate the whole finite envelope before taking additional native protection.
+        // WHY: Validate every indexed Host binding before taking additional native protection.
         // A later validation error must not leave an implicitly widened set of admitted definitions.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < bindings.Count; index++)
         {
             ValidateHostBinding(bindings[index].Binding, bindings[index].GraphKey);
         }
 
+        // WHY: Resolve indexed Host bindings sequentially after the complete validation pass.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < bindings.Count; index++)
         {
             var item = bindings[index];
@@ -139,6 +142,10 @@ internal sealed partial class GraphRelationalDbMutationStore
                     cancellationToken,
                     additionalProperties,
                     maximumRows: 2)
+                // WHY: ReadRootAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 if (found is not null)
@@ -225,6 +232,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         CancellationToken cancellationToken
     )
     {
+        // WHY: Search indexed Host views using native graph-key equality under the caller's cancellation token.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _hostViews.Count; index++)
         {
             var candidate = _hostViews[index];
@@ -295,18 +304,14 @@ internal sealed partial class GraphRelationalDbMutationStore
             command.Parameters.Add(mapping.CreateParameter(command, rightName, rightValues[index], false));
             var collation = ReadPlatform.WorkspaceDialect.CollationSql(facts, sql);
             parts.Add(
-                "CAST("
-                + sql.GenerateParameterName(leftName)
-                + " AS "
-                + facts.ColumnType
-                + ")"
-                + collation
-                + " = "
-                + sql.GenerateParameterName(rightName)
-                + collation);
+                $$"""
+                CAST({{sql.GenerateParameterName(leftName)}} AS {{facts.ColumnType}}){{collation}} = {{
+                    sql.GenerateParameterName(rightName)
+                }}{{collation}}
+                """);
         }
 
-        command.CommandText = "SELECT CASE WHEN " + string.Join(" AND ", parts) + " THEN 1 ELSE 0 END";
+        command.CommandText = $$"""SELECT CASE WHEN {{string.Join(" AND ", parts)}} THEN 1 ELSE 0 END""";
         var result = await command
             .ExecuteScalarAsync(cancellationToken)
             .ConfigureAwait(false);

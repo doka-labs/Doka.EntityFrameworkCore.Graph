@@ -35,32 +35,31 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphOnlineRe
         GraphMutationBinding<TGraphKey> binding,
         GraphOnlineRebuildOperation operation,
         GraphRebuildPhaseKind phase,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        RunAsync(
-            binding,
-            (store, current) => GraphRelationalAdjacencyState.ExecuteOnlineAsync(
-                store,
-                operation,
-                phase,
-                current),
-            token,
-            sharedExecution: phase is GraphRebuildPhaseKind.Abort
-                ? null
-                : operation.Execution?.Current);
+        where TEdgeKey : notnull => RunAsync(
+        binding,
+        (store, currentCancellationToken) => GraphRelationalAdjacencyState.ExecuteOnlineAsync(
+            store,
+            operation,
+            phase,
+            currentCancellationToken),
+        cancellationToken,
+        sharedExecution: phase is GraphRebuildPhaseKind.Abort
+            ? null
+            : operation.Execution?.Current);
 
     /// <inheritdoc />
     public async Task<GraphOnlineRebuildObservation> ObserveOnlineRebuildAsync<TGraphKey>(
         GraphMutationBinding<TGraphKey> binding,
         GraphOnlineRebuildOperation? operation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
     {
-        token.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         binding.HostBinding.ValidateReferenceAddress();
 
         if (binding.Context.Database.CurrentTransaction is not null
@@ -80,6 +79,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphOnlineRe
         var row = Expression.Parameter(root.ElementType, "committedOnlineOwner");
         Expression predicate = Expression.Constant(true);
 
+        // WHY: Build one left-associated scope predicate in the existing dictionary traversal order.
+        // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
         foreach (var pair in GraphRelationalAdjacencyState.Scope(binding.Descriptor, binding.Graph.Key, source))
         {
             predicate = Expression.AndAlso(
@@ -111,9 +112,9 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphOnlineRe
             root,
             Expression.Lambda(Expression.NewArrayInit(typeof(object), values), row));
 
-        var execution = new GraphExecutionScope(binding.Options, token);
+        var execution = new GraphExecutionScope(binding.Options, cancellationToken);
         using var rows = await GraphRelationalRows<object?[]>
-            .ReadAsync(query, execution, 2, token)
+            .ReadAsync(query, execution, 2, cancellationToken)
             .ConfigureAwait(false);
 
         if (rows is null

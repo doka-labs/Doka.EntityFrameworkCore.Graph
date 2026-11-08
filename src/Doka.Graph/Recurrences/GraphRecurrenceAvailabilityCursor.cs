@@ -124,7 +124,7 @@ internal sealed class GraphRecurrenceAvailabilityCursor : IGraphJourneyAvailabil
 
                 if (output?.Count == maximumWindows)
                 {
-                    var end = output[output.Count - 1].EndExclusive;
+                    var end = output[^1].EndExclusive;
                     var proven = end is { } finite
                         ? (long)BigInteger.Min(finite, _demand.EndExclusive)
                         : _demand.EndExclusive;
@@ -300,11 +300,11 @@ internal sealed class GraphRecurrenceAvailabilityCursor : IGraphJourneyAvailabil
         _hasCurrent = false;
         _current = default;
 
-        ReadOnlySpan<GraphRetainedRelease> releases = stackalloc GraphRetainedRelease[]
-        {
+        ReadOnlySpan<GraphRetainedRelease> releases =
+        [
             new(continuations, GraphRetainedRole.TemporalContinuation),
             new(rows, GraphRetainedRole.AvailabilityWorkingRow),
-        };
+        ];
 
         return GraphReadCleanup.ReleaseMany(_execution, releases, failure);
     }

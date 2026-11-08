@@ -25,8 +25,13 @@ public sealed class GraphNativeDiagnosticsSettlementTests
         {
             var cases = new TheoryData<string, bool, string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var hostRoute in new[] { false, true })
                 {
                     foreach (var mode in new[] { "sync", "completed", "pending" })
@@ -50,8 +55,13 @@ public sealed class GraphNativeDiagnosticsSettlementTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -71,20 +81,26 @@ public sealed class GraphNativeDiagnosticsSettlementTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(target, null, false, false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateDatabaseAsync(target, null, false, false, cancellationToken);
         var callback = new SettlementCallback(mode, outcome);
         await using var context = database.CreateContext(interceptor: callback);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
         var binding = context
             .Graph<NativeDirectedGraph>()
             .InGraph(702L)
             .Binding;
 
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
-        using var demand = CancellationTokenSource.CreateLinkedTokenSource(token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
+        using var demand = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         using var producer = frame.Lease.BeginNativeMetadataRead(ExpectedSql, []);
         var preserving = Assert.IsType<MySqlGraphHostProofCommandDiagnostics>(
             context.GetService<IRelationalCommandDiagnosticsLogger>());
@@ -135,7 +151,7 @@ public sealed class GraphNativeDiagnosticsSettlementTests
 
         if (mode is "pending")
         {
-            await callback.Entered.Task.WaitAsync(token);
+            await callback.Entered.Task.WaitAsync(cancellationToken);
             demand.Cancel();
             Assert.False(pending.IsCompleted);
             Assert.NotNull(frame.Lease.ExecutionObservation);
@@ -148,11 +164,11 @@ public sealed class GraphNativeDiagnosticsSettlementTests
         var observedFailure = producer.OriginalMetadataFailure();
         loan.Dispose();
         producer.Dispose();
-        await frame.CompleteAsync(token);
+        await frame.CompleteAsync(cancellationToken);
         Assert.True(boundary.CompletionValidated);
         Assert.True(boundary.CloseCompleted);
         await frame.DisposeAsync();
-        await host.RollbackAsync(token);
+        await host.RollbackAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, callback.Calls);
@@ -195,22 +211,28 @@ public sealed class GraphNativeDiagnosticsSettlementTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(target, null, false, false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateDatabaseAsync(target, null, false, false, cancellationToken);
         var cleanup = new IOException("The transferred reader failed its owned cleanup.");
         var reader = new CleanupReader(cleanup);
         var callback = new SettlementCallback("pending", "rewrite") { Reader = reader };
         await using var context = database.CreateContext(interceptor: callback);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
         var binding = context
             .Graph<NativeDirectedGraph>()
             .InGraph(702L)
             .Binding;
 
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
-        using var demand = CancellationTokenSource.CreateLinkedTokenSource(token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
+        using var demand = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         using var producer = frame.Lease.BeginNativeMetadataRead(ExpectedSql, []);
         var preserving = Assert.IsType<MySqlGraphHostProofCommandDiagnostics>(
             context.GetService<IRelationalCommandDiagnosticsLogger>());
@@ -244,21 +266,21 @@ public sealed class GraphNativeDiagnosticsSettlementTests
                     demand.Token))
             .AsTask();
 
-        await callback.Entered.Task.WaitAsync(token);
+        await callback.Entered.Task.WaitAsync(cancellationToken);
         demand.Cancel();
         Assert.False(pending.IsCompleted);
         callback.Release.TrySetResult();
-        await reader.Entered.Task.WaitAsync(token);
+        await reader.Entered.Task.WaitAsync(cancellationToken);
         Assert.False(pending.IsCompleted);
         reader.Release.TrySetResult();
         var failure = await pending;
         callback.Armed = false;
         producer.Dispose();
-        await frame.CompleteAsync(token);
+        await frame.CompleteAsync(cancellationToken);
         Assert.True(boundary.CompletionValidated);
         Assert.True(boundary.CloseCompleted);
         await frame.DisposeAsync();
-        await host.RollbackAsync(token);
+        await host.RollbackAsync(cancellationToken);
 
         // Assert
         Assert.Equal(demand.Token, callback.ReceivedToken);
@@ -290,21 +312,25 @@ public sealed class GraphNativeDiagnosticsSettlementTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(target, null, false, false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateDatabaseAsync(target, null, false, false, cancellationToken);
         var cleanup = new IOException("The rejected replacement command failed cleanup.");
         var replacement = new RejectedCommand(cleanup);
         var callback = new SettlementCallback("completed", "success") { Replacement = replacement };
         await using var context = database.CreateContext(interceptor: callback);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
-        var execution = new GraphExecutionScope(new GraphQueryOptions(), token);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var boundary = new MySqlGraphMutationBoundary();
         var binding = context
             .Graph<NativeDirectedGraph>()
             .InGraph(702L)
             .Binding;
 
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         var preserving = Assert.IsType<MySqlGraphHostProofCommandDiagnostics>(
             context.GetService<IRelationalCommandDiagnosticsLogger>());
 
@@ -323,11 +349,27 @@ public sealed class GraphNativeDiagnosticsSettlementTests
 
         // Act
         var failure = Record.Exception(() => diagnostics.CommandInitialized(
+
+            // WHY: Record.Exception completes command initialization before the command, context and frame are
+            // disposed.
+            // ReSharper disable once AccessToDisposedClosure
             frame.Lease.Connection,
+
+            // WHY: Record.Exception completes command initialization before the command, context and frame are
+            // disposed.
+            // ReSharper disable once AccessToDisposedClosure
             command,
             DbCommandMethod.ExecuteReader,
+
+            // WHY: Record.Exception completes command initialization before the command, context and frame are
+            // disposed.
+            // ReSharper disable once AccessToDisposedClosure
             context,
             Guid.NewGuid(),
+
+            // WHY: Record.Exception completes command initialization before the command, context and frame are
+            // disposed.
+            // ReSharper disable once AccessToDisposedClosure
             frame.Lease.Connection.ConnectionId,
             DateTimeOffset.UtcNow,
             TimeSpan.Zero,
@@ -337,11 +379,11 @@ public sealed class GraphNativeDiagnosticsSettlementTests
         var actual = failure ?? throw new InvalidOperationException("The redirected replacement was accepted.");
         var firstBalance = diagnostics.TakeRejectedReaderCreation(actual);
         var secondBalance = diagnostics.TakeRejectedReaderCreation(actual);
-        await frame.CompleteAsync(token);
+        await frame.CompleteAsync(cancellationToken);
         Assert.True(boundary.CompletionValidated);
         Assert.True(boundary.CloseCompleted);
         await frame.DisposeAsync();
-        await host.RollbackAsync(token);
+        await host.RollbackAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, replacement.DisposeCount);
@@ -380,22 +422,28 @@ public sealed class GraphNativeDiagnosticsSettlementTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateDatabaseAsync(target, null, false, false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateDatabaseAsync(target, null, false, false, cancellationToken);
         await using var context = database.CreateContext();
         context.AddRange(new NativeGraphInstance { Id = 702L }, new NativeGraphInstance { Id = 703L });
-        await context.SaveChangesAsync(token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        await context.SaveChangesAsync(cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
         var binding = context
             .Graph<NativeDirectedGraph>()
             .InGraph(702L)
             .Binding;
 
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
-        using var first = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 702L, token);
-        using var second = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 703L, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
+        using var first = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 702L, cancellationToken);
+        using var second = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 703L, cancellationToken);
         var source = binding.Descriptor.Sources.First(value => value.Kind is GraphSourceKind.Instance);
         var firstProtection = first.Protection;
         var secondProtection = second.Protection;
@@ -432,11 +480,11 @@ public sealed class GraphNativeDiagnosticsSettlementTests
         Assert.Same(original, secondProtection.TryRequireSourceScope(source));
         second.Dispose();
         first.Dispose();
-        await frame.CompleteAsync(token);
+        await frame.CompleteAsync(cancellationToken);
         Assert.True(boundary.CompletionValidated);
         Assert.True(boundary.CloseCompleted);
         await frame.DisposeAsync();
-        await host.RollbackAsync(token);
+        await host.RollbackAsync(cancellationToken);
 
         // Assert
         Assert.Equal(

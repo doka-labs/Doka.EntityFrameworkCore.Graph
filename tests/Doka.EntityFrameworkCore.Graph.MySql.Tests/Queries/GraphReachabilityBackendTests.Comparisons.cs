@@ -9,8 +9,13 @@ public sealed partial class GraphReachabilityBackendTests
         {
             var cases = new TheoryData<string, bool, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var installed in new[] { false, true })
                 {
                     foreach (var strategy in new[] { "discovery", "bidirectional", "prefetch" })
@@ -34,7 +39,7 @@ public sealed partial class GraphReachabilityBackendTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             installed
@@ -42,19 +47,21 @@ public sealed partial class GraphReachabilityBackendTests
                 : NativeGraphDefinitions.ConfigureScalar,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         if (installed)
         {
-            await SeedInstalledAsync(database, token);
+            await SeedInstalledAsync(database, cancellationToken);
         }
         else
         {
-            await GraphPathExecutionTests.SeedSimpleAsync(database, "directed", token);
+            await GraphPathExecutionTests.SeedSimpleAsync(database, "directed", cancellationToken);
         }
 
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var reports = new List<ComparisonObservation>();
 
         // Act
@@ -65,9 +72,8 @@ public sealed partial class GraphReachabilityBackendTests
                 .InGraph(new NativeScopeKey(1, 7))
                 .Structural();
 
-            for (var index = 0; index < s_directed.Length; index++)
+            foreach (var pair in s_directed)
             {
-                var pair = s_directed[index];
                 reports.Add(
                     await CompareAsync(
                         database,
@@ -76,7 +82,7 @@ public sealed partial class GraphReachabilityBackendTests
                         CompositeNode(pair.To),
                         pair.Forward,
                         strategy,
-                        token));
+                        cancellationToken));
 
                 reports.Add(
                     await CompareAsync(
@@ -86,7 +92,7 @@ public sealed partial class GraphReachabilityBackendTests
                         CompositeNode(pair.To),
                         pair.Reverse,
                         strategy,
-                        token,
+                        cancellationToken,
                         GraphTraversalDirection.Reverse));
             }
         }
@@ -97,9 +103,8 @@ public sealed partial class GraphReachabilityBackendTests
                 .InGraph(7)
                 .Structural();
 
-            for (var index = 0; index < s_directed.Length; index++)
+            foreach (var pair in s_directed)
             {
-                var pair = s_directed[index];
                 reports.Add(
                     await CompareAsync(
                         database,
@@ -108,7 +113,7 @@ public sealed partial class GraphReachabilityBackendTests
                         pair.To,
                         pair.Forward,
                         strategy,
-                        token));
+                        cancellationToken));
 
                 reports.Add(
                     await CompareAsync(
@@ -118,7 +123,7 @@ public sealed partial class GraphReachabilityBackendTests
                         pair.To,
                         pair.Reverse,
                         strategy,
-                        token,
+                        cancellationToken,
                         GraphTraversalDirection.Reverse));
             }
         }
@@ -128,6 +133,8 @@ public sealed partial class GraphReachabilityBackendTests
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Equal(0, database.Probe.OpenReaders);
 
+        // WHY: Assert the captured reference and candidate reports in their scenario-list order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < reports.Count; index++)
         {
             var report = reports[index];
@@ -192,7 +199,7 @@ public sealed partial class GraphReachabilityBackendTests
         TNodeKey to,
         bool expected,
         string strategy,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         GraphTraversalDirection direction = GraphTraversalDirection.Forward
     )
         where TGraphKey : notnull
@@ -228,11 +235,11 @@ public sealed partial class GraphReachabilityBackendTests
         {
             var request = first.CreateRequest(GraphStructuralOperation.Reachability, from, to, false, direction);
             before = direction is GraphTraversalDirection.Forward
-                ? await first.CanReachAsync(from, to, token)
+                ? await first.CanReachAsync(from, to, cancellationToken)
                 : await request
                     .Binding
                     .ResolveExecutor()
-                    .ReachabilityAsync(request, token);
+                    .ReachabilityAsync(request, cancellationToken);
 
             referenceCommands = database.Probe.Commands.ToArray();
         }
@@ -241,11 +248,11 @@ public sealed partial class GraphReachabilityBackendTests
         {
             var request = second.CreateRequest(GraphStructuralOperation.Reachability, from, to, false, direction);
             after = direction is GraphTraversalDirection.Forward
-                ? await second.CanReachAsync(from, to, token)
+                ? await second.CanReachAsync(from, to, cancellationToken)
                 : await request
                     .Binding
                     .ResolveExecutor()
-                    .ReachabilityAsync(request, token);
+                    .ReachabilityAsync(request, cancellationToken);
 
             candidateCommands = database.Probe.Commands.ToArray();
         }

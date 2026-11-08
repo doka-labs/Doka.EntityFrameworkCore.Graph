@@ -20,6 +20,8 @@ internal static class MySqlGraphPhysicalIdentity
 
         Expression same = Expression.Constant(true);
 
+        // WHY: Same folds correspondence operands into the native expression tree in their current order.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < correspondence.Count; index++)
         {
             var pair = correspondence[index];
@@ -108,6 +110,5 @@ internal static class MySqlGraphPhysicalIdentity
 
     private static GraphQueryException Unqualified(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 }

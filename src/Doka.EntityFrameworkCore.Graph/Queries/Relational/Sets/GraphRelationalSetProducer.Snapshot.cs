@@ -37,7 +37,13 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         var seedProjection = Expression.Lambda(
             Expression.NewArrayInit(
                 typeof(object),
+
+                // WHY: This field projection reads a private column array and builds the old-key half.
+                // ReSharper disable once PossibleMultipleEnumeration
                 seeds
+
+                    // WHY: The same repeatable field projection also builds the current-key half.
+                    // ReSharper disable once PossibleMultipleEnumeration
                     .Concat(seeds)
                     .Select(value => Expression.Convert(value, typeof(object)))),
             row);

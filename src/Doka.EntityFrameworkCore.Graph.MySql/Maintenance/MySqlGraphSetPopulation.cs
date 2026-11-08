@@ -23,13 +23,13 @@ internal static class MySqlGraphSetPopulation
     internal static async ValueTask<bool> TryPopulateAsync(
         MySqlGraphWriteProtection.MaintenanceScope scope,
         ulong generation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var plan = TryCreate(scope);
 
         if (plan is null
-            || !await StructureAsync(scope, plan, token)
+            || !await StructureAsync(scope, plan, cancellationToken)
                 .ConfigureAwait(false))
         {
             return false;
@@ -39,9 +39,8 @@ internal static class MySqlGraphSetPopulation
         var protection = scope.Protection;
         GraphAdjacencyTableRole[] roles = [GraphAdjacencyTableRole.MultiOwner, GraphAdjacencyTableRole.MultiArc];
 
-        for (var index = 0; index < roles.Length; index++)
+        foreach (var role in roles)
         {
-            var role = roles[index];
             var parameters = Parameters(protection, role, generation);
             protection.BeforeEffect();
             _ = await MySqlGraphCommand
@@ -50,7 +49,7 @@ internal static class MySqlGraphSetPopulation
                     protection.Frame.Execution,
                     plan.InsertSql(role, "@population_scope", "@population_generation"),
                     parameters,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             protection.Validate();
@@ -63,7 +62,7 @@ internal static class MySqlGraphSetPopulation
     internal static ValueTask<bool> StructureAsync(
         MySqlGraphWriteProtection.MaintenanceScope scope,
         GraphAdjacencySetPopulation plan,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var protection = scope.Protection;
@@ -77,7 +76,7 @@ internal static class MySqlGraphSetPopulation
                 false),
         ];
 
-        return ScalarAsync(scope, plan.StructureSql("@population_scope"), parameters, token);
+        return ScalarAsync(scope, plan.StructureSql("@population_scope"), parameters, cancellationToken);
     }
 
     /// <summary>Proves each complete role in both directions without relying on affected row counts.</summary>
@@ -85,7 +84,7 @@ internal static class MySqlGraphSetPopulation
         MySqlGraphWriteProtection.MaintenanceScope scope,
         GraphAdjacencySetPopulation plan,
         ulong generation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var protection = scope.Protection;
@@ -97,7 +96,7 @@ internal static class MySqlGraphSetPopulation
                     scope,
                     plan.ExactSql(role, "@population_scope", "@population_generation"),
                     Parameters(protection, role, generation),
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false))
             {
                 // WHY: A failed fast proof grants no coverage. The existing detailed inspector
@@ -140,7 +139,7 @@ internal static class MySqlGraphSetPopulation
         MySqlGraphWriteProtection.MaintenanceScope scope,
         string sql,
         IReadOnlyList<MySqlGraphParameter> parameters,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var protection = scope.Protection;
@@ -156,7 +155,7 @@ internal static class MySqlGraphSetPopulation
                     protection.Frame.Execution,
                     sql,
                     parameters,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             reader = opened.Reader;
@@ -167,7 +166,7 @@ internal static class MySqlGraphSetPopulation
 
             if (native.FieldCount != 1
                 || !await native
-                    .ReadAsync(token)
+                    .ReadAsync(cancellationToken)
                     .ConfigureAwait(false)
                 || native.IsDBNull(0))
             {
@@ -178,10 +177,10 @@ internal static class MySqlGraphSetPopulation
 
             if (scalar is not (0 or 1)
                 || await native
-                    .ReadAsync(token)
+                    .ReadAsync(cancellationToken)
                     .ConfigureAwait(false)
                 || await native
-                    .NextResultAsync(token)
+                    .NextResultAsync(cancellationToken)
                     .ConfigureAwait(false))
             {
                 throw GraphRelationalAdjacencyState.Invalid("A complete population proof changed its result layout.");

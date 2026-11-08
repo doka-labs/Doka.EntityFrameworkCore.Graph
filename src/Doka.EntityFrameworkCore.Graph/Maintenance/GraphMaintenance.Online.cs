@@ -49,11 +49,11 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.MaintenanceOnline,
             Binding.Descriptor.ProviderName,
             (Owner: this, Executor: executor, Runner: runHostPhase),
-            static (state, operationToken) =>
+            static (state, operationCancellationToken) =>
                 state.Owner.RebuildOnlineCoreAsync(
                     state.Executor,
                     state.Runner,
-                    operationToken),
+                    operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -63,15 +63,14 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
     /// <returns>Current activation and recovery facts without a durable public job handle.</returns>
     public Task<GraphOnlineRebuildStatus> InspectOnlineRebuildAsync(
         CancellationToken cancellationToken
-    ) =>
-        GraphOperationDiagnostics.RunAsync(
-            GraphTelemetryOperation.MaintenanceOnlineInspect,
-            Binding.Descriptor.ProviderName,
-            this,
-            static (state, operationToken) =>
-                state.InspectOnlineCoreAsync(operationToken),
-            null,
-            cancellationToken);
+    ) => GraphOperationDiagnostics.RunAsync(
+        GraphTelemetryOperation.MaintenanceOnlineInspect,
+        Binding.Descriptor.ProviderName,
+        this,
+        static (state, operationCancellationToken) =>
+            state.InspectOnlineCoreAsync(operationCancellationToken),
+        null,
+        cancellationToken);
 
     private async Task<GraphOnlineRebuildStatus> InspectOnlineCoreAsync(
         CancellationToken cancellationToken
@@ -101,8 +100,8 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.MaintenanceOnlineRecover,
             Binding.Descriptor.ProviderName,
             (Owner: this, Runner: runHostPhase),
-            static (state, operationToken) =>
-                state.Owner.RecoverOnlineCoreAsync(state.Runner, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Owner.RecoverOnlineCoreAsync(state.Runner, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -164,10 +163,10 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
     }
 
     private IGraphOnlineRebuildExecutor PrepareOnline(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        token.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         Binding.HostBinding.ValidateReferenceAddress();
 
         if (Binding.Context.Database.CurrentTransaction is not null
@@ -190,12 +189,12 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
     private async Task<GraphRebuildReceipt<TGraphKey>> RebuildOnlineCoreAsync(
         IGraphOnlineRebuildExecutor executor,
         GraphRebuildPhaseRunner<TGraphKey, TNodeKey, TEdgeKey> runner,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var operation = new GraphOnlineRebuildOperation
         {
-            Execution = new GraphExecutionScope(Binding.Options, token),
+            Execution = new GraphExecutionScope(Binding.Options, cancellationToken),
         };
 
         GraphRebuildPhaseKind? failedPhase = null;
@@ -203,7 +202,7 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
         try
         {
             failedPhase = GraphRebuildPhaseKind.PrepareCapture;
-            var state = await RunOnlinePhaseAsync(executor, runner, operation, failedPhase.Value, token)
+            var state = await RunOnlinePhaseAsync(executor, runner, operation, failedPhase.Value, cancellationToken)
                 .ConfigureAwait(false);
 
             operation.Generation = state.Generation;
@@ -212,19 +211,19 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
 
             do
             {
-                state = await RunOnlinePhaseAsync(executor, runner, operation, failedPhase.Value, token)
+                state = await RunOnlinePhaseAsync(executor, runner, operation, failedPhase.Value, cancellationToken)
                     .ConfigureAwait(false);
             } while (state.Stage is GraphOnlineRebuildStage.Capturing);
 
             failedPhase = GraphRebuildPhaseKind.Activate;
-            _ = await RunOnlinePhaseAsync(executor, runner, operation, failedPhase.Value, token)
+            _ = await RunOnlinePhaseAsync(executor, runner, operation, failedPhase.Value, cancellationToken)
                 .ConfigureAwait(false);
 
             failedPhase = GraphRebuildPhaseKind.Cleanup;
 
             do
             {
-                state = await RunOnlinePhaseAsync(executor, runner, operation, failedPhase.Value, token)
+                state = await RunOnlinePhaseAsync(executor, runner, operation, failedPhase.Value, cancellationToken)
                     .ConfigureAwait(false);
             } while (state.Stage is GraphOnlineRebuildStage.Cleaning);
 
@@ -254,7 +253,7 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
     )
     {
         var failures = operation.PhaseFailures ??= [];
-        var observed = default(GraphOnlineRebuildObservation);
+        GraphOnlineRebuildObservation observed;
         var phaseBoundary = ReferenceEquals(primary, operation.NativeFailure)
             ? operation.NativeFailureInfo
             : null;
@@ -286,11 +285,12 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
                 .ConfigureAwait(false);
 
             if (recoverCapture
-                && observed.MatchesOperation
-                && observed.Activation is
-                    GraphRebuildActivationState.NoReplacementActive
-                && observed.Recovery is
-                    GraphRecoveryRequirement.Required)
+                && observed is
+                {
+                    MatchesOperation: true,
+                    Activation: GraphRebuildActivationState.NoReplacementActive,
+                    Recovery: GraphRecoveryRequirement.Required,
+                })
             {
                 // WHY: Recovery has its own token. An expired forward token cannot suppress
                 // aborting a proved committed capture, and unknown activation is never deleted.
@@ -353,21 +353,21 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
         GraphRebuildPhaseRunner<TGraphKey, TNodeKey, TEdgeKey> runner,
         GraphOnlineRebuildOperation operation,
         GraphRebuildPhaseKind kind,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        token.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (kind is not GraphRebuildPhaseKind.Abort)
         {
-            operation.Execution?.Checkpoint(token);
+            operation.Execution?.Checkpoint(cancellationToken);
         }
 
         var phase = new GraphRebuildPhase<TGraphKey, TNodeKey, TEdgeKey>(Binding, operation, kind);
 
         try
         {
-            await runner(phase, token)
+            await runner(phase, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception primary)
@@ -406,12 +406,12 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
         }
 
         var observed = await executor
-            .ObserveOnlineRebuildAsync(Binding, operation, token)
+            .ObserveOnlineRebuildAsync(Binding, operation, cancellationToken)
             .ConfigureAwait(false);
 
         if (kind is not GraphRebuildPhaseKind.Abort)
         {
-            operation.Execution?.Checkpoint(token);
+            operation.Execution?.Checkpoint(cancellationToken);
         }
 
         if (!observed.MatchesOperation

@@ -7,6 +7,5 @@ internal sealed partial class PostgresGraphMutationDialect
     internal override string ExactImageValueSql(
         string first,
         string second
-    ) =>
-        "(pg_catalog.record_send(ROW(" + first + ")) = pg_catalog.record_send(ROW(" + second + ")))";
+    ) => $$"""(pg_catalog.record_send(ROW({{first}})) = pg_catalog.record_send(ROW({{second}})))""";
 }

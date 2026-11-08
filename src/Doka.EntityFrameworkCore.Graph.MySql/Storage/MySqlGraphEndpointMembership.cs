@@ -43,6 +43,8 @@ internal static class MySqlGraphEndpointMembership
         var selected = new List<(GraphSourceDescriptor Source, IQueryable Root)>();
         Expression exists = Expression.Constant(false);
 
+        // WHY: Bind folds sources operands into the native expression tree in their current order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < sources.Count; index++)
         {
             var source = sources[index];
@@ -123,6 +125,8 @@ internal static class MySqlGraphEndpointMembership
     {
         Expression ambiguous = Expression.Constant(false);
 
+        // WHY: DifferentClaim folds sources operands into the native expression tree in their current order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < sources.Count; index++)
         {
             var source = sources[index];

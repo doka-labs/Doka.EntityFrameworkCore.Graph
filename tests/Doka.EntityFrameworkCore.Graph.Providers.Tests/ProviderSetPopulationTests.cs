@@ -21,8 +21,15 @@ public sealed class ProviderSetPopulationTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 cases.Add(target.Alias, true);
                 cases.Add(target.Alias, false);
             }
@@ -40,20 +47,20 @@ public sealed class ProviderSetPopulationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<PopulationContext>(options => new PopulationContext(options));
-        await host.Database.EnsureCreatedAsync(token);
-        await host.Database.OpenConnectionAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await host.Database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
-        await GraphPopulationRegressionScenario.PrepareAsync(host, token);
-        await GraphPopulationRegressionScenario.CorruptAsync(host, missing, token);
+        await GraphPopulationRegressionScenario.PrepareAsync(host, cancellationToken);
+        await GraphPopulationRegressionScenario.CorruptAsync(host, missing, cancellationToken);
 
         // Act
-        var result = await GraphPopulationRegressionScenario.RepairAsync(host, token);
+        var result = await GraphPopulationRegressionScenario.RepairAsync(host, cancellationToken);
 
         // Assert
         Assert.False(result.BeforeValid);
@@ -72,18 +79,19 @@ public sealed class ProviderSetPopulationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<PopulationContext>(options => new PopulationContext(options));
-        await host.Database.EnsureCreatedAsync(token);
-        await host.Database.OpenConnectionAsync(token);
-        await using (var initial = await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, token))
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await host.Database.OpenConnectionAsync(cancellationToken);
+        await using (var initial =
+            await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken))
         {
-            await GraphPopulationRegressionScenario.PrepareAsync(host, token);
-            await initial.CommitAsync(token);
+            await GraphPopulationRegressionScenario.PrepareAsync(host, cancellationToken);
+            await initial.CommitAsync(cancellationToken);
         }
 
-        var before = await GraphPopulationRegressionScenario.ActiveAsync(host, token);
+        var before = await GraphPopulationRegressionScenario.ActiveAsync(host, cancellationToken);
         var graph = host
             .Graph<GraphScalabilityAccess>()
             .InGraph(1L)
@@ -92,25 +100,28 @@ public sealed class ProviderSetPopulationTests
         // Act
         ulong replacement;
 
-        await using (var mutation = await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, token))
+        await using (var mutation =
+            await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken))
         {
             await graph
                 .Maintenance()
-                .RebuildAsync(token);
+                .RebuildAsync(cancellationToken);
 
-            replacement = await GraphPopulationRegressionScenario.ActiveAsync(host, token);
-            await mutation.RollbackAsync(token);
+            replacement = await GraphPopulationRegressionScenario.ActiveAsync(host, cancellationToken);
+            await mutation.RollbackAsync(cancellationToken);
         }
 
-        var restored = await GraphPopulationRegressionScenario.ActiveAsync(host, token);
-        await using var check = await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, token);
+        var restored = await GraphPopulationRegressionScenario.ActiveAsync(host, cancellationToken);
+        await using var check =
+            await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken);
+
         var report = await graph
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         var path = await graph
             .PathsBetween(1L, 3L)
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         // Assert
         Assert.True(replacement > before);
@@ -128,16 +139,16 @@ public sealed class ProviderSetPopulationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<IncompleteContext>(options => new IncompleteContext(options));
-        await host.Database.EnsureCreatedAsync(token);
-        await host.Database.OpenConnectionAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await host.Database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
-        await GraphPopulationRegressionScenario.PrepareIncompleteRootAsync(host, token);
+        await GraphPopulationRegressionScenario.PrepareIncompleteRootAsync(host, cancellationToken);
         var graph = host
             .Graph<GraphScalabilityAccess>()
             .InGraph(1L)
@@ -151,11 +162,11 @@ public sealed class ProviderSetPopulationTests
                 {
                     Areas = GraphValidationAreas.Structure,
                 },
-                token);
+                cancellationToken);
 
         var participating = await host
             .Set<GraphScaleNode>()
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.False(report.IsValid);
@@ -173,8 +184,7 @@ public sealed class ProviderSetPopulationTests
 
         protected override void OnModelCreating(
             ModelBuilder model
-        ) =>
-            GraphScalabilityWorkload.Configure(model, adjacency: true);
+        ) => GraphScalabilityWorkload.Configure(model, adjacency: true);
     }
 
     private sealed class IncompleteContext : DbContext

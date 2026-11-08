@@ -126,8 +126,8 @@ public sealed partial class GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.NodeLifecycle,
             Binding.Descriptor.ProviderName,
             (Executor: executor, Request: request),
-            static (state, operationToken) =>
-                state.Executor.EnsureNodeAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.EnsureNodeAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -145,8 +145,8 @@ public sealed partial class GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.NodeLifecycle,
             Binding.Descriptor.ProviderName,
             (Executor: executor, Request: request),
-            static (state, operationToken) =>
-                state.Executor.RemoveNodeAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.RemoveNodeAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -175,7 +175,7 @@ public sealed partial class GraphNodeMutation<TGraphKey, TNodeKey, TEdgeKey>
         var reference = InspectReferenceOperand();
         var support = operation is GraphNodeMutationOperation.ReadVersion
             ? GraphVersionOperations.Inspect<TGraphKey, TNodeKey, TEdgeKey>(Binding, GraphVersionRole.Node)
-            : Executor(default)
+            : Executor(CancellationToken.None)
                 .InspectNodeSupport<TGraphKey, TNodeKey, TEdgeKey>(Binding, operation, null, null);
 
         return GraphQueryQualification.Combine(support, reference);
@@ -247,8 +247,8 @@ public sealed partial class GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey,
         _node.Binding.Descriptor.ProviderName,
         (Executor: _node.Executor(cancellationToken), Request: _node.Request(GraphNodeMutationOperation.Ensure),
             Mapping: _mapping, Values: values),
-        static (state, operationToken) =>
-            state.Executor.EnsureNodeAsync(state.Request, state.Mapping, state.Values, operationToken),
+        static (state, operationCancellationToken) =>
+            state.Executor.EnsureNodeAsync(state.Request, state.Mapping, state.Values, operationCancellationToken),
         null,
         cancellationToken);
 
@@ -266,7 +266,7 @@ public sealed partial class GraphNodeDataMutation<TGraphKey, TNodeKey, TEdgeKey,
 
         var reference = _node.InspectReferenceOperand();
         var support = _node
-            .Executor(default)
+            .Executor(CancellationToken.None)
             .InspectNodeSupport<TGraphKey, TNodeKey, TEdgeKey>(
                 _node.Binding,
                 operation,

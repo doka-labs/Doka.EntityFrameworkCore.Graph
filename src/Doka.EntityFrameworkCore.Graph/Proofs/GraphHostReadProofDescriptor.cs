@@ -32,6 +32,9 @@ internal sealed class GraphHostReadProofDescriptor
         {
             var candidates = new List<GraphHostReadProofComponentDescriptor>(3);
 
+            // WHY: Append matching mapped components before considering private proof components in this same candidate
+            // list.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var role in ownerSource?.Roles.Where(role => role.Kind == kind) ?? [])
             {
                 candidates.Add(new GraphHostReadProofComponentDescriptor(role, null, ownerPath));

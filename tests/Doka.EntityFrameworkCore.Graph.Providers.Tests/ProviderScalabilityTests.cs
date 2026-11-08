@@ -27,6 +27,8 @@ public sealed class ProviderScalabilityTests
             var targets = new TheoryData<string>();
             var selected = ProviderTarget.Selected();
 
+            // WHY: Scan the indexed target selection in order when choosing the available PostgreSQL cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < selected.Count; index++)
             {
                 if (selected[index].IsPostgres)
@@ -47,6 +49,8 @@ public sealed class ProviderScalabilityTests
             var cases = new TheoryData<string, bool, int>();
             var targets = ProviderTarget.Selected();
 
+            // WHY: Scan the indexed target selection while expanding only PostgreSQL workload cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 if (!targets[index].IsPostgres)
@@ -75,8 +79,8 @@ public sealed class ProviderScalabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var services = new ScaleServices();
         var capture = false;
         var explain = new GraphSourceExplainObserver(
@@ -98,8 +102,7 @@ public sealed class ProviderScalabilityTests
 
                 for (var index = 0; index < command.Parameters.Count; index++)
                 {
-                    if (command.Parameters[index].Value is long value
-                        && value > 128)
+                    if (command.Parameters[index].Value is long and > 128)
                     {
                         return "neighbor-continued";
                     }
@@ -111,14 +114,17 @@ public sealed class ProviderScalabilityTests
             static _ => null);
 
         await using var host = database.CreateContext<ScaleContext>(options =>
+
+            // WHY: CreateContext invokes this factory synchronously before the captured owner leaves its using scope.
+            // ReSharper disable once AccessToDisposedClosure
             services.CreateContext(options, adjacency: true, explain));
 
-        await host.Database.EnsureCreatedAsync(token);
-        await host.Database.OpenConnectionAsync(token);
-        await GraphScalabilityWorkload.SeedAsync(host, 100_000, postgres: true, token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await host.Database.OpenConnectionAsync(cancellationToken);
+        await GraphScalabilityWorkload.SeedAsync(host, 100_000, postgres: true, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var graph = host
             .Graph<GraphScalabilityAccess>()
@@ -127,21 +133,29 @@ public sealed class ProviderScalabilityTests
 
         await graph
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var columns = await CatalogRowsAsync(
             host,
-            "SELECT table_name,column_name,data_type,udt_name FROM information_schema.columns "
-            + "WHERE table_schema=current_schema() AND table_name IN "
-            + "('ScaleEdges','ScaleAdjMultiArc','ScaleAdjMultiOwner') ORDER BY table_name,ordinal_position",
-            token);
+            """
+            SELECT table_name,column_name,data_type,udt_name
+            FROM information_schema.columns
+            WHERE table_schema=current_schema() AND table_name IN
+            ('ScaleEdges','ScaleAdjMultiArc','ScaleAdjMultiOwner')
+            ORDER BY table_name,ordinal_position
+            """,
+            cancellationToken);
 
         var indexes = await CatalogRowsAsync(
             host,
-            "SELECT tablename,indexname,indexdef FROM pg_indexes WHERE schemaname=current_schema() "
-            + "AND tablename IN ('ScaleEdges','ScaleAdjMultiArc','ScaleAdjMultiOwner') "
-            + "ORDER BY tablename,indexname",
-            token);
+            """
+            SELECT tablename,indexname,indexdef
+            FROM pg_indexes
+            WHERE schemaname=current_schema() AND tablename IN
+            ('ScaleEdges','ScaleAdjMultiArc','ScaleAdjMultiOwner')
+            ORDER BY tablename,indexname
+            """,
+            cancellationToken);
 
         var mapped = host
             .Model
@@ -168,7 +182,7 @@ public sealed class ProviderScalabilityTests
         {
             count = await graph
                 .IncomingNeighborsOf(5L)
-                .LongCountAsync(token);
+                .LongCountAsync(cancellationToken);
         }
         catch
         {
@@ -233,7 +247,7 @@ public sealed class ProviderScalabilityTests
     private static async Task<IReadOnlyList<string[]>> CatalogRowsAsync(
         DbContext host,
         string sql,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = host
@@ -244,9 +258,9 @@ public sealed class ProviderScalabilityTests
         command.Transaction = host.Database.CurrentTransaction?.GetDbTransaction();
         command.CommandText = sql;
         var rows = new List<string[]>();
-        await using var reader = await command.ExecuteReaderAsync(token);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
-        while (await reader.ReadAsync(token))
+        while (await reader.ReadAsync(cancellationToken))
         {
             var row = new string[reader.FieldCount];
 
@@ -270,8 +284,8 @@ public sealed class ProviderScalabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var services = new ScaleServices();
         var observer = new FailedCommandCapture();
         DbContextOptions<ScaleContext>? configured = null;
@@ -279,13 +293,21 @@ public sealed class ProviderScalabilityTests
         {
             configured = options;
 
+            // WHY: CreateContext invokes this factory synchronously before the captured owner leaves its using scope.
+            // ReSharper disable once AccessToDisposedClosure
             return services.CreateContext(options, adjacency: true, observer);
         });
 
         await using var direct = database.CreateContext<ScaleContext>(options =>
+
+            // WHY: CreateContext invokes this factory synchronously before the captured owner leaves its using scope.
+            // ReSharper disable once AccessToDisposedClosure
             services.CreateContext(options, adjacency: false, observer));
 
         await using var repeated = database.CreateContext<ScaleContext>(options =>
+
+            // WHY: CreateContext invokes this factory synchronously before the captured owner leaves its using scope.
+            // ReSharper disable once AccessToDisposedClosure
             services.CreateContext(options, adjacency: true, observer));
 
         // Act
@@ -314,12 +336,17 @@ public sealed class ProviderScalabilityTests
             configured.Extensions.Single(extension => extension.Info.IsDatabaseProvider),
             installed.Extensions.Single(extension => extension.Info.IsDatabaseProvider));
 
+        // WHY: These fixture-owned EF options hold repeatable interceptor data; first verify the added observer.
+        // ReSharper disable once PossibleMultipleEnumeration
         Assert.Contains(installedInterceptors, interceptor => ReferenceEquals(interceptor, observer));
         Assert.All(
             configured.FindExtension<CoreOptionsExtension>()
                 ?.Interceptors
             ?? Array.Empty<IInterceptor>(),
             interceptor => Assert.Contains(
+
+                // WHY: Re-read the same immutable options data to verify every original interceptor was retained.
+                // ReSharper disable once PossibleMultipleEnumeration
                 installedInterceptors,
                 candidate => ReferenceEquals(candidate, interceptor)));
     }
@@ -335,22 +362,26 @@ public sealed class ProviderScalabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var services = new ScaleServices();
-        await using var native = await ProviderNativeCommandProbe.OpenAsync(database, token);
+        await using var native = await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken);
         var failures = new FailedCommandCapture();
         await using var host = database.CreateContext<ScaleContext>(
             options =>
+
+                // WHY: CreateContext invokes this factory synchronously before the captured owner leaves its using
+                // scope.
+                // ReSharper disable once AccessToDisposedClosure
                 services.CreateContext(options, adjacency, failures),
             sharedConnection: native.Connection);
 
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         var nativeBeforeSeed = native.Capture();
         var stages = new List<GraphScaleStage>();
 
         // Act
-        await GraphScalabilityWorkload.SeedAsync(host, edges, postgres: true, token);
+        await GraphScalabilityWorkload.SeedAsync(host, edges, postgres: true, cancellationToken);
         var seedNative = native
             .Capture()
             .Since(nativeBeforeSeed);
@@ -366,7 +397,7 @@ public sealed class ProviderScalabilityTests
                 ProviderTarget.MutationIsolation,
                 _ => Task.FromResult<IReadOnlyDictionary<string, long>>(Snapshot(native)),
                 stages,
-                token,
+                cancellationToken,
                 stage => _output.WriteLine(
                     "GRAPH_SCALABILITY_STAGE "
                     + JsonSerializer.Serialize(stage)));
@@ -539,8 +570,7 @@ public sealed class ProviderScalabilityTests
 
         protected override void OnModelCreating(
             ModelBuilder model
-        ) =>
-            GraphScalabilityWorkload.Configure(model, Adjacency);
+        ) => GraphScalabilityWorkload.Configure(model, Adjacency);
     }
 
     private sealed class ScaleModelKey : IModelCacheKeyFactory

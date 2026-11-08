@@ -62,24 +62,22 @@ internal static class BellmanFordSearch
             }
         }
 
-        if (await ScanAsync(
-                source,
-                target,
-                direction,
-                relevance,
-                execution,
-                state,
-                null,
-                true,
-                cancellationToken)
-            .ConfigureAwait(false))
+        return true switch
         {
-            return -2;
-        }
-
-        return state.TryCurrent(target, out var winner)
-            ? winner
-            : -1;
+            _ when await ScanAsync(
+                    source,
+                    target,
+                    direction,
+                    relevance,
+                    execution,
+                    state,
+                    null,
+                    true,
+                    cancellationToken)
+                .ConfigureAwait(false) => -2,
+            _ when state.TryCurrent(target, out var winner) => winner,
+            _ => -1,
+        };
     }
 
     /// <summary>

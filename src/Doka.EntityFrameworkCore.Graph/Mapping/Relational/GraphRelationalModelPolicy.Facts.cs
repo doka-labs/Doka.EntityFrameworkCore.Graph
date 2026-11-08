@@ -93,7 +93,7 @@ internal abstract partial class GraphRelationalModelPolicy
                     .Sources
                     .SelectMany(source => source
                         .Roles
-                        .Where(role => role.Kind == GraphRoleKind.EntityProjection && role.NavigationName is not null)
+                        .Where(role => role is { Kind: GraphRoleKind.EntityProjection, NavigationName: not null })
                         .Select(role => role.NavigationName is { } name
                             ? source.Metadata.FindNavigation(name)
                             : null))
@@ -214,7 +214,7 @@ internal abstract partial class GraphRelationalModelPolicy
     }
 
     private GraphProviderModelFacts CaptureEntities(
-        IReadOnlyList<IConventionEntityType> entities,
+        IConventionEntityType[] entities,
         IReadOnlyList<IReadOnlyProperty> selectedProperties,
         GraphTimePrecision precision,
         GraphNativeValueFacts? fixedAddress,
@@ -254,6 +254,8 @@ internal abstract partial class GraphRelationalModelPolicy
                 properties.AddRange(CaptureProperty(entity, property));
             }
 
+            // WHY: Append native index facts in the captured metadata order before capturing principal keys.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var index in candidates)
             {
                 indexes.Add(
@@ -268,6 +270,8 @@ internal abstract partial class GraphRelationalModelPolicy
                         false));
             }
 
+            // WHY: Append principal-key facts after the native indexes in the captured metadata order.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var key in keys)
             {
                 indexes.Add(
@@ -345,28 +349,27 @@ internal abstract partial class GraphRelationalModelPolicy
         IReadOnlyList<bool>? descending,
         string? filter,
         bool principal
-    )
-        => new(
-            entity.Name,
-            name,
-            true,
-            false,
-            filter is not null,
-            filter is not null
-                ? "A filtered index does not establish the complete graph access domain."
-                : null)
-        {
-            IsPrincipalKey = principal,
-            IsUnique = unique,
-            Properties = Array.AsReadOnly(
-                properties
-                    .Select(property => property.Name)
-                    .ToArray()),
-            Descending = descending is null
-                ? null
-                : Array.AsReadOnly(descending.ToArray()),
-            Filter = filter,
-        };
+    ) => new(
+        entity.Name,
+        name,
+        true,
+        false,
+        filter is not null,
+        filter is not null
+            ? "A filtered index does not establish the complete graph access domain."
+            : null)
+    {
+        IsPrincipalKey = principal,
+        IsUnique = unique,
+        Properties = Array.AsReadOnly(
+            properties
+                .Select(property => property.Name)
+                .ToArray()),
+        Descending = descending is null
+            ? null
+            : Array.AsReadOnly(descending.ToArray()),
+        Filter = filter,
+    };
 
     private GraphNativePropertyFacts[] ProjectionFacts(
         IEnumerable<IConventionNavigation> navigations
@@ -378,13 +381,23 @@ internal abstract partial class GraphRelationalModelPolicy
             .Select(navigation => navigation.ForeignKey)
             .Distinct())
         {
-            foreach (var property in foreign.Properties)
+            // WHY: Use indexed traversal of the property list to capture foreign-key projection facets in their native
+            // coordinate order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var propertyIndex = 0; propertyIndex < foreign.Properties.Count; propertyIndex++)
             {
+                var property = foreign.Properties[propertyIndex];
+
                 properties.AddRange(CaptureProperty(foreign.DeclaringEntityType, property));
             }
 
-            foreach (var property in foreign.PrincipalKey.Properties)
+            // WHY: Use indexed traversal of the property list to capture foreign-key projection facets in their native
+            // coordinate order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var propertyIndex = 0; propertyIndex < foreign.PrincipalKey.Properties.Count; propertyIndex++)
             {
+                var property = foreign.PrincipalKey.Properties[propertyIndex];
+
                 properties.AddRange(CaptureProperty(foreign.PrincipalEntityType, property));
             }
         }

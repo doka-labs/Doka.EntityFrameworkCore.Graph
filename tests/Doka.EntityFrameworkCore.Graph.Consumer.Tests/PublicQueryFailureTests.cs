@@ -20,13 +20,13 @@ public sealed class PublicQueryFailureTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await ScimMembershipConsumerTests.SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await ScimMembershipConsumerTests.SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = context
             .Graph<ScimMembershipGraph>()
@@ -36,14 +36,14 @@ public sealed class PublicQueryFailureTests
             .ReachableFrom(ScimMembershipConsumerTests.UserKey);
 
         // Act
-        var failure = await Record.ExceptionAsync(() => query.ToListAsync(token));
-        var exploration = await query.ExploreAsync(token);
+        var failure = await Record.ExceptionAsync(() => query.ToListAsync(cancellationToken));
+        var exploration = await query.ExploreAsync(cancellationToken);
         var reusable = await context
             .Graph<ScimMembershipGraph>()
             .InGraph(ScimMembershipConsumerTests.DirectoryId)
             .Structural()
             .Nodes
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -66,13 +66,13 @@ public sealed class PublicQueryFailureTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await ScimMembershipConsumerTests.SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await ScimMembershipConsumerTests.SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = context
             .Graph<ScimMembershipGraph>()
@@ -85,8 +85,8 @@ public sealed class PublicQueryFailureTests
         var request = new GraphPageRequest.Offset(0, 2, true);
 
         // Act
-        var failure = await Record.ExceptionAsync(() => query.ToPageAsync(request, token));
-        var exploration = await query.ExplorePageAsync(request, token);
+        var failure = await Record.ExceptionAsync(() => query.ToPageAsync(request, cancellationToken));
+        var exploration = await query.ExplorePageAsync(request, cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -111,8 +111,8 @@ public sealed class PublicQueryFailureTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         var query = context
             .Graph<ScimMembershipGraph>()
@@ -120,7 +120,7 @@ public sealed class PublicQueryFailureTests
             .Structural()
             .Nodes;
 
-        using var canceled = CancellationTokenSource.CreateLinkedTokenSource(token);
+        using var canceled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         canceled.Cancel();
 
         // Act
@@ -162,8 +162,8 @@ public sealed class PublicQueryFailureTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await using var foreign = database.CreateContext();
         var nodes = context
@@ -174,6 +174,9 @@ public sealed class PublicQueryFailureTests
 
         // Act
         var failure = Record.Exception(() => nodes.WhereExists(
+
+            // WHY: Record.Exception invokes this query construction before the foreign context is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             foreign.Resources,
             (node, resource) => node.Key.Kind == resource.Kind && node.Key.Id == resource.Id));
 
@@ -205,13 +208,13 @@ public sealed class PublicQueryFailureTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await ScimMembershipConsumerTests.SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await ScimMembershipConsumerTests.SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = context
             .Graph<ScimMembershipGraph>()
@@ -221,13 +224,15 @@ public sealed class PublicQueryFailureTests
             .Where(_ => false);
 
         // Act
-        var failure = await Record.ExceptionAsync(() => query.ToPageAsync(new GraphPageRequest.Offset(0, 0), token));
+        var failure =
+            await Record.ExceptionAsync(() => query.ToPageAsync(new GraphPageRequest.Offset(0, 0), cancellationToken));
+
         var reusable = await context
             .Graph<ScimMembershipGraph>()
             .InGraph(ScimMembershipConsumerTests.DirectoryId)
             .Structural()
             .Nodes
-            .AnyAsync(token);
+            .AnyAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -247,13 +252,13 @@ public sealed class PublicQueryFailureTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await ScimMembershipConsumerTests.SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await ScimMembershipConsumerTests.SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = context
             .Graph<ScimMembershipGraph>()
@@ -264,14 +269,20 @@ public sealed class PublicQueryFailureTests
         var returned = 0;
 
         // Act
-        await foreach (var node in query.AsAsyncEnumerable(token))
+        await foreach (var node in query
+            .AsAsyncEnumerable(cancellationToken)
+
+            // WHY: AsAsyncEnumerable already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken))
         {
             returned++;
 
             break;
         }
 
-        var remaining = await query.LongCountAsync(token);
+        var remaining = await query.LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, returned);

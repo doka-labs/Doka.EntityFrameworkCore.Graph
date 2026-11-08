@@ -149,11 +149,9 @@ internal static class GraphDeclarationStore
 
     internal static IReadOnlyList<GraphDefinitionDeclaration> Get(
         IMutableModel model
-    ) =>
-        model.FindAnnotation(AnnotationName)
-            ?.Value is IReadOnlyList<GraphDefinitionDeclaration> declarations
-            ? declarations
-            : [];
+    ) => model.FindAnnotation(AnnotationName)
+            ?.Value as IReadOnlyList<GraphDefinitionDeclaration>
+        ?? [];
 
     internal static void Set(
         IMutableModel model,

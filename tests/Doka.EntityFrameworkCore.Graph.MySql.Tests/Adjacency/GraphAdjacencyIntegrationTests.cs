@@ -25,8 +25,13 @@ public sealed class GraphAdjacencyIntegrationTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "inactive");
                 cases.Add(target.Alias, "document");
             }
@@ -164,10 +169,14 @@ public sealed class GraphAdjacencyIntegrationTests
         await MaintenanceFixture.ExecuteAsync(
             context,
             corruption is "inactive"
-                ? "UPDATE `Maint_Scope` SET `ActiveGeneration` = NULL, `ActiveShape` = NULL, `ActiveProof` "
-                + "= NULL WHERE `S0` = 7"
-                : "UPDATE `Maint_Generation` SET `ShapeDocument` = CONCAT(X'00', "
-                + "SUBSTRING(`ShapeDocument`, 2)) WHERE `S0` = 7",
+                ? """
+                UPDATE `Maint_Scope`
+                SET `ActiveGeneration` = NULL, `ActiveShape` = NULL, `ActiveProof` = NULL WHERE `S0` = 7
+                """
+                : """
+                UPDATE `Maint_Generation` SET `ShapeDocument` = CONCAT(X'00', SUBSTRING(`ShapeDocument`, 2))
+                WHERE `S0` = 7
+                """,
             cancellationToken);
 
         // Act
@@ -396,11 +405,12 @@ public sealed class GraphAdjacencyIntegrationTests
         await context.Database.OpenConnectionAsync(cancellationToken);
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `NativeGraphs` (`Id`) VALUES (7);"
-            + "INSERT INTO `NativeNodes` (`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`) VALUES"
-            + " (11,7,21,0,1),(12,7,22,0,1);"
-            + "INSERT INTO `NativeEdges` (`StorageId`,`GraphId`,`FromId`,`ToId`,`TenantId`,`Enabled`)"
-            + " VALUES (31,7,21,22,0,1)",
+            """
+            INSERT INTO `NativeGraphs` (`Id`)
+            VALUES (7);INSERT INTO `NativeNodes` (`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`)
+            VALUES (11,7,21,0,1),(12,7,22,0,1);INSERT INTO `NativeEdges` (`StorageId`,`GraphId`,`FromId`,
+            `ToId`,`TenantId`,`Enabled`) VALUES (31,7,21,22,0,1)
+            """,
             cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(

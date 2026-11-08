@@ -8,15 +8,15 @@ internal static class MySqlTestSessionFacts
         MySqlConnection connection,
         MySqlTransaction transaction,
         string table,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "SHOW CREATE TABLE `" + table.Replace("`", "``", StringComparison.Ordinal) + "`";
-        await using var reader = Assert.IsType<MySqlDataReader>(await command.ExecuteReaderAsync(token));
+        command.CommandText = $$"""SHOW CREATE TABLE `{{table.Replace("`", "``", StringComparison.Ordinal)}}`""";
+        await using var reader = Assert.IsType<MySqlDataReader>(await command.ExecuteReaderAsync(cancellationToken));
         Assert.Equal(2, reader.FieldCount);
-        Assert.True(await reader.ReadAsync(token));
+        Assert.True(await reader.ReadAsync(cancellationToken));
         Assert.Equal(table, reader.GetString(0));
         var declaration = reader.GetString(1);
 
@@ -25,8 +25,8 @@ internal static class MySqlTestSessionFacts
         Assert.DoesNotContain("GENERATED ALWAYS", declaration, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(" ON UPDATE ", declaration, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("CURRENT_TIMESTAMP", declaration, StringComparison.OrdinalIgnoreCase);
-        Assert.False(await reader.ReadAsync(token));
-        Assert.False(await reader.NextResultAsync(token));
+        Assert.False(await reader.ReadAsync(cancellationToken));
+        Assert.False(await reader.NextResultAsync(cancellationToken));
     }
 
     /// <summary>Records original native header and NULL/value evidence without interpreting text as SQL NULL.</summary>
@@ -61,18 +61,18 @@ internal static class MySqlTestSessionFacts
     internal static async Task<T> ReadLockObservationAsync<T>(
         SemaphoreSlim gate,
         Func<CancellationToken, Task<T>> read,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await gate.WaitAsync(token);
+        await gate.WaitAsync(cancellationToken);
 
         try
         {
             // WHY: INNODB_TRX snapshots need more than 100ms without another diagnostic read to refresh.
             // Own the quiet interval and read together so concurrent observers cannot keep stale snapshots alive.
-            await Task.Delay(TimeSpan.FromMilliseconds(125), token);
+            await Task.Delay(TimeSpan.FromMilliseconds(125), cancellationToken);
 
-            return await read(token);
+            return await read(cancellationToken);
         }
         finally
         {
@@ -93,19 +93,23 @@ internal static class MySqlTestSessionFacts
     internal static string SessionSql(
         DbContext context
     ) => IsMariaDb(context)
-        ? "SELECT VERSION(), @@session.tx_isolation, @@session.autocommit, "
-        + "@@session.innodb_snapshot_isolation, @@session.optimizer_switch, @@in_transaction, CONNECTION_ID()"
+        ? """
+        SELECT VERSION(), @@session.tx_isolation, @@session.autocommit, @@session.innodb_snapshot_isolation,
+        @@session.optimizer_switch, @@in_transaction, CONNECTION_ID()
+        """
 
         // WHY: MySQL has current locking reads without MariaDB's strict-snapshot option. Its false value
         // here describes that effective profile; the retained VERSION identifies the absent option.
-        : "SELECT VERSION(), @@session.transaction_isolation, @@session.autocommit, "
-        + "FALSE, @@session.optimizer_switch, FALSE, CONNECTION_ID()";
+        : """
+        SELECT VERSION(), @@session.transaction_isolation, @@session.autocommit, FALSE,
+        @@session.optimizer_switch, FALSE, CONNECTION_ID()
+        """;
 
     /// <summary>Applies a real MariaDB profile or proves MySQL rejects that exact extension request.</summary>
     internal static async Task ApplySnapshotProfileAsync(
         DbContext context,
         bool enabled,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = context
@@ -120,14 +124,16 @@ internal static class MySqlTestSessionFacts
 
         if (IsMariaDb(context))
         {
-            await command.ExecuteNonQueryAsync(token);
+            await command.ExecuteNonQueryAsync(cancellationToken);
 
             return;
         }
 
         // WHY: The extension's absence is an asserted native negative control. Each caller then
         // exercises the ordinary MySQL locking/protection route instead of pretending to enable it.
-        var unsupported = await Record.ExceptionAsync(async () => await command.ExecuteNonQueryAsync(token));
+        var unsupported =
+            await Record.ExceptionAsync(async () => await command.ExecuteNonQueryAsync(cancellationToken));
+
         Assert.Equal(
             1193,
             Assert.IsType<MySqlException>(unsupported)
@@ -137,7 +143,7 @@ internal static class MySqlTestSessionFacts
     /// <summary>Reads the actual extension flag, returning null when this engine exposes no such variable.</summary>
     internal static async Task<bool?> ReadSnapshotProfileAsync(
         DbContext context,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = context
@@ -147,9 +153,9 @@ internal static class MySqlTestSessionFacts
 
         command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
         command.CommandText = "SHOW SESSION VARIABLES LIKE 'innodb_snapshot_isolation'";
-        await using var reader = await command.ExecuteReaderAsync(token);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
-        if (!await reader.ReadAsync(token))
+        if (!await reader.ReadAsync(cancellationToken))
         {
             return null;
         }
@@ -163,7 +169,7 @@ internal static class MySqlTestSessionFacts
                 _ => throw new InvalidOperationException("The observed native snapshot flag has an unknown value."),
             };
 
-        if (await reader.ReadAsync(token))
+        if (await reader.ReadAsync(cancellationToken))
         {
             throw new InvalidOperationException("The actual native snapshot variable is not unique.");
         }
@@ -174,19 +180,19 @@ internal static class MySqlTestSessionFacts
     /// <summary>Proves transaction activity using an owned native marker when no system variable exists.</summary>
     internal static Task<bool> ReadTransactionActiveAsync(
         DbContext context,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         Action<DbCommand, string>? observe = null
     ) => ReadTransactionActiveAsync(
         context.Database.GetDbConnection(),
         context.Database.CurrentTransaction?.GetDbTransaction(),
-        token,
+        cancellationToken,
         observe);
 
     /// <summary>Uses the same native witness for fixtures borrowing an already open raw connection.</summary>
     internal static async Task<bool> ReadTransactionActiveAsync(
         DbConnection connection,
         DbTransaction? transaction,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         Action<DbCommand, string>? observe = null
     )
     {
@@ -198,7 +204,7 @@ internal static class MySqlTestSessionFacts
             command.CommandText = "SELECT @@in_transaction";
             observe?.Invoke(command, "scalar");
 
-            return Convert.ToBoolean(await command.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+            return Convert.ToBoolean(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
         }
 
         // WHY: SAVEPOINT does not start an InnoDB consistent read. Outside a transaction MySQL
@@ -208,15 +214,15 @@ internal static class MySqlTestSessionFacts
                 .NewGuid()
                 .ToString("N");
 
-        command.CommandText = "SAVEPOINT `" + marker + "`";
+        command.CommandText = $$"""SAVEPOINT `{{marker}}`""";
         observe?.Invoke(command, "nonquery");
-        await command.ExecuteNonQueryAsync(token);
-        command.CommandText = "RELEASE SAVEPOINT `" + marker + "`";
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        command.CommandText = $$"""RELEASE SAVEPOINT `{{marker}}`""";
         observe?.Invoke(command, "nonquery");
 
         try
         {
-            await command.ExecuteNonQueryAsync(token);
+            await command.ExecuteNonQueryAsync(cancellationToken);
 
             return true;
         }

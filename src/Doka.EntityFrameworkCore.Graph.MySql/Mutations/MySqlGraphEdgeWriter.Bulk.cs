@@ -65,167 +65,166 @@ internal static partial class MySqlGraphEdgeWriter
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
-        where TCorrelation : notnull =>
-        MySqlGraphMutationGroup.RunCompositeAsync(
-            request.Binding,
-            async token =>
+        where TCorrelation : notnull => MySqlGraphMutationGroup.RunCompositeAsync(
+        request.Binding,
+        async callbackCancellationToken =>
+        {
+            var stage = await MySqlGraphMutationBoundaryRunner
+                .RunAsync(
+                    new BulkStageUnit<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
+                        request,
+                        consume is not null,
+                        callbackCancellationToken),
+                    callbackCancellationToken)
+                .ConfigureAwait(false);
+
+            var binding = request.Binding.WithoutVersion();
+            var added = 0L;
+            var existing = 0L;
+            IQueryable<GraphBulkCorrelationRow<TCorrelation>>? correlations = null;
+
+            if (consume is not null)
             {
-                var stage = await MySqlGraphMutationBoundaryRunner
-                    .RunAsync(
-                        new BulkStageUnit<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
-                            request,
-                            consume is not null,
-                            token),
-                        token)
+                // WHY: Publish the real native input ordinals before applying inputs. Flushing
+                // a direct buffer afterwards would change ordinals under nonunit AUTO_INCREMENT.
+                correlations = await stage
+                    .CorrelationsAsync(callbackCancellationToken)
                     .ConfigureAwait(false);
+            }
 
-                var binding = request.Binding.WithoutVersion();
-                var added = 0L;
-                var existing = 0L;
-                IQueryable<GraphBulkCorrelationRow<TCorrelation>>? correlations = null;
+            var bundled = !request.Named
+                && request.Binding.Options.Algorithms?.MutationComparison?.GeneratedCapture
+                    is GraphGeneratedCaptureStrategy.BundledReadback
+                && GraphGeneratedBatchQualification.IsLocal(
+                    request.Binding.HostBinding,
+                    request.Binding.VersionPreconditions.Count)
+                && MySqlGraphMutationGroup.Find(request.Binding.HostBinding)
+                    ?.CaptureDirect is not true;
 
-                if (consume is not null)
+            if (bundled)
+            {
+                added = await CreateBatchesAsync(stage, request, consume is not null, callbackCancellationToken)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                for (var ordinal = 0L; ordinal < stage.Count; ordinal++)
                 {
-                    // WHY: Publish the real native input ordinals before applying inputs. Flushing
-                    // a direct buffer afterwards would change ordinals under nonunit AUTO_INCREMENT.
-                    correlations = await stage
-                        .CorrelationsAsync(token)
+                    var captured = await stage
+                        .ReadAsync(ordinal, callbackCancellationToken)
                         .ConfigureAwait(false);
-                }
 
-                var bundled = !request.Named
-                    && request.Binding.Options.Algorithms?.MutationComparison?.GeneratedCapture
-                        is GraphGeneratedCaptureStrategy.BundledReadback
-                    && GraphGeneratedBatchQualification.IsLocal(
-                        request.Binding.HostBinding,
-                        request.Binding.VersionPreconditions.Count)
-                    && MySqlGraphMutationGroup.Find(request.Binding.HostBinding)
-                        ?.CaptureDirect is not true;
+                    var row = stage.Layout.Restore(captured.Values, default!);
+                    var input = stage.Layout.Input(captured.Values);
+                    EdgeReference<TGraphKey, TNodeKey, TEdgeKey> reference;
 
-                if (bundled)
-                {
-                    added = await CreateBatchesAsync(stage, request, consume is not null, token)
-                        .ConfigureAwait(false);
-                }
-                else
-                {
-                    for (var ordinal = 0L; ordinal < stage.Count; ordinal++)
+                    if (request.Named)
                     {
-                        var captured = await stage
-                            .ReadAsync(ordinal, token)
+                        var receipt = await MySqlGraphMutationBoundaryRunner
+                            .RunAsync(
+                                new AddUnit<TGraphKey, TNodeKey, TEdgeKey>(
+                                    new GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey>(
+                                        binding,
+                                        row.Key.Value,
+                                        row.Structure,
+                                        default),
+                                    input,
+                                    callbackCancellationToken),
+                                callbackCancellationToken)
                             .ConfigureAwait(false);
 
-                        var row = stage.Layout.Restore(captured.Values, default!);
-                        var input = stage.Layout.Input(captured.Values);
-                        EdgeReference<TGraphKey, TNodeKey, TEdgeKey> reference;
+                        reference = receipt.Edge;
 
-                        if (request.Named)
+                        if (receipt.Outcome is GraphAddOutcome.Added)
                         {
-                            var receipt = await MySqlGraphMutationBoundaryRunner
-                                .RunAsync(
-                                    new AddUnit<TGraphKey, TNodeKey, TEdgeKey>(
-                                        new GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey>(
-                                            binding,
-                                            row.Key.Value,
-                                            row.Structure,
-                                            default),
-                                        input,
-                                        token),
-                                    token)
-                                .ConfigureAwait(false);
-
-                            reference = receipt.Edge;
-
-                            if (receipt.Outcome is GraphAddOutcome.Added)
-                            {
-                                added++;
-                            }
-                            else
-                            {
-                                existing++;
-                            }
+                            added++;
                         }
                         else
                         {
-                            reference = await CreateAsync(
-                                    new GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey>(
-                                        binding,
-                                        row.Structure),
-                                    input,
-                                    token)
-                                .ConfigureAwait(false);
-
-                            added++;
-                        }
-
-                        if (consume is not null)
-                        {
-                            await stage
-                                .Outputs
-                                .RecordAsync(
-                                    new GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>(
-                                        captured.Ordinal,
-                                        GraphDirectEdgeChangeKind.Added,
-                                        reference),
-                                    token)
-                                .ConfigureAwait(false);
+                            existing++;
                         }
                     }
-                }
-
-                if (consume is not null)
-                {
-                    var created = await stage
-                        .Outputs
-                        .PublishRelationAsync(token)
-                        .ConfigureAwait(false);
-
-                    var relation = created.Join(
-                        correlations!,
-                        change => change.OperationIndex,
-                        input => input.Ordinal,
-                        (change, input) => new GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
-                            input.Value,
-                            change.Edge));
-
-                    var active = true;
-                    var group = MySqlGraphMutationGroup.Find(request.Binding.HostBinding)
-                        ?? throw new InvalidOperationException("Generated output requires its actual mutation owner.");
-
-                    var effects = new GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>(
-                        relation,
-                        cancellation =>
-                        {
-                            ObjectDisposedException.ThrowIf(!active, stage);
-                            stage.Frame.Validate(cancellation);
-                        },
-                        group.EffectLifetime);
-
-                    try
+                    else
                     {
-                        await MySqlGraphMutationGroup
-                            .HandAsync(
-                                request.Binding.HostBinding,
-                                cancellation => consume(effects, cancellation),
-                                token)
+                        reference = await CreateAsync(
+                                new GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey>(
+                                    binding,
+                                    row.Structure),
+                                input,
+                                callbackCancellationToken)
+                            .ConfigureAwait(false);
+
+                        added++;
+                    }
+
+                    if (consume is not null)
+                    {
+                        await stage
+                            .Outputs
+                            .RecordAsync(
+                                new GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>(
+                                    captured.Ordinal,
+                                    GraphDirectEdgeChangeKind.Added,
+                                    reference),
+                                callbackCancellationToken)
                             .ConfigureAwait(false);
                     }
-                    finally
-                    {
-                        active = false;
-                    }
                 }
+            }
 
-                return new GraphAddBatchReceipt(added, existing);
-            },
-            cancellationToken);
+            if (consume is not null)
+            {
+                var created = await stage
+                    .Outputs
+                    .PublishRelationAsync(callbackCancellationToken)
+                    .ConfigureAwait(false);
+
+                var relation = created.Join(
+                    correlations!,
+                    change => change.OperationIndex,
+                    input => input.Ordinal,
+                    (change, input) => new GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
+                        input.Value,
+                        change.Edge));
+
+                var active = true;
+                var group = MySqlGraphMutationGroup.Find(request.Binding.HostBinding)
+                    ?? throw new InvalidOperationException("Generated output requires its actual mutation owner.");
+
+                var effects = new GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>(
+                    relation,
+                    innerCancellationToken =>
+                    {
+                        ObjectDisposedException.ThrowIf(!active, stage);
+                        stage.Frame.Validate(innerCancellationToken);
+                    },
+                    group.EffectLifetime);
+
+                try
+                {
+                    await MySqlGraphMutationGroup
+                        .HandAsync(
+                            request.Binding.HostBinding,
+                            innerCancellationToken => consume(effects, innerCancellationToken),
+                            callbackCancellationToken)
+                        .ConfigureAwait(false);
+                }
+                finally
+                {
+                    active = false;
+                }
+            }
+
+            return new GraphAddBatchReceipt(added, existing);
+        },
+        cancellationToken);
 
     /// <summary>Feeds bounded complete input groups to genuine native generated-original readback.</summary>
     private static async ValueTask<long> CreateBatchesAsync<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
         MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> stage,
         GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,
         bool references,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
@@ -251,7 +250,9 @@ internal static partial class MySqlGraphEdgeWriter
                 borrowed: !stage.ReadsNativeSnapshots))
             {
                 await capture
-                    .CaptureAsync((index, operationToken) => stage.ReadAsync(added + index, operationToken), token)
+                    .CaptureAsync((index, operationCancellationToken) =>
+                            stage.ReadAsync(added + index, operationCancellationToken),
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 outputs = await MySqlGraphMutationBoundaryRunner
@@ -260,8 +261,8 @@ internal static partial class MySqlGraphEdgeWriter
                             binding,
                             capture.Rows,
                             stage.Layout,
-                            token),
-                        token)
+                            cancellationToken),
+                        cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -272,6 +273,9 @@ internal static partial class MySqlGraphEdgeWriter
 
             if (references)
             {
+                // WHY: CreateBatchesAsync walks outputs in stored order, completing each native operation before
+                // advancing.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < outputs.Count; index++)
                 {
                     var output = outputs[index];
@@ -282,7 +286,7 @@ internal static partial class MySqlGraphEdgeWriter
                                 output.Ordinal,
                                 GraphDirectEdgeChangeKind.Added,
                                 output.Edge),
-                            token)
+                            cancellationToken)
                         .ConfigureAwait(false);
                 }
             }

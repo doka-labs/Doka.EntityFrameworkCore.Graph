@@ -62,6 +62,9 @@ internal static class GraphRelationalPhysicalIdentity
 
         Expression same = Expression.Constant(true);
 
+        // WHY: Compose native equality by correspondence index while preserving the left-associated expression shape.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < correspondence.Count; index++)
         {
             var pair = correspondence[index];
@@ -156,8 +159,7 @@ internal static class GraphRelationalPhysicalIdentity
 
     private static GraphQueryException Unqualified(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 }
 
 /// <summary>Builds scoped endpoint membership and ambiguity witnesses in native SQL.</summary>
@@ -203,6 +205,8 @@ internal static class GraphRelationalEndpointMembership
         var selected = new List<(GraphSourceDescriptor Source, IQueryable Root)>();
         Expression exists = Expression.Constant(false);
 
+        // WHY: Keep ordered index access to bind source and witness metadata in its stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < sources.Count; index++)
         {
             var source = sources[index];
@@ -283,6 +287,8 @@ internal static class GraphRelationalEndpointMembership
     {
         Expression ambiguous = Expression.Constant(false);
 
+        // WHY: Keep ordered index access to inspect competing source claims in their stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < sources.Count; index++)
         {
             var source = sources[index];

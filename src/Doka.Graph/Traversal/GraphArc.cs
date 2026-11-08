@@ -91,6 +91,6 @@ internal static class GraphArcRules
             throw new InvalidOperationException("The source projected a directed edge in the wrong orientation.");
         }
 
-        return arc.IsNodeAdmitted && arc.IsEdgeAdmitted;
+        return arc is { IsNodeAdmitted: true, IsEdgeAdmitted: true };
     }
 }

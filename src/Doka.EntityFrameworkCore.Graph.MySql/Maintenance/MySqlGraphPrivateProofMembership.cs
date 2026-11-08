@@ -309,8 +309,7 @@ internal static class MySqlGraphPrivateProofMembership
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     private sealed class Occurrence
     {

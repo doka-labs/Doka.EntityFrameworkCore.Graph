@@ -41,7 +41,7 @@ internal sealed class GraphTemporalRoleValues : IDisposable
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow row,
         IReadOnlyList<GraphRoleDescriptor> roles,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var retained = checked(roles.Count + 1L);
@@ -50,15 +50,12 @@ internal sealed class GraphTemporalRoleValues : IDisposable
         try
         {
             var values = await store
-                .ProjectAsync(row, roles, token)
+                .ProjectAsync(row, roles, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (values.Length != roles.Count)
-            {
-                throw GraphRelationalMutationRows.Invariant("A selected native role projection changed its shape.");
-            }
-
-            return new GraphTemporalRoleValues(store.Execution, values, retained);
+            return values.Length != roles.Count
+                ? throw GraphRelationalMutationRows.Invariant("A selected native role projection changed its shape.")
+                : new GraphTemporalRoleValues(store.Execution, values, retained);
         }
         catch
         {

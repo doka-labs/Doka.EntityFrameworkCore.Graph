@@ -17,6 +17,8 @@ internal sealed partial class SqliteGraphWorkspaceDialect
         var handle = native.Handle ?? throw GraphRelationalLookupInventory.Invalid();
         var table = row.GetTableName()!;
 
+        // WHY: Qualify each declared index before comparing the provider's physical lookup inventory.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var index in row.GetIndexes())
         {
             if (!CanIndexLookup(
@@ -38,11 +40,18 @@ internal sealed partial class SqliteGraphWorkspaceDialect
         command.Transaction = session.Context.Database.CurrentTransaction?.GetDbTransaction()
             as SqliteTransaction;
 
-        command.CommandText = "SELECT il.name, ix.seqno, ix.name, il.\"unique\" = 0 AND il.partial = 0 "
-            + "AND ix.\"desc\" = 0 AND ix.cid >= 0, ix.coll "
-            + "FROM pragma_index_list(@table, 'main') il "
-            + "LEFT JOIN pragma_index_xinfo(il.name, 'main') ix ON ix.\"key\" = 1 "
-            + "WHERE il.origin <> 'pk' ORDER BY il.name, ix.seqno";
+        command.CommandText = """
+        SELECT il.name, ix.seqno, ix.name, il."unique" = 0
+        AND il.partial = 0
+        AND ix."desc" = 0
+        AND ix.cid >= 0, ix.coll
+        FROM pragma_index_list(@table, 'main') il
+        LEFT
+        JOIN pragma_index_xinfo(il.name, 'main') ix
+        ON ix."key" = 1
+        WHERE il.origin <> 'pk'
+        ORDER BY il.name, ix.seqno
+        """;
 
         command.Parameters.AddWithValue("table", table);
         var observed = new List<(string Name, int Ordinal, string Column, bool Qualified)>();

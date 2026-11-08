@@ -89,19 +89,13 @@ public readonly struct GraphReference<TGraphKey> : IEquatable<GraphReference<TGr
     public static bool operator ==(
         GraphReference<TGraphKey> left,
         GraphReference<TGraphKey> right
-    )
-    {
-        return left.Equals(right);
-    }
+    ) => left.Equals(right);
 
     /// <summary>Compares references for inequality using CLR key equality.</summary>
     public static bool operator !=(
         GraphReference<TGraphKey> left,
         GraphReference<TGraphKey> right
-    )
-    {
-        return !left.Equals(right);
-    }
+    ) => !left.Equals(right);
 }
 
 /// <summary>Creates mapping-qualified equality for graph-instance references.</summary>

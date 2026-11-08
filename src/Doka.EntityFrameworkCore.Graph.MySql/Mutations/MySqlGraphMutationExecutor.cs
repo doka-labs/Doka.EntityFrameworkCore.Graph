@@ -13,8 +13,9 @@ internal sealed partial class MySqlGraphMutationExecutor : GraphMutationExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphAdjacencyRebuild.InspectSupport<TGraphKey, TNodeKey, TEdgeKey>(binding, operation);
+        where TEdgeKey : notnull => MySqlGraphAdjacencyRebuild.InspectSupport<TGraphKey, TNodeKey, TEdgeKey>(
+        binding,
+        operation);
 
     /// <inheritdoc />
     public Task<GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>> ValidateAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -24,8 +25,10 @@ internal sealed partial class MySqlGraphMutationExecutor : GraphMutationExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphAdjacencyRebuild.ValidateAsync<TGraphKey, TNodeKey, TEdgeKey>(binding, options, cancellationToken);
+        where TEdgeKey : notnull => MySqlGraphAdjacencyRebuild.ValidateAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        binding,
+        options,
+        cancellationToken);
 
     /// <inheritdoc />
     public Task<GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>> PlanRebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -35,8 +38,10 @@ internal sealed partial class MySqlGraphMutationExecutor : GraphMutationExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphAdjacencyRebuild.PlanRebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(binding, mode, cancellationToken);
+        where TEdgeKey : notnull => MySqlGraphAdjacencyRebuild.PlanRebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        binding,
+        mode,
+        cancellationToken);
 
     /// <inheritdoc />
     public Task<GraphRebuildReceipt<TGraphKey>> RebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -45,8 +50,9 @@ internal sealed partial class MySqlGraphMutationExecutor : GraphMutationExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphAdjacencyRebuild.RebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(binding, cancellationToken);
+        where TEdgeKey : notnull => MySqlGraphAdjacencyRebuild.RebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        binding,
+        cancellationToken);
 
     /// <inheritdoc />
     protected override GraphSupport QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(

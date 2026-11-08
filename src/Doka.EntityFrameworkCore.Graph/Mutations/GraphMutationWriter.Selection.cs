@@ -91,12 +91,12 @@ public sealed class GraphEdgeSelection<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.Bulk,
             Binding.Descriptor.ProviderName,
             this,
-            static (state, operationToken) => state
+            static (state, operationCancellationToken) => state
                 .Binding
                 .ResolveExecutor()
                 .ExecuteSelectionAsync(
                     state,
-                    operationToken),
+                    operationCancellationToken),
             null,
             cancellationToken);
     }

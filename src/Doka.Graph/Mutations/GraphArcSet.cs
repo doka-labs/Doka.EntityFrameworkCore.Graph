@@ -44,13 +44,7 @@ internal readonly struct GraphArcSet
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="index" /> is outside this set.</exception>
     internal bool IsReversed(
         int index
-    )
-    {
-        if ((uint)index >= _count)
-        {
-            throw new ArgumentOutOfRangeException(nameof(index));
-        }
-
-        return index is 1;
-    }
+    ) => (uint)index >= _count
+        ? throw new ArgumentOutOfRangeException(nameof(index))
+        : index is 1;
 }

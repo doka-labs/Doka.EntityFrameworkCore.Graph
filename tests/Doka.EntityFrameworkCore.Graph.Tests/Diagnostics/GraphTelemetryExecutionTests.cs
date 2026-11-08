@@ -11,11 +11,11 @@ public sealed class GraphTelemetryExecutionTests
     public async Task PublicPathPublishesNumericWorkAndReleasedOwnership()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await GraphTelemetryDatabase.CreateAsync(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await GraphTelemetryDatabase.CreateAsync(cancellationToken);
         await using var transaction = await database.Context.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
-            token);
+            cancellationToken);
 
         using var listener = new GraphTelemetryProbe();
 
@@ -23,25 +23,30 @@ public sealed class GraphTelemetryExecutionTests
         var result = await database
             .Scope
             .PathsBetween(1, 2)
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphPathOutcome.Found, result.Outcome);
         Assert.Contains(
             listener.Measurements,
-            item => item.Name == "doka.graph.execution.work"
+            item => item is { Name: "doka.graph.execution.work", Value: > 0 });
+
+        Assert.Contains(
+            listener.Measurements,
+            item => item.Name == "doka.graph.execution.ownership"
+                && item.Tags.Any(
+                    // WHY: Equals retains object dispatch for tag values; a constant pattern restricts their type.
+                    // ReSharper disable once MergeIntoPattern
+                    tag => tag.Key is "graph.measure" && Equals(tag.Value, "peak"))
                 && item.Value > 0);
 
         Assert.Contains(
             listener.Measurements,
             item => item.Name == "doka.graph.execution.ownership"
-                && item.Tags.Any(tag => tag.Key == "graph.measure" && Equals(tag.Value, "peak"))
-                && item.Value > 0);
-
-        Assert.Contains(
-            listener.Measurements,
-            item => item.Name == "doka.graph.execution.ownership"
-                && item.Tags.Any(tag => tag.Key == "graph.measure" && Equals(tag.Value, "retained"))
+                && item.Tags.Any(
+                    // WHY: Equals retains object dispatch for tag values; a constant pattern restricts their type.
+                    // ReSharper disable once MergeIntoPattern
+                    tag => tag.Key is "graph.measure" && Equals(tag.Value, "retained"))
                 && item.Value == 0);
 
         Assert.Single(listener.Activities);
@@ -87,13 +92,13 @@ public sealed class GraphTelemetryExecutionTests
             GraphTelemetryOperation.Path,
             "Microsoft.EntityFrameworkCore.Sqlite",
             new GraphQueryOptions(),
-            static (options, operationToken) =>
+            static (options, operationCancellationToken) =>
                 Task.FromResult(
                     new GraphExecutionScope(
                         options,
                         timeProvider: default,
                         observations: default,
-                        cancellationToken: operationToken).Observations),
+                        cancellationToken: operationCancellationToken).Observations),
             null,
             TestContext.Current.CancellationToken);
 
@@ -114,19 +119,19 @@ public sealed class GraphTelemetryExecutionTests
             GraphTelemetryOperation.Group,
             "Microsoft.EntityFrameworkCore.Sqlite",
             0,
-            static (_, operationToken) =>
+            static (_, operationCancellationToken) =>
             {
                 var first = new GraphExecutionScope(
                     new GraphQueryOptions { MaxRetainedSearchStates = 3 },
                     timeProvider: default,
                     observations: default,
-                    cancellationToken: operationToken);
+                    cancellationToken: operationCancellationToken);
 
                 var second = new GraphExecutionScope(
                     new GraphQueryOptions { MaxRetainedSearchStates = 4 },
                     timeProvider: default,
                     observations: default,
-                    cancellationToken: operationToken);
+                    cancellationToken: operationCancellationToken);
 
                 first.Retain(3, GraphRetainedRole.LabelPayload);
                 second.Retain(2, GraphRetainedRole.ProjectionRow);
@@ -171,13 +176,13 @@ public sealed class GraphTelemetryExecutionTests
             GraphTelemetryOperation.Path,
             "Microsoft.EntityFrameworkCore.Sqlite",
             0,
-            static (_, operationToken) =>
+            static (_, operationCancellationToken) =>
             {
                 var execution = new GraphExecutionScope(
                     new GraphQueryOptions(),
                     timeProvider: default,
                     observations: default,
-                    cancellationToken: operationToken);
+                    cancellationToken: operationCancellationToken);
 
                 execution.AcquireTransition();
 
@@ -238,13 +243,13 @@ public sealed class GraphTelemetryExecutionTests
             GraphTelemetryOperation.Path,
             "Microsoft.EntityFrameworkCore.Sqlite",
             original,
-            static (error, operationToken) =>
+            static (error, operationCancellationToken) =>
             {
                 new GraphExecutionScope(
                     new GraphQueryOptions(),
                     timeProvider: default,
                     observations: default,
-                    cancellationToken: operationToken).AcquireTransition();
+                    cancellationToken: operationCancellationToken).AcquireTransition();
 
                 return Task.FromException<bool>(error);
             },

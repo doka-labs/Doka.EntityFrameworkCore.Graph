@@ -17,8 +17,13 @@ public sealed class GraphUnsignedWorksetIdentityTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -319,8 +324,11 @@ public sealed class GraphUnsignedWorksetIdentityTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = "SELECT DATA_TYPE, COLUMN_TYPE FROM information_schema.COLUMNS "
-            + "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=@table AND COLUMN_NAME=@column";
+        command.CommandText = """
+        SELECT DATA_TYPE, COLUMN_TYPE
+        FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=@table AND COLUMN_NAME=@column
+        """;
 
         command.Parameters.Add(new MySqlParameter("@table", table));
         command.Parameters.Add(new MySqlParameter("@column", column));
@@ -364,9 +372,10 @@ public sealed class GraphUnsignedWorksetIdentityTests
             // created address on its same native session, rather than infer its type from the DDL text.
             await using var oracle = command.Connection!.CreateCommand();
             oracle.Transaction = command.Transaction;
-            oracle.CommandText = "SHOW FULL COLUMNS FROM "
-                + command.CommandText[prefix.Length..boundary]
-                + " LIKE 'K0'";
+            oracle.CommandText = $$"""
+                SHOW FULL COLUMNS
+                FROM {{command.CommandText[prefix.Length..boundary]}} LIKE 'K0'
+                """;
 
             await using var reader = await oracle.ExecuteReaderAsync(cancellationToken);
 

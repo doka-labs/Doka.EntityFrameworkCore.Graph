@@ -150,6 +150,8 @@ public sealed class GraphRecurrenceOwnershipTests
         {
             if (cancel)
             {
+                // WHY: The awaited recurrence read invokes this hook inline before the cancellation source is disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 cancellation.Cancel();
             }
             else
@@ -330,6 +332,8 @@ public sealed class GraphRecurrenceOwnershipTests
         var batch = new GraphWindowBatch(execution, 1);
 
         // Act
+        // WHY: Record.Exception completes this callback before batch is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => batch.Append(2, 1));
         var afterFailure = execution.RetainedRecords;
         var committed = batch.Count;

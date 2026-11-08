@@ -10,7 +10,7 @@ internal static partial class MySqlGraphAdjacencyStore
         MySqlGraphWriteProtection.CurrentPage page,
         object?[] row,
         GraphArcSet arcs,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var protection = scope.Protection;
@@ -25,7 +25,7 @@ internal static partial class MySqlGraphAdjacencyStore
         try
         {
             page.RequireRow(scope, row);
-            processing = frame.BeginNativeScalarObservation(token);
+            processing = frame.BeginNativeScalarObservation(cancellationToken);
             var parameters = new List<MySqlGraphParameter>();
             var sql = BindOriginalInspectionSql(
                 scope,
@@ -39,7 +39,7 @@ internal static partial class MySqlGraphAdjacencyStore
             frame.Execution.Retain(1);
             reserved = true;
             var actual = await MySqlGraphCommand
-                .ReadProtectionAsync(frame.Lease, frame.Execution, sql, parameters, token)
+                .ReadProtectionAsync(frame.Lease, frame.Execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             reader = actual.Reader;
@@ -47,11 +47,11 @@ internal static partial class MySqlGraphAdjacencyStore
                 ?? throw Invariant("The candidate contribution proof has no genuine native scalar owner.");
 
             inputs.RequireCurrent(frame, protection.Descriptor);
-            processing.Value.RequireScalarCurrent(frame, token);
+            processing.Value.RequireScalarCurrent(frame, cancellationToken);
 
             if (native.FieldCount != 12
                 || !await native
-                    .ReadAsync(token)
+                    .ReadAsync(cancellationToken)
                     .ConfigureAwait(false))
             {
                 throw Invariant("The candidate contribution proof lost its complete current-source tuple.");
@@ -90,7 +90,7 @@ internal static partial class MySqlGraphAdjacencyStore
             _ = GraphAdjacencyMaintenance.RequireContribution(evidence, arcs.Count);
 
             if (await native
-                .ReadAsync(token)
+                .ReadAsync(cancellationToken)
                 .ConfigureAwait(false))
             {
                 frame.Execution.AcquireTransition();
@@ -98,7 +98,7 @@ internal static partial class MySqlGraphAdjacencyStore
             }
 
             if (await native
-                .NextResultAsync(token)
+                .NextResultAsync(cancellationToken)
                 .ConfigureAwait(false))
             {
                 throw Invariant("The candidate contribution proof returned an unrelated native result set.");

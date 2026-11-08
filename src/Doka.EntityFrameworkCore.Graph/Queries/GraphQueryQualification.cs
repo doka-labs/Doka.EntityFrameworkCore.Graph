@@ -17,8 +17,7 @@ internal static class GraphQueryQualification
         var requirements = new List<GraphSupportRequirement>();
 
         if (!temporalJourney
-            && !request.ExplicitStructural
-            && request.AsOfUtc is null
+            && request is { ExplicitStructural: false, AsOfUtc: null }
             && HasTemporalMapping(descriptor))
         {
             requirements.Add(new GraphSupportRequirement("ExplicitStructuralViewRequired"));
@@ -68,6 +67,8 @@ internal static class GraphQueryQualification
         var requirements = new List<GraphSupportRequirement>();
         var codes = new HashSet<string>(StringComparer.Ordinal);
 
+        // WHY: De-duplicate requirements in first-seen order while updating the shared code set.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var requirement in common.Requirements.Concat(native.Requirements))
         {
             if (codes.Add(requirement.Code))
@@ -128,6 +129,8 @@ internal static class GraphQueryQualification
         List<GraphSupportRequirement> requirements
     )
     {
+        // WHY: Inspect indexed predicate declarations and stop at the first unmapped entity type.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < predicates.Count; index++)
         {
             var entityType = predicates[index].EntityType;

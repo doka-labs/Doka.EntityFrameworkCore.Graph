@@ -99,7 +99,7 @@ internal static class GraphRecurrenceTestFixtures
 
         for (var point = 0; point < count; point++)
         {
-            // WHY: Indexed access avoids an interface enumerator for this host-owned result projection.
+            // WHY: Scan the indexed range result for each literal point without changing the source representation.
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < ranges.Count; index++)
             {

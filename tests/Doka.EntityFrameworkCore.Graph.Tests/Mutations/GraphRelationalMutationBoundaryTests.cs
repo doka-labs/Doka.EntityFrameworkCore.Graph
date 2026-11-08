@@ -212,7 +212,8 @@ public sealed class GraphRelationalMutationBoundaryTests
         probe.Unit.Failure = primary;
 
         // Act
-        var error = await Record.ExceptionAsync(() => probe.RunAsync(preparation: null, token: cancellation.Token));
+        var error = await Record.ExceptionAsync(() =>
+            probe.RunAsync(preparation: null, cancellationToken: cancellation.Token));
 
         // Assert
         Assert.Same(primary, error);
@@ -221,7 +222,7 @@ public sealed class GraphRelationalMutationBoundaryTests
             Assert.IsType<OperationCanceledException>(error)
                 .CancellationToken);
 
-        Assert.All(probe.CleanupTokens, token => Assert.False(token.CanBeCanceled));
+        Assert.All(probe.CleanupTokens, cancellationToken => Assert.False(cancellationToken.CanBeCanceled));
         Assert.Equal(
             GraphRollbackDisposition.ScopeRolledBackHostUsable,
             GraphFailures.Inspect(primary)
@@ -283,14 +284,13 @@ public sealed class GraphRelationalMutationBoundaryTests
 
         internal Task<int> RunAsync(
             Exception? preparation,
-            CancellationToken token
-        ) =>
-            GraphRelationalMutationBoundaryRunner.RunAsync<Unit, Scope, Witness, int>(
-                Unit,
-                Boundary,
-                Factory,
-                token,
-                preparation);
+            CancellationToken cancellationToken
+        ) => GraphRelationalMutationBoundaryRunner.RunAsync<Unit, Scope, Witness, int>(
+            Unit,
+            Boundary,
+            Factory,
+            cancellationToken,
+            preparation);
     }
 
     private sealed class Boundary : GraphRelationalMutationBoundary
@@ -345,11 +345,11 @@ public sealed class GraphRelationalMutationBoundaryTests
 
         public ValueTask CompensateAsync(
             Exception primary,
-            CancellationToken cleanupToken
+            CancellationToken cleanupCancellationToken
         )
         {
             _probe.Trace.Add("compensate");
-            _probe.CleanupTokens.Add(cleanupToken);
+            _probe.CleanupTokens.Add(cleanupCancellationToken);
             _probe.Boundary.MarkerRolledBack = true;
             _probe.Boundary.MarkerReleased = true;
             _probe.Boundary.CloseCompleted = true;
@@ -360,12 +360,12 @@ public sealed class GraphRelationalMutationBoundaryTests
         }
 
         public ValueTask<Witness?> CaptureWitnessAsync(
-            CancellationToken cleanupToken
+            CancellationToken cleanupCancellationToken
         )
         {
             WitnessCount++;
             _probe.Trace.Add("witness-" + WitnessCount.ToString(CultureInfo.InvariantCulture));
-            _probe.CleanupTokens.Add(cleanupToken);
+            _probe.CleanupTokens.Add(cleanupCancellationToken);
 
             return ValueTask.FromResult(Witness(WitnessCount));
         }
@@ -476,11 +476,11 @@ public sealed class GraphRelationalMutationBoundaryTests
         public ValueTask<GraphRelationalMutationReconciliation> ReconcileRollbackAsync(
             Scope scope,
             Witness witness,
-            CancellationToken cleanupToken
+            CancellationToken cleanupCancellationToken
         )
         {
             _probe.Trace.Add("reconcile");
-            _probe.CleanupTokens.Add(cleanupToken);
+            _probe.CleanupTokens.Add(cleanupCancellationToken);
             Assert.False(_probe.Boundary.GatesReleased);
 
             return ValueTask.FromResult(Reconciliation);

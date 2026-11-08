@@ -230,10 +230,10 @@ public partial class GraphQuery<TResult>
     private async Task<GraphPageExploration<TResult>> ReadPageAsync(
         GraphPageRequest request,
         bool exploratory,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        token.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(request);
         request.Validate();
         Plan.Validate();
@@ -243,7 +243,7 @@ public partial class GraphQuery<TResult>
 
         var context = new GraphQueryReadContext(
             Plan.Options,
-            token,
+            cancellationToken,
             exploratory
                 ? SetQueryOperation.ExplorePage
                 : SetQueryOperation.Page);
@@ -268,7 +268,7 @@ public partial class GraphQuery<TResult>
             var binding = PositionBinding(description.RawOrder);
             var position = (request as GraphPageRequest.Seek)?.Position;
             position?.Validate(binding, PositionTypes(description.RawOrder));
-            var relation = await OpenAsync(context, token)
+            var relation = await OpenAsync(context, cancellationToken)
                 .ConfigureAwait(false);
 
             RequirePageOrder(relation);
@@ -278,7 +278,7 @@ public partial class GraphQuery<TResult>
             var basis = Plan.Options.Algorithms?.ResultBasisStrategy is GraphResultBasisStrategy.Shared
                 or GraphResultBasisStrategy.SharedIndexed
                 ? await GraphQueryPageBasis<TResult>
-                    .TryOpenAsync(relation, context, token)
+                    .TryOpenAsync(relation, context, cancellationToken)
                     .ConfigureAwait(false)
                 : null;
 
@@ -288,17 +288,17 @@ public partial class GraphQuery<TResult>
                     ? basis.Count
                     : await relation
                         .Query
-                        .LongCountAsync(token)
+                        .LongCountAsync(cancellationToken)
                         .ConfigureAwait(false);
 
-                context.Execution.Checkpoint(token);
+                context.Execution.Checkpoint(cancellationToken);
             }
 
             if (basis is not null)
             {
                 reader = basis
-                    .ReadAsync(request, position, token)
-                    .GetAsyncEnumerator(token);
+                    .ReadAsync(request, position, cancellationToken)
+                    .GetAsyncEnumerator(cancellationToken);
             }
             else
             {
@@ -310,8 +310,8 @@ public partial class GraphQuery<TResult>
                     context.SupportsLongPageOffsets);
 
                 reader = relation
-                    .ReadPageRowsAsync(selected, relation.RawOrder, token)
-                    .GetAsyncEnumerator(token);
+                    .ReadPageRowsAsync(selected, relation.RawOrder, cancellationToken)
+                    .GetAsyncEnumerator(cancellationToken);
             }
 
             while (await reader
@@ -323,7 +323,7 @@ public partial class GraphQuery<TResult>
                 rows.Add(reader.Current);
             }
 
-            context.Execution.Checkpoint(token);
+            context.Execution.Checkpoint(cancellationToken);
 
             if (request is GraphPageRequest.Seek { Direction: SeekDirection.Backward })
             {

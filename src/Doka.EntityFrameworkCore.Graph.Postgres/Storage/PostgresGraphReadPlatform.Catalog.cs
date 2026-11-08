@@ -12,6 +12,8 @@ internal sealed partial class PostgresGraphReadPlatform
             CancellationToken cancellationToken
         )
         {
+            // WHY: Visit the indexed mapped-entity list while proving each physical relation once.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < consumedEntities.Count; index++)
             {
                 var entity = consumedEntities[index];
@@ -30,11 +32,14 @@ internal sealed partial class PostgresGraphReadPlatform
 
                 if (schema is not null)
                 {
-                    address = Quote(schema) + "." + address;
+                    address = $$"""{{Quote(schema)}}.{{address}}""";
                 }
 
-                const string sql = "SELECT c.relkind::text, c.relpersistence::text "
-                    + "FROM pg_catalog.pg_class AS c WHERE c.oid = pg_catalog.to_regclass(@address)";
+                const string sql = """
+                    SELECT c.relkind::text, c.relpersistence::text
+                    FROM pg_catalog.pg_class AS c
+                    WHERE c.oid = pg_catalog.to_regclass(@address)
+                    """;
 
                 await using var command = Lease.CreateCommand(sql, cancellationToken);
                 var parameter = command.CreateParameter();
@@ -70,7 +75,9 @@ internal sealed partial class PostgresGraphReadPlatform
 
         private static string Quote(
             string identifier
-        ) => "\"" + identifier.Replace("\"", "\"\"") + "\"";
+        ) => $$"""
+            "{{identifier.Replace("\"", "\"\"")}}"
+            """;
 
         private static GraphQueryException UnsupportedTable() => new(
             GraphQueryFailureReason.UnsupportedCombination,

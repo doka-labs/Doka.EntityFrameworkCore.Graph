@@ -15,12 +15,12 @@ public sealed class GraphHostProofGeneratedCaptureTests
         var original = fixture.Executor;
         var connection = fixture.Context.GetService<IRelationalConnection>();
         var batches = Array.Empty<ModificationCommandBatch>();
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         Task<int>? task = null;
 
         // Act
         var value = asynchronous
-            ? await (task = wrapper.ExecuteAsync(batches, connection, token))
+            ? await (task = wrapper.ExecuteAsync(batches, connection, cancellationToken))
             : wrapper.Execute(batches, connection);
 
         // Assert
@@ -32,7 +32,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
         if (asynchronous)
         {
             Assert.Same(original.ResultTask, task);
-            Assert.Equal(token, original.Token);
+            Assert.Equal(cancellationToken, original.Token);
         }
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
@@ -114,6 +114,8 @@ public sealed class GraphHostProofGeneratedCaptureTests
         };
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => fixture.Prepare(
             [call.Node],
             outputs,
@@ -159,6 +161,8 @@ public sealed class GraphHostProofGeneratedCaptureTests
                 executor.ExecuteAsync([], connection, TestContext.Current.CancellationToken))
             : Record.Exception(() => executor.Execute([], connection));
 
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var captureError = Record.Exception(() => attempt.CapturedOutputs);
 
         // Assert
@@ -260,6 +264,8 @@ public sealed class GraphHostProofGeneratedCaptureTests
             ? await Record.ExceptionAsync(() => executor.ExecuteAsync([], connection, operation.Token))
             : Record.Exception(() => executor.Execute([], connection));
 
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var captureError = Record.Exception(() => attempt.CapturedOutputs);
 
         // Assert
@@ -380,6 +386,9 @@ public sealed class GraphHostProofGeneratedCaptureTests
 
         // Act
         var error = Record.Exception(() => executor.Execute([], connection));
+
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var captureError = Record.Exception(() => attempt.CapturedOutputs);
 
         // Assert
@@ -423,6 +432,9 @@ public sealed class GraphHostProofGeneratedCaptureTests
         {
             pending = executor.ExecuteAsync([], connection, TestContext.Current.CancellationToken);
             completedEarly = pending.IsCompleted;
+
+            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             before = Record.Exception(() => attempt.CapturedOutputs);
             call.Node.SetStoreGeneratedValue(property, 42L);
             completion.SetResult(19);
@@ -552,11 +564,19 @@ public sealed class GraphHostProofGeneratedCaptureTests
         fixture.Executor.BeforeReturn = () =>
         {
             call.Node.SetStoreGeneratedValue(
+
+                // WHY: The fake executor invokes this hook synchronously during execution, before its fixture is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 StorageOutput(fixture, call.Node)
                     .Metadata,
                 101L);
 
             edge.SetStoreGeneratedValue(
+
+                // WHY: The fake executor invokes this hook synchronously during execution, before its fixture is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 StorageOutput(fixture, edge)
                     .Metadata,
                 102L);
@@ -883,9 +903,8 @@ public sealed class GraphHostProofGeneratedCaptureTests
     private static GraphHostProofPropertySelection StorageOutput(
         HostProofTestFixture fixture,
         IUpdateEntry entry
-    ) =>
-        fixture.State.Index.Find(entry.EntityType)!.GeneratedOutputs
-            .Single(item => item.Metadata.Name is "StorageId");
+    ) => fixture.State.Index.Find(entry.EntityType)!.GeneratedOutputs
+        .Single(item => item.Metadata.Name is "StorageId");
 
     private static void ConfigureSnapshots(
         ModelBuilder model,

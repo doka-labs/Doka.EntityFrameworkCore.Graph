@@ -21,8 +21,13 @@ public sealed class GraphNativeWorkspaceCommandTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var schedule in new[]
                     {
                         "success",
@@ -50,8 +55,13 @@ public sealed class GraphNativeWorkspaceCommandTests
         {
             var result = new TheoryData<string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias);
             }
 
@@ -66,8 +76,13 @@ public sealed class GraphNativeWorkspaceCommandTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, "native");
                 result.Add(target.Alias, "null");
                 result.Add(target.Alias, "mutate");
@@ -84,8 +99,13 @@ public sealed class GraphNativeWorkspaceCommandTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, "native-known");
                 result.Add(target.Alias, "native-unknown");
                 result.Add(target.Alias, "host-executing");
@@ -169,7 +189,7 @@ public sealed class GraphNativeWorkspaceCommandTests
 
             insertCount = await MySqlGraphCommand.ExecuteWorkspaceAsync(
                 frame,
-                "INSERT INTO `" + name + "` (`Value`) VALUES (@value)",
+                $$"""INSERT INTO `{{name}}` (`Value`) VALUES (@value)""",
                 [input],
                 completions.Add,
                 operation.Token);
@@ -475,7 +495,7 @@ public sealed class GraphNativeWorkspaceCommandTests
         Assert.Equal(1, counter.Calls);
         await MySqlGraphCommand.ExecuteWorkspaceAsync(
             frame,
-            "CREATE TEMPORARY TABLE `" + name + "` (`Value` BIGINT NULL) ENGINE=InnoDB",
+            $$"""CREATE TEMPORARY TABLE `{{name}}` (`Value` BIGINT NULL) ENGINE=InnoDB""",
             null,
             null,
             cancellationToken);
@@ -484,7 +504,7 @@ public sealed class GraphNativeWorkspaceCommandTests
         var failure = await Record.ExceptionAsync(async () =>
             await MySqlGraphCommand.ExecuteWorkspaceAsync(
                 frame,
-                "INSERT INTO `" + name + "` (`Value`) VALUES (@value)",
+                $$"""INSERT INTO `{{name}}` (`Value`) VALUES (@value)""",
                 [parameter],
                 null,
                 cancellationToken));
@@ -492,12 +512,9 @@ public sealed class GraphNativeWorkspaceCommandTests
         var rows = await CountAsync(context, name, cancellationToken);
         var matches = await ScalarAsync(
             context,
-            "SELECT COUNT(*) FROM `"
-            + name
-            + "` WHERE `Value` "
-            + (schedule is "null"
-                ? "IS NULL"
-                : "= 117"),
+            $$"""
+            SELECT COUNT(*) FROM `{{name}}` WHERE `Value` {{(schedule is "null" ? "IS NULL" : "= 117")}}
+            """,
             cancellationToken);
 
         fault.Armed = false;
@@ -596,7 +613,7 @@ public sealed class GraphNativeWorkspaceCommandTests
 
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
         var sql = schedule is "native-unknown"
-            ? "CREATE TEMPORARY TABLE `" + name + "` (`Value` BIGINT,)"
+            ? $$"""CREATE TEMPORARY TABLE `{{name}}` (`Value` BIGINT,)"""
             : CreateSql(name);
 
         MySqlGraphNativeCommandFailure? evidence = null;
@@ -690,12 +707,11 @@ public sealed class GraphNativeWorkspaceCommandTests
 
     private static string CreateSql(
         string name
-    ) =>
-        "CREATE TEMPORARY TABLE `" + name + "` (`Value` BIGINT NOT NULL) ENGINE=InnoDB";
+    ) => $$"""CREATE TEMPORARY TABLE `{{name}}` (`Value` BIGINT NOT NULL) ENGINE=InnoDB""";
 
     private static string DropSql(
         string name
-    ) => "DROP TEMPORARY TABLE `" + name + "`";
+    ) => $$"""DROP TEMPORARY TABLE `{{name}}`""";
 
     private static Task ProtectAsync(
         MySqlGraphMutationScope frame,
@@ -710,7 +726,7 @@ public sealed class GraphNativeWorkspaceCommandTests
     {
         try
         {
-            return await ScalarAsync(context, "SELECT COUNT(*) FROM `" + name + "`", cancellationToken);
+            return await ScalarAsync(context, $$"""SELECT COUNT(*) FROM `{{name}}`""", cancellationToken);
         }
         catch (MySqlException failure) when (failure.Number == 1146)
         {
@@ -722,7 +738,7 @@ public sealed class GraphNativeWorkspaceCommandTests
         DbContext context,
         string name,
         CancellationToken cancellationToken
-    ) => ScalarAsync(context, "SELECT COALESCE(SUM(`Value`), 0) FROM `" + name + "`", cancellationToken);
+    ) => ScalarAsync(context, $$"""SELECT COALESCE(SUM(`Value`), 0) FROM `{{name}}`""", cancellationToken);
 
     private static async Task<long> ScalarAsync(
         DbContext context,
@@ -794,7 +810,7 @@ public sealed class GraphNativeWorkspaceCommandTests
         private bool Matches(
             DbCommand command
         ) => Armed
-            && command.CommandText.Contains("`" + _name + "`", StringComparison.Ordinal);
+            && command.CommandText.Contains($$"""`{{_name}}`""", StringComparison.Ordinal);
     }
 
     private sealed class InputCounter
@@ -835,7 +851,7 @@ public sealed class GraphNativeWorkspaceCommandTests
             CancellationToken cancellationToken
         )
         {
-            if (Armed && command.CommandText.StartsWith("INSERT INTO `" + _name + "`", StringComparison.Ordinal))
+            if (Armed && command.CommandText.StartsWith($$"""INSERT INTO `{{_name}}`""", StringComparison.Ordinal))
             {
                 var parameter = Assert.IsType<MySqlParameter>(command.Parameters[0]);
                 Observed = parameter.Clone();
@@ -959,6 +975,6 @@ public sealed class GraphNativeWorkspaceCommandTests
         private bool Matches(
             DbCommand command
         ) => Armed
-            && command.CommandText.Contains("`" + _name + "`", StringComparison.Ordinal);
+            && command.CommandText.Contains($$"""`{{_name}}`""", StringComparison.Ordinal);
     }
 }

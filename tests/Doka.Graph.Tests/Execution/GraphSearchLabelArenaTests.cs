@@ -13,8 +13,13 @@ public sealed class GraphSearchLabelArenaTests
         // Act
         var error = Record.Exception(() =>
         {
+            // WHY: Record.Exception completes this callback before arena is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             var reservation = arena.Reserve();
             constructed = true;
+
+            // WHY: Record.Exception completes this callback before arena is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             arena.Commit(in reservation, new Payload("denied"));
         });
 
@@ -33,6 +38,8 @@ public sealed class GraphSearchLabelArenaTests
         var reservation = arena.Reserve();
 
         // Act
+        // WHY: Record.Exception completes this callback before arena is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => arena.Reserve());
         var retained = execution.RetainedRecords;
         var index = arena.Commit(in reservation, new Payload("only"));
@@ -69,10 +76,14 @@ public sealed class GraphSearchLabelArenaTests
         {
             if (commit)
             {
+                // WHY: Record.Exception completes this callback before second is disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 second.Commit(in firstTicket, new Payload("foreign"));
             }
             else
             {
+                // WHY: Record.Exception completes this callback before second is disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 second.Cancel(in firstTicket, null);
             }
         });
@@ -113,7 +124,12 @@ public sealed class GraphSearchLabelArenaTests
         var current = arena.Reserve();
 
         // Act
+        // WHY: Record.Exception completes this callback before arena is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var commit = Record.Exception(() => arena.Commit(in old, new Payload("stale")));
+
+        // WHY: Record.Exception completes this callback before arena is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var cancel = Record.Exception(() => arena.Cancel(in old, null));
         var retained = execution.RetainedRecords;
         var live = arena.Commit(in current, new Payload("current"));
@@ -197,6 +213,8 @@ public sealed class GraphSearchLabelArenaTests
         using var arena = new GraphSearchLabelArena<Payload>(execution);
 
         // Act
+        // WHY: Record.Exception completes this callback before arena is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => arena.Reserve(0));
         var retained = execution.RetainedRecords;
         var index = Create(arena, "valid");
@@ -224,6 +242,9 @@ public sealed class GraphSearchLabelArenaTests
 
         // Act
         arena.CaptureRelease(first, null);
+
+        // WHY: Record.Exception completes this callback before arena is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var retired = Record.Exception(() => { _ = arena.Borrow(first); });
         var reused = Create(arena, "replacement");
         var newValue = arena.Borrow(reused)
@@ -311,9 +332,13 @@ public sealed class GraphSearchLabelArenaTests
         {
             if (compensate)
             {
+                // WHY: Record.Exception runs this cleanup inline; no callback escapes the arena-owning test scope.
+                // ReSharper disable once AccessToDisposedClosure
                 GraphReadCleanup.Throw(arena.Cancel(in pending, null));
             }
 
+            // WHY: Record.Exception runs this cleanup inline; no callback escapes the arena-owning test scope.
+            // ReSharper disable once AccessToDisposedClosure
             arena.Dispose();
         });
 
@@ -551,12 +576,11 @@ public sealed class GraphSearchLabelArenaTests
 
     private static GraphExecutionScope Scope(
         long maximum
-    ) =>
-        new(
-            new GraphQueryOptions { MaxRetainedSearchStates = maximum },
-            timeProvider: default,
-            observations: default,
-            cancellationToken: TestContext.Current.CancellationToken);
+    ) => new(
+        new GraphQueryOptions { MaxRetainedSearchStates = maximum },
+        timeProvider: default,
+        observations: default,
+        cancellationToken: TestContext.Current.CancellationToken);
 
     private static int Create(
         GraphSearchLabelArena<Payload> arena,

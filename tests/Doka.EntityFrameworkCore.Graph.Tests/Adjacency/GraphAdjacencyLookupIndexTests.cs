@@ -35,9 +35,7 @@ public sealed class GraphAdjacencyLookupIndexTests
         var arc = design.FindEntityType(table.EntityName)!;
         var lookups = arc
             .GetIndexes()
-            .Where(index => index.Properties.Count >= 5
-                && index.Properties[0].Name == "S0"
-                && index.Properties[1].Name is "F0" or "T0")
+            .Where(index => index.Properties is [{ Name: "S0" }, { Name: "F0" or "T0" }, _, _, _, ..])
             .ToArray();
 
         var migration = context
@@ -47,9 +45,7 @@ public sealed class GraphAdjacencyLookupIndexTests
         var emitted = migration
             .OfType<CreateIndexOperation>()
             .Where(operation => operation.Table == table.TableName
-                && operation.Columns.Length >= 5
-                && operation.Columns[0] == "S0"
-                && operation.Columns[1] is "F0" or "T0")
+                && operation.Columns is ["S0", "F0" or "T0", _, _, _, ..])
             .ToArray();
 
         // Assert
@@ -146,9 +142,7 @@ public sealed class GraphAdjacencyLookupIndexTests
             .Property(row => row.Id)
             .HasMaxLength(originalLength)
             .HasColumnType(
-                "varchar("
-                + originalLength.ToString(CultureInfo.InvariantCulture)
-                + ")")
+                $$"""varchar({{originalLength.ToString(CultureInfo.InvariantCulture)}})""")
             .UseCollation("utf8mb4_unicode_ci");
 
         edge

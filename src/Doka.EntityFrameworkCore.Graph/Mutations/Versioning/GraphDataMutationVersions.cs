@@ -16,8 +16,7 @@ public sealed partial class GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, T
     /// <returns>An owned instance proof from the same writer binding.</returns>
     public Task<GraphInstanceVersion<TGraphKey>> ReadVersionAsync(
         CancellationToken cancellationToken
-    ) =>
-        _writer.ReadVersionAsync(cancellationToken);
+    ) => _writer.ReadVersionAsync(cancellationToken);
 }
 
 public sealed partial class GraphEdgeDataMutation<TGraphKey, TNodeKey, TEdgeKey, TData>

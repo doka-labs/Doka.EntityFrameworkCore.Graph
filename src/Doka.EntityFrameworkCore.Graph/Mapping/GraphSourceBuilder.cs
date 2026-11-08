@@ -177,7 +177,7 @@ public abstract class GraphSourceBuilder<TSelf, TEntity>
     }
 
     /// <summary>
-    /// Describes a named typed data role over existing mapped fields, invoking only its callback here.
+    /// Describes a named typed data rule over existing mapped fields, invoking only its callback here.
     /// </summary>
     /// <typeparam name="TData">
     /// The explicitly mapped typed data shape; it is not a required complete host entity.

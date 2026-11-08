@@ -75,10 +75,9 @@ internal static class MySqlGraphConfiguredProofValidation
         }
 
         /// <summary>Completes asynchronous ownership when no explicit primary-failure release already ran.</summary>
-        public async ValueTask DisposeAsync() =>
-            GraphReadCleanup.Throw(
-                await ReleaseAsync(null)
-                    .ConfigureAwait(false));
+        public async ValueTask DisposeAsync() => GraphReadCleanup.Throw(
+            await ReleaseAsync(null)
+                .ConfigureAwait(false));
 
         internal async ValueTask InspectAsync(
             CancellationToken cancellationToken
@@ -86,6 +85,9 @@ internal static class MySqlGraphConfiguredProofValidation
         {
             var descriptor = _scope.Protection.Descriptor;
 
+            // WHY: InspectAsync walks descriptor.Sources in stored order, completing each native operation before
+            // advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var sourceIndex = 0; sourceIndex < descriptor.Sources.Count; sourceIndex++)
             {
                 var source = descriptor.Sources[sourceIndex];
@@ -242,8 +244,7 @@ internal static class MySqlGraphConfiguredProofValidation
         private MySqlGraphObservedRelation Principal(
             GraphSourceDescriptor owner,
             GraphKeyDescriptor endpoint
-        ) =>
-            _populations.Require(_scope.CanonicalPrincipal(owner, endpoint));
+        ) => _populations.Require(_scope.CanonicalPrincipal(owner, endpoint));
 
         private async ValueTask InspectSourceToProofAsync(
             GraphSourceDescriptor source,
@@ -448,8 +449,13 @@ internal static class MySqlGraphConfiguredProofValidation
 
             // WHY: The feature cursor also carries inherited and atomic owner participation. Its exact
             // physical locator narrows the inverse read without exporting a naked auxiliary table root.
-            foreach (var property in MySqlGraphSourceQuery.Locator(source))
+            var locatorProperties = MySqlGraphSourceQuery.Locator(source);
+
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
+            for (var propertyIndex = 0; propertyIndex < locatorProperties.Count; propertyIndex++)
             {
+                var property = locatorProperties[propertyIndex];
+
                 match = Expression.AndAlso(
                     match,
                     MySqlGraphProjection.Equal(
@@ -470,6 +476,9 @@ internal static class MySqlGraphConfiguredProofValidation
         {
             for (var ordinal = 0; ordinal < page.Count; ordinal++)
             {
+                // WHY: Report binding.Components validation issues in traversal order through the existing bounded
+                // collector.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var component = 0; component < binding.Components.Count; component++)
                 {
                     _execution.Checkpoint(cancellationToken);
@@ -490,8 +499,7 @@ internal static class MySqlGraphConfiguredProofValidation
             int ordinal,
             EdgeKind? kind,
             string message
-        ) =>
-            _collector.Add(GraphValidationCode.VersionProof, message, _collector.Target(page, ordinal, kind));
+        ) => _collector.Add(GraphValidationCode.VersionProof, message, _collector.Target(page, ordinal, kind));
 
         private int PageSize() => _execution.RemainingRetainedRecords is { } remaining
             ? (int)Math.Max(1, Math.Min(MySqlGraphAdjacencyValidation.BatchSize, (remaining - 4) / 3))

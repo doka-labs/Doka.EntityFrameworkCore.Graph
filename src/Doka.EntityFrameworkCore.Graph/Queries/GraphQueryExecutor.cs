@@ -33,8 +33,8 @@ internal abstract partial class GraphQueryExecutor
             GraphTelemetryOperation.ContainsNode,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationToken) =>
-                state.Executor.ContainsNodeCoreAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.ContainsNodeCoreAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -53,8 +53,8 @@ internal abstract partial class GraphQueryExecutor
             GraphTelemetryOperation.Reachability,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationToken) =>
-                state.Executor.ReachabilityCoreAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.ReachabilityCoreAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -73,8 +73,8 @@ internal abstract partial class GraphQueryExecutor
             GraphTelemetryOperation.Reachability,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationToken) =>
-                state.Executor.ExploreReachabilityCoreAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.ExploreReachabilityCoreAsync(state.Request, operationCancellationToken),
             static result => result.StopReason,
             cancellationToken);
     }
@@ -93,8 +93,8 @@ internal abstract partial class GraphQueryExecutor
             GraphTelemetryOperation.Path,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationToken) =>
-                state.Executor.FindPathCoreAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.FindPathCoreAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -113,8 +113,8 @@ internal abstract partial class GraphQueryExecutor
             GraphTelemetryOperation.Path,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationToken) =>
-                state.Executor.ExplorePathCoreAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.ExplorePathCoreAsync(state.Request, operationCancellationToken),
             static result => result.StopReason,
             cancellationToken);
     }

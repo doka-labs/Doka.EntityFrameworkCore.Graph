@@ -24,8 +24,13 @@ public sealed class GraphPrivateProofSharedCoordinateTests
         {
             var result = new TheoryData<string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias);
             }
 
@@ -40,8 +45,13 @@ public sealed class GraphPrivateProofSharedCoordinateTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var scenario in new[] { "complete", "missing", "ambiguous", "graph-filtered" })
                 {
                     result.Add(target.Alias, scenario);
@@ -147,11 +157,12 @@ public sealed class GraphPrivateProofSharedCoordinateTests
             {
                 Assert.Same(source, dependent);
 
-                return ReferenceEquals(endpoint, source.SourceKey)
-                    ? from
-                    : ReferenceEquals(endpoint, source.TargetKey)
-                        ? to
-                        : throw new InvalidOperationException("The address selected another endpoint purpose.");
+                return true switch
+                {
+                    _ when ReferenceEquals(endpoint, source.SourceKey) => from,
+                    _ when ReferenceEquals(endpoint, source.TargetKey) => to,
+                    _ => throw new InvalidOperationException("The address selected another endpoint purpose."),
+                };
             }
 
             Assert.Same(from, populations.Require(sourcePurpose));
@@ -375,9 +386,9 @@ public sealed class GraphPrivateProofSharedCoordinateTests
             database.Probe.Commands,
             command =>
                 s_expectedStringSharedProofNodesSharedProofEdgesSharedProofStorage.Any(table =>
-                    command.Sql.StartsWith("INSERT INTO `" + table + "`", StringComparison.Ordinal)
-                    || command.Sql.StartsWith("UPDATE `" + table + "`", StringComparison.Ordinal)
-                    || command.Sql.StartsWith("DELETE FROM `" + table + "`", StringComparison.Ordinal)));
+                    command.Sql.StartsWith($$"""INSERT INTO `{{table}}`""", StringComparison.Ordinal)
+                    || command.Sql.StartsWith($$"""UPDATE `{{table}}`""", StringComparison.Ordinal)
+                    || command.Sql.StartsWith($$"""DELETE FROM `{{table}}`""", StringComparison.Ordinal)));
 
         Assert.Equal(
             3L,
@@ -429,23 +440,34 @@ public sealed class GraphPrivateProofSharedCoordinateTests
 
         var firstReverse = await MaintenanceFixture.ScalarAsync(
             context,
-            "SELECT COUNT(*) FROM `SharedProofStorage` AS p INNER JOIN `SharedProofNodes` AS n"
-            + " ON n.`Id`=2 AND n.`AltA`=p.`OwnerAddress0` WHERE p.`GraphAddress0`=7",
+            """
+            SELECT COUNT(*)
+            FROM `SharedProofStorage` AS p
+            INNER JOIN `SharedProofNodes` AS n ON n.`Id`=2 AND n.`AltA`=p.`OwnerAddress0`
+            WHERE p.`GraphAddress0`=7
+            """,
             cancellationToken);
 
         var completeReverse = await MaintenanceFixture.ScalarAsync(
             context,
-            "SELECT COUNT(*) FROM `SharedProofStorage` AS p INNER JOIN `SharedProofNodes` AS s"
-            + " ON s.`Id`=2 AND s.`AltA`=p.`OwnerAddress0` INNER JOIN `SharedProofNodes` AS t"
-            + " ON t.`Id`=1 AND t.`AltB`=p.`OwnerAddress0` WHERE p.`GraphAddress0`=7",
+            """
+            SELECT COUNT(*)
+            FROM `SharedProofStorage` AS p
+            INNER JOIN `SharedProofNodes` AS s ON s.`Id`=2 AND s.`AltA`=p.`OwnerAddress0`
+            INNER JOIN `SharedProofNodes` AS t ON t.`Id`=1 AND t.`AltB`=p.`OwnerAddress0`
+            WHERE p.`GraphAddress0`=7
+            """,
             cancellationToken);
 
         var completeIdentity = await MaintenanceFixture.ScalarAsync(
             context,
-            "SELECT COUNT(*) FROM `SharedProofStorage` AS p INNER JOIN `SharedProofNodes` AS s"
-            + " ON s.`AltA`=p.`OwnerAddress0` INNER JOIN `SharedProofNodes` AS t"
-            + " ON t.`AltB`=p.`OwnerAddress0` WHERE p.`GraphAddress0`=7"
-            + " AND ((s.`Id`=1 AND t.`Id`=2) OR (s.`Id`=2 AND t.`Id`=1))",
+            """
+            SELECT COUNT(*)
+            FROM `SharedProofStorage` AS p
+            INNER JOIN `SharedProofNodes` AS s ON s.`AltA`=p.`OwnerAddress0`
+            INNER JOIN `SharedProofNodes` AS t ON t.`AltB`=p.`OwnerAddress0`
+            WHERE p.`GraphAddress0`=7 AND ((s.`Id`=1 AND t.`Id`=2) OR (s.`Id`=2 AND t.`Id`=1))
+            """,
             cancellationToken);
 
         // Assert
@@ -501,9 +523,9 @@ public sealed class GraphPrivateProofSharedCoordinateTests
             database.Probe.Commands,
             command =>
                 s_expectedStringSharedProofNodesSharedProofEdgesSharedProofStorage.Any(table =>
-                    command.Sql.StartsWith("INSERT INTO `" + table + "`", StringComparison.Ordinal)
-                    || command.Sql.StartsWith("UPDATE `" + table + "`", StringComparison.Ordinal)
-                    || command.Sql.StartsWith("DELETE FROM `" + table + "`", StringComparison.Ordinal)));
+                    command.Sql.StartsWith($$"""INSERT INTO `{{table}}`""", StringComparison.Ordinal)
+                    || command.Sql.StartsWith($$"""UPDATE `{{table}}`""", StringComparison.Ordinal)
+                    || command.Sql.StartsWith($$"""DELETE FROM `{{table}}`""", StringComparison.Ordinal)));
 
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -563,7 +585,7 @@ public sealed class GraphPrivateProofSharedCoordinateTests
             {
                 var property = properties[index];
                 columns[index] = helper.DelimitIdentifier(property.GetColumnName(table)!);
-                parameters[index] = "@value" + index.ToString(CultureInfo.InvariantCulture);
+                parameters[index] = $$"""@value{{index.ToString(CultureInfo.InvariantCulture)}}""";
                 command.Parameters.Add(
                     property
                         .GetRelationalTypeMapping()
@@ -574,13 +596,11 @@ public sealed class GraphPrivateProofSharedCoordinateTests
                             property.IsNullable));
             }
 
-            command.CommandText = "INSERT INTO "
-                + helper.DelimitIdentifier(table.Name, table.Schema)
-                + " ("
-                + string.Join(',', columns)
-                + ") VALUES ("
-                + string.Join(',', parameters)
-                + ")";
+            command.CommandText = $$"""
+                INSERT INTO {{helper.DelimitIdentifier(table.Name, table.Schema)}}
+                ({{string.Join(',', columns)}})
+                VALUES ({{string.Join(',', parameters)}})
+                """;
 
             await command.PrepareAsync(cancellationToken);
             Assert.True(
@@ -623,22 +643,19 @@ public sealed class GraphPrivateProofSharedCoordinateTests
 
         foreach (var (property, value) in values)
         {
-            var name = "observedEdge" + parameters.Count.ToString(CultureInfo.InvariantCulture);
+            var name = $$"""observedEdge{{parameters.Count.ToString(CultureInfo.InvariantCulture)}}""";
             columns.Add(table.Column(property));
-            parameters.Add("@" + name);
+            parameters.Add($$"""@{{name}}""");
             command.Parameters.Add(
                 MySqlGraphCommand.BindNativeParameter(
                     command,
                     new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), value, property.IsNullable)));
         }
 
-        command.CommandText = "INSERT INTO "
-            + table.Address
-            + " ("
-            + string.Join(',', columns)
-            + ") VALUES ("
-            + string.Join(',', parameters)
-            + ")";
+        command.CommandText = $$"""
+            INSERT INTO {{table.Address}} ({{string.Join(',', columns)}})
+            VALUES ({{string.Join(',', parameters)}})
+            """;
 
         await command.PrepareAsync(cancellationToken);
         Assert.True(

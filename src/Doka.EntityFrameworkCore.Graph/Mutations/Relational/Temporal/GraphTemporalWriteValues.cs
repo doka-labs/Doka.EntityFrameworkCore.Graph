@@ -50,19 +50,24 @@ internal static class GraphTemporalWriteValues
 
             // WHY: These explicitly mapped function fields are inactive for Constant. Their
             // deterministic constant image satisfies required columns without inventing Host payload.
-            foreach (var role in source.Roles)
+            // WHY: Use indexed traversal of the role list to bind duration roles in their frozen source order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var roleIndex = 0; roleIndex < source.Roles.Count; roleIndex++)
             {
-                switch (role.Kind)
+                var role = source.Roles[roleIndex];
+
+                // WHY: Only these inactive function fields need placeholders; other mapped roles keep their values.
+                object? inactive = role.Kind switch
                 {
-                    case GraphRoleKind.DurationOrigin:
-                        Put(values, role, DateTime.UnixEpoch);
-                        break;
-                    case GraphRoleKind.DurationChange:
-                        Put(values, role, 0L);
-                        break;
-                    case GraphRoleKind.DurationElapsed:
-                        Put(values, role, 1L);
-                        break;
+                    GraphRoleKind.DurationOrigin => DateTime.UnixEpoch,
+                    GraphRoleKind.DurationChange => 0L,
+                    GraphRoleKind.DurationElapsed => 1L,
+                    _ => null,
+                };
+
+                if (inactive is not null)
+                {
+                    Put(values, role, inactive);
                 }
             }
 
@@ -145,6 +150,5 @@ internal static class GraphTemporalWriteValues
 
     private static GraphQueryException Unsupported(
         string message
-    ) =>
-        new(GraphQueryFailureReason.UnsupportedCombination, message);
+    ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 }

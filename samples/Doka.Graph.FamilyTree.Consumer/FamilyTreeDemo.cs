@@ -102,11 +102,10 @@ internal static class FamilyTreeDemo
         Guid family,
         Guid id,
         string name
-    ) =>
-        new()
-        {
-            FamilyId = family,
-            Id = id,
-            DisplayName = name,
-        };
+    ) => new()
+    {
+        FamilyId = family,
+        Id = id,
+        DisplayName = name,
+    };
 }

@@ -67,15 +67,15 @@ internal sealed class GraphQueryPlan<TResult>
 
     internal async ValueTask<GraphQueryRelation<TResult>> OpenAsync(
         GraphQueryReadContext context,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        var relation = await _open(context, token)
+        var relation = await _open(context, cancellationToken)
             .ConfigureAwait(false);
 
         if (_prepareResult is not null)
         {
-            await _prepareResult(relation.Query, context, token)
+            await _prepareResult(relation.Query, context, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -124,9 +124,9 @@ internal sealed class GraphQueryPlan<TResult>
         Func<GraphQueryRelation<TResult>, GraphQueryRelation<T>> transform,
         params LambdaExpression[] expressions
     ) => Compose(
-        (relation, context, token) =>
+        (relation, context, cancellationToken) =>
         {
-            context.Validate(token);
+            context.Validate(cancellationToken);
 
             return ValueTask.FromResult(transform(relation));
         },
@@ -142,13 +142,13 @@ internal sealed class GraphQueryPlan<TResult>
     {
         async ValueTask<GraphQueryRelation<T>> Open(
             GraphQueryReadContext context,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
-            var relation = await _open(context, token)
+            var relation = await _open(context, cancellationToken)
                 .ConfigureAwait(false);
 
-            return await transform(relation, context, token)
+            return await transform(relation, context, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -220,7 +220,7 @@ internal sealed class GraphQueryPlan<TResult>
 
         async ValueTask<GraphQueryRelation<TResult>> Open(
             GraphQueryReadContext context,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             GraphQueryQualification.EnsureExecutable(InspectHost());
@@ -232,10 +232,10 @@ internal sealed class GraphQueryPlan<TResult>
                     "The provider cannot qualify Host sources inside this graph read view.");
             }
 
-            await _prepareHost(source, context, token)
+            await _prepareHost(source, context, cancellationToken)
                 .ConfigureAwait(false);
 
-            return await _open(context, token)
+            return await _open(context, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -276,7 +276,7 @@ internal sealed class GraphQueryPlan<TResult>
 
         async ValueTask<GraphQueryRelation<THost>> Open(
             GraphQueryReadContext context,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             if (_prepareHost is null)
@@ -287,16 +287,16 @@ internal sealed class GraphQueryPlan<TResult>
             }
 
             GraphQueryQualification.EnsureExecutable(host.InspectSupport(context.Operation));
-            await _prepareHost(source, context, token)
+            await _prepareHost(source, context, cancellationToken)
                 .ConfigureAwait(false);
 
             var relation = Existential is { } candidate
                 ? await candidate
-                    .TryOpenAsync(predicate, context, token)
+                    .TryOpenAsync(predicate, context, cancellationToken)
                     .ConfigureAwait(false)
                 : null;
 
-            relation ??= await _open(context, token)
+            relation ??= await _open(context, cancellationToken)
                 .ConfigureAwait(false);
 
             return GraphQueryRelation

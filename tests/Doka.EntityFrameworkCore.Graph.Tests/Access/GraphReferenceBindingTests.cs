@@ -1035,10 +1035,7 @@ public sealed class GraphReferenceBindingTests
         /// <summary>Supplies an actual user-defined conversion node for the proof-only negative control.</summary>
         public static implicit operator ReferenceConversionTarget(
             ReferenceConversionSource value
-        )
-        {
-            return new ReferenceConversionTarget();
-        }
+        ) => new();
     }
 
     private sealed class ReferenceConversionTarget { }

@@ -55,6 +55,9 @@ internal sealed partial class GraphExecutionScope
     )
     {
         ArgumentNullException.ThrowIfNull(options);
+
+        // WHY: This operation uses the stored execution token; there is no additional read-demand token to pass.
+        // ReSharper disable once MethodSupportsCancellation
         Checkpoint();
 
         return new GraphExecutionScope(this, options);
@@ -74,6 +77,8 @@ internal sealed partial class GraphExecutionScope
             throw new InvalidOperationException("Only an explicitly restricted account can be activated.");
         }
 
+        // WHY: This operation uses the stored execution token; there is no additional read-demand token to pass.
+        // ReSharper disable once MethodSupportsCancellation
         Checkpoint();
         var root = Root;
 

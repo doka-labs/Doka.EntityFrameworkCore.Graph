@@ -54,8 +54,7 @@ internal sealed class PostgresGraphTimestampModelConvention
 
     private static bool IsWithoutTimeZone(
         RelationalTypeMapping mapping
-    ) =>
-        StringComparer.OrdinalIgnoreCase.Equals(mapping.StoreTypeNameBase, "timestamp without time zone")
+    ) => StringComparer.OrdinalIgnoreCase.Equals(mapping.StoreTypeNameBase, "timestamp without time zone")
         || (StringComparer.OrdinalIgnoreCase.Equals(mapping.StoreTypeNameBase, "timestamp")
             && !mapping.StoreType.EndsWith("with time zone", StringComparison.OrdinalIgnoreCase));
 }

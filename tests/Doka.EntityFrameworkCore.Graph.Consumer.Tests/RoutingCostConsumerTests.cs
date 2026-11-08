@@ -20,12 +20,12 @@ public sealed class RoutingCostConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2, 9007199254740993, 0.1m),
             RoutingConsumerSeed.Link(12, 2, 4, 0, 0.2m),
             RoutingConsumerSeed.Link(13, 1, 4, 9007199254740992, 0.30000000000000000001m),
@@ -35,35 +35,37 @@ public sealed class RoutingCostConsumerTests
             RoutingConsumerSeed.Link(17, 5, 6, 0, 0m),
             RoutingConsumerSeed.Link(18, 1, 6, 10, 10m));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = RoutingConsumerSeed.Scope(host);
 
         // Act
         var integer = await scope
             .WithCosts(RoutingGraph.Cost)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
-        var fraction = await new RoutingService(host).CheapestAsync(1, 4, RoutingConsumerSeed.Epoch, token);
+        var fraction = await new RoutingService(host).CheapestAsync(1, 4, RoutingConsumerSeed.Epoch, cancellationToken);
         var tie = await scope
             .WithCosts(RoutingGraph.Cost)
             .PathsBetween(1, 6)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var self = await scope
             .WithCosts(RoutingGraph.Cost)
             .PathsBetween(1, 1)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var absent = await scope
             .WithCosts(RoutingGraph.Cost)
             .PathsBetween(4, 1)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var explored = await scope
             .WithCosts(RoutingGraph.Fare)
             .PathsBetween(1, 4)
-            .ExploreMinimumAsync(token);
+            .ExploreMinimumAsync(cancellationToken);
 
         // Assert
         Assert.True(integer.TryGetPath(out var integerPath));
@@ -95,50 +97,52 @@ public sealed class RoutingCostConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2, balance: 5, adjustment: 0.1m),
             RoutingConsumerSeed.Link(12, 1, 3, balance: 0, adjustment: 0m),
             RoutingConsumerSeed.Link(13, 3, 3, balance: -1, adjustment: -0.1m),
             RoutingConsumerSeed.Link(14, 2, 4, balance: long.MaxValue, adjustment: 0.2m));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = RoutingConsumerSeed.Scope(host);
 
         // Act
         var finite = await scope
             .WithCosts(RoutingGraph.Balance)
             .PathsBetween(1, 2)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var cycle = await scope
             .WithCosts(RoutingGraph.Balance)
             .PathsBetween(1, 3)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var decimalFinite = await scope
             .WithCosts(RoutingGraph.Adjustment)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var decimalCycle = await scope
             .WithCosts(RoutingGraph.Adjustment)
             .PathsBetween(1, 3)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var absent = await scope
             .WithCosts(RoutingGraph.Balance)
             .PathsBetween(4, 1)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var range = await Record.ExceptionAsync(() => scope
             .WithCosts(RoutingGraph.Balance)
             .PathsBetween(1, 4)
-            .MinimumAsync(token));
+            .MinimumAsync(cancellationToken));
 
         // Assert
         Assert.Equal(GraphSignedCostOutcome.Found, finite.Outcome);
@@ -160,16 +164,18 @@ public sealed class RoutingCostConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2, 0),
             RoutingConsumerSeed.Link(12, 5, 6));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = RoutingConsumerSeed.Scope(host);
 
         // WHY: Deliberate uncontrolled Host corruption tests read qualification independently of save validation.
@@ -181,35 +187,35 @@ public sealed class RoutingCostConsumerTests
                     .SetProperty(row => row.Cost, -1L)
                     .SetProperty(row => row.Fare, -0.1m)
                     .SetProperty(row => row.OptionalCost, (long?)null),
-                token);
+                cancellationToken);
 
         // Act
         var negative = await Record.ExceptionAsync(() => scope
             .WithCosts(RoutingGraph.Cost)
             .PathsBetween(1, 2)
-            .MinimumAsync(token));
+            .MinimumAsync(cancellationToken));
 
         var decimalNegative = await Record.ExceptionAsync(() => scope
             .WithCosts(RoutingGraph.Fare)
             .PathsBetween(1, 2)
-            .MinimumAsync(token));
+            .MinimumAsync(cancellationToken));
 
         var missing = await Record.ExceptionAsync(() => scope
             .WithCosts(RoutingGraph.Optional)
             .PathsBetween(1, 2)
-            .MinimumAsync(token));
+            .MinimumAsync(cancellationToken));
 
-        var structuralCount = await scope.Edges.LongCountAsync(token);
+        var structuralCount = await scope.Edges.LongCountAsync(cancellationToken);
         var fallback = await scope
             .WithCosts(RoutingGraph.Fallback)
             .PathsBetween(5, 6)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var admitted = await scope
             .WhereTraversalEdges(edge => edge.Key == 11)
             .WithCosts(RoutingGraph.Cost)
             .PathsBetween(1, 2)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -240,15 +246,17 @@ public sealed class RoutingCostConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
-        await RoutingConsumerSeed.SeedAsync(host, token, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = RoutingConsumerSeed.Writer(host);
         var original = await writer
             .Edge(11)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         var imported = writer.ImportEdgeVersion(original.Export());
 
@@ -257,45 +265,45 @@ public sealed class RoutingCostConsumerTests
             .Edge(11)
             .IfVersion(imported)
             .WithCosts(RoutingGraph.Cost)
-            .SetAsync(1L, token);
+            .SetAsync(1L, cancellationToken);
 
         var same = await writer
             .Edge(11)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         await writer
             .Edge(11)
             .IfVersion(imported)
             .WithCosts(RoutingGraph.Cost)
-            .SetAsync(9007199254740993L, token);
+            .SetAsync(9007199254740993L, cancellationToken);
 
-        await new RoutingService(host).SetFareAsync(11, 0.1234567890123456789m, token);
+        await new RoutingService(host).SetFareAsync(11, 0.1234567890123456789m, cancellationToken);
         await writer
             .Edge(11)
             .WithCosts(RoutingGraph.Balance)
-            .SetAsync(-9L, token);
+            .SetAsync(-9L, cancellationToken);
 
         await writer
             .Edge(11)
             .WithCosts(RoutingGraph.Adjustment)
-            .SetAsync(-0.125m, token);
+            .SetAsync(-0.125m, cancellationToken);
 
         var stale = await Record.ExceptionAsync(() => writer
             .Edge(11)
             .IfVersion(imported)
             .WithCosts(RoutingGraph.Cost)
-            .SetAsync(9007199254740993L, token));
+            .SetAsync(9007199254740993L, cancellationToken));
 
         var updated = await host
             .Links
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
-        await transaction.RollbackAsync(token);
+        await transaction.RollbackAsync(cancellationToken);
         var restored = await host
             .Links
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Unchanged, noop.Outcome);
@@ -318,11 +326,13 @@ public sealed class RoutingCostConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
-        await RoutingConsumerSeed.SeedAsync(host, token, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = RoutingConsumerSeed
             .Scope(host)
             .WithQueryOptions(
@@ -340,14 +350,14 @@ public sealed class RoutingCostConsumerTests
 
         // Act
         var support = query.InspectSupport();
-        var explored = await query.ExploreMinimumAsync(token);
-        var exact = await Record.ExceptionAsync(() => query.MinimumAsync(token));
+        var explored = await query.ExploreMinimumAsync(cancellationToken);
+        var exact = await Record.ExceptionAsync(() => query.MinimumAsync(cancellationToken));
         var cancellation = await Record.ExceptionAsync(() => query.MinimumAsync(canceled.Token));
         var clean = await RoutingConsumerSeed
             .Scope(host)
             .WithCosts(RoutingGraph.Cost)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         // Assert
         Assert.NotEqual(GraphSupportStatus.Unsupported, support.Status);
@@ -372,29 +382,31 @@ public sealed class RoutingCostConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2, balance: long.MaxValue, adjustment: decimal.MaxValue),
             RoutingConsumerSeed.Link(12, 2, 3, balance: long.MaxValue, adjustment: decimal.MaxValue),
             RoutingConsumerSeed.Link(13, 3, 4, balance: long.MinValue, adjustment: decimal.MinValue));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = RoutingConsumerSeed.Scope(host);
 
         // Act
         var integer = await scope
             .WithCosts(RoutingGraph.Balance)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var fraction = await scope
             .WithCosts(RoutingGraph.Adjustment)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         // Assert
         Assert.Equal(9223372036854775806L, integer.Path!.Cost);

@@ -17,11 +17,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         bool compiled,
         bool converted
     ) => converted
-        ? VerifyFixedBinaryGraphAsync(target,
+        ? VerifyFixedBinaryGraphAsync(
+            target,
             compiled,
             Guid.Parse("00112233-4455-6677-8899-aabbccddeeff"),
             TestContext.Current.CancellationToken)
-        : VerifyFixedBinaryGraphAsync(target,
+        : VerifyFixedBinaryGraphAsync(
+            target,
             compiled,
             Convert.FromHexString("00112233445566778899AABBCCDDEEFF"),
             TestContext.Current.CancellationToken);
@@ -31,8 +33,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
     {
         var cases = new TheoryData<string, bool, bool>();
 
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             cases.Add(target.Alias, false, false);
             cases.Add(target.Alias, false, true);
             cases.Add(target.Alias, true, false);
@@ -52,7 +59,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         where T : notnull
     {
         // Arrange
-        await using var database = await _fixture.CreateDatabaseAsync(target,
+        await using var database = await _fixture.CreateDatabaseAsync(
+            target,
             model =>
             {
                 ConfigureRange<T>(model, "binary(16)", "binary(16)", "binary(16)", globalProof: false);
@@ -118,11 +126,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             var files = services
                 .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
                 .Select(options)
-                .GenerateModel(design.GetService<IDesignTimeModel>()
+                .GenerateModel(
+                    design.GetService<IDesignTimeModel>()
                         .Model,
                     options);
 
-            var compilation = await compiler.CompileAsync(files.ToDictionary(file => file.Path, file => file.Code),
+            var compilation = await compiler.CompileAsync(
+                files.ToDictionary(file => file.Path, file => file.Code),
                 additionalReferences: null,
                 assemblyName: null,
                 cancellationToken);
@@ -139,7 +149,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         await using var context = database.CreateContext(model: runtimeModel);
         await context.Database.OpenConnectionAsync(cancellationToken);
-        await NativeDatabase.InsertMappedFixtureRowAsync(context,
+        await NativeDatabase.InsertMappedFixtureRowAsync(
+            context,
             context.Model.FindEntityType(typeof(RangeA<T>))!.Name,
             new Dictionary<string, object>
             {
@@ -149,7 +160,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             },
             cancellationToken);
 
-        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead,
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.RepeatableRead,
             cancellationToken);
 
         var owner = await context
@@ -162,12 +174,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             .Property<Guid>("Revision")
             .CurrentValue = Guid.NewGuid();
 
-        context.Add(new RangeNode<T>
-        {
-            Id = 1,
-            Kind = 0,
-            GraphId = value,
-        });
+        context.Add(
+            new RangeNode<T>
+            {
+                Id = 1,
+                Kind = 0,
+                GraphId = value,
+            });
 
         var scope = context
             .Graph<RangeGraph<T>>()
@@ -182,10 +195,14 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         };
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(save => context.SaveChangesAsync(save), cancellationToken);
+        var saved = await context.SaveGraphHostChangesAsync(
+            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            cancellationToken);
+
         var keys = await scope
             .Nodes
-            .Join(context
+            .Join(
+                context
                     .Set<RangeNode<T>>()
                     .AsNoTracking(),
                 node => node.Key,
@@ -209,8 +226,9 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         Assert.Equal(value, Assert.Single(keys));
         Assert.Equal(value, host.Id);
         Assert.Equal(Convert.ToHexString(expectedBytes), stored);
-        Assert.IsType<MySqlBinaryByteArrayTypeMapping>(context.Model.FindEntityType(typeof(RangeNode<T>))!
-            .FindProperty(nameof(RangeNode<T>.GraphId))!.GetRelationalTypeMapping());
+        Assert.IsType<MySqlBinaryByteArrayTypeMapping>(
+            context.Model.FindEntityType(typeof(RangeNode<T>))!
+                .FindProperty(nameof(RangeNode<T>.GraphId))!.GetRelationalTypeMapping());
 
         Assert.Equal(0, database.Probe.OpenReaders);
     }

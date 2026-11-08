@@ -21,23 +21,25 @@ public sealed class GraphOwnedServerPolicyTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         await using var context = database.CreateContext();
-        await context.Database.OpenConnectionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
         await using var command = context
             .Database
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "SELECT @@global.connect_timeout, @@session.innodb_lock_wait_timeout, "
-            + "@@session.lock_wait_timeout, @@session.net_read_timeout, @@session.net_write_timeout, "
-            + "@@global.innodb_buffer_pool_size, @@global.innodb_log_buffer_size, @@global.max_connections, "
-            + "@@global.table_open_cache, @@global.table_definition_cache, @@global.open_files_limit";
+        command.CommandText = """
+        SELECT @@global.connect_timeout, @@session.innodb_lock_wait_timeout, @@session.lock_wait_timeout,
+        @@session.net_read_timeout, @@session.net_write_timeout, @@global.innodb_buffer_pool_size,
+        @@global.innodb_log_buffer_size, @@global.max_connections, @@global.table_open_cache,
+        @@global.table_definition_cache, @@global.open_files_limit
+        """;
 
         // Act
-        await using var reader = await command.ExecuteReaderAsync(token);
-        var present = await reader.ReadAsync(token);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var present = await reader.ReadAsync(cancellationToken);
 
         // Assert
         Assert.True(present);

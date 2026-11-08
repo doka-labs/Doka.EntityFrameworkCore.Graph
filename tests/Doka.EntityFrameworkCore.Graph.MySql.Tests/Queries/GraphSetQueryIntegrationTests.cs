@@ -25,6 +25,8 @@ public sealed class GraphSetQueryIntegrationTests
             var targets = new TheoryData<string, bool>();
             var selected = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < selected.Count; index++)
             {
                 var target = selected[index];
@@ -102,30 +104,30 @@ public sealed class GraphSetQueryIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var configure = CacheModel(installed);
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = CacheContext(database, configure);
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = CacheQuery(context);
         using var observation = database.Probe.Observe();
 
         // Act
-        var first = await query.ToListAsync(token);
+        var first = await query.ToListAsync(cancellationToken);
         var compiledFirst = database.Probe.QueryCompilations;
         var firstCommands = database.Probe.Commands;
         using var repeatedObservation = database.Probe.Observe();
-        var repeated = await query.ToListAsync(token);
+        var repeated = await query.ToListAsync(cancellationToken);
         var secondCommands = database.Probe.Commands;
 
         // Assert
@@ -184,30 +186,30 @@ public sealed class GraphSetQueryIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var configure = CacheModel(installed);
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = CacheContext(database, configure);
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = CacheQuery(context);
-        var first = await query.ToListAsync(token);
+        var first = await query.ToListAsync(cancellationToken);
         var cache = (MemoryCache)context
             .GetService<IMemoryCache>();
 
         // Act
         using var observation = database.Probe.Observe();
         cache.Compact(1.0);
-        var repeated = await query.ToListAsync(token);
+        var repeated = await query.ToListAsync(cancellationToken);
         var compilations = database.Probe.QueryCompilations;
         var remainingRows = 0L;
 
@@ -216,11 +218,13 @@ public sealed class GraphSetQueryIntegrationTests
             var definition = GraphModelMapping.Get(context.Model, typeof(NativeDirectedGraph));
             var roles = definition.Workset.InstalledResultStorageEntities.ToArray();
 
-            for (var index = 0; index < roles.Length; index++)
+            // WHY: Complete each installed result count before adding it to the shared remaining-row total.
+            // ReSharper disable once LoopCanBeConvertedToQuery
+            foreach (var roleValue in roles)
             {
                 remainingRows += await context
-                    .Set<Dictionary<string, object>>(roles[index].Name)
-                    .LongCountAsync(token);
+                    .Set<Dictionary<string, object>>(roleValue.Name)
+                    .LongCountAsync(cancellationToken);
             }
         }
 
@@ -242,20 +246,20 @@ public sealed class GraphSetQueryIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var first = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var second = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = first.CreateContext();
         await using var foreign = second.CreateContext();
@@ -317,13 +321,13 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var seed = database.CreateContext())
         {
@@ -370,13 +374,13 @@ public sealed class GraphSetQueryIntegrationTests
                     Enabled = true,
                 });
 
-            await seed.SaveChangesAsync(token);
+            await seed.SaveChangesAsync(cancellationToken);
         }
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<NativeDirectedGraph>()
@@ -389,7 +393,7 @@ public sealed class GraphSetQueryIntegrationTests
             .ConnectionsFrom(node => node.Key <= 140)
             .OrderBy(pair => pair.Source.Key)
             .ThenBy(pair => pair.Target.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         Assert.Equal(420, pairs.Count);
         Assert.Equal(140, pairs.Count(pair => pair.IsDirect));
@@ -422,19 +426,19 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<NativeDirectedGraph>()
@@ -448,19 +452,19 @@ public sealed class GraphSetQueryIntegrationTests
             .Where(node => node.Key >= 4)
             .Select(node => node.Key)
             .OrderByDescending(key => key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var count = await scope
             .Nodes
             .Where(node => node.Key >= 4)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var edges = await scope
             .Edges
             .Where(edge => edge.Source == 1)
             .Select(edge => edge.Target)
             .OrderBy(key => key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         Assert.Equal(new long[] { 6, 5, 4 }, values);
         Assert.Equal(3, count);
@@ -478,19 +482,19 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<NativeDirectedGraph>()
@@ -501,25 +505,25 @@ public sealed class GraphSetQueryIntegrationTests
             .ReachableFrom(new long[] { 1, 3, 1 })
             .Select(node => node.Key)
             .OrderBy(key => key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var pairs = await scope
             .ConnectionsFrom(node => node.Key == 1 || node.Key == 3)
             .OrderBy(pair => pair.Source.Key)
             .ThenBy(pair => pair.Target.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var direct = await scope
             .ReachableFrom(1)
             .SelectConnections()
             .OrderBy(connection => connection.Node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var combined = await scope
             .ReachableFrom(new long[] { 1, 3, 1 })
             .SelectConnections()
             .OrderBy(connection => connection.Node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         Assert.Equal(new long[] { 2, 3, 4, 5 }, reached);
         Assert.Equal(
@@ -554,19 +558,19 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<NativeDirectedGraph>()
@@ -579,26 +583,26 @@ public sealed class GraphSetQueryIntegrationTests
             .IncomingNeighborsOf(4)
             .Select(node => node.Key)
             .OrderBy(key => key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var outgoing = await scope
             .OutgoingEdgesOf(1)
             .Select(edge => edge.Target)
             .OrderBy(key => key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var reverse = await scope
             .ReachableTo(4)
             .Select(node => node.Key)
             .OrderBy(key => key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var composed = await scope
             .Nodes
             .WhereExists(scope.ReachableFrom(1), (left, right) => left.Key == right.Key)
             .Select(node => node.Key)
             .OrderBy(key => key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var oriented = await scope
             .IncomingOrientedEdgesOf(4)
@@ -610,7 +614,7 @@ public sealed class GraphSetQueryIntegrationTests
                 step.Edge.Source,
                 step.Edge.Target,
             })
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         Assert.Equal(new long[] { 2, 4, 5 }, incoming);
         Assert.Equal(new long[] { 2, 3 }, outgoing);
@@ -635,19 +639,19 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<NativeDirectedGraph>()
@@ -659,9 +663,9 @@ public sealed class GraphSetQueryIntegrationTests
         var failure = await Assert.ThrowsAsync<GraphReferenceException>(() => scope
             .ReachableFrom(999)
             .Where(_ => false)
-            .ToListAsync(token));
+            .ToListAsync(cancellationToken));
 
-        var stillUsable = await scope.Nodes.AnyAsync(token);
+        var stillUsable = await scope.Nodes.AnyAsync(cancellationToken);
 
         Assert.Equal(GraphReferenceRole.Node, failure.Role);
         Assert.True(stillUsable);
@@ -681,13 +685,13 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             NativeGraphDefinitions.ConfigureConverted,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var seed = database.CreateContext())
         {
@@ -712,13 +716,13 @@ public sealed class GraphSetQueryIntegrationTests
                     To = new NativeCode("Fin"),
                 });
 
-            await seed.SaveChangesAsync(token);
+            await seed.SaveChangesAsync(cancellationToken);
         }
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<NativeConvertedGraph>()
@@ -727,12 +731,12 @@ public sealed class GraphSetQueryIntegrationTests
 
         var result = await scope
             .ReachableFrom(new[] { new NativeCode("CAFE"), new NativeCode("Caf\u00e9") })
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var population = await scope
             .Nodes
             .Where(node => node.Key == new NativeCode("FIN"))
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         Assert.Equal(
             new NativeCode("Fin"),
@@ -754,7 +758,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -765,13 +769,13 @@ public sealed class GraphSetQueryIntegrationTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<NativeDirectedGraph>()
@@ -801,13 +805,13 @@ public sealed class GraphSetQueryIntegrationTests
                 })
             .Where(row => row.Key > 3)
             .OrderBy(row => row.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var entities = await scope
             .Nodes
             .Where(node => node.Key == 6)
             .SelectEntities<NativeNode>()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         Assert.Equal(new long[] { 4, 5, 6 }, joined.Select(row => row.Key));
         Assert.Equal(
@@ -825,7 +829,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -863,7 +867,7 @@ public sealed class GraphSetQueryIntegrationTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         byte[][] original = [[128, 0], [0], [255], [1, 0]];
 
@@ -882,13 +886,13 @@ public sealed class GraphSetQueryIntegrationTests
                     });
             }
 
-            await seed.SaveChangesAsync(token);
+            await seed.SaveChangesAsync(cancellationToken);
         }
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<BinaryOutputGraph>()
@@ -906,17 +910,17 @@ public sealed class GraphSetQueryIntegrationTests
                 (_, row) => row.Bytes)
             .OrderBy(bytes => bytes);
 
-        var visible = await query.ToListAsync(token);
+        var visible = await query.ToListAsync(cancellationToken);
         var entities = await scope
             .Nodes
             .SelectEntities<BinaryOutputNode>()
             .OrderBy(row => row.Id)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var first = await scope
             .Nodes
             .Select(node => node.Key)
-            .ToPageAsync(new GraphPageRequest.Offset(0, 2), token);
+            .ToPageAsync(new GraphPageRequest.Offset(0, 2), cancellationToken);
 
         var imported = scope
             .Nodes
@@ -926,7 +930,7 @@ public sealed class GraphSetQueryIntegrationTests
         var second = await scope
             .Nodes
             .Select(node => node.Key)
-            .ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2), token);
+            .ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2), cancellationToken);
 
         Assert.Equal(s_expectedString0001008000FF, visible.Select(Convert.ToHexString));
         Assert.Equal(original.Select(Convert.ToHexString), entities.Select(row => Convert.ToHexString(row.Bytes)));
@@ -942,7 +946,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -952,13 +956,13 @@ public sealed class GraphSetQueryIntegrationTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<NativeDirectedGraph>()
@@ -972,12 +976,12 @@ public sealed class GraphSetQueryIntegrationTests
             .ConnectionsFrom(node => node.Key == 1 || node.Key == 3)
             .OrderBy(pair => pair.Source.Key)
             .ThenBy(pair => pair.Target.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var count = await scope.Nodes.LongCountAsync(token);
+        var count = await scope.Nodes.LongCountAsync(cancellationToken);
         var remaining = await context
             .Set<Dictionary<string, object>>(layout.OwnerEntityName)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         Assert.Equal(6, pairs.Count);
         Assert.Equal(6, count);
@@ -1005,7 +1009,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -1015,9 +1019,9 @@ public sealed class GraphSetQueryIntegrationTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var ordinary = database.CreateContext();
         using var services = GraphWorksetModelTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
@@ -1041,7 +1045,7 @@ public sealed class GraphSetQueryIntegrationTests
             generated.ToDictionary(file => file.Path, file => file.Code),
             additionalReferences: null,
             assemblyName: null,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var generatedType = compilation
             .Load()
@@ -1055,7 +1059,7 @@ public sealed class GraphSetQueryIntegrationTests
         await using var restored = database.CreateContext(model: model);
         await using var transaction = await restored.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = restored
             .Graph<NativeDirectedGraph>()
@@ -1065,13 +1069,13 @@ public sealed class GraphSetQueryIntegrationTests
         var pairs = await scope
             .ConnectionsFrom(node => node.Key == 1)
             .OrderBy(pair => pair.Target.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var nodes = await scope.Nodes.LongCountAsync(token);
+        var nodes = await scope.Nodes.LongCountAsync(cancellationToken);
         var layout = scope.Binding.Descriptor.Workset;
         var owners = await restored
             .Set<Dictionary<string, object>>(layout.OwnerEntityName)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         Assert.Equal(0, compilation.ExitCode);
         Assert.Same(model, restored.Model);
@@ -1105,7 +1109,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -1115,17 +1119,17 @@ public sealed class GraphSetQueryIntegrationTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await context.Database.ExecuteSqlRawAsync(
             "ALTER TABLE `NativeSetResultNext` MODIFY `K0` bigint NOT NULL DEFAULT 0",
-            token);
+            cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<NativeDirectedGraph>()
@@ -1134,10 +1138,10 @@ public sealed class GraphSetQueryIntegrationTests
 
         using var observation = database.Probe.Observe();
 
-        var failure = await Assert.ThrowsAsync<GraphQueryException>(() => scope.Nodes.ToListAsync(token));
+        var failure = await Assert.ThrowsAsync<GraphQueryException>(() => scope.Nodes.ToListAsync(cancellationToken));
         var hostCount = await context
             .Set<NativeNode>()
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         Assert.Equal(GraphQueryFailureReason.UnsupportedCombination, failure.Reason);
         Assert.Equal(6, hostCount);
@@ -1157,7 +1161,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -1205,7 +1209,7 @@ public sealed class GraphSetQueryIntegrationTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var seed = database.CreateContext())
         {
@@ -1217,13 +1221,13 @@ public sealed class GraphSetQueryIntegrationTests
                     GraphId = "alpha",
                 });
 
-            await seed.SaveChangesAsync(token);
+            await seed.SaveChangesAsync(cancellationToken);
         }
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<AliasGraph>()
@@ -1233,14 +1237,14 @@ public sealed class GraphSetQueryIntegrationTests
         var population = await scope
             .Nodes
             .Where(node => node.Graph.Key == "aLpHa")
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var reachable = await scope
             .WhereTraversalNodes(node => node.Graph.Key == "aLpHa")
             .ReachableFrom(1)
             .IncludingAnchor()
             .Where(node => node.Graph.Key == "aLpHa")
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         Assert.Equal(
             1,

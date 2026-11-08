@@ -152,6 +152,7 @@ internal sealed class GraphLabelReferenceMap<TKey, TPayload> : IReadOnlyDictiona
         }
 
         _arena.Execution.Retain(1, GraphRetainedRole.StateKeyEntry);
+
         var observations = _arena.Execution.Observations;
         var oldCapacity = observations is null
             ? 0
@@ -198,6 +199,8 @@ internal sealed class GraphLabelReferenceMap<TKey, TPayload> : IReadOnlyDictiona
     {
         var count = _entries.Count;
 
+        // WHY: Carry cleanup failures through every alias release before clearing the dictionary owner.
+        // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
         foreach (var index in _entries.Values)
         {
             primary = CaptureRelease(index, primary);
@@ -205,6 +208,7 @@ internal sealed class GraphLabelReferenceMap<TKey, TPayload> : IReadOnlyDictiona
 
         _entries.Clear();
         _arena.Execution.Observations?.RecordWork(GraphObservationMetric.MapClearedEntries, count);
+
         var failure = GraphReadCleanup.Release(_arena.Execution, count, primary, GraphRetainedRole.StateKeyEntry);
         CleanupFailed |= !ReferenceEquals(primary, failure);
 
@@ -238,6 +242,7 @@ internal sealed class GraphLabelReferenceMap<TKey, TPayload> : IReadOnlyDictiona
 
         _arena.Execution.Observations?.RecordWork(GraphObservationMetric.MapRemovals);
         primary = CaptureRelease(expectedIndex, primary);
+
         var cleanup = GraphReadCleanup.Release(_arena.Execution, 1, primary, GraphRetainedRole.StateKeyEntry);
         CleanupFailed |= !ReferenceEquals(primary, cleanup);
 

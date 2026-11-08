@@ -228,12 +228,14 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
             if (property.Name.Length > 1
                 && int.TryParse(property.Name.AsSpan(1), out var index))
             {
-                var key = property.Name[0] == 'G'
-                    ? GraphKey(session.Descriptor)
-                    : property.Name[0] == 'E'
-                        ? session.Descriptor.Sources.FirstOrDefault(source => source.Kind is GraphSourceKind.Edge)
-                            ?.Key
-                        : NodeKey(session.Descriptor);
+                var key = true switch
+                {
+                    _ when property.Name[0] == 'G' => GraphKey(session.Descriptor),
+                    _ when property.Name[0] == 'E' => session.Descriptor.Sources
+                        .FirstOrDefault(source => source.Kind is GraphSourceKind.Edge)
+                        ?.Key,
+                    _ => NodeKey(session.Descriptor),
+                };
 
                 native = key is not null && index < key.Components.Count
                     ? Native(key.Components[index])
@@ -280,6 +282,9 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
 
         var entities = new List<IEntityType> { owner };
 
+        // WHY: ValidateInstalledSchemaAsync checks this declared source sequence in stored order and stops at the
+        // first invalid coordinate.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var name in new[]
             {
                 descriptor.VisitedEntityName, descriptor.CurrentEntityName, descriptor.NextEntityName,
@@ -375,6 +380,8 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
         var installed = new List<InstalledColumn>();
         var mappings = new List<(int Position, IProperty Property, bool Nullable)>();
 
+        // WHY: RequireColumnsAsync checks entities in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var entityIndex = 0; entityIndex < entities.Count; entityIndex++)
         {
             var entity = entities[entityIndex];
@@ -393,6 +400,9 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
 
                 if (sources.TryGetValue(property.Name, out var source))
                 {
+                    // WHY: RequireColumnsAsync checks source.NativeFacts in stored order and stops at the first
+                    // invalid coordinate.
+                    // ReSharper disable once ForCanBeConvertedToForeach
                     for (var sourceIndex = 0; sourceIndex < source.NativeFacts.Count; sourceIndex++)
                     {
                         var facts = source.NativeFacts[sourceIndex];
@@ -415,6 +425,8 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
             .ReadAsync(session, addresses, cancellationToken)
             .ConfigureAwait(false);
 
+        // WHY: RequireColumnsAsync checks mappings in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < mappings.Count; index++)
         {
             var (position, property, nullable) = mappings[index];
@@ -427,6 +439,8 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
 
         var operational = new Dictionary<string, MySqlGraphNativeColumnFacts.Column>(StringComparer.Ordinal);
 
+        // WHY: RequireColumnsAsync checks installed in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < installed.Count; index++)
         {
             var expected = installed[index];
@@ -443,6 +457,9 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
                 operational[expected.Name] = column;
             }
 
+            // WHY: RequireColumnsAsync checks expected.SourcePositions in stored order and stops at the first invalid
+            // coordinate.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var sourceIndex = 0; sourceIndex < expected.SourcePositions.Count; sourceIndex++)
             {
                 // WHY: PK/FK shape alone does not preserve equality when only a node column's collation drifts.
@@ -556,16 +573,22 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
             reader = await MySqlGraphCommand
                 .ReadAsync(
                     session,
-                    "SELECT INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME, SUB_PART, NON_UNIQUE, INDEX_TYPE, COLLATION"
-                    + (exactInventory
-                        ? ", "
-                        + (session.RuntimeFacts.IsMariaDb
-                            ? "IGNORED"
-                            : "IS_VISIBLE")
-                        : "")
-                    + " FROM information_schema.STATISTICS "
-                    + "WHERE TABLE_SCHEMA = COALESCE(@schema, DATABASE()) AND TABLE_NAME = @table "
-                    + "ORDER BY INDEX_NAME, SEQ_IN_INDEX",
+                    $$"""
+                    SELECT INDEX_NAME, SEQ_IN_INDEX, COLUMN_NAME, SUB_PART, NON_UNIQUE, INDEX_TYPE,
+                     COLLATION{{
+                         (exactInventory
+                             ? $$"""
+                             , {{
+                                 (session.RuntimeFacts.IsMariaDb
+                                     ? "IGNORED"
+                                     : "IS_VISIBLE")
+                             }}
+                             """
+                             : "")
+                     }} FROM information_schema.STATISTICS WHERE TABLE_SCHEMA =
+                     COALESCE(@schema, DATABASE()) AND TABLE_NAME = @table ORDER BY INDEX_NAME,
+                     SEQ_IN_INDEX
+                    """,
                     parameters,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -706,11 +729,13 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
             reader = await MySqlGraphCommand
                 .ReadAsync(
                     session,
-                    "SELECT CONSTRAINT_NAME, ORDINAL_POSITION, COLUMN_NAME, REFERENCED_COLUMN_NAME "
-                    + "FROM information_schema.KEY_COLUMN_USAGE "
-                    + "WHERE TABLE_SCHEMA = COALESCE(@schema, DATABASE()) AND TABLE_NAME = @table "
-                    + "AND REFERENCED_TABLE_SCHEMA = COALESCE(@ownerSchema, DATABASE()) "
-                    + "AND REFERENCED_TABLE_NAME = @ownerTable ORDER BY CONSTRAINT_NAME, ORDINAL_POSITION",
+                    """
+                    SELECT CONSTRAINT_NAME, ORDINAL_POSITION, COLUMN_NAME, REFERENCED_COLUMN_NAME
+                     FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = COALESCE(@schema,
+                     DATABASE()) AND TABLE_NAME = @table AND REFERENCED_TABLE_SCHEMA =
+                     COALESCE(@ownerSchema, DATABASE()) AND REFERENCED_TABLE_NAME = @ownerTable ORDER BY
+                     CONSTRAINT_NAME, ORDINAL_POSITION
+                    """,
                     parameters,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -798,11 +823,12 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
             && (facts.Collation is not null || facts.CharacterSet is null))
         {
             // WHY: Explicit collations override defaults, including UCA names that do not identify a charset.
-            sql = "SELECT cs.MAXLEN FROM information_schema.COLUMNS AS c "
-                + "INNER JOIN information_schema.CHARACTER_SETS AS cs "
-                + "ON cs.CHARACTER_SET_NAME = c.CHARACTER_SET_NAME "
-                + "WHERE c.TABLE_SCHEMA = COALESCE(@schema, DATABASE()) "
-                + "AND c.TABLE_NAME = @table AND c.COLUMN_NAME = @column";
+            sql = """
+            SELECT cs.MAXLEN FROM information_schema.COLUMNS AS c INNER JOIN
+             information_schema.CHARACTER_SETS AS cs ON cs.CHARACTER_SET_NAME = c.CHARACTER_SET_NAME WHERE
+             c.TABLE_SCHEMA = COALESCE(@schema, DATABASE()) AND c.TABLE_NAME = @table AND c.COLUMN_NAME =
+             @column
+            """;
 
             parameters =
             [
@@ -828,8 +854,10 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
         else
         {
             // WHY: The private UUID uses this CREATE's database default rather than a host entity's defaults.
-            sql = "SELECT MAXLEN FROM information_schema.CHARACTER_SETS "
-                + "WHERE CHARACTER_SET_NAME = @@character_set_database";
+            sql = """
+            SELECT MAXLEN FROM information_schema.CHARACTER_SETS WHERE CHARACTER_SET_NAME =
+             @@character_set_database
+            """;
 
             parameters = null;
         }
@@ -874,11 +902,12 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
         GraphReadCleanup.Throw(failure);
         session.Validate(cancellationToken);
 
-        return width > 0
-            ? width
-            : referenceFallback
-                ? 0
-                : throw Unsupported("The native character set returned an invalid indexed character width.");
+        return true switch
+        {
+            _ when width > 0 => width,
+            _ when referenceFallback => 0,
+            _ => throw Unsupported("The native character set returned an invalid indexed character width."),
+        };
     }
 
     internal static GraphNativePropertyFacts Native(
@@ -975,8 +1004,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
 
     private static GraphQueryException Unsupported(
         string message
-    ) =>
-        new(GraphQueryFailureReason.UnsupportedCombination, message);
+    ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 
     private sealed record InstalledColumn(
         string Name,
@@ -1006,6 +1034,8 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
             var model = modelBuilder.Metadata;
             var definitions = GraphModelCompiler.Bind(model, GraphDeclarationStore.Get((IMutableModel)model));
 
+            // WHY: Apply and seal each definition's copied address and observed-result metadata in definition order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < definitions.Count; index++)
             {
                 GraphWorksetModelConvention.ApplyAddresses(model, definitions[index], _mappings);
@@ -1042,6 +1072,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
             // WHY: Plugin enumeration order must not place native facet capture before the helper rows exist.
             GraphWorksetModelConvention.Apply(model, definitions, _mappings);
 
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var definitionIndex = 0; definitionIndex < definitions.Count; definitionIndex++)
             {
                 var definition = definitions[definitionIndex];
@@ -1144,6 +1175,9 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
 
                 MySqlGraphResultLookupLayout.Apply(model, definition, _mappings);
 
+                // WHY: ProcessModelFinalizing checks definition.Sources in stored order and stops at the first
+                // invalid coordinate.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var sourceIndex = 0; sourceIndex < definition.Sources.Count; sourceIndex++)
                 {
                     var source = definition.Sources[sourceIndex];
@@ -1176,8 +1210,13 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
                             ? GraphWorksetDescriptor.NativeReadLayout(definition, source)
                             : GraphWorksetDescriptor.AddressLayout(definition, source);
 
-                        foreach (var field in layout)
+                        // WHY: Copy each source field's facets into its matching address or observed carrier before
+                        // applying staging policy.
+                        // ReSharper disable once ForCanBeConvertedToForeach
+                        for (var fieldIndex = 0; fieldIndex < layout.Count; fieldIndex++)
                         {
+                            var field = layout[fieldIndex];
+
                             var facts = _native
                                 .CaptureProperty(source.EntityType, field.Origin)
                                 .Single(fact =>

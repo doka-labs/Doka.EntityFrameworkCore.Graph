@@ -19,8 +19,13 @@ public sealed class GraphConfiguredValueValidationTests
         {
             var result = new TheoryData<string, string, long, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var scenario in new[]
                     {
                         "ordinary",
@@ -77,11 +82,12 @@ public sealed class GraphConfiguredValueValidationTests
                     result.Add(
                         target.Alias,
                         scenario,
-                        scenario is "transfer-negative"
-                            ? 2
-                            : invalid
-                                ? 1
-                                : 0,
+                        true switch
+                        {
+                            _ when scenario is "transfer-negative" => 2,
+                            _ when invalid => 1,
+                            _ => 0,
+                        },
                         128);
                 }
 
@@ -100,8 +106,13 @@ public sealed class GraphConfiguredValueValidationTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, "work");
                 result.Add(target.Alias, "retained");
                 result.Add(target.Alias, "elapsed");
@@ -118,8 +129,13 @@ public sealed class GraphConfiguredValueValidationTests
         {
             var result = new TheoryData<string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias);
             }
 
@@ -134,8 +150,13 @@ public sealed class GraphConfiguredValueValidationTests
         {
             var result = new TheoryData<string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, false, false);
                 result.Add(target.Alias, false, true);
                 result.Add(target.Alias, true, false);
@@ -153,8 +174,13 @@ public sealed class GraphConfiguredValueValidationTests
         {
             var result = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, false);
                 result.Add(target.Alias, true);
             }
@@ -170,8 +196,13 @@ public sealed class GraphConfiguredValueValidationTests
         {
             var result = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, false);
                 result.Add(target.Alias, true);
             }
@@ -259,14 +290,15 @@ public sealed class GraphConfiguredValueValidationTests
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `ValueNodes`"
-            + " (`Id`, `GraphId`, `TransferTicks`, `WaitTicks`) VALUES (1, 7, 0, NULL), (2, 7, 0, NULL)",
+            """
+            INSERT INTO `ValueNodes` (`Id`, `GraphId`, `TransferTicks`, `WaitTicks`)
+            VALUES (1, 7, 0, NULL), (2, 7, 0, NULL)
+            """,
             cancellationToken);
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `SimpleValueEdges`"
-            + " (`Id`, `GraphId`, `From`, `To`, `Kind`) VALUES (1, 7, 1, 2, 'U')",
+            """INSERT INTO `SimpleValueEdges` (`Id`, `GraphId`, `From`, `To`, `Kind`) VALUES (1, 7, 1, 2, 'U')""",
             cancellationToken);
 
         var first = reverse
@@ -283,16 +315,15 @@ public sealed class GraphConfiguredValueValidationTests
             : "`First`, `Second`, `Direction`";
 
         var owner = atomic
-            ? "'" + first + "|" + second + "|" + direction + "'"
-            : first + ", " + second + ", " + direction;
+            ? $$"""'{{first}}|{{second}}|{{direction}}'"""
+            : $$"""{{first}}, {{second}}, {{direction}}""";
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `SimpleValueWindows` (`Id`, `GraphId`, "
-            + columns
-            + ", `Start`, `End`) VALUES (1, 7, "
-            + owner
-            + ", '2026-01-01 01:00:00', '2026-01-01 03:00:00')",
+            $$"""
+            INSERT INTO `SimpleValueWindows` (`Id`, `GraphId`, {{columns}}, `Start`, `End`)
+            VALUES (1, 7, {{owner}}, '2026-01-01 01:00:00', '2026-01-01 03:00:00')
+            """,
             cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -674,31 +705,35 @@ public sealed class GraphConfiguredValueValidationTests
         await context.Database.OpenConnectionAsync(cancellationToken);
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `CompositeValueScopes`"
-            + " (`Tenant`, `Graph`) VALUES (11, 7), (99, 7)",
+            """INSERT INTO `CompositeValueScopes` (`Tenant`, `Graph`) VALUES (11, 7), (99, 7)""",
             cancellationToken);
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `CompositeValueNodes`"
-            + " (`Id`, `Tenant`, `Graph`) VALUES (1, 11, 7), (2, 11, 7), (3, 99, 7), (4, 99, 7)",
+            """
+            INSERT INTO `CompositeValueNodes` (`Id`, `Tenant`, `Graph`)
+            VALUES (1, 11, 7), (2, 11, 7), (3, 99, 7), (4, 99, 7)
+            """,
             cancellationToken);
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `CompositeValueEdges`"
-            + " (`Storage`, `Tenant`, `Graph`, `Class`, `Code`, `From`, `To`, `Enabled`) VALUES"
-            + " (1, 11, 7, 1, 'EDGE', 1, 2, 1), (2, 11, 7, 2, 'EDGE', 1, 2, 0),"
-            + " (3, 99, 7, 1, 'EDGE', 3, 4, 1)",
+            """
+            INSERT INTO `CompositeValueEdges` (`Storage`, `Tenant`, `Graph`, `Class`, `Code`, `From`, `To`,
+            `Enabled`)
+            VALUES (1, 11, 7, 1, 'EDGE', 1, 2, 1), (2, 11, 7, 2, 'EDGE', 1, 2, 0), (3, 99, 7, 1, 'EDGE', 3,
+            4, 1)
+            """,
             cancellationToken);
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `CompositeValueWindows`"
-            + " (`Id`, `Tenant`, `Graph`, `Class`, `Code`, `Start`, `End`) VALUES"
-            + " (1, 11, 7, 1, 'edge', '2026-01-01 01:00:00', '2026-01-01 03:00:00'),"
-            + " (2, 11, 7, 2, 'edge', '2026-01-01 01:00:00', '2026-01-01 03:00:00'),"
-            + " (3, 99, 7, 1, 'edge', '2026-01-01 01:00:00', '2026-01-01 03:00:00')",
+            """
+            INSERT INTO `CompositeValueWindows` (`Id`, `Tenant`, `Graph`, `Class`, `Code`, `Start`, `End`)
+            VALUES (1, 11, 7, 1, 'edge', '2026-01-01 01:00:00', '2026-01-01 03:00:00'), (2, 11, 7, 2,
+            'edge', '2026-01-01 01:00:00', '2026-01-01 03:00:00'), (3, 99, 7, 1, 'edge',
+            '2026-01-01 01:00:00', '2026-01-01 03:00:00')
+            """,
             cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -731,7 +766,7 @@ public sealed class GraphConfiguredValueValidationTests
     private async Task<NativeDatabase> CreateAsync(
         string target,
         string scenario,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var database = await _servers.CreateDatabaseAsync(
@@ -739,19 +774,23 @@ public sealed class GraphConfiguredValueValidationTests
             model => Configure(model, scenario),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         try
         {
             await using var context = database.CreateContext();
-            await context.Database.OpenConnectionAsync(token);
-            await MaintenanceFixture.ExecuteAsync(context, "INSERT INTO `ValueGraphs` (`Id`) VALUES (7), (99)", token);
+            await context.Database.OpenConnectionAsync(cancellationToken);
+            await MaintenanceFixture.ExecuteAsync(context,
+                "INSERT INTO `ValueGraphs` (`Id`) VALUES (7), (99)",
+                cancellationToken);
+
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO `ValueNodes`"
-                + " (`Id`, `GraphId`, `TransferTicks`, `WaitTicks`) VALUES"
-                + " (1, 7, 0, NULL), (2, 7, 0, NULL), (3, 99, 0, NULL), (4, 99, 0, NULL)",
-                token);
+                """
+                INSERT INTO `ValueNodes` (`Id`, `GraphId`, `TransferTicks`, `WaitTicks`)
+                VALUES (1, 7, 0, NULL), (2, 7, 0, NULL), (3, 99, 0, NULL), (4, 99, 0, NULL)
+                """,
+                cancellationToken);
 
             var count = scenario is "cost-page-cap"
                 ? 70
@@ -778,22 +817,14 @@ public sealed class GraphConfiguredValueValidationTests
 
                 await MaintenanceFixture.ExecuteAsync(
                     context,
-                    "INSERT INTO `ValueEdges`"
-                    + " (`Storage`, `GraphId`, `Id`, `From`, `To`, `Cost`, `DecimalCost`, `WriteCost`,"
-                    + " `DurationTicks`, `Start`, `End`, `Present`, `Mode`, `Enabled`) VALUES ("
-                    + id
-                    + ", 7, 'edge"
-                    + id
-                    + "', 1, 2, "
-                    + missing
-                    + ", 1.25, 900, 0, "
-                    + start
-                    + ", "
-                    + end
-                    + ", "
-                    + absent
-                    + ", 0, 1)",
-                    token);
+                    $$"""
+                    INSERT INTO `ValueEdges` (`Storage`, `GraphId`, `Id`, `From`, `To`, `Cost`,
+                    `DecimalCost`, `WriteCost`, `DurationTicks`, `Start`, `End`, `Present`, `Mode`,
+                    `Enabled`)
+                    VALUES ({{id}}, 7, 'edge{{id}}', 1, 2, {{missing}}, 1.25, 900, 0, {{start}}, {{end}},
+                    {{absent}}, 0, 1)
+                    """,
+                    cancellationToken);
             }
 
             var outside = scenario is "window-owner-scope"
@@ -802,37 +833,39 @@ public sealed class GraphConfiguredValueValidationTests
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO `ValueEdges`"
-                + " (`Storage`, `GraphId`, `Id`, `From`, `To`, `Cost`, `DecimalCost`, `WriteCost`,"
-                + " `DurationTicks`, `Start`, `End`, `Present`, `Mode`, `Enabled`) VALUES"
-                + " (900, 99, '"
-                + outside
-                + "', 3, 4, 1, 1.25, 900, 0, NULL, NULL, 1, 0, 1)",
-                token);
+                $$"""
+                INSERT INTO `ValueEdges` (`Storage`, `GraphId`, `Id`, `From`, `To`, `Cost`, `DecimalCost`,
+                `WriteCost`, `DurationTicks`, `Start`, `End`, `Present`, `Mode`, `Enabled`)
+                VALUES (900, 99, '{{outside}}', 3, 4, 1, 1.25, 900, 0, NULL, NULL, 1, 0, 1)
+                """,
+                cancellationToken);
 
             if (scenario is "window-owner-scope")
             {
                 await MaintenanceFixture.ExecuteAsync(
                     context,
-                    "INSERT INTO `ValueEdges`"
-                    + " (`Storage`, `GraphId`, `Id`, `From`, `To`, `Cost`, `DecimalCost`, `WriteCost`,"
-                    + " `DurationTicks`, `Start`, `End`, `Present`, `Mode`, `Enabled`) VALUES"
-                    + " (901, 7, 'hidden', 1, 2, 1, 1.25, 900, 0, NULL, NULL, 1, 0, 0)",
-                    token);
+                    """
+                    INSERT INTO `ValueEdges` (`Storage`, `GraphId`, `Id`, `From`, `To`, `Cost`,
+                    `DecimalCost`, `WriteCost`, `DurationTicks`, `Start`, `End`, `Present`, `Mode`,
+                    `Enabled`)
+                    VALUES (901, 7, 'hidden', 1, 2, 1, 1.25, 900, 0, NULL, NULL, 1, 0, 0)
+                    """,
+                    cancellationToken);
 
                 await MaintenanceFixture.ExecuteAsync(
                     context,
-                    "INSERT INTO `ValueWindows`"
-                    + " (`Id`, `GraphId`, `Edge`, `Start`, `End`) VALUES"
-                    + " (1, 7, 'EDGE1', '2026-01-01 01:00:00', '2026-01-01 03:00:00'),"
-                    + " (2, 99, 'outside', '2026-01-01 01:00:00', '2026-01-01 03:00:00'),"
-                    + " (3, 7, 'hidden', '2026-01-01 01:00:00', '2026-01-01 03:00:00')",
-                    token);
+                    """
+                    INSERT INTO `ValueWindows` (`Id`, `GraphId`, `Edge`, `Start`, `End`)
+                    VALUES (1, 7, 'EDGE1', '2026-01-01 01:00:00', '2026-01-01 03:00:00'), (2, 99, 'outside',
+                    '2026-01-01 01:00:00', '2026-01-01 03:00:00'), (3, 7, 'hidden', '2026-01-01 01:00:00',
+                    '2026-01-01 03:00:00')
+                    """,
+                    cancellationToken);
             }
 
             if (scenario.StartsWith("profile-", StringComparison.Ordinal))
             {
-                await SeedProfileAsync(context, scenario, token);
+                await SeedProfileAsync(context, scenario, cancellationToken);
             }
 
             if (scenario.StartsWith("recurrence-", StringComparison.Ordinal)
@@ -841,26 +874,31 @@ public sealed class GraphConfiguredValueValidationTests
             {
                 await MaintenanceFixture.ExecuteAsync(
                     context,
-                    "INSERT INTO `ValueRules`"
-                    + " (`Id`, `GraphId`, `Edge`, `Start`, `End`, `PeriodTicks`, `Interval`) VALUES"
-                    + " (1, 7, 'EDGE1', '2026-01-01', '2026-01-02', 864000000000, 1)",
-                    token);
+                    """
+                    INSERT INTO `ValueRules` (`Id`, `GraphId`, `Edge`, `Start`, `End`, `PeriodTicks`,
+                    `Interval`)
+                    VALUES (1, 7, 'EDGE1', '2026-01-01', '2026-01-02', 864000000000, 1)
+                    """,
+                    cancellationToken);
 
                 if (scenario is "rule-local-exceptions")
                 {
                     await MaintenanceFixture.ExecuteAsync(
                         context,
-                        "INSERT INTO `ValueRules`"
-                        + " (`Id`, `GraphId`, `Edge`, `Start`, `End`, `PeriodTicks`, `Interval`) VALUES"
-                        + " (2, 7, 'edge1', '2026-01-01', '2026-01-02', 864000000000, 1)",
-                        token);
+                        """
+                        INSERT INTO `ValueRules` (`Id`, `GraphId`, `Edge`, `Start`, `End`, `PeriodTicks`,
+                        `Interval`)
+                        VALUES (2, 7, 'edge1', '2026-01-01', '2026-01-02', 864000000000, 1)
+                        """,
+                        cancellationToken);
 
                     await MaintenanceFixture.ExecuteAsync(
                         context,
-                        "INSERT INTO `ValueExceptions`"
-                        + " (`Id`, `GraphId`, `Rule`, `Start`, `End`) VALUES"
-                        + " (1, 7, 1, '2026-01-01', '2026-01-02')",
-                        token);
+                        """
+                        INSERT INTO `ValueExceptions` (`Id`, `GraphId`, `Rule`, `Start`, `End`)
+                        VALUES (1, 7, 1, '2026-01-01', '2026-01-02')
+                        """,
+                        cancellationToken);
                 }
             }
 
@@ -877,7 +915,7 @@ public sealed class GraphConfiguredValueValidationTests
     private async Task<NativeDatabase> CreateSimpleDatabaseAsync(
         string target,
         bool named,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var database = await _servers.CreateDatabaseAsync(
@@ -885,18 +923,23 @@ public sealed class GraphConfiguredValueValidationTests
             model => ConfigureSimpleOwner(model, true, named),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         try
         {
             await using var context = database.CreateContext();
-            await context.Database.OpenConnectionAsync(token);
-            await MaintenanceFixture.ExecuteAsync(context, "INSERT INTO `ValueGraphs` (`Id`) VALUES (7)", token);
+            await context.Database.OpenConnectionAsync(cancellationToken);
+            await MaintenanceFixture.ExecuteAsync(context,
+                "INSERT INTO `ValueGraphs` (`Id`) VALUES (7)",
+                cancellationToken);
+
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO `ValueNodes`"
-                + " (`Id`, `GraphId`, `TransferTicks`, `WaitTicks`) VALUES (1, 7, 0, NULL), (2, 7, 0, NULL)",
-                token);
+                """
+                INSERT INTO `ValueNodes` (`Id`, `GraphId`, `TransferTicks`, `WaitTicks`)
+                VALUES (1, 7, 0, NULL), (2, 7, 0, NULL)
+                """,
+                cancellationToken);
 
             var namedColumn = named
                 ? ", `NamedKey`"
@@ -908,13 +951,11 @@ public sealed class GraphConfiguredValueValidationTests
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO `SimpleValueEdges`"
-                + " (`Id`, `GraphId`, `From`, `To`, `Kind`"
-                + namedColumn
-                + ") VALUES (1, 7, 1, 2, 'U'"
-                + namedValue
-                + ")",
-                token);
+                $$"""
+                INSERT INTO `SimpleValueEdges` (`Id`, `GraphId`, `From`, `To`, `Kind`{{namedColumn}})
+                VALUES (1, 7, 1, 2, 'U'{{namedValue}})
+                """,
+                cancellationToken);
 
             var owner = named
                 ? "31|32|0"
@@ -922,11 +963,11 @@ public sealed class GraphConfiguredValueValidationTests
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO `SimpleValueWindows`"
-                + " (`Id`, `GraphId`, `Owner`, `Start`, `End`) VALUES (1, 7, '"
-                + owner
-                + "', '2026-01-01 01:00:00', '2026-01-01 03:00:00')",
-                token);
+                $$"""
+                INSERT INTO `SimpleValueWindows` (`Id`, `GraphId`, `Owner`, `Start`, `End`)
+                VALUES (1, 7, '{{owner}}', '2026-01-01 01:00:00', '2026-01-01 03:00:00')
+                """,
+                cancellationToken);
 
             return database;
         }
@@ -941,22 +982,25 @@ public sealed class GraphConfiguredValueValidationTests
     private static async Task SeedProfileAsync(
         NativeContext context,
         string scenario,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `ValueWindows`"
-            + " (`Id`, `GraphId`, `Edge`, `Start`, `End`) VALUES"
-            + " (1, 7, 'EDGE1', '2026-01-01', '2026-01-02')",
-            token);
+            """
+            INSERT INTO `ValueWindows` (`Id`, `GraphId`, `Edge`, `Start`, `End`)
+            VALUES (1, 7, 'EDGE1', '2026-01-01', '2026-01-02')
+            """,
+            cancellationToken);
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `ValueOtherSections`"
-            + " (`Id`, `GraphId`, `Edge`, `Start`, `End`, `Kind`, `Duration`, `Origin`, `Change`, `Elapsed`) VALUES"
-            + " (900, 99, 'EDGE1', '2026-01-01', '2026-01-02', 0, '00:00:03', '2025-12-31', 0, 1)",
-            token);
+            """
+            INSERT INTO `ValueOtherSections` (`Id`, `GraphId`, `Edge`, `Start`, `End`, `Kind`, `Duration`,
+            `Origin`, `Change`, `Elapsed`)
+            VALUES (900, 99, 'EDGE1', '2026-01-01', '2026-01-02', 0, '00:00:03', '2025-12-31', 0, 1)
+            """,
+            cancellationToken);
 
         if (scenario is "profile-cross-page")
         {
@@ -972,7 +1016,7 @@ public sealed class GraphConfiguredValueValidationTests
                     0,
                     0,
                     1,
-                    token);
+                    cancellationToken);
             }
 
             return;
@@ -990,7 +1034,7 @@ public sealed class GraphConfiguredValueValidationTests
                 1,
                 1,
                 1,
-                token);
+                cancellationToken);
 
             return;
         }
@@ -1007,7 +1051,7 @@ public sealed class GraphConfiguredValueValidationTests
                 0,
                 0,
                 1,
-                token);
+                cancellationToken);
 
             await InsertSectionAsync(
                 context,
@@ -1019,7 +1063,7 @@ public sealed class GraphConfiguredValueValidationTests
                 0,
                 0,
                 1,
-                token);
+                cancellationToken);
 
             return;
         }
@@ -1034,7 +1078,7 @@ public sealed class GraphConfiguredValueValidationTests
             0,
             0,
             1,
-            token);
+            cancellationToken);
 
         if (scenario is "profile-cross-source-conflict" or "profile-named-separation")
         {
@@ -1048,7 +1092,7 @@ public sealed class GraphConfiguredValueValidationTests
                 0,
                 0,
                 1,
-                token);
+                cancellationToken);
         }
     }
 
@@ -1062,29 +1106,18 @@ public sealed class GraphConfiguredValueValidationTests
         int kind,
         long change,
         long elapsed,
-        CancellationToken token
-    ) =>
-        MaintenanceFixture.ExecuteAsync(
-            context,
-            "INSERT INTO `"
-            + table
-            + "`"
-            + " (`Id`, `GraphId`, `Edge`, `Start`, `End`, `Kind`, `Duration`, `Origin`, `Change`, `Elapsed`) VALUES ("
-            + id.ToString(CultureInfo.InvariantCulture)
-            + ", 7, 'EDGE1', "
-            + start
-            + ", "
-            + end
-            + ", "
-            + kind.ToString(CultureInfo.InvariantCulture)
-            + ", "
-            + duration
-            + ", '2025-12-31', "
-            + change.ToString(CultureInfo.InvariantCulture)
-            + ", "
-            + elapsed.ToString(CultureInfo.InvariantCulture)
-            + ")",
-            token);
+        CancellationToken cancellationToken
+    ) => MaintenanceFixture.ExecuteAsync(
+        context,
+        $$"""
+        INSERT INTO `{{table}}` (`Id`, `GraphId`, `Edge`, `Start`, `End`, `Kind`, `Duration`, `Origin`,
+        `Change`, `Elapsed`)
+        VALUES ({{id.ToString(CultureInfo.InvariantCulture)}}, 7, 'EDGE1', {{start}}, {{end}},
+        {{kind.ToString(CultureInfo.InvariantCulture)}}, {{duration}}, '2025-12-31',
+        {{change.ToString(CultureInfo.InvariantCulture)}},
+        {{elapsed.ToString(CultureInfo.InvariantCulture)}})
+        """,
+        cancellationToken);
 
     private static void Configure(
         ModelBuilder model,
@@ -1737,8 +1770,7 @@ public sealed class GraphConfiguredValueValidationTests
 
     private static string EncodeSimple(
         SimpleEdgeKey<int> key
-    ) =>
-        key.First.ToString(CultureInfo.InvariantCulture)
+    ) => key.First.ToString(CultureInfo.InvariantCulture)
         + "|"
         + key.Second.ToString(CultureInfo.InvariantCulture)
         + "|"

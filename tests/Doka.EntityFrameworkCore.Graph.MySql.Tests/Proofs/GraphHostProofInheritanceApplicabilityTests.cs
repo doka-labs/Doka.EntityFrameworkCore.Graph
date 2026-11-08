@@ -37,8 +37,13 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
         {
             var values = new TheoryData<string, EntityState>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 values.Add(target.Alias, EntityState.Modified);
                 values.Add(target.Alias, EntityState.Added);
                 values.Add(target.Alias, EntityState.Deleted);
@@ -58,24 +63,26 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => ConfigureTph(model, mutableDiscriminator: false),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedTphAsync(context, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedTphAsync(context, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var row = await context
             .Set<SourceA>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var owner = await context
             .Set<OwnerA>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var discriminator = context
                 .Model
@@ -96,14 +103,18 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
 
         // Act
         var operation = context.SaveGraphHostChangesAsync(
-            cancellationToken =>
+            callbackCancellationToken =>
             {
                 calls++;
-                hostTask = context.SaveChangesAsync(cancellationToken);
+
+                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                hostTask = context.SaveChangesAsync(callbackCancellationToken);
 
                 return hostTask;
             },
-            token);
+            cancellationToken);
 
         var failure = await Record.ExceptionAsync(() => operation);
         int? hostResult = hostTask is { IsCompletedSuccessfully: true } successfulHost
@@ -117,22 +128,22 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
         var actualA = await context
             .Set<SourceA>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var actualB = await context
             .Set<SourceB>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var actualOwnerA = await context
             .Set<OwnerA>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var actualOwnerB = await context
             .Set<OwnerB>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(PropertySaveBehavior.Throw, afterSave);
@@ -182,28 +193,30 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => ConfigureTph(model, mutableDiscriminator: true),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedTphAsync(context, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedTphAsync(context, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var row = await context
             .Set<SourceA>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var ownerA = await context
             .Set<OwnerA>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var ownerB = await context
             .Set<OwnerB>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var discriminator = context
                 .Model
@@ -234,14 +247,18 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
 
         // Act
         var operation = context.SaveGraphHostChangesAsync(
-            cancellationToken =>
+            callbackCancellationToken =>
             {
                 calls++;
-                hostTask = context.SaveChangesAsync(cancellationToken);
+
+                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                hostTask = context.SaveChangesAsync(callbackCancellationToken);
 
                 return hostTask;
             },
-            token);
+            cancellationToken);
 
         var failure = await Record.ExceptionAsync(() => operation);
         int? hostResult = hostTask is { IsCompletedSuccessfully: true } successfulHost
@@ -256,17 +273,17 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
             .Set<SourceBase>()
             .Where(value => value.Id == 11)
             .Select(value => EF.Property<string>(value, Discriminator))
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var actualOwnerA = await context
             .Set<OwnerA>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var actualOwnerB = await context
             .Set<OwnerB>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(PropertySaveBehavior.Save, afterSave);
@@ -302,7 +319,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
 
             Assert.Equal(
                 GraphRollbackDisposition.ScopeRolledBackHostUsable,
-                GraphFailures.Inspect(failure!)
+                GraphFailures.Inspect(failure)
                     ?.Disposition);
 
             Assert.Equal("A", actualKind);
@@ -322,20 +339,22 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => ConfigureTph(model, mutableDiscriminator: false),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedTphAsync(context, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedTphAsync(context, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var owner = await context
             .Set<OwnerA>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         owner.Version = "A-host-successor";
         var id = remove
@@ -347,7 +366,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
             context.Remove(
                 await context
                     .Set<SourceA>()
-                    .SingleAsync(token));
+                    .SingleAsync(cancellationToken));
         }
         else
         {
@@ -365,14 +384,18 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
 
         // Act
         var operation = context.SaveGraphHostChangesAsync(
-            cancellationToken =>
+            callbackCancellationToken =>
             {
                 calls++;
-                hostTask = context.SaveChangesAsync(cancellationToken);
+
+                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                hostTask = context.SaveChangesAsync(callbackCancellationToken);
 
                 return hostTask;
             },
-            token);
+            cancellationToken);
 
         var failure = await Record.ExceptionAsync(() => operation);
         int? hostResult = hostTask is { IsCompletedSuccessfully: true } successfulHost
@@ -382,22 +405,22 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
         var actualA = await context
             .Set<SourceA>()
             .AsNoTracking()
-            .AnyAsync(value => value.Id == id, token);
+            .AnyAsync(value => value.Id == id, cancellationToken);
 
         var actualB = await context
             .Set<SourceB>()
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var actualOwnerA = await context
             .Set<OwnerA>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var actualOwnerB = await context
             .Set<OwnerB>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, calls);
@@ -421,32 +444,32 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => ConfigureTph(model, mutableDiscriminator: false),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `InheritanceOwnerA`"
-            + " (`Id`,`Version`,`Incarnation`) VALUES (7,'A-initial',1001)",
-            token);
+            """INSERT INTO `InheritanceOwnerA` (`Id`,`Version`,`Incarnation`) VALUES (7,'A-initial',1001)""",
+            cancellationToken);
 
         if (state is not EntityState.Added)
         {
             await context.Database.ExecuteSqlRawAsync(
-                "INSERT INTO `ActualTphRows`"
-                + " (`Id`,`GraphId`,`Enabled`,`RowKind`) VALUES (11,7,1,'A')",
-                token);
+                """INSERT INTO `ActualTphRows` (`Id`,`GraphId`,`Enabled`,`RowKind`) VALUES (11,7,1,'A')""",
+                cancellationToken);
         }
 
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var owner = await context
             .Set<OwnerA>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         owner.Version = "A-host-successor";
 
@@ -464,7 +487,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
         {
             var row = await context
                 .Set<SourceA>()
-                .SingleAsync(token);
+                .SingleAsync(cancellationToken);
 
             if (state is EntityState.Deleted)
             {
@@ -481,14 +504,18 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
 
         // Act
         var operation = context.SaveGraphHostChangesAsync(
-            cancellationToken =>
+            callbackCancellationToken =>
             {
                 calls++;
-                hostTask = context.SaveChangesAsync(cancellationToken);
+
+                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                hostTask = context.SaveChangesAsync(callbackCancellationToken);
 
                 return hostTask;
             },
-            token);
+            cancellationToken);
 
         var failure = await Record.ExceptionAsync(() => operation);
         int? hostResult = hostTask is { IsCompletedSuccessfully: true } successfulHost
@@ -500,17 +527,17 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
             .AsNoTracking()
             .Where(value => value.Id == 11)
             .Select(value => (bool?)value.Enabled)
-            .SingleOrDefaultAsync(token);
+            .SingleOrDefaultAsync(cancellationToken);
 
         var siblingOwners = await context
             .Set<OwnerB>()
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var actualOwner = await context
             .Set<OwnerA>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var actualType = context.Model.FindEntityType(typeof(SourceA))
             ?? throw new InvalidOperationException("The actual selected A type is missing.");
@@ -551,33 +578,37 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigureGeneratedTph,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedTphAsync(context, token);
+        await SeedTphAsync(context, cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "CREATE TRIGGER `InheritanceGeneratedKind` BEFORE UPDATE"
-            + " ON `ActualTphRows` FOR EACH ROW SET NEW.`RowKind` = 'B'",
-            token);
+            """
+            CREATE TRIGGER `InheritanceGeneratedKind` BEFORE UPDATE ON `ActualTphRows` FOR EACH ROW
+            SET NEW.`RowKind` = 'B'
+            """,
+            cancellationToken);
 
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var row = await context
             .Set<SourceA>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var ownerA = await context
             .Set<OwnerA>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var ownerB = await context
             .Set<OwnerB>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         row.Payload++;
         ownerA.Version = "A-host-successor";
@@ -598,14 +629,18 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
 
         // Act
         var operation = context.SaveGraphHostChangesAsync(
-            cancellationToken =>
+            callbackCancellationToken =>
             {
                 calls++;
-                hostTask = context.SaveChangesAsync(cancellationToken);
+
+                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                hostTask = context.SaveChangesAsync(callbackCancellationToken);
 
                 return hostTask;
             },
-            token);
+            cancellationToken);
 
         var failure = await Record.ExceptionAsync(() => operation);
         int? hostResult = hostTask is { IsCompletedSuccessfully: true } successfulHost
@@ -616,17 +651,17 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
             .Set<SourceBase>()
             .Where(value => value.Id == 11)
             .Select(value => EF.Property<string>(value, Discriminator))
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var actualOwnerA = await context
             .Set<OwnerA>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var actualOwnerB = await context
             .Set<OwnerB>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, calls);
@@ -657,48 +692,52 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigureGeneratedTph,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `InheritanceOwnerA`"
-            + " (`Id`,`Version`,`Incarnation`) VALUES (7,'A-initial',1001)",
-            token);
+            """INSERT INTO `InheritanceOwnerA` (`Id`,`Version`,`Incarnation`) VALUES (7,'A-initial',1001)""",
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `ActualTphRows`"
-            + " (`Id`,`GraphId`,`Enabled`,`RowKind`) VALUES (11,7,1,'A')",
-            token);
+            """INSERT INTO `ActualTphRows` (`Id`,`GraphId`,`Enabled`,`RowKind`) VALUES (11,7,1,'A')""",
+            cancellationToken);
 
         if (enterSibling)
         {
             await context.Database.ExecuteSqlRawAsync(
-                "CREATE TRIGGER `InheritanceGeneratedKind` BEFORE UPDATE"
-                + " ON `ActualTphRows` FOR EACH ROW SET NEW.`RowKind` = 'B'",
-                token);
+                """
+                CREATE TRIGGER `InheritanceGeneratedKind` BEFORE UPDATE ON `ActualTphRows` FOR EACH ROW
+                SET NEW.`RowKind` = 'B'
+                """,
+                cancellationToken);
         }
         else
         {
             await context.Database.ExecuteSqlRawAsync(
-                "CREATE TRIGGER `InheritanceGeneratedKind` BEFORE UPDATE"
-                + " ON `ActualTphRows` FOR EACH ROW SET NEW.`RowKind` = 'A'",
-                token);
+                """
+                CREATE TRIGGER `InheritanceGeneratedKind` BEFORE UPDATE ON `ActualTphRows` FOR EACH ROW
+                SET NEW.`RowKind` = 'A'
+                """,
+                cancellationToken);
         }
 
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var row = await context
             .Set<SourceA>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var owner = await context
             .Set<OwnerA>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         row.Payload++;
         owner.Version = "A-host-successor";
@@ -707,14 +746,18 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
 
         // Act
         var operation = context.SaveGraphHostChangesAsync(
-            cancellationToken =>
+            callbackCancellationToken =>
             {
                 calls++;
-                hostTask = context.SaveChangesAsync(cancellationToken);
+
+                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                hostTask = context.SaveChangesAsync(callbackCancellationToken);
 
                 return hostTask;
             },
-            token);
+            cancellationToken);
 
         var failure = await Record.ExceptionAsync(() => operation);
         int? hostResult = hostTask is { IsCompletedSuccessfully: true } successfulHost
@@ -725,23 +768,23 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
             .Set<SourceBase>()
             .Where(value => value.Id == 11)
             .Select(value => EF.Property<string>(value, Discriminator))
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var actualPayload = await context
             .Set<SourceBase>()
             .Where(value => value.Id == 11)
             .Select(value => value.Payload)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var actualOwner = await context
             .Set<OwnerA>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var siblingOwners = await context
             .Set<OwnerB>()
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, calls);
@@ -758,7 +801,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
 
             Assert.Equal(
                 GraphRollbackDisposition.ScopeRolledBackHostUsable,
-                GraphFailures.Inspect(failure!)
+                GraphFailures.Inspect(failure)
                     ?.Disposition);
 
             Assert.Equal(0L, actualPayload);
@@ -784,42 +827,41 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigureAliasTph,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `InheritanceOwnerA`"
-            + " (`Id`,`Version`,`Incarnation`) VALUES (7,'A-initial',1001)",
-            token);
+            """INSERT INTO `InheritanceOwnerA` (`Id`,`Version`,`Incarnation`) VALUES (7,'A-initial',1001)""",
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `InheritanceOwnerB`"
-            + " (`Id`,`Version`,`Incarnation`) VALUES (7,'B-initial',2001)",
-            token);
+            """INSERT INTO `InheritanceOwnerB` (`Id`,`Version`,`Incarnation`) VALUES (7,'B-initial',2001)""",
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `ActualTphRows`"
-            + " (`Id`,`GraphId`,`Enabled`,`RowKind`) VALUES (11,7,1,'A')",
-            token);
+            """INSERT INTO `ActualTphRows` (`Id`,`GraphId`,`Enabled`,`RowKind`) VALUES (11,7,1,'A')""",
+            cancellationToken);
 
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var row = await context
             .Set<SourceA>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var beforeB = await context
             .Set<SourceB>()
-            .AnyAsync(value => value.Id == 11 && value.Enabled, token);
+            .AnyAsync(value => value.Id == 11 && value.Enabled, cancellationToken);
 
         var owner = await context
             .Set<OwnerA>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         row.Enabled = false;
         owner.Version = "A-host-successor";
@@ -828,14 +870,18 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
 
         // Act
         var operation = context.SaveGraphHostChangesAsync(
-            cancellationToken =>
+            callbackCancellationToken =>
             {
                 calls++;
-                hostTask = context.SaveChangesAsync(cancellationToken);
+
+                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                hostTask = context.SaveChangesAsync(callbackCancellationToken);
 
                 return hostTask;
             },
-            token);
+            cancellationToken);
 
         var failure = await Record.ExceptionAsync(() => operation);
         int? hostResult = hostTask is { IsCompletedSuccessfully: true } successfulHost
@@ -845,17 +891,17 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
         var actualA = await context
             .Set<SourceA>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var actualOwnerA = await context
             .Set<OwnerA>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var actualOwnerB = await context
             .Set<OwnerB>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.True(beforeB);
@@ -870,7 +916,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
 
         Assert.Equal(
             GraphRollbackDisposition.ScopeRolledBackHostUsable,
-            GraphFailures.Inspect(failure!)
+            GraphFailures.Inspect(failure)
                 ?.Disposition);
 
         Assert.True(actualA.Enabled);
@@ -888,32 +934,30 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigureSplit,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `InheritanceOwnerB`"
-            + " (`Id`,`Version`,`Incarnation`) VALUES (7,'B-initial',2001)",
-            token);
+            """INSERT INTO `InheritanceOwnerB` (`Id`,`Version`,`Incarnation`) VALUES (7,'B-initial',2001)""",
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `ActualSplitRows`"
-            + " (`Id`,`GraphId`,`Enabled`) VALUES (11,7,1)",
-            token);
+            """INSERT INTO `ActualSplitRows` (`Id`,`GraphId`,`Enabled`) VALUES (11,7,1)""",
+            cancellationToken);
 
         var alias = await context
             .Set<SplitAlias>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         alias.Enabled = false;
         var definition = GraphBinding.Create(context, typeof(SplitGraph));
-        var execution = new GraphExecutionScope(definition.QueryOptions, token);
+        var execution = new GraphExecutionScope(definition.QueryOptions, cancellationToken);
         using var plan = GraphHostMutationPlan.Create(context, execution);
 
         // Act
@@ -1240,23 +1284,20 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
 
     private static async Task SeedTphAsync(
         NativeContext context,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `InheritanceOwnerA`"
-            + " (`Id`,`Version`,`Incarnation`) VALUES (7,'A-initial',1001)",
-            token);
+            """INSERT INTO `InheritanceOwnerA` (`Id`,`Version`,`Incarnation`) VALUES (7,'A-initial',1001)""",
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `InheritanceOwnerB`"
-            + " (`Id`,`Version`,`Incarnation`) VALUES (7,'B-initial',2001)",
-            token);
+            """INSERT INTO `InheritanceOwnerB` (`Id`,`Version`,`Incarnation`) VALUES (7,'B-initial',2001)""",
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `ActualTphRows`"
-            + " (`Id`,`GraphId`,`Enabled`,`RowKind`) VALUES (11,7,1,'A'),(22,7,1,'B')",
-            token);
+            """INSERT INTO `ActualTphRows` (`Id`,`GraphId`,`Enabled`,`RowKind`) VALUES (11,7,1,'A'),(22,7,1,'B')""",
+            cancellationToken);
     }
 
     /// <summary>Declares the independently protected A population.</summary>

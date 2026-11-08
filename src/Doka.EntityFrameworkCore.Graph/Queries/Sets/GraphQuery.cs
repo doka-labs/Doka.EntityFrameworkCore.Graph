@@ -26,9 +26,9 @@ public partial class GraphQuery<TResult>
 
     internal ValueTask<GraphQueryRelation<TResult>> OpenAsync(
         GraphQueryReadContext context,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
-        => Plan.OpenAsync(context, token);
+        => Plan.OpenAsync(context, cancellationToken);
 
     /// <summary>Adds a native output condition without excluding intermediate traversal nodes.</summary>
     /// <param name="predicate">The expression translated against the output columns.</param>
@@ -134,17 +134,17 @@ public partial class GraphQuery<TResult>
         async ValueTask<GraphQueryRelation<TResult>> Compose(
             GraphQueryRelation<TResult> relation,
             GraphQueryReadContext context,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var inner = source.Plan.Existential is { } candidate
                 ? await candidate
-                    .TryOpenAsync(predicate, context, token)
+                    .TryOpenAsync(predicate, context, cancellationToken)
                     .ConfigureAwait(false)
                 : null;
 
             inner ??= await source
-                .OpenAsync(context, token)
+                .OpenAsync(context, cancellationToken)
                 .ConfigureAwait(false);
 
             return relation.WhereExists(inner, predicate);
@@ -243,7 +243,9 @@ public partial class GraphQuery<TResult>
     public Task<bool> AnyAsync(
         CancellationToken cancellationToken
     )
-        => ScalarAsync(static (query, token) => query.AnyAsync(token), SetQueryOperation.Any, cancellationToken);
+        => ScalarAsync(static (query, callbackCancellationToken) => query.AnyAsync(callbackCancellationToken),
+            SetQueryOperation.Any,
+            cancellationToken);
 
     /// <summary>Counts the exact output set only when explicitly requested.</summary>
     /// <param name="cancellationToken">The Host cancellation signal.</param>
@@ -252,17 +254,17 @@ public partial class GraphQuery<TResult>
         CancellationToken cancellationToken
     )
         => ScalarAsync(
-            static (query, token) => query.LongCountAsync(token),
+            static (query, callbackCancellationToken) => query.LongCountAsync(callbackCancellationToken),
             SetQueryOperation.Count,
             cancellationToken);
 
     private async Task<T> ScalarAsync<T>(
         Func<IQueryable<TResult>, CancellationToken, Task<T>> terminal,
         SetQueryOperation operation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        token.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         Plan.Validate();
         using var telemetry = GraphOperationDiagnostics.Begin(
             operation is SetQueryOperation.Any
@@ -270,20 +272,20 @@ public partial class GraphQuery<TResult>
                 : GraphTelemetryOperation.SetCount,
             Plan.BindingIdentity as DbContext);
 
-        var context = new GraphQueryReadContext(Plan.Options, token, operation);
+        var context = new GraphQueryReadContext(Plan.Options, cancellationToken, operation);
         Exception? failure = null;
         T result = default!;
 
         try
         {
             GraphQueryQualification.EnsureExecutable(Plan.InspectSupport(operation));
-            var relation = await OpenAsync(context, token)
+            var relation = await OpenAsync(context, cancellationToken)
                 .ConfigureAwait(false);
 
-            result = await terminal(relation.Query, token)
+            result = await terminal(relation.Query, cancellationToken)
                 .ConfigureAwait(false);
 
-            context.Execution.Checkpoint(token);
+            context.Execution.Checkpoint(cancellationToken);
         }
         catch (Exception primary)
         {
@@ -305,10 +307,10 @@ public partial class GraphQuery<TResult>
         GraphStopReason StopReason
         )> CollectAsync(
         bool exploratory,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        token.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         Plan.Validate();
         var operation = exploratory
             ? SetQueryOperation.Explore
@@ -318,7 +320,7 @@ public partial class GraphQuery<TResult>
             GraphTelemetryOperation.SetList,
             Plan.BindingIdentity as DbContext);
 
-        var context = new GraphQueryReadContext(Plan.Options, token, operation);
+        var context = new GraphQueryReadContext(Plan.Options, cancellationToken, operation);
         var values = new List<TResult>();
         Exception? failure = null;
         IAsyncEnumerator<TResult>? reader = null;
@@ -327,13 +329,13 @@ public partial class GraphQuery<TResult>
         try
         {
             GraphQueryQualification.EnsureExecutable(Plan.InspectSupport(operation));
-            var relation = await OpenAsync(context, token)
+            var relation = await OpenAsync(context, cancellationToken)
                 .ConfigureAwait(false);
 
             reader = relation
                 .Query
                 .AsAsyncEnumerable()
-                .GetAsyncEnumerator(token);
+                .GetAsyncEnumerator(cancellationToken);
 
             while (await reader
                 .MoveNextAsync()
@@ -344,7 +346,7 @@ public partial class GraphQuery<TResult>
                 values.Add(reader.Current);
             }
 
-            context.Execution.Checkpoint(token);
+            context.Execution.Checkpoint(cancellationToken);
         }
         catch (Exception primary)
         {
@@ -394,38 +396,40 @@ public partial class GraphQuery<TResult>
         var reachedEnd = false;
 
         async ValueTask<bool> Move(
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             // WHY: A yielded stream resumes under its consumer's context. Rebind only its
             // existing diagnostic owner around native work, without creating per-row spans.
+            // Move is awaited by this iterator before its finally can release telemetry.
+            // ReSharper disable once AccessToDisposedClosure
             using var activation = telemetry?.Activate();
 
             try
             {
                 // WHY: A consumer may close/reopen the connection while enumeration is paused.
                 // Check the owned native epoch before EF touches an invalidated physical reader.
-                context.Validate(operationToken);
+                context.Validate(operationCancellationToken);
 
                 if (reader is null)
                 {
                     GraphQueryQualification.EnsureExecutable(Plan.InspectSupport(SetQueryOperation.Stream));
-                    var relation = await OpenAsync(context, operationToken)
+                    var relation = await OpenAsync(context, operationCancellationToken)
                         .ConfigureAwait(false);
 
                     reader = relation
                         .Query
                         .AsAsyncEnumerable()
-                        .GetAsyncEnumerator(operationToken);
+                        .GetAsyncEnumerator(operationCancellationToken);
 
-                    context.Validate(operationToken);
+                    context.Validate(operationCancellationToken);
                 }
 
                 var moved = await reader
                     .MoveNextAsync()
                     .ConfigureAwait(false);
 
-                context.Validate(operationToken);
+                context.Validate(operationCancellationToken);
                 reachedEnd = !moved;
 
                 return moved;

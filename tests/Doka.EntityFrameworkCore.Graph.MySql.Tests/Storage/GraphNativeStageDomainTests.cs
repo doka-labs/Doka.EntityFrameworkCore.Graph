@@ -28,8 +28,13 @@ public sealed class GraphNativeStageDomainTests
     )
     {
         var cases = new TheoryData<string, string>();
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             foreach (var mode in modes)
             {
                 cases.Add(target.Alias, mode);
@@ -97,8 +102,13 @@ public sealed class GraphNativeStageDomainTests
                 cancellationToken);
 
             domains.RequireCurrent(frame, binding, domains.Table, layout);
-            foreach (var field in layout.Fields)
+            var layoutFields = layout.Fields;
+
+            // WHY: Verify temporary native domains in the declared staged field order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var fieldIndex = 0; fieldIndex < layoutFields.Count; fieldIndex++)
             {
+                var field = layoutFields[fieldIndex];
                 var actual = domains.RequireField(frame, binding, domains.Table, layout, field.Origin, field.Carrier);
                 var original = source.RequireSource(frame, binding.Descriptor, layout.Source, field.Origin);
                 Assert.NotSame(original, actual);
@@ -131,8 +141,7 @@ public sealed class GraphNativeStageDomainTests
         Assert.Single(
             database.Probe.Commands,
             command => command.Sql
-                == "SHOW FULL COLUMNS FROM "
-                + stage.Table.Address);
+                == $$"""SHOW FULL COLUMNS FROM {{stage.Table.Address}}""");
 
         var maria = MariaDbTarget
             .Selected()
@@ -150,7 +159,7 @@ public sealed class GraphNativeStageDomainTests
                         StringComparison.Ordinal)
                     && command.Sql.Contains(" AS SELECT ", StringComparison.Ordinal));
 
-            Assert.Contains("FROM " + stage.Table.Address + " LIMIT 0", finite.Sql, StringComparison.Ordinal);
+            Assert.Contains($$"""FROM {{stage.Table.Address}} LIMIT 0""", finite.Sql, StringComparison.Ordinal);
             Assert.Equal(
                 2,
                 database.Probe.Commands.Count(command => command.Sql.StartsWith(

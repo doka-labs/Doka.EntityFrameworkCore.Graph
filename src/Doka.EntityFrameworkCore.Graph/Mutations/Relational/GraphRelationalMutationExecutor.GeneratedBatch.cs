@@ -7,8 +7,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         GraphMutationBinding<TGraphKey> binding,
         GraphRelationalMutationStore store
     )
-        where TGraphKey : notnull =>
-        binding.Options.Algorithms?.MutationComparison?.GeneratedCapture
+        where TGraphKey : notnull => binding.Options.Algorithms?.MutationComparison?.GeneratedCapture
             is GraphGeneratedCaptureStrategy.BundledReadback
         && store.SupportsBundledGeneratedReadback
         && GraphGeneratedBatchQualification.IsLocal(binding.HostBinding, binding.VersionPreconditions.Count)
@@ -21,7 +20,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> layout,
         GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,
         GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey>? outputs,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
@@ -36,7 +35,12 @@ internal abstract partial class GraphRelationalMutationExecutor
         try
         {
             await foreach (var row in stage
-                .ReadAsync(token)
+                .ReadAsync(cancellationToken)
+
+                // WHY: ReadAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 var normalized = layout.Restore(row.Values, default!);
@@ -46,26 +50,26 @@ internal abstract partial class GraphRelationalMutationExecutor
                         store,
                         request.Binding.Graph.Key,
                         normalized.Structure.Source,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 using var to = await RequiredNodeAsync(
                         store,
                         request.Binding.Graph.Key,
                         normalized.Structure.Target,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 var first = await store
-                    .ReadKeyAsync(from, from.Source.Key!, token)
+                    .ReadKeyAsync(from, from.Source.Key!, cancellationToken)
                     .ConfigureAwait(false);
 
                 var second = await store
-                    .ReadKeyAsync(to, to.Source.Key!, token)
+                    .ReadKeyAsync(to, to.Source.Key!, cancellationToken)
                     .ConfigureAwait(false);
 
                 var self = await GraphRelationalMutationRows
-                    .KeyMatchesAsync(store, to, to.Source.Key!, first, token)
+                    .KeyMatchesAsync(store, to, to.Source.Key!, first, cancellationToken)
                     .ConfigureAwait(false);
 
                 request.Binding.Descriptor.Rules.ValidateEdge(kind, self);
@@ -77,7 +81,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                         second,
                         kind,
                         input,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 GraphGeneratedLocator? locator = null;
@@ -90,7 +94,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                         ?? throw GraphRelationalMutationRows.Invariant("Generated output has no full locator.");
 
                     var actual = await store
-                        .InsertAsync(prepared.Source, prepared.Values, physical, token)
+                        .InsertAsync(prepared.Source, prepared.Values, physical, cancellationToken)
                         .ConfigureAwait(false);
 
                     locator = new GraphGeneratedLocator(row.Ordinal, actual, store.Execution);
@@ -110,12 +114,12 @@ internal abstract partial class GraphRelationalMutationExecutor
 
                 if (pending.Count == maximum)
                 {
-                    await FlushAsync(token)
+                    await FlushAsync(cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
 
-            await FlushAsync(token)
+            await FlushAsync(cancellationToken)
                 .ConfigureAwait(false);
 
             return count;
@@ -127,7 +131,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         }
 
         async ValueTask FlushAsync(
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             if (pending.Count == 0)
@@ -149,7 +153,12 @@ internal abstract partial class GraphRelationalMutationExecutor
                 var source = pending[0].Prepared.Source;
 
                 await foreach (var output in store
-                    .ReadGeneratedBatchAsync(source, locators, operationToken)
+                    .ReadGeneratedBatchAsync(source, locators, operationCancellationToken)
+
+                    // WHY: ReadGeneratedBatchAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(operationCancellationToken)
                     .ConfigureAwait(false))
                 {
                     using var original = output.Row;
@@ -164,7 +173,7 @@ internal abstract partial class GraphRelationalMutationExecutor
 
                     if (claims is not null
                         && !await store
-                            .MatchAsync(original, claims.Values, operationToken)
+                            .MatchAsync(original, claims.Values, operationCancellationToken)
                             .ConfigureAwait(false))
                     {
                         throw GraphRelationalMutationRows.Invariant("A generated original changed its mapped claims.");
@@ -175,19 +184,19 @@ internal abstract partial class GraphRelationalMutationExecutor
                             store,
                             request.Binding,
                             original,
-                            operationToken)
+                            operationCancellationToken)
                         .ConfigureAwait(false);
 
                     await store
-                        .FinishDerivedStateAsync(null, original, operationToken)
+                        .FinishDerivedStateAsync(null, original, operationCancellationToken)
                         .ConfigureAwait(false);
 
                     await store
-                        .RecordChangedAsync(GraphSourceKind.Edge, reference.Key, operationToken)
+                        .RecordChangedAsync(GraphSourceKind.Edge, reference.Key, operationCancellationToken)
                         .ConfigureAwait(false);
 
                     Changed();
-                    await RecordDirectAsync(GraphDirectEdgeChangeKind.Added, reference, operationToken)
+                    await RecordDirectAsync(GraphDirectEdgeChangeKind.Added, reference, operationCancellationToken)
                         .ConfigureAwait(false);
 
                     if (outputs is not null)
@@ -198,7 +207,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                                     output.Ordinal,
                                     GraphDirectEdgeChangeKind.Added,
                                     reference),
-                                operationToken)
+                                operationCancellationToken)
                             .ConfigureAwait(false);
                     }
 

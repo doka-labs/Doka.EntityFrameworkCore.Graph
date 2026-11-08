@@ -467,8 +467,7 @@ internal static partial class MySqlGraphCompactReferences
         MySqlGraphWriteProtection protection,
         GraphSourceDescriptor source,
         GraphAdjacencyEndpointSide side
-    ) =>
-        protection.Descriptor.Adjacency!.Endpoints.SingleOrDefault(endpoint => endpoint.Side == side
+    ) => protection.Descriptor.Adjacency!.Endpoints.SingleOrDefault(endpoint => endpoint.Side == side
             && endpoint.PrincipalEntityName == source.Metadata.Name
             && source.Key is { } key
             && SameDeclaredKey(
@@ -693,14 +692,14 @@ internal static partial class MySqlGraphCompactReferences
         {
             protection.Validate();
             var parameters = new List<MySqlGraphParameter>(identity.Count + witness.Count);
-            var predicate = table.Match(identity, parameters) + " AND " + table.Match(witness, parameters);
-            var sql = "SELECT "
-                + table.Column(table.Property(generated))
-                + " FROM "
-                + table.Address
-                + " WHERE "
-                + predicate
-                + " LOCK IN SHARE MODE";
+            var predicate = $$"""
+                {{table.Match(identity, parameters)}} AND {{table.Match(witness, parameters)}}
+                """;
+
+            var sql = $$"""
+                SELECT {{table.Column(table.Property(generated))}} FROM {{table.Address}} WHERE {{predicate}}
+                 LOCK IN SHARE MODE
+                """;
 
             execution.Retain(1);
             reserved = true;
@@ -821,8 +820,7 @@ internal static partial class MySqlGraphCompactReferences
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     /// <summary>Retains native unsigned correlation and benign-duplicate cleanup at the SQL boundary.</summary>
     private readonly struct NativeCompactRows : IGraphAdjacencyCompactRows
@@ -850,19 +848,18 @@ internal static partial class MySqlGraphCompactReferences
 
         public ValueTask<ulong?> ReadAsync(
             Exception? conflict,
-            CancellationToken token
-        ) =>
-            FindAsync(
-                _protection,
-                _table,
-                _identity,
-                _witness,
-                _generated,
-                (MySqlException?)conflict,
-                token);
+            CancellationToken cancellationToken
+        ) => FindAsync(
+            _protection,
+            _table,
+            _identity,
+            _witness,
+            _generated,
+            (MySqlException?)conflict,
+            cancellationToken);
 
         public async ValueTask<GraphAdjacencyCompactAllocation> AllocateAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var values = new Dictionary<IProperty, object?>(_identity);
@@ -878,7 +875,7 @@ internal static partial class MySqlGraphCompactReferences
             {
                 // WHY: Omit generated keys: signed LastInsertedId cannot correlate unsigned native identities.
                 _ = await _table
-                    .InsertAsync(_protection, values, token)
+                    .InsertAsync(_protection, values, cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (MySqlException failure) when (failure.Number == 1062)
@@ -920,12 +917,11 @@ internal static partial class MySqlGraphCompactReferences
 
         public ValueTask<ulong?> ReadAsync(
             Exception? conflict,
-            CancellationToken token
-        ) =>
-            FindCurrentAsync(_scope.Protection, _address, (MySqlException?)conflict, token);
+            CancellationToken cancellationToken
+        ) => FindCurrentAsync(_scope.Protection, _address, (MySqlException?)conflict, cancellationToken);
 
         public async ValueTask<GraphAdjacencyCompactAllocation> AllocateAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             MySqlException? duplicate = null;
@@ -940,7 +936,7 @@ internal static partial class MySqlGraphCompactReferences
                         _page,
                         _row,
                         _address.Identity,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (MySqlException failure) when (failure.Number == 1062)
@@ -988,8 +984,8 @@ internal static partial class MySqlGraphCompactReferences
         internal IProperty[] Qualification { get; }
         internal string Generated { get; }
 
-        internal MySqlGraphNativeReadDependency.RowInputs CurrentInputs =>
-            (_current ?? throw Invariant("The map address has no genuine current source inputs.")).Inputs;
+        internal MySqlGraphNativeReadDependency.RowInputs CurrentInputs => (_current
+            ?? throw Invariant("The map address has no genuine current source inputs.")).Inputs;
 
         internal static MapAddress FromCurrentOriginal(
             MySqlGraphMutationTable table,
@@ -1018,7 +1014,9 @@ internal static partial class MySqlGraphCompactReferences
                 alias
                 ?? throw Invariant("A native map correlation requires its actual table alias."),
                 indexed: false)
-            : Table.Match(Identity, parameters, alias) + " AND " + Table.Match(Witness, parameters, alias);
+            : $$"""
+            {{Table.Match(Identity, parameters, alias)}} AND {{Table.Match(Witness, parameters, alias)}}
+            """;
 
         internal IQueryable<ulong> CurrentQuery()
         {
@@ -1027,13 +1025,16 @@ internal static partial class MySqlGraphCompactReferences
             var protection = current.Protection;
             var parameters = new List<MySqlGraphParameter>();
             var predicate = current.Match(Table, Identity, parameters, "p", indexed: true);
-            var sql = MySqlGraphSourceQuery.SqlRootLiteral(
-                    MySqlGraphWriterSourceQuery
-                        .SelectSql(Table, Table.Properties)
-                        .ToString())
-                + " WHERE "
-                + predicate
-                + " LOCK IN SHARE MODE";
+
+            var sqlRootLiteralSql = MySqlGraphSourceQuery.SqlRootLiteral(
+                MySqlGraphWriterSourceQuery
+                    .SelectSql(Table, Table.Properties)
+                    .ToString());
+
+            var predicateSql = predicate;
+            var sql = $$"""
+                {{sqlRootLiteralSql}} WHERE {{predicateSql}} LOCK IN SHARE MODE
+                """;
 
             var root = MySqlGraphSourceQuery.SqlRoot(
                 protection.Binding.Context,
@@ -1119,29 +1120,29 @@ internal static partial class MySqlGraphCompactReferences
 
                 for (var index = 0; index < equality.Length; index++)
                 {
-                    var pair = "("
-                        + target.Column(_decoder.WitnessTuple[index].Metadata, alias)
-                        + " <=> "
-                        + source.Column(_decoder.ScopedPrincipalTuple[index].Metadata, sourceAlias)
-                        + ")";
+                    var pair = $$"""
+                        ({{
+                            target.Column(_decoder.WitnessTuple[index].Metadata, alias)
+                        }} <=> {{
+                            source.Column(_decoder.ScopedPrincipalTuple[index].Metadata, sourceAlias)
+                        }})
+                        """;
 
                     equality[index] = indexed
                         ? MySqlGraphSourceQuery.SqlRootLiteral(pair)
                         : pair;
                 }
 
-                var from = source.Address + " AS `" + sourceAlias + "`";
+                var from = $$"""{{source.Address}} AS `{{sourceAlias}}`""";
 
-                return mapped
-                    + " AND EXISTS (SELECT 1 FROM "
-                    + (indexed
-                        ? MySqlGraphSourceQuery.SqlRootLiteral(from)
-                        : from)
-                    + " WHERE "
-                    + point
-                    + " AND "
-                    + string.Join(" AND ", equality)
-                    + " LOCK IN SHARE MODE)";
+                return $$"""
+                    {{mapped}} AND EXISTS (SELECT 1 FROM {{
+                        (indexed
+                            ? MySqlGraphSourceQuery.SqlRootLiteral(from)
+                            : from)
+                    }} WHERE {{point}} AND
+                     {{string.Join(" AND ", equality)}} LOCK IN SHARE MODE)
+                    """;
             }
         }
     }

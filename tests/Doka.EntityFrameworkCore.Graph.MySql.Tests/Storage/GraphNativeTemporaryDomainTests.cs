@@ -21,8 +21,13 @@ public sealed class GraphNativeTemporaryDomainTests
         get
         {
             var cases = new TheoryData<string, bool>();
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -64,25 +69,21 @@ public sealed class GraphNativeTemporaryDomainTests
             "\U0001F642",
         };
 
-        var finite = "enum(" + string.Join(",", members.Select(member => Literal(member, noBackslashEscapes))) + ")";
+        var finite = $$"""enum({{string.Join(",", members.Select(member => Literal(member, noBackslashEscapes)))}})""";
         await ExecuteAsync(
             connection,
-            "CREATE TEMPORARY TABLE `Observed` ("
-            + "`OperationId` BINARY(16) NOT NULL,`Sequence` BIGINT NOT NULL,"
-            + "`L0` INT NOT NULL,`L1` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,"
-            + "`P0` BIGINT UNSIGNED NULL,`P1` DECIMAL(10,3) UNSIGNED NULL,"
-            + "`Tiny` TINYINT(1) NULL,`Small` SMALLINT NULL,`Medium` MEDIUMINT NULL,"
-            + "`Single` FLOAT NULL,`Double` DOUBLE NULL,`Bits` BIT(63) NULL,"
-            + "`FixedText` CHAR(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL,"
-            + "`FixedBytes` BINARY(16) NULL,`Bytes` VARBINARY(16) NULL,"
-            + "`Date` DATE NULL,`Time` TIME(6) NULL,`DateTime` DATETIME(6) NULL,"
-            + "`Timestamp` TIMESTAMP(6) NULL,`Year` YEAR NULL,"
-            + "`Finite` "
-            + finite
-            + " CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL,"
-            + "`SetValue` SET('a','b') CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL,"
-            + "PRIMARY KEY (`OperationId`,`Sequence`),UNIQUE KEY `Source` (`L0`,`L1`),"
-            + "KEY `Principal` (`P0`),KEY `Canonical` (`P1`,`P0`)) ENGINE=InnoDB ROW_FORMAT=DYNAMIC",
+            $$"""
+            CREATE TEMPORARY TABLE `Observed` (`OperationId` BINARY(16) NOT NULL,`Sequence` BIGINT NOT
+            NULL,`L0` INT NOT NULL,`L1` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT
+            NULL,`P0` BIGINT UNSIGNED NULL,`P1` DECIMAL(10,3) UNSIGNED NULL,`Tiny` TINYINT(1) NULL,`Small`
+            SMALLINT NULL,`Medium` MEDIUMINT NULL,`Single` FLOAT NULL,`Double` DOUBLE NULL,`Bits` BIT(63)
+            NULL,`FixedText` CHAR(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL,`FixedBytes` BINARY(16)
+            NULL,`Bytes` VARBINARY(16) NULL,`Date` DATE NULL,`Time` TIME(6) NULL,`DateTime` DATETIME(6)
+            NULL,`Timestamp` TIMESTAMP(6) NULL,`Year` YEAR NULL,`Finite` {{finite}} CHARACTER SET utf8mb4
+            COLLATE utf8mb4_bin NULL,`SetValue` SET('a','b') CHARACTER SET utf8mb4 COLLATE utf8mb4_bin
+            NULL,PRIMARY KEY (`OperationId`,`Sequence`),UNIQUE KEY `Source` (`L0`,`L1`),KEY `Principal`
+            (`P0`),KEY `Canonical` (`P1`,`P0`)) ENGINE=InnoDB ROW_FORMAT=DYNAMIC
+            """,
             cancellationToken);
 
         var columns = new List<ColumnRow>();
@@ -171,8 +172,7 @@ public sealed class GraphNativeTemporaryDomainTests
             // The same owner can still use its actual table and an inherited CTAS projection.
             await ExecuteAsync(
                 connection,
-                "CREATE TEMPORARY TABLE `ObservedCopy` ENGINE=InnoDB AS SELECT *"
-                + " FROM `Observed` LIMIT 0",
+                """CREATE TEMPORARY TABLE `ObservedCopy` ENGINE=InnoDB AS SELECT * FROM `Observed` LIMIT 0""",
                 cancellationToken);
 
             await using var command = connection.CreateCommand();
@@ -317,14 +317,15 @@ public sealed class GraphNativeTemporaryDomainTests
         await connection.OpenAsync(cancellationToken);
         await ExecuteAsync(
             connection,
-            "CREATE TEMPORARY TABLE `Produced` ("
-            + "`Auto` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,`Literal` INT NULL DEFAULT 17,"
-            + "`Expression` INT NULL DEFAULT (1+2),`Virtual` INT GENERATED ALWAYS AS (`Literal`+1) VIRTUAL,"
-            + "`Stored` INT GENERATED ALWAYS AS (`Literal`+2) "
-            + (database.Target.IsMariaDb
+            $$"""
+            CREATE TEMPORARY TABLE `Produced` (`Auto` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,`Literal`
+            INT NULL DEFAULT 17,`Expression` INT NULL DEFAULT (1+2),`Virtual` INT GENERATED ALWAYS AS
+            (`Literal`+1) VIRTUAL,`Stored` INT GENERATED ALWAYS AS (`Literal`+2)
+            {{(database.Target.IsMariaDb
                 ? "PERSISTENT,"
-                : "STORED,")
-            + "`Updated` DATETIME(6) NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP(6)) ENGINE=InnoDB",
+                : "STORED,")}}`Updated` DATETIME(6) NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP(6))
+            ENGINE=InnoDB
+            """,
             cancellationToken);
 
         var columns = new List<ColumnRow>();
@@ -420,9 +421,10 @@ public sealed class GraphNativeTemporaryDomainTests
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await ExecuteAsync(
             connection,
-            "CREATE TEMPORARY TABLE `EnumDefault` ("
-            + "`Value` ENUM('first','second') CHARACTER SET utf8mb4 COLLATE utf8mb4_bin"
-            + " NOT NULL DEFAULT 'second') ENGINE=InnoDB",
+            """
+            CREATE TEMPORARY TABLE `EnumDefault` (`Value` ENUM('first','second') CHARACTER SET utf8mb4
+            COLLATE utf8mb4_bin NOT NULL DEFAULT 'second') ENGINE=InnoDB
+            """,
             cancellationToken,
             transaction);
 
@@ -508,11 +510,13 @@ public sealed class GraphNativeTemporaryDomainTests
 
         await ExecuteAsync(
             connection,
-            "CREATE TEMPORARY TABLE `Finite` (`E` ENUM("
-            + string.Join(",", members.Select(member => Literal(member, noBackslashEscapes)))
-            + ") CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL,`S` SET("
-            + string.Join(",", labels.Select(member => Literal(member, noBackslashEscapes)))
-            + ") CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL) ENGINE=InnoDB",
+            $$"""
+            CREATE TEMPORARY TABLE `Finite` (`E`
+            ENUM({{string.Join(",", members.Select(member => Literal(member, noBackslashEscapes)))}})
+            CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL,`S`
+            SET({{string.Join(",", labels.Select(member => Literal(member, noBackslashEscapes)))}})
+            CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL) ENGINE=InnoDB
+            """,
             cancellationToken);
 
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
@@ -580,16 +584,15 @@ public sealed class GraphNativeTemporaryDomainTests
     {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "BEGIN NOT ATOMIC DECLARE v TYPE OF `Finite`.`"
-            + column
-            + "`; DECLARE n INT UNSIGNED DEFAULT 1; WHILE n <= "
-            + count.ToString(CultureInfo.InvariantCulture)
-            + " DO SET v = "
-            + (set
+        command.CommandText = $$"""
+            BEGIN NOT ATOMIC DECLARE v TYPE OF `Finite`.`{{column}}`; DECLARE n INT UNSIGNED DEFAULT 1; WHILE n
+            <= {{count.ToString(CultureInfo.InvariantCulture)}} DO SET v = {{(set
                 ? "CAST(1 AS UNSIGNED) << (n-1)"
-                : "n")
-            + "; SELECT n,CAST(v ^ 0 AS UNSIGNED),HEX(CONVERT(v USING utf8mb4)),CHARSET(v),COLLATION(v);"
-            + " SET n=n+1; END WHILE; SELECT @@in_transaction,CONNECTION_ID(); END";
+                : "n")}};
+            SELECT n,CAST(v ^ 0 AS UNSIGNED),HEX(CONVERT(v USING utf8mb4)),CHARSET(v),COLLATION(v); SET n=n+1;
+            END WHILE;
+            SELECT @@in_transaction,CONNECTION_ID(); END
+            """;
 
         await using var native = Assert.IsType<MySqlDataReader>(await command.ExecuteReaderAsync(cancellationToken));
         for (var index = 0; index < count; index++)
@@ -668,10 +671,9 @@ public sealed class GraphNativeTemporaryDomainTests
     private static string? Text(
         MySqlDataReader native,
         int ordinal
-    ) =>
-        native.IsDBNull(ordinal)
-            ? null
-            : native.GetString(ordinal);
+    ) => native.IsDBNull(ordinal)
+        ? null
+        : native.GetString(ordinal);
 
     private static async Task<ColumnRow> OneColumnAsync(
         MySqlConnection connection,
@@ -682,7 +684,7 @@ public sealed class GraphNativeTemporaryDomainTests
     {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "SHOW FULL COLUMNS FROM `" + table + "`";
+        command.CommandText = $$"""SHOW FULL COLUMNS FROM `{{table}}`""";
         await using var native = Assert.IsType<MySqlDataReader>(await command.ExecuteReaderAsync(cancellationToken));
         Assert.True(await native.ReadAsync(cancellationToken));
         var result = new ColumnRow(
@@ -705,21 +707,22 @@ public sealed class GraphNativeTemporaryDomainTests
         CancellationToken cancellationToken
     ) => ExecuteAsync(
         connection,
-        "SET SESSION sql_mode='STRICT_ALL_TABLES,NO_ENGINE_SUBSTITUTION"
-        + (noBackslashEscapes
+        $$"""
+        SET SESSION sql_mode='STRICT_ALL_TABLES,NO_ENGINE_SUBSTITUTION{{(noBackslashEscapes
             ? ",NO_BACKSLASH_ESCAPES'"
-            : "'"),
+            : "'")}}
+        """,
         cancellationToken);
 
     private static string Literal(
         string value,
         bool noBackslashEscapes
-    ) => "'"
-        + (noBackslashEscapes
-            ? value
-            : value.Replace("\\", "\\\\", StringComparison.Ordinal))
-        .Replace("'", "''", StringComparison.Ordinal)
-        + "'";
+    ) => $$"""
+        '{{(noBackslashEscapes
+                ? value
+                : value.Replace("\\", "\\\\", StringComparison.Ordinal))
+            .Replace("'", "''", StringComparison.Ordinal)}}'
+        """;
 
     private static async Task RequireTransactionAsync(
         MySqlConnection connection,
@@ -805,7 +808,7 @@ public sealed class GraphNativeTemporaryDomainTests
                 .GetDbConnection()
                 .CreateCommand();
 
-            command.CommandText = "DROP USER " + _account;
+            command.CommandText = $$"""DROP USER {{_account}}""";
             await command.ExecuteNonQueryAsync(CancellationToken.None);
         }
 
@@ -825,13 +828,13 @@ public sealed class GraphNativeTemporaryDomainTests
                     .FindMapping(typeof(string))
                 ?? throw new InvalidOperationException("The native temporary fixture has no text mapping.");
 
-            var account = mapping.GenerateSqlLiteral(name) + "@'%'";
+            var account = $$"""{{mapping.GenerateSqlLiteral(name)}}@'%'""";
             await using var command = administrator
                 .Database
                 .GetDbConnection()
                 .CreateCommand();
 
-            command.CommandText = "CREATE USER " + account + " IDENTIFIED BY @password";
+            command.CommandText = $$"""CREATE USER {{account}} IDENTIFIED BY @password""";
             var input = command.CreateParameter();
             input.ParameterName = "@password";
             input.DbType = DbType.String;
@@ -842,12 +845,11 @@ public sealed class GraphNativeTemporaryDomainTests
             try
             {
                 command.Parameters.Clear();
-                command.CommandText = "GRANT CREATE TEMPORARY TABLES ON "
-                    + administrator
+                command.CommandText = $$"""
+                    GRANT CREATE TEMPORARY TABLES ON {{administrator
                         .GetService<ISqlGenerationHelper>()
-                        .DelimitIdentifier(database)
-                    + ".* TO "
-                    + account;
+                        .DelimitIdentifier(database)}}.* TO {{account}}
+                    """;
 
                 await command.ExecuteNonQueryAsync(cancellationToken);
                 var transport = new MySqlConnectionStringBuilder(
@@ -864,7 +866,7 @@ public sealed class GraphNativeTemporaryDomainTests
             catch (Exception primary)
             {
                 command.Parameters.Clear();
-                command.CommandText = "DROP USER " + account;
+                command.CommandText = $$"""DROP USER {{account}}""";
                 var cleanup = await Record.ExceptionAsync(async () =>
                     await command.ExecuteNonQueryAsync(CancellationToken.None));
 

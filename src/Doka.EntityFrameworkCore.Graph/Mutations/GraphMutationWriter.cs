@@ -363,6 +363,9 @@ public sealed partial class GraphEdgeDataWriter<TGraphKey, TNodeKey, TEdgeKey, T
                 Binding,
                 Mapping.Name,
                 typeof(TData)),
+            // WHY: Typed edge-data inspection cannot qualify node participation or an atomic group's callback.
+            GraphMutationOperation.EnsureNode or GraphMutationOperation.AtomicGroup =>
+                throw new ArgumentOutOfRangeException(nameof(operation)),
             _ => throw new ArgumentOutOfRangeException(nameof(operation)),
         };
     }

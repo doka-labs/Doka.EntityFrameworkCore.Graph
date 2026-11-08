@@ -9,6 +9,7 @@ internal abstract class GraphRelationalReferenceProvider : GraphReferenceProvide
     {
         GraphKeyDescriptor? key = null;
 
+        // WHY: Inspect indexed sources in declaration order, preferring the first explicit Instance key.
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < descriptor.Sources.Count; index++)
         {
@@ -51,8 +52,7 @@ internal abstract class GraphRelationalReferenceProvider : GraphReferenceProvide
     internal override void ValidateAddress(
         DbContext context,
         GraphStoreAddress captured
-    ) =>
-        RequireSameAddress(captured, CaptureAddress(context));
+    ) => RequireSameAddress(captured, CaptureAddress(context));
 
     /// <summary>Checks exact configured-route fields without disclosing any secret connection settings.</summary>
     protected static void RequireSameAddress(

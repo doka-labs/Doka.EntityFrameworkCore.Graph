@@ -58,6 +58,8 @@ public sealed class GraphLabelReferenceMapTests
         comparer.Arm(2);
 
         // Act
+        // WHY: Record.Exception completes this callback before map is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => map.Put(
             replacement
                 ? "old"
@@ -99,9 +101,14 @@ public sealed class GraphLabelReferenceMapTests
             () =>
             {
                 overlap = execution.RetainedRecords;
+
+                // WHY: The test comparer invokes and clears this hook during map.Put before the arena is disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 oldDuringPublish = arena.Borrow(old)
                     .Value;
 
+                // WHY: The test comparer invokes and clears this hook during map.Put before the arena is disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 newDuringPublish = arena.Borrow(candidate)
                     .Value;
             });
@@ -110,6 +117,9 @@ public sealed class GraphLabelReferenceMapTests
         map.Put("node", candidate);
         var retained = execution.RetainedRecords;
         var current = map["node"];
+
+        // WHY: Record.Exception completes this callback before arena is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var retired = Record.Exception(() => { _ = arena.Borrow(old); });
         arena.CaptureRelease(candidate, null);
         map.Dispose();
@@ -134,6 +144,8 @@ public sealed class GraphLabelReferenceMapTests
         var label = Create(arena, 7);
 
         // Act
+        // WHY: Record.Exception completes this callback before map is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => map.Put(7, label));
         var count = map.Count;
         var value = arena.Borrow(label)
@@ -160,6 +172,8 @@ public sealed class GraphLabelReferenceMapTests
         using var map = new GraphLabelReferenceMap<int, Payload>(arena, EqualityComparer<int>.Default);
 
         // Act
+        // WHY: Record.Exception completes this callback before map is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => map.Put(7, 0));
 
         // Assert
@@ -188,6 +202,9 @@ public sealed class GraphLabelReferenceMapTests
 
         // Act
         var error = map.CaptureClear(primary);
+
+        // WHY: Record.Exception completes this callback before arena is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var secondRetired = Record.Exception(() => { _ = arena.Borrow(second); });
 
         // Assert
@@ -450,6 +467,8 @@ public sealed class GraphLabelReferenceMapTests
         comparer.Arm(2);
 
         // Act
+        // WHY: Record.Exception completes this callback before map is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => map.Put(
             replacement
                 ? "old"
@@ -536,6 +555,9 @@ public sealed class GraphLabelReferenceMapTests
         // Act
         var found = map.ContainsObservedIndex(index);
         var view = map.Observe();
+
+        // WHY: Record.Exception completes this callback before map is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var semanticLookup = Record.Exception(() => map.ContainsKey("node"));
         map.Dispose();
         arena.Dispose();
@@ -610,12 +632,11 @@ public sealed class GraphLabelReferenceMapTests
 
     private static GraphExecutionScope Scope(
         long maximum
-    ) =>
-        new(
-            new GraphQueryOptions { MaxRetainedSearchStates = maximum },
-            timeProvider: default,
-            observations: default,
-            cancellationToken: TestContext.Current.CancellationToken);
+    ) => new(
+        new GraphQueryOptions { MaxRetainedSearchStates = maximum },
+        timeProvider: default,
+        observations: default,
+        cancellationToken: TestContext.Current.CancellationToken);
 
     private static int Create(
         GraphSearchLabelArena<Payload> arena,

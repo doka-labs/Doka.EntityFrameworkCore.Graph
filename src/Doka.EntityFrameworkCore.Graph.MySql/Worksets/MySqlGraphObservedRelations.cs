@@ -58,6 +58,9 @@ internal sealed class MySqlGraphObservedRelations : IAsyncDisposable
         RequireCurrent(cancellationToken);
         purpose.ValidateOwner(_scope.Protection);
 
+        // WHY: Reuse only the relation with the same purpose instance, validating its current frame before
+        // returning it.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _relations.Count; index++)
         {
             var relation = _relations[index];
@@ -83,6 +86,8 @@ internal sealed class MySqlGraphObservedRelations : IAsyncDisposable
         RequireCurrent(CancellationToken.None);
         purpose.ValidateOwner(_scope.Protection);
 
+        // WHY: Return only current relation evidence that belongs to the same captured purpose instance.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _relations.Count; index++)
         {
             var relation = _relations[index];
@@ -136,6 +141,8 @@ internal sealed class MySqlGraphObservedRelations : IAsyncDisposable
     {
         RequireCurrent(cancellationToken);
 
+        // WHY: ObserveAllAsync walks _relations in stored order, completing each native operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _relations.Count; index++)
         {
             await _relations[index]
@@ -163,6 +170,5 @@ internal sealed class MySqlGraphObservedRelations : IAsyncDisposable
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

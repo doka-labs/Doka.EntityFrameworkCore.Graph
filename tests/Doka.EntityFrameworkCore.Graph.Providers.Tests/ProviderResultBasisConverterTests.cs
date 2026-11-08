@@ -22,14 +22,14 @@ public sealed class ProviderResultBasisConverterTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         var commands = new OrderCommandProbe();
         await using var host = database.CreateContext<ConvertedBasisContext>(options => new ConvertedBasisContext(
             new DbContextOptionsBuilder<ConvertedBasisContext>(options).AddInterceptors(commands)
                 .Options));
 
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         host.AddRange(
             new ConvertedBasisNode
             {
@@ -47,9 +47,11 @@ public sealed class ProviderResultBasisConverterTests
                 Code = 3,
             });
 
-        await host.SaveChangesAsync(token);
+        await host.SaveChangesAsync(cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var query = host
             .Graph<ConvertedBasisGraph>()
             .InGraph(1L)
@@ -78,24 +80,28 @@ public sealed class ProviderResultBasisConverterTests
             .Database
             .SqlQueryRaw<long>(
                 "SELECT \"StorageId\" AS \"Value\" FROM \"ConvertedBasisNodes\" ORDER BY \"Code\"")
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
         var ordinary = await host
             .Set<ConvertedBasisNode>()
             .AsNoTracking()
             .OrderBy(row => row.Code)
             .Select(row => row.Code)
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
-        var direct = await reference.ToPageAsync(new GraphPageRequest.Offset(0, 3, true), token);
-        var first = await query.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 1, true), token);
-        var second = await query.ToPageAsync(new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 1), token);
+        var direct = await reference.ToPageAsync(new GraphPageRequest.Offset(0, 3, true), cancellationToken);
+        var first = await query.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 1, true),
+            cancellationToken);
+
+        var second = await query.ToPageAsync(new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 1),
+            cancellationToken);
+
         var previous = await query.ToPageAsync(
             new GraphPageRequest.Seek(
                 second.Before,
                 SeekDirection.Backward,
                 1),
-            token);
+            cancellationToken);
 
         _output.WriteLine(
             "CONVERTED_BASIS_NATIVE_ORDER "
@@ -131,12 +137,12 @@ public sealed class ProviderResultBasisConverterTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host =
             database.CreateContext<ConvertedBasisContext>(options => new ConvertedBasisContext(options));
 
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         host.AddRange(
             new ConvertedBasisNode
             {
@@ -154,9 +160,11 @@ public sealed class ProviderResultBasisConverterTests
                 Code = 3,
             });
 
-        await host.SaveChangesAsync(token);
+        await host.SaveChangesAsync(cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var query = host
             .Graph<NonkeyBasisGraph>()
             .InGraph(1L)
@@ -170,22 +178,22 @@ public sealed class ProviderResultBasisConverterTests
             .AsNoTracking()
             .OrderBy(row => row.Code)
             .Select(row => row.StorageId)
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
-        var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 1, true), token);
+        var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 1, true), cancellationToken);
         var second = await query.ToPageAsync(
             new GraphPageRequest.Seek(
                 first.After,
                 SeekDirection.Forward,
                 1),
-            token);
+            cancellationToken);
 
         var previous = await query.ToPageAsync(
             new GraphPageRequest.Seek(
                 second.Before,
                 SeekDirection.Backward,
                 1),
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(ordinary[0], Assert.Single(first.Items));
@@ -229,18 +237,21 @@ public sealed class ProviderResultBasisConverterTests
         {
             var sqlite = Database.ProviderName == "Microsoft.EntityFrameworkCore.Sqlite";
             var postgres = Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL";
-            var type = sqlite
-                ? "TEXT"
-                : postgres
-                    ? "text"
-                    : "nvarchar(64)";
+            var type = sqlite switch
+            {
+                true => "TEXT",
+                _ when postgres => "text",
+                _ => "nvarchar(64)",
+            };
 
-            var collation = sqlite
-                ? "NOCASE"
-                : postgres
-                    ? "C"
-                    : null;
+            var collation = sqlite switch
+            {
+                true => "NOCASE",
+                _ when postgres => "C",
+                _ => null,
+            };
 
+            // WHY: EF consumes both lambdas as expression trees; switch expressions cannot be represented there.
             var converter = new ValueConverter<int, string>(
                 value => value == 1
                     ? "a"

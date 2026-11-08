@@ -40,6 +40,8 @@ internal sealed class GraphRelationalNativeGraphDomains
     {
         GraphRelationalNativeGraphDomains? result = null;
 
+        // WHY: Keep ordered index access to qualify configured native domains in their frozen source order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < definition.Sources.Count; index++)
         {
             var source = definition.Sources[index];
@@ -153,7 +155,7 @@ internal sealed class GraphRelationalNativeGraphDomains
         GraphRelationalNativeGraphDomains? domains
     )
     {
-        var expression = new Bindings(domains).Visit(query.Expression)!;
+        var expression = new Bindings(domains).Visit(query.Expression);
 
         return ReferenceEquals(expression, query.Expression)
             ? query
@@ -239,14 +241,10 @@ internal sealed class GraphRelationalNativeGraphDomains
         // No CAST narrows a value, no CLR equality folds an alias, and no Host entity SQL is introduced.
         // WHY: Stable format slots let EF uniquify typed parameters when graph scopes compose.
         // Per-call random SQL names would also create a new EF query-cache shape on every alias lookup.
-        var comparison = "SELECT "
-            + truth.GenerateSqlLiteral(true)
-            + " AS "
-            + sql.DelimitIdentifier("Value")
-            + " WHERE {0}"
-            + collation
-            + " = {1}"
-            + collation;
+        var comparison = $$"""
+            SELECT {{truth.GenerateSqlLiteral(true)}} AS {{sql.DelimitIdentifier("Value")}}
+            WHERE {0}{{collation}} = {1}{{collation}}
+            """;
 
         var query = context.Database.SqlQueryRaw<bool>(comparison, left, right);
         _roots.Add(query.Expression);
@@ -297,6 +295,9 @@ internal sealed class GraphRelationalNativeGraphDomains
             return false;
         }
 
+        // WHY: Keep ordered index access to stop at the first component requiring native equality.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < key.Components.Count; index++)
         {
             if (Needs(key.Components[index]))
@@ -316,6 +317,8 @@ internal sealed class GraphRelationalNativeGraphDomains
         var key = source.GraphKey!;
         var values = GraphRelationalProjection.Split(key, graphKey);
 
+        // WHY: Keep ordered index access to compare each key component with its corresponding supplied value.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < key.Components.Count; index++)
         {
             if (Needs(key.Components[index])

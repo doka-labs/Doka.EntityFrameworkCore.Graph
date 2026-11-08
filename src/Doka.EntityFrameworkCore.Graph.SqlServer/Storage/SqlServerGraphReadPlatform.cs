@@ -16,13 +16,11 @@ internal sealed partial class SqlServerGraphReadPlatform : GraphRelationalReadPl
         GraphSourceDescriptor source,
         IReadOnlyList<IProperty> locator,
         IReadOnlyList<object?> last
-    ) =>
-        GraphRelationalSeek.After(root, source, locator, last, context);
+    ) => GraphRelationalSeek.After(root, source, locator, last, context);
 
     internal override IEqualityComparer<T> CanonicalComparer<T>(
         GraphKeyDescriptor key
-    ) =>
-        GraphRelationalCanonicalComparer<T>.Get(key);
+    ) => GraphRelationalCanonicalComparer<T>.Get(key);
 
     internal override async ValueTask<GraphRelationalReadSession> OpenSessionAsync(
         GraphBinding binding,
@@ -144,8 +142,11 @@ internal sealed partial class SqlServerGraphReadPlatform : GraphRelationalReadPl
             // WHY: SQL Server repeatable-read permits phantoms and RCSI is statement-scoped.
             // Read the actual current-session isolation and transaction state instead of inferring
             // a multi-statement snapshot from either its EF setting or the database's RCSI flag.
-            const string sql = "SELECT XACT_STATE(), @@TRANCOUNT, transaction_isolation_level "
-                + "FROM sys.dm_exec_sessions WHERE session_id = @@SPID";
+            const string sql = """
+                SELECT XACT_STATE(), @@TRANCOUNT, transaction_isolation_level
+                FROM sys.dm_exec_sessions
+                WHERE session_id = @@SPID
+                """;
 
             await using (var command = Lease.CreateCommand(sql, cancellationToken))
             await using (var reader = await command

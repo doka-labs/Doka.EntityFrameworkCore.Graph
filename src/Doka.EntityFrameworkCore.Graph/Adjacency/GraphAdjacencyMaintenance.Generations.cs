@@ -70,9 +70,11 @@ internal static partial class GraphAdjacencyMaintenance
 
     internal static bool IsRetiringOnlineOwnership(
         GraphOnlineRebuildObservation observed
-    ) =>
-        observed.MatchesOperation
-        && observed.IsCoherent
-        && observed.Stage is GraphOnlineRebuildStage.Cleaning
-        && observed.Activation is GraphRebuildActivationState.ReplacementActive;
+    ) => observed is
+    {
+        MatchesOperation: true,
+        IsCoherent: true,
+        Stage: GraphOnlineRebuildStage.Cleaning,
+        Activation: GraphRebuildActivationState.ReplacementActive,
+    };
 }

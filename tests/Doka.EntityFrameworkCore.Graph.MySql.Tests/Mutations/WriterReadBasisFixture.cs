@@ -175,22 +175,19 @@ internal sealed class WriterReadBasisFixture : IAsyncDisposable
 
         var columns = string.Join(
             ", ",
-            projection.Select(name => "n."
-                + sql.DelimitIdentifier(entity.FindProperty(name)!.GetColumnName(table)!)));
+            projection.Select(name => $$"""
+                n.{{
+                    sql.DelimitIdentifier(entity.FindProperty(name)!.GetColumnName(table)!)
+                }}
+                """));
 
         var graph = sql.DelimitIdentifier(entity.FindProperty(nameof(WriterReadNode.GraphId))!.GetColumnName(table)!);
         var node = sql.DelimitIdentifier(entity.FindProperty(nameof(WriterReadNode.PublicId))!.GetColumnName(table)!);
 
-        return "SELECT "
-            + columns
-            + " FROM "
-            + sql.DelimitIdentifier(table.Name, table.Schema)
-            + " AS n WHERE n."
-            + graph
-            + " = @graph AND n."
-            + node
-            + " = @node"
-            + LockClause(locking);
+        return $$"""
+            SELECT {{columns}} FROM {{sql.DelimitIdentifier(table.Name, table.Schema)}} AS n
+            WHERE n.{{graph}} = @graph AND n.{{node}} = @node{{LockClause(locking)}}
+            """;
     }
 
     /// <summary>Creates actual provider DbParameters from the selected root's native property mappings.</summary>
@@ -238,10 +235,13 @@ internal sealed class WriterReadBasisFixture : IAsyncDisposable
             var sql = context.GetService<ISqlGenerationHelper>();
             var columns = string.Join(
                 ", ",
-                s_nodeColumns.Select(name => "q."
-                    + sql.DelimitIdentifier(entity.FindProperty(name)!.GetColumnName(table)!)));
+                s_nodeColumns.Select(name => $$"""
+                    q.{{
+                        sql.DelimitIdentifier(entity.FindProperty(name)!.GetColumnName(table)!)
+                    }}
+                    """));
 
-            command.CommandText = "SELECT " + columns + " FROM (" + command.CommandText + ") AS q";
+            command.CommandText = $$"""SELECT {{columns}} FROM ({{command.CommandText}}) AS q""";
         }
 
         context.RecordNative(command, "reader");
@@ -352,10 +352,10 @@ internal sealed class WriterReadBasisFixture : IAsyncDisposable
         {
             await ExecuteSettingAsync(
                 context,
-                "SET SESSION innodb_snapshot_isolation = "
-                + (snapshot is WriterSnapshotProfile.On
-                    ? "1"
-                    : "0"),
+                $$"""
+                SET SESSION innodb_snapshot_isolation =
+                {{(snapshot is WriterSnapshotProfile.On ? "1" : "0")}}
+                """,
                 cancellationToken);
         }
 
@@ -363,7 +363,7 @@ internal sealed class WriterReadBasisFixture : IAsyncDisposable
         {
             await ExecuteSettingAsync(
                 context,
-                "SET SESSION TRANSACTION ISOLATION LEVEL " + IsolationSql(selected),
+                $$"""SET SESSION TRANSACTION ISOLATION LEVEL {{IsolationSql(selected)}}""",
                 cancellationToken);
         }
 
@@ -371,10 +371,9 @@ internal sealed class WriterReadBasisFixture : IAsyncDisposable
         {
             await ExecuteSettingAsync(
                 context,
-                "SET SESSION optimizer_switch = 'derived_merge="
-                + (merge
-                    ? "on'"
-                    : "off'"),
+                $$"""
+                SET SESSION optimizer_switch = 'derived_merge={{(merge ? "on'" : "off'")}}
+                """,
                 cancellationToken);
         }
 
@@ -408,17 +407,19 @@ internal sealed class WriterReadBasisFixture : IAsyncDisposable
         {
             await ExecuteSettingAsync(
                 context,
-                "SET SESSION innodb_snapshot_isolation = "
-                + (profile.Original.SnapshotIsolation
-                    ? "1"
-                    : "0"),
+                $$"""
+                SET SESSION innodb_snapshot_isolation = {{(profile.Original.SnapshotIsolation ? "1" : "0")}}
+                """,
                 cancellationToken);
         }
 
         await ExecuteSettingAsync(
             context,
-            "SET SESSION TRANSACTION ISOLATION LEVEL "
-            + IsolationSql(ParseIsolation(profile.Original.SessionIsolation)),
+            $$"""
+            SET SESSION TRANSACTION ISOLATION LEVEL {{
+                IsolationSql(ParseIsolation(profile.Original.SessionIsolation))
+            }}
+            """,
             cancellationToken);
 
         await using var command = Command(context, "SET SESSION optimizer_switch = @optimizer");
@@ -524,7 +525,8 @@ internal sealed class WriterReadBasisFixture : IAsyncDisposable
 
         return await MySqlTestSessionFacts.ReadLockObservationAsync(
             gate,
-            current => ReadLockWaitCoreAsync(observer, waitingThreadId, blockingThreadId, current),
+            currentCancellationToken =>
+                ReadLockWaitCoreAsync(observer, waitingThreadId, blockingThreadId, currentCancellationToken),
             cancellationToken);
     }
 
@@ -536,31 +538,32 @@ internal sealed class WriterReadBasisFixture : IAsyncDisposable
     )
     {
         var sql = MySqlTestSessionFacts.IsMariaDb(observer)
-            ? "SELECT r.TRX_MYSQL_THREAD_ID, b.TRX_MYSQL_THREAD_ID, CAST(r.TRX_ID AS CHAR), "
-            + "CAST(b.TRX_ID AS CHAR), r.TRX_STATE, b.TRX_STATE, r.TRX_QUERY, b.TRX_QUERY, "
-            + "rl.LOCK_MODE, rl.LOCK_TYPE, rl.LOCK_TABLE, rl.LOCK_INDEX, rl.LOCK_DATA, "
-            + "bl.LOCK_MODE, bl.LOCK_TYPE, bl.LOCK_TABLE, bl.LOCK_INDEX, bl.LOCK_DATA "
-            + "FROM information_schema.INNODB_LOCK_WAITS AS w "
-            + "JOIN information_schema.INNODB_TRX AS r ON r.TRX_ID = w.REQUESTING_TRX_ID "
-            + "JOIN information_schema.INNODB_TRX AS b ON b.TRX_ID = w.BLOCKING_TRX_ID "
-            + "JOIN information_schema.INNODB_LOCKS AS rl ON rl.LOCK_ID = w.REQUESTED_LOCK_ID "
-            + "AND rl.LOCK_TRX_ID = r.TRX_ID "
-            + "JOIN information_schema.INNODB_LOCKS AS bl ON bl.LOCK_ID = w.BLOCKING_LOCK_ID "
-            + "AND bl.LOCK_TRX_ID = b.TRX_ID "
-            + "WHERE r.TRX_MYSQL_THREAD_ID = @waiting AND b.TRX_MYSQL_THREAD_ID = @blocking"
-            : "SELECT rt.PROCESSLIST_ID,bt.PROCESSLIST_ID,CAST(rl.ENGINE_TRANSACTION_ID AS CHAR),"
-            + "CAST(bl.ENGINE_TRANSACTION_ID AS CHAR),"
-            + "CASE WHEN rl.LOCK_STATUS='WAITING' THEN 'LOCK WAIT' ELSE rl.LOCK_STATUS END,bl.LOCK_STATUS,"
-            + "rt.PROCESSLIST_INFO,bt.PROCESSLIST_INFO,rl.LOCK_MODE,rl.LOCK_TYPE,"
-            + "CONCAT('`',rl.OBJECT_SCHEMA,'`.`',rl.OBJECT_NAME,'`'),rl.INDEX_NAME,rl.LOCK_DATA,"
-            + "bl.LOCK_MODE,bl.LOCK_TYPE,CONCAT('`',bl.OBJECT_SCHEMA,'`.`',bl.OBJECT_NAME,'`'),"
-            + "bl.INDEX_NAME,bl.LOCK_DATA FROM performance_schema.data_lock_waits AS w "
-            + "JOIN performance_schema.data_locks AS rl ON rl.ENGINE_LOCK_ID=w.REQUESTING_ENGINE_LOCK_ID "
-            + "AND rl.ENGINE=w.ENGINE JOIN performance_schema.data_locks AS bl "
-            + "ON bl.ENGINE_LOCK_ID=w.BLOCKING_ENGINE_LOCK_ID AND bl.ENGINE=w.ENGINE "
-            + "JOIN performance_schema.threads AS rt ON rt.THREAD_ID=rl.THREAD_ID "
-            + "JOIN performance_schema.threads AS bt ON bt.THREAD_ID=bl.THREAD_ID "
-            + "WHERE rt.PROCESSLIST_ID=@waiting AND bt.PROCESSLIST_ID=@blocking";
+            ? """
+            SELECT r.TRX_MYSQL_THREAD_ID, b.TRX_MYSQL_THREAD_ID, CAST(r.TRX_ID AS CHAR), CAST(b.TRX_ID AS
+            CHAR), r.TRX_STATE, b.TRX_STATE, r.TRX_QUERY, b.TRX_QUERY, rl.LOCK_MODE, rl.LOCK_TYPE,
+            rl.LOCK_TABLE, rl.LOCK_INDEX, rl.LOCK_DATA, bl.LOCK_MODE, bl.LOCK_TYPE, bl.LOCK_TABLE,
+            bl.LOCK_INDEX, bl.LOCK_DATA FROM information_schema.INNODB_LOCK_WAITS AS w
+            JOIN information_schema.INNODB_TRX AS r ON r.TRX_ID = w.REQUESTING_TRX_ID
+            JOIN information_schema.INNODB_TRX AS b ON b.TRX_ID = w.BLOCKING_TRX_ID
+            JOIN information_schema.INNODB_LOCKS AS rl ON rl.LOCK_ID = w.REQUESTED_LOCK_ID AND
+            rl.LOCK_TRX_ID = r.TRX_ID
+            JOIN information_schema.INNODB_LOCKS AS bl ON bl.LOCK_ID = w.BLOCKING_LOCK_ID AND bl.LOCK_TRX_ID
+            = b.TRX_ID WHERE r.TRX_MYSQL_THREAD_ID = @waiting AND b.TRX_MYSQL_THREAD_ID = @blocking
+            """
+            : """
+            SELECT rt.PROCESSLIST_ID,bt.PROCESSLIST_ID,CAST(rl.ENGINE_TRANSACTION_ID AS CHAR),
+            CAST(bl.ENGINE_TRANSACTION_ID AS CHAR),CASE WHEN rl.LOCK_STATUS='WAITING' THEN 'LOCK WAIT' ELSE
+            rl.LOCK_STATUS END,bl.LOCK_STATUS,rt.PROCESSLIST_INFO,bt.PROCESSLIST_INFO,rl.LOCK_MODE,
+            rl.LOCK_TYPE,CONCAT('`',rl.OBJECT_SCHEMA,'`.`',rl.OBJECT_NAME,'`'),rl.INDEX_NAME,rl.LOCK_DATA,
+            bl.LOCK_MODE,bl.LOCK_TYPE,CONCAT('`',bl.OBJECT_SCHEMA,'`.`',bl.OBJECT_NAME,'`'),bl.INDEX_NAME,
+            bl.LOCK_DATA FROM performance_schema.data_lock_waits AS w
+            JOIN performance_schema.data_locks AS rl ON rl.ENGINE_LOCK_ID=w.REQUESTING_ENGINE_LOCK_ID AND
+            rl.ENGINE=w.ENGINE
+            JOIN performance_schema.data_locks AS bl ON bl.ENGINE_LOCK_ID=w.BLOCKING_ENGINE_LOCK_ID AND
+            bl.ENGINE=w.ENGINE JOIN performance_schema.threads AS rt ON rt.THREAD_ID=rl.THREAD_ID
+            JOIN performance_schema.threads AS bt ON bt.THREAD_ID=bl.THREAD_ID
+            WHERE rt.PROCESSLIST_ID=@waiting AND bt.PROCESSLIST_ID=@blocking
+            """;
 
         await using var command = Command(observer, sql);
         AddThreadParameter(command, "waiting", waitingThreadId);
@@ -629,10 +632,10 @@ internal sealed class WriterReadBasisFixture : IAsyncDisposable
 
         while (true)
         {
-            await RequirePendingWaiterAsync(waiter, operationToken: cancellationToken);
+            await RequirePendingWaiterAsync(waiter, operationCancellationToken: cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             var observation = await ReadLockWaitAsync(observer, waitingThreadId, blockingThreadId, cancellationToken);
-            await RequirePendingWaiterAsync(waiter, operationToken: cancellationToken);
+            await RequirePendingWaiterAsync(waiter, operationCancellationToken: cancellationToken);
 
             if (observation is not null)
             {
@@ -886,12 +889,12 @@ internal sealed class WriterReadBasisFixture : IAsyncDisposable
 
     private static async Task RequirePendingWaiterAsync(
         Task waiter,
-        CancellationToken operationToken
+        CancellationToken operationCancellationToken
     )
     {
         if (!waiter.IsCompleted)
         {
-            operationToken.ThrowIfCancellationRequested();
+            operationCancellationToken.ThrowIfCancellationRequested();
 
             return;
         }
@@ -931,6 +934,10 @@ internal sealed class WriterReadBasisFixture : IAsyncDisposable
         IsolationLevel.ReadCommitted => "READ COMMITTED",
         IsolationLevel.RepeatableRead => "REPEATABLE READ",
         IsolationLevel.Serializable => "SERIALIZABLE",
+
+        // WHY: This fixture emits only the four qualified native isolation levels, never ambient/snapshot modes.
+        IsolationLevel.Unspecified or IsolationLevel.Chaos or IsolationLevel.Snapshot
+            => throw new ArgumentOutOfRangeException(nameof(isolation)),
         _ => throw new ArgumentOutOfRangeException(nameof(isolation)),
     };
 
@@ -1102,11 +1109,12 @@ public sealed class WriterReadBasisContext : DbContext
                 parameter.Size,
                 parameter.Precision,
                 parameter.Scale,
-                parameter.Value is DBNull
-                    ? null
-                    : parameter.Value is byte[] bytes
-                        ? bytes.ToArray()
-                        : parameter.Value))
+                true switch
+                {
+                    _ when parameter.Value is DBNull => null,
+                    _ when parameter.Value is byte[] bytes => bytes.ToArray(),
+                    _ => parameter.Value,
+                }))
             .ToArray();
 
         lock (_nativeGate)

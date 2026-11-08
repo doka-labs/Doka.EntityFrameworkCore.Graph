@@ -38,8 +38,13 @@ public sealed class GraphNativeQualificationGapTests
         {
             var cases = new TheoryData<string, PrincipalFailure>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, PrincipalFailure.Missing);
                 cases.Add(target.Alias, PrincipalFailure.WrongScope);
                 cases.Add(target.Alias, PrincipalFailure.NonParticipating);
@@ -56,8 +61,13 @@ public sealed class GraphNativeQualificationGapTests
         {
             var cases = new TheoryData<string, long, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, 2, true);
                 cases.Add(target.Alias, 3, false);
                 cases.Add(target.Alias, 4, false);
@@ -265,6 +275,8 @@ public sealed class GraphNativeQualificationGapTests
         }
 
         var services = new ServiceCollection();
+        // WHY: The local provider and all pooled rentals are disposed before the enclosing database.
+        // ReSharper disable once AccessToDisposedClosure
         services.AddDbContextPool<QualificationContext>(options => database.ConfigureOptions(options, false, true), 1);
         await using var provider = services.BuildServiceProvider();
         var tenants = new long[] { 1, 2, 1 };
@@ -412,8 +424,10 @@ public sealed class GraphNativeQualificationGapTests
                 .GetDbConnection()
                 .CreateCommand();
 
-            insert.CommandText = "INSERT INTO `GapJoinedEdges` "
-                + "(`StorageId`,`GraphId`,`FromStorageId`,`ToStorageId`) VALUES (@id,@graph,@source,@target)";
+            insert.CommandText = """
+            INSERT INTO `GapJoinedEdges` (`StorageId`,`GraphId`,`FromStorageId`,`ToStorageId`)
+            VALUES (@id,@graph,@source,@target)
+            """;
 
             AddLongParameter(insert, "id", 1);
             AddLongParameter(insert, "graph", 7);
@@ -442,8 +456,10 @@ public sealed class GraphNativeQualificationGapTests
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS "
-            + "WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = @table";
+        command.CommandText = """
+        SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS
+        WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = @table
+        """;
 
         var parameter = command.CreateParameter();
         parameter.ParameterName = "table";

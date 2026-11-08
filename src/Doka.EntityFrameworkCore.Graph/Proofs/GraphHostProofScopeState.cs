@@ -170,10 +170,9 @@ internal sealed class GraphHostProofScopeState : IResettableService, IDisposable
     internal GraphHostProofSaveAttempt RequireAttempt() => CurrentAttempt ?? throw MissingAttempt();
 
     /// <summary>Creates the shared selected-write rejection without inventing native proof state.</summary>
-    internal static GraphQueryException MissingAttempt() =>
-        new(
-            GraphQueryFailureReason.MissingExecutor,
-            "A selected Host-proof save requires its actual prepared native coordinator.");
+    internal static GraphQueryException MissingAttempt() => new(
+        GraphQueryFailureReason.MissingExecutor,
+        "A selected Host-proof save requires its actual prepared native coordinator.");
 
     /// <summary>Revokes only the exact installed attempt while retaining rental participation across saves.</summary>
     internal void Release(
@@ -240,6 +239,5 @@ internal sealed class GraphHostProofPoolReset : IResettableService
     /// <inheritdoc />
     public Task ResetStateAsync(
         CancellationToken cancellationToken
-    ) =>
-        State.ResetStateAsync(cancellationToken);
+    ) => State.ResetStateAsync(cancellationToken);
 }

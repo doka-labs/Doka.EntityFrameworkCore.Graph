@@ -76,11 +76,11 @@ internal sealed class MySqlGraphPrivateProofOwnerRead : IDisposable
         try
         {
             owner = new MySqlGraphPrivateProofOwnerRead(scope, page, ordinal, retained);
-            var first = await TupleAsync(owner, !forward, operationToken: cancellationToken)
+            var first = await TupleAsync(owner, !forward, operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
             var second = forward && reverse
-                ? await TupleAsync(owner, true, operationToken: cancellationToken)
+                ? await TupleAsync(owner, true, operationCancellationToken: cancellationToken)
                     .ConfigureAwait(false)
                 : null;
 
@@ -101,14 +101,14 @@ internal sealed class MySqlGraphPrivateProofOwnerRead : IDisposable
         async ValueTask<object?[]> TupleAsync(
             MySqlGraphPrivateProofOwnerRead actualOwner,
             bool reversed,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             var tuple = new object?[binding.Address.Count];
 
             for (var coordinate = 0; coordinate < tuple.Length; coordinate++)
             {
-                frame.Execution.Checkpoint(operationToken);
+                frame.Execution.Checkpoint(operationCancellationToken);
                 frame.Execution.AcquireTransition();
                 var projection = GraphPrivateProofSchema.Project(binding, coordinate, 0, reversed);
                 var relation = domains.Relation(coordinate, 0, reversed);
@@ -138,7 +138,7 @@ internal sealed class MySqlGraphPrivateProofOwnerRead : IDisposable
                                 0,
                                 reversed,
                                 observed,
-                                operationToken)
+                                operationCancellationToken)
                             .ConfigureAwait(false);
 
                         try
@@ -215,6 +215,5 @@ internal sealed class MySqlGraphPrivateProofOwnerRead : IDisposable
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

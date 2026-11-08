@@ -64,14 +64,13 @@ internal static class MySqlGraphCanonicalIdentity
         GraphRoleDescriptor ownerRole,
         Expression featureRow,
         Func<GraphSourceDescriptor, IQueryable> currentRoot
-    ) =>
-        FeatureOwnerCore(
-            descriptor,
-            owner,
-            ownerRow,
-            ownerRole,
-            featureRow,
-            key => MySqlGraphOriginalIdentity.FeatureOwner(descriptor, owner, ownerRow, key, featureRow, currentRoot));
+    ) => FeatureOwnerCore(
+        descriptor,
+        owner,
+        ownerRow,
+        ownerRole,
+        featureRow,
+        key => MySqlGraphOriginalIdentity.FeatureOwner(descriptor, owner, ownerRow, key, featureRow, currentRoot));
 
     /// <summary>Matches the same owner tuple using actual observed canonical principal relations.</summary>
     internal static Expression FeatureOwnerObserved(
@@ -81,20 +80,19 @@ internal static class MySqlGraphCanonicalIdentity
         GraphRoleDescriptor ownerRole,
         Expression featureRow,
         Func<GraphSourceDescriptor, GraphKeyDescriptor, MySqlGraphObservedRelation> observed
-    ) =>
-        FeatureOwnerCore(
+    ) => FeatureOwnerCore(
+        descriptor,
+        owner,
+        ownerRow,
+        ownerRole,
+        featureRow,
+        key => MySqlGraphOriginalIdentity.FeatureOwnerObserved(
             descriptor,
             owner,
             ownerRow,
-            ownerRole,
+            key,
             featureRow,
-            key => MySqlGraphOriginalIdentity.FeatureOwnerObserved(
-                descriptor,
-                owner,
-                ownerRow,
-                key,
-                featureRow,
-                observed));
+            observed));
 
     private static Expression FeatureOwnerCore(
         GraphModelDescriptor descriptor,
@@ -123,6 +121,9 @@ internal static class MySqlGraphCanonicalIdentity
 
         Expression match = Expression.Constant(true);
 
+        // WHY: FeatureOwnerCore folds identity.Components operands into the native expression tree in their current
+        // order.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < identity.Components.Count; index++)
         {
             var component = identity.Components[index];
@@ -193,6 +194,8 @@ internal static class MySqlGraphCanonicalIdentity
     {
         GraphKeyComponentDescriptor? found = null;
 
+        // WHY: Component checks key.Components in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < key.Components.Count; index++)
         {
             var candidate = key.Components[index];
@@ -235,9 +238,8 @@ internal static class MySqlGraphCanonicalIdentity
         object first,
         object second,
         EdgeKind kind
-    ) =>
-        Factory(key)
-            .Create(first, second, kind);
+    ) => Factory(key)
+        .Create(first, second, kind);
 
     /// <summary>Reads only the known immutable Core key fields after its existing validity check.</summary>
     internal static SimpleParts ReadSimpleKey(
@@ -274,8 +276,7 @@ internal static class MySqlGraphCanonicalIdentity
 
     private static GraphQueryException Unqualified(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     /// <summary>Retains typed complete endpoint inputs, never an identity hash or serialized representation.</summary>
     /// <param name="First">The supplied first endpoint.</param>

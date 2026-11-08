@@ -7,13 +7,15 @@ internal static partial class MySqlGraphCompactReferences
         MySqlGraphWriteProtection protection,
         ulong generation,
         MySqlGraphWriteProtection.ProtectedRow original,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         protection.GenerationState.RequireRetiringOnlineGeneration(generation);
 
         var captured = false;
 
+        // WHY: Require reference identity with a captured original before withdrawing its obsolete native map.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < protection.Originals.Count; index++)
         {
             if (ReferenceEquals(protection.Originals[index], original))
@@ -36,7 +38,7 @@ internal static partial class MySqlGraphCompactReferences
                 original.Source,
                 original.Root,
                 original.Values,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         return await FindAsync(
@@ -46,7 +48,7 @@ internal static partial class MySqlGraphCompactReferences
                 bound.Witness,
                 "Original",
                 null,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -55,7 +57,7 @@ internal static partial class MySqlGraphCompactReferences
         MySqlGraphWriteProtection protection,
         ulong generation,
         MySqlGraphWriteProtection.ProtectedRow node,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         protection.GenerationState.RequireRetiringOnlineGeneration(generation);
@@ -63,6 +65,8 @@ internal static partial class MySqlGraphCompactReferences
         var declared = false;
         var sources = protection.Descriptor.Sources;
 
+        // WHY: Require this graph's exact declared source before withdrawing a retiring node map.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < sources.Count; index++)
         {
             if (ReferenceEquals(sources[index], node.Source))
@@ -89,7 +93,7 @@ internal static partial class MySqlGraphCompactReferences
                 protection.Frame,
                 bound.Table,
                 bound.Qualification,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         return await FindAsync(
@@ -99,7 +103,7 @@ internal static partial class MySqlGraphCompactReferences
                 bound.Witness,
                 "Node",
                 null,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
     }
 }

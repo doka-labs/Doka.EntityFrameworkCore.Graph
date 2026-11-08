@@ -25,8 +25,13 @@ public sealed class GraphNativeRawBinaryCarrierTests
         get
         {
             var cases = new TheoryData<string, MySqlGuidFormat, string, string>();
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var format in new[]
                     {
                         MySqlGuidFormat.Binary16,
@@ -54,8 +59,13 @@ public sealed class GraphNativeRawBinaryCarrierTests
         get
         {
             var cases = new TheoryData<string, MySqlGuidFormat, string>();
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var format in new[]
                     {
                         MySqlGuidFormat.Binary16,
@@ -407,8 +417,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
         await context.Database.OpenConnectionAsync(cancellationToken);
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `TextBinaryControl` (`Id`, `Text`) "
-            + "VALUES (1, '00112233-4455-6677-8899-aabbccddeeff')",
+            """INSERT INTO `TextBinaryControl` (`Id`, `Text`) VALUES (1, '00112233-4455-6677-8899-aabbccddeeff')""",
             cancellationToken);
 
         await using var host = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -450,11 +459,20 @@ public sealed class GraphNativeRawBinaryCarrierTests
 
             Assert.Equal(36, schema.ColumnSize);
             failure = Record.Exception(() => MySqlGraphNativeBinaryCarrier.RequireLayout(
+                // WHY: Record.Exception checks this carrier before the native reader, column witness and frame are
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 frame,
                 binding.Descriptor,
                 source,
                 Origin(source, property),
+                // WHY: Record.Exception checks this carrier before the native reader, column witness and frame are
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 columns,
+                // WHY: Record.Exception checks this carrier before the native reader, column witness and frame are
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 native));
         }
 
@@ -592,11 +610,15 @@ public sealed class GraphNativeRawBinaryCarrierTests
         var value = command.CreateParameter();
         value.ParameterName = "@bytes";
         value.DbType = DbType.Binary;
-        value.Value = rows is "null"
-            ? DBNull.Value
-            : rows is "zero"
-                ? Array.Empty<byte>()
-                : Convert.FromHexString("00112233445566778899AABBCCDDEEFF");
+        value.Value = rows switch
+        {
+            "null" => DBNull.Value,
+            _ => rows switch
+            {
+                "zero" => Array.Empty<byte>(),
+                _ => Convert.FromHexString("00112233445566778899AABBCCDDEEFF"),
+            },
+        };
 
         command.Parameters.Add(value);
         await command.ExecuteNonQueryAsync(cancellationToken);
@@ -630,7 +652,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
             .Entity<BinaryRow>()
             .Property(row => row.Bytes)
             .HasMaxLength(16)
-            .HasColumnType(kind + "(16)")
+            .HasColumnType($$"""{{kind}}(16)""")
             .IsRequired();
 
         model
@@ -648,7 +670,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
             .Entity<ForeignRow>()
             .Property(row => row.Bytes)
             .HasMaxLength(16)
-            .HasColumnType(kind + "(16)")
+            .HasColumnType($$"""{{kind}}(16)""")
             .IsRequired();
 
         model

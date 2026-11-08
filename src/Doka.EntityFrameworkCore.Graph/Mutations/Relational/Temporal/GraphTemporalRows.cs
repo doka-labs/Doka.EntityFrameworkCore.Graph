@@ -7,7 +7,7 @@ internal static class GraphTemporalRows
         GraphRelationalMutationStore store,
         GraphSourceDescriptor source,
         GraphRelationalMutationRow owner,
-        [EnumeratorCancellation] CancellationToken token
+        [EnumeratorCancellation] CancellationToken cancellationToken
     )
     {
         var key = GraphSourceScope.OwnerRole(source)
@@ -15,11 +15,15 @@ internal static class GraphTemporalRows
             ?? throw GraphRelationalMutationRows.Invariant("A selected feature lost its complete owner relation.");
 
         var ownerKey = await GraphRelationalConfiguredValues
-            .OwnerKeyAsync(store, owner, token)
+            .OwnerKeyAsync(store, owner, cancellationToken)
             .ConfigureAwait(false);
 
         await foreach (var row in store
-            .ReadRowsAsync(source, store.GraphKey, key, ownerKey, null, token)
+            .ReadRowsAsync(source, store.GraphKey, key, ownerKey, null, cancellationToken)
+            // WHY: ReadRowsAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             yield return row;
@@ -45,17 +49,21 @@ internal static class GraphTemporalRows
             simple.Kind);
 
         await foreach (var row in store
-            .ReadRowsAsync(source, store.GraphKey, key, reversed, null, token)
+            .ReadRowsAsync(source, store.GraphKey, key, reversed, null, cancellationToken)
+            // WHY: ReadRowsAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
-            var matches = false;
+            bool matches;
 
             try
             {
                 // WHY: Native equality decides whether a reverse alias was already returned.
                 // CLR equality cannot prove that a converted or collated endpoint tuple is distinct.
                 matches = await GraphRelationalMutationRows
-                    .KeyMatchesAsync(store, row, key, ownerKey, token)
+                    .KeyMatchesAsync(store, row, key, ownerKey, cancellationToken)
                     .ConfigureAwait(false);
             }
             catch
@@ -80,18 +88,18 @@ internal static class GraphTemporalRows
         GraphRelationalMutationStore store,
         GraphSourceDescriptor source,
         GraphRelationalMutationRow owner,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var key = GraphSourceScope.OwnerRole(source)
             .KeyBinding!;
 
         var ownerKey = await GraphRelationalConfiguredValues
-            .OwnerKeyAsync(store, owner, token)
+            .OwnerKeyAsync(store, owner, cancellationToken)
             .ConfigureAwait(false);
 
         var bound = await store
-                .BindKeyAsync(source, key, ownerKey, token)
+                .BindKeyAsync(source, key, ownerKey, cancellationToken)
                 .ConfigureAwait(false)
             ?? throw new GraphQueryException(
                 GraphQueryFailureReason.UnsupportedCombination,
@@ -102,7 +110,7 @@ internal static class GraphTemporalRows
         if (source.GraphKey is { } graph)
         {
             var scope = await store
-                    .BindKeyAsync(source, graph, store.GraphKey, token)
+                    .BindKeyAsync(source, graph, store.GraphKey, cancellationToken)
                     .ConfigureAwait(false)
                 ?? throw GraphRelationalMutationRows.Invariant("A feature destination lost its complete graph scope.");
 

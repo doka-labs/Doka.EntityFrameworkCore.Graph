@@ -25,24 +25,30 @@ public sealed class GraphWeightedCandidateNativeTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             GraphCostExecutionTests.Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostNodes` (`Id`) VALUES (1),(2),(3),(4)", token);
-        await host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `CostEdges` "
-            + "(`Id`,`FromId`,`ToId`,`LongCost`,`DecimalCost`,`SignedLong`,`SignedDecimal`) VALUES "
-            + "(1,1,2,9,9,5,5),(2,2,4,3,0.2,0,0),(3,1,4,5,0.3,5,5),"
-            + "(4,1,3,1,0.05,0,0),(5,3,3,1,1,-1,-1),(6,3,2,1,0.05,0,0)",
-            token);
+        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostNodes` (`Id`) VALUES (1),(2),(3),(4)",
+            cancellationToken);
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await host.Database.ExecuteSqlRawAsync(
+            """
+            INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`,`LongCost`,`DecimalCost`,`SignedLong`,
+            `SignedDecimal`)
+            VALUES (1,1,2,9,9,5,5),(2,2,4,3,0.2,0,0),(3,1,4,5,0.3,5,5),(4,1,3,1,0.05,0,0),(5,3,3,1,1,-1,-1),
+            (6,3,2,1,0.05,0,0)
+            """,
+            cancellationToken);
+
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var results = new List<(GraphCostPathResult<long, long, long, long> Integer,
             GraphCostPathResult<long, long, long, decimal> Fraction,
             GraphSignedCostResult<long, long, long, long> Finite,
@@ -94,7 +100,7 @@ public sealed class GraphWeightedCandidateNativeTests
             var integer = await observed
                 .WithCosts(GraphCosts.Int64("cost.long"))
                 .PathsBetween(1, 4)
-                .MinimumAsync(token);
+                .MinimumAsync(cancellationToken);
 
             var ownerReport = owners.Capture();
             ownerReports.Add(ownerReport);
@@ -107,18 +113,18 @@ public sealed class GraphWeightedCandidateNativeTests
             var fraction = await scope
                 .WithCosts(GraphCosts.Decimal("cost.decimal"))
                 .PathsBetween(1, 4)
-                .MinimumAsync(token);
+                .MinimumAsync(cancellationToken);
 
             var finite = await scope
                 .WhereTraversalEdges(edge => edge.Key != 6)
                 .WithCosts(GraphCosts.SignedInt64("cost.signed.long"))
                 .PathsBetween(1, 4)
-                .MinimumAsync(token);
+                .MinimumAsync(cancellationToken);
 
             var cycle = await scope
                 .WithCosts(GraphCosts.SignedInt64("cost.signed.long"))
                 .PathsBetween(1, 3)
-                .MinimumAsync(token);
+                .MinimumAsync(cancellationToken);
 
             results.Add((integer, fraction, finite, cycle, database.Probe.Commands.Count, selected));
             _output.WriteLine(
@@ -143,6 +149,8 @@ public sealed class GraphWeightedCandidateNativeTests
         }
 
         // Assert
+        // WHY: Assert the captured native weighted results in their configured candidate order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < results.Count; index++)
         {
             var result = results[index];
@@ -170,6 +178,8 @@ public sealed class GraphWeightedCandidateNativeTests
             Assert.True(result.Commands > 0);
         }
 
+        // WHY: Assert each captured owner report before releasing the shared host context.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < ownerReports.Count; index++)
         {
             var report = ownerReports[index];

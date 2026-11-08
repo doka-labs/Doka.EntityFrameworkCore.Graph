@@ -351,19 +351,19 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
 
         public ValueTask<ulong?> ReadAsync(
             Exception? conflict,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
-            token.ThrowIfCancellationRequested();
+            cancellationToken.ThrowIfCancellationRequested();
             _probe.ObservedConflict = conflict;
             return ValueTask.FromResult(_probe.Reads.Dequeue());
         }
 
         public ValueTask<GraphAdjacencyCompactAllocation> AllocateAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
-            token.ThrowIfCancellationRequested();
+            cancellationToken.ThrowIfCancellationRequested();
             _probe.Allocations++;
             return ValueTask.FromResult(_probe.Allocation);
         }
@@ -401,18 +401,17 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
 
         public ValueTask<GraphAdjacencyWithdrawal<int>> ReadAddressAsync(
             bool retiring,
-            CancellationToken token
-        ) =>
-            ValueTask.FromResult(new GraphAdjacencyWithdrawal<int>(true, 1));
+            CancellationToken cancellationToken
+        ) => ValueTask.FromResult(new GraphAdjacencyWithdrawal<int>(true, 1));
 
         public ValueTask<bool> OwnerExistsAsync(
             int state,
-            CancellationToken token
+            CancellationToken cancellationToken
         ) => ValueTask.FromResult(true);
 
         public ValueTask<GraphAdjacencyContributionProof> ReadOrientationsAsync(
             int state,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             _probe.ProvedBefore = true;
@@ -428,15 +427,14 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
 
         public ValueTask<bool> MapReferencedAsync(
             int state,
-            CancellationToken token
-        ) =>
-            ValueTask.FromResult(_probe.Referenced);
+            CancellationToken cancellationToken
+        ) => ValueTask.FromResult(_probe.Referenced);
 
         public ValueTask<GraphAdjacencyDeleteEvidence> DeleteAsync(
             int state,
             GraphAdjacencyTableRole role,
             bool observeAbsence,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             _probe.Deleted.Add(role);
@@ -468,11 +466,11 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         }
 
         public ValueTask<bool> BuildAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         ) => ValueTask.FromResult(_probe.Complete);
 
         public ValueTask ActivateAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             _probe.Calls.Add("activate");
@@ -483,7 +481,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
 
         public ValueTask WriteStageAsync(
             GraphOnlineRebuildStage stage,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             _probe.Calls.Add(stage.ToString());
@@ -491,7 +489,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         }
 
         public ValueTask RetireTargetAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             _probe.Calls.Add("delete-target");
@@ -499,7 +497,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         }
 
         public ValueTask<bool> CleanupAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             _probe.Calls.Add("cleanup");
@@ -508,7 +506,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
 
         public ValueTask AdvanceRevisionAsync(
             ulong previous,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             _probe.Calls.Add("revision:" + previous);
@@ -541,7 +539,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         public ValueTask<long> DeleteRetiredRoleAsync(
             GraphAdjacencyTableRole role,
             int maximum,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             _calls.Add(role);

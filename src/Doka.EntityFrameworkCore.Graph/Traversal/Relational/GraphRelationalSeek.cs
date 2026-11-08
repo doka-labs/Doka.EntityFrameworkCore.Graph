@@ -78,10 +78,10 @@ internal static class GraphRelationalSeek
                 .Append(')');
         }
 
-        var text = "SELECT * FROM "
-            + sql.DelimitIdentifier(tableName, source.Metadata.GetSchema())
-            + " WHERE "
-            + predicate;
+        var text = $$"""
+            SELECT * FROM {{sql.DelimitIdentifier(tableName, source.Metadata.GetSchema())}}
+            WHERE {{predicate}}
+            """;
 
         try
         {
@@ -95,6 +95,9 @@ internal static class GraphRelationalSeek
             var candidate = Expression.Parameter(root.ElementType, "seekCandidate");
             Expression equal = Expression.Constant(true);
 
+            // WHY: Compose seek-candidate equality by physical locator index in its existing expression shape.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var index = 0; index < locator.Count; index++)
             {
                 equal = Expression.AndAlso(

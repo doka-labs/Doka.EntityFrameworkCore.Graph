@@ -87,6 +87,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
             // WHY: Bind only the actual immutable model roles. Table names and copied column mappings
             // are not reconstructed from access-type names, requested compact flags or public keys.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < adjacency.Tables.Count; index++)
             {
                 var role = adjacency.Tables[index];
@@ -222,6 +223,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
         // WHY: Each retained witness has one owner even when From and To name the same native row.
         // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < _rows.Count; index++)
         {
             var cleanup = GraphReadCleanup.Capture(_rows[index], null);
@@ -452,6 +454,9 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
         var result = new List<(GraphSourceDescriptor, Dictionary<IProperty, object?>)>();
 
+        // WHY: CaptureHostIncidentAddressesAsync walks Descriptor.Sources in stored order, completing each native
+        // operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < Descriptor.Sources.Count; sourceIndex++)
         {
             var source = Descriptor.Sources[sourceIndex];
@@ -603,6 +608,9 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
                     _hostAddressReservations++;
                     var point = new Dictionary<IProperty, object?>(locator.Count);
 
+                    // WHY: CaptureHostAddressesAsync appends locator entries directly in their existing traversal
+                    // order.
+                    // ReSharper disable once ForCanBeConvertedToForeach
                     for (var column = 0; column < locator.Count; column++)
                     {
                         var property = locator[column];
@@ -632,8 +640,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        LocalCoreAsync(frame, request, null, cancellationToken, acquired);
+        where TEdgeKey : notnull => LocalCoreAsync(frame, request, null, cancellationToken, acquired);
 
     /// <summary>Consumes the real already protected closure before reading current source participants.</summary>
     internal static ValueTask<MySqlGraphWriteProtection> LocalAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -727,8 +734,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        LocalCoreAsync(frame, request, null, cancellationToken, acquired);
+        where TEdgeKey : notnull => LocalCoreAsync(frame, request, null, cancellationToken, acquired);
 
     /// <summary>Consumes the real already protected closure before reading current source participants.</summary>
     internal static ValueTask<MySqlGraphWriteProtection> LocalAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -994,45 +1000,38 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
     internal ValueTask EnsureSourceLocatorAsync(
         GraphSourceDescriptor source,
         CancellationToken cancellationToken
-    ) =>
-        SourceWitnesses.EnsureSourceLocatorAsync(source, cancellationToken);
+    ) => SourceWitnesses.EnsureSourceLocatorAsync(source, cancellationToken);
 
     /// <summary>Prepares source columns before publishing page or membership queries.</summary>
     internal ValueTask EnsureSourceReadBasisAsync(
         GraphSourceDescriptor source,
         CancellationToken cancellationToken
-    ) =>
-        SourceWitnesses.EnsureSourceReadBasisAsync(source, cancellationToken);
+    ) => SourceWitnesses.EnsureSourceReadBasisAsync(source, cancellationToken);
 
     /// <summary>Requires held post-MDL source facts without issuing another catalog read.</summary>
     internal void RequireSourceReadBasis(
         GraphSourceDescriptor source
-    ) =>
-        SourceWitnesses.RequireSourceReadBasis(source);
+    ) => SourceWitnesses.RequireSourceReadBasis(source);
 
     /// <summary>Borrows the current native columns of this declared source.</summary>
     internal MySqlGraphNativeColumnFacts.ProtectedColumns? RequireSourceColumns(
         GraphSourceDescriptor source
-    ) =>
-        SourceWitnesses.RequireSourceColumns(source);
+    ) => SourceWitnesses.RequireSourceColumns(source);
 
     /// <summary>Requires this frame's complete-primary locator certificate.</summary>
     internal MySqlGraphNativeLocator RequireSourceLocator(
         GraphSourceDescriptor source
-    ) =>
-        SourceWitnesses.RequireSourceLocator(source);
+    ) => SourceWitnesses.RequireSourceLocator(source);
 
     /// <summary>Borrows this declared source's complete scoped native acquisition when available.</summary>
     internal MySqlGraphNativeProtectionRead.Prefix? TryRequireSourceScope(
         GraphSourceDescriptor source
-    ) =>
-        SourceWitnesses.TryRequireSourceScope(source);
+    ) => SourceWitnesses.TryRequireSourceScope(source);
 
     private void RetainSourceLocator(
         IEntityType metadata,
         MySqlGraphNativeLocator locator
-    ) =>
-        SourceWitnesses.RetainSourceLocator(metadata, locator);
+    ) => SourceWitnesses.RetainSourceLocator(metadata, locator);
 
     private void RequireDeclaredSource(
         GraphSourceDescriptor source
@@ -1285,9 +1284,9 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
         if (selected is not null)
         {
-            for (var index = 0; index < selected.Length; index++)
+            foreach (var property in selected)
             {
-                _ = GraphSourceScope.Resolve(binding.Descriptor, selected[index]);
+                _ = GraphSourceScope.Resolve(binding.Descriptor, property);
             }
         }
 
@@ -1340,6 +1339,9 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
                 .RequireRangeIsolationAsync(cancellationToken)
                 .ConfigureAwait(false);
 
+            // WHY: CreateAsync walks protection.Descriptor.Sources in stored order, completing each native operation
+            // before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < protection.Descriptor.Sources.Count; index++)
             {
                 var source = protection.Descriptor.Sources[index];
@@ -1418,6 +1420,9 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
                 }
             }
 
+            // WHY: CreateAsync walks protection.Descriptor.Sources in stored order, completing each native operation
+            // before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < protection.Descriptor.Sources.Count; index++)
             {
                 var source = protection.Descriptor.Sources[index];
@@ -1444,6 +1449,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
             {
                 // WHY: Missing and orphan rows require a complete graph-address range, not
                 // the finding sample or lazily acquired point locks after source inspection.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < privateStorage.Count; index++)
                 {
                     await protection
@@ -1500,8 +1506,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
     private ProofStorage RequireProofStorage(
         GraphPrivateProofSchema.Binding expected
-    ) =>
-        ProofStorages.Require(expected);
+    ) => ProofStorages.Require(expected);
 
     /// <summary>Gets an actually selected immutable table binding from this protected graph layout.</summary>
     internal MySqlGraphMutationTable Table(
@@ -1517,8 +1522,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
     private ValueTask RequireRangeIsolationAsync(
         CancellationToken cancellationToken
-    ) =>
-        RequireRangeIsolationAsync(Frame, _binding, cancellationToken);
+    ) => RequireRangeIsolationAsync(Frame, _binding, cancellationToken);
 
     /// <summary>Checks the existing qualified native range-isolation contract on a borrowed frame.</summary>
     internal static async ValueTask RequireRangeIsolationAsync(
@@ -1584,6 +1588,9 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         var declared = false;
         var found = false;
 
+        // WHY: RequireGraphAsync walks Descriptor.Sources in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Descriptor.Sources.Count; index++)
         {
             var source = Descriptor.Sources[index];
@@ -1632,6 +1639,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
     {
         // WHY: This physical scan deliberately has no participation/global predicate. Presently
         // excluded rows and empty ranges are part of the barrier before ordinary EF current reads.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Descriptor.Sources.Count; index++)
         {
             var source = Descriptor.Sources[index];
@@ -1684,9 +1692,8 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
             return;
         }
 
-        for (var index = 0; index < selected.Length; index++)
+        foreach (var dependent in selected)
         {
-            var dependent = selected[index];
             RequireDeclaredSource(dependent);
 
             foreach (var endpoint in Endpoints(dependent))
@@ -1736,8 +1743,12 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
                 yield return second;
             }
 
-            foreach (var role in source.Roles)
+            // WHY: Yield role key bindings in captured source-role order after the direct endpoint key bindings.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var roleIndex = 0; roleIndex < source.Roles.Count; roleIndex++)
             {
+                var role = source.Roles[roleIndex];
+
                 if (role.KeyBinding is { } key)
                 {
                     yield return key;
@@ -1852,8 +1863,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         GraphKeyDescriptor key,
         IReadOnlyList<object?> components,
         CancellationToken cancellationToken
-    ) =>
-        MySqlGraphNativeLiteralEquality.MatchAsync(Frame, key, components, cancellationToken);
+    ) => MySqlGraphNativeLiteralEquality.MatchAsync(Frame, key, components, cancellationToken);
 
     private async ValueTask<ProtectedRow> RequireNodeAsync(
         object key,
@@ -1862,6 +1872,9 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
     {
         ProtectedRow? found = null;
 
+        // WHY: RequireNodeAsync walks Descriptor.Sources in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Descriptor.Sources.Count; index++)
         {
             var source = Descriptor.Sources[index];
@@ -1956,24 +1969,22 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         IReadOnlyDictionary<IProperty, object?> values,
         CancellationToken cancellationToken,
         MySqlGraphNativeProtectionRead.Prefix? nativeAddress = null
-    ) =>
-        CaptureRootAsync(
-            source,
-            BindCurrentAddress(source, values, nativeAddress),
-            SourceCapturePhase.BeforeSource,
-            cancellationToken);
+    ) => CaptureRootAsync(
+        source,
+        BindCurrentAddress(source, values, nativeAddress),
+        SourceCapturePhase.BeforeSource,
+        cancellationToken);
 
     private ValueTask<ProtectedRow?> CaptureReadbackAsync(
         GraphSourceDescriptor source,
         IReadOnlyDictionary<IProperty, object?> values,
         CancellationToken cancellationToken,
         MySqlGraphNativeProtectionRead.Prefix? nativeAddress = null
-    ) =>
-        CaptureRootAsync(
-            source,
-            BindCurrentAddress(source, values, nativeAddress),
-            SourceCapturePhase.CurrentReadback,
-            cancellationToken);
+    ) => CaptureRootAsync(
+        source,
+        BindCurrentAddress(source, values, nativeAddress),
+        SourceCapturePhase.CurrentReadback,
+        cancellationToken);
 
     private MySqlGraphWriterSourceQuery.BoundRoot BindCurrentAddress(
         GraphSourceDescriptor source,
@@ -1996,10 +2007,14 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
                 || identity?.Contains(pair.Key) is true);
         }
 
+        // WHY: This private dictionary and metadata filter stay unchanged while both aligned address arrays are built.
+        // ReSharper disable once PossibleMultipleEnumeration
         var properties = address
             .Select(pair => pair.Key)
             .ToArray();
 
+        // WHY: Re-read the same unchanged dictionary projection so operands keep their corresponding property order.
+        // ReSharper disable once PossibleMultipleEnumeration
         var operands = address
             .Select(pair => pair.Value)
             .ToArray();
@@ -2094,11 +2109,11 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
                         .ToArray();
 
                     nativeValues = new Dictionary<IProperty, object?>(selected.Length);
-                    for (var index = 0; index < selected.Length; index++)
+                    foreach (var property in selected)
                     {
                         nativeValues.Add(
-                            selected[index],
-                            native.ProviderValue(0, selected[index])
+                            property,
+                            native.ProviderValue(0, property)
                                 .Value);
                     }
 
@@ -2342,6 +2357,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
         // WHY: Ordinary and protected aliases now share the exact same complete native
         // primary-column correspondence. Current physical SQL and locks remain this reader's owner.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < correspondence.Count; index++)
         {
             var pair = correspondence[index];
@@ -2349,13 +2365,10 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
             right.Add(pair.First, second.Value(pair.Second));
         }
 
-        var sql = "SELECT 1 FROM "
-            + Address(table)
-            + " WHERE "
-            + Match(table, left, parameters)
-            + " AND "
-            + Match(table, right, parameters)
-            + " LOCK IN SHARE MODE";
+        var sql = $$"""
+            SELECT 1 FROM {{Address(table)}} WHERE {{Match(table, left, parameters)}} AND
+             {{Match(table, right, parameters)}} LOCK IN SHARE MODE
+            """;
 
         var same = false;
 
@@ -2421,14 +2434,18 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
             throw Invariant("Protected canonical node tuples have different complete shapes.");
         }
 
+        // WHY: SameNodeAsync appends firstKey.Components entries directly in their existing traversal order.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < firstKey.Components.Count; index++)
         {
             predicates.Add(
-                "("
-                + Component(firstKey.Components[index], left, "first")
-                + " <=> "
-                + Component(secondKey.Components[index], right, "second")
-                + ")");
+                $$"""
+                ({{
+                    Component(firstKey.Components[index], left, "first")
+                }} <=> {{
+                    Component(secondKey.Components[index], right, "second")
+                }})
+                """);
         }
 
         var firstLocator = left.Metadata.FindPrimaryKey()!.Properties.ToDictionary(
@@ -2439,21 +2456,14 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
             property => property,
             second.Value);
 
-        var sql = "SELECT "
-            + string.Join(" AND ", predicates)
-            + " FROM "
-            + Address(left)
-            + " AS "
-            + Quote("first")
-            + " CROSS JOIN "
-            + Address(right)
-            + " AS "
-            + Quote("second")
-            + " WHERE "
-            + Match(left, firstLocator, parameters, "first")
-            + " AND "
-            + Match(right, secondLocator, parameters, "second")
-            + " LOCK IN SHARE MODE";
+        var sql = $$"""
+            SELECT {{string.Join(" AND ", predicates)}} FROM {{Address(left)}} AS {{Quote("first")}} CROSS
+             JOIN {{Address(right)}} AS {{Quote("second")}} WHERE {{
+                 Match(left, firstLocator, parameters, "first")
+             }} AND {{
+                 Match(right, secondLocator, parameters, "second")
+             }} LOCK IN SHARE MODE
+            """;
 
         var same = false;
 
@@ -2504,7 +2514,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         {
             if (component.Property is { } property)
             {
-                return Quote(alias) + "." + Column(table, property.Metadata);
+                return $$"""{{Quote(alias)}}.{{Column(table, property.Metadata)}}""";
             }
 
             var mappings = _binding.Context.GetService<IRelationalTypeMappingSource>();
@@ -2512,12 +2522,14 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
             var name = "canonical" + parameters.Count.ToString(CultureInfo.InvariantCulture);
             parameters.Add(new MySqlGraphParameter(name, mapping, component.Literal!.Value, false));
 
-            return "@"
-                + name
-                + (component.NativeValue is { ProviderClrType: var provider, Collation: { } collation }
-                    && provider == typeof(string)
-                        ? " COLLATE " + Quote(collation)
-                        : string.Empty);
+            return $$"""
+                @{{name}}{{
+                    (component.NativeValue is { ProviderClrType: var provider, Collation: { } collation }
+                        && provider == typeof(string)
+                            ? $$""" COLLATE {{Quote(collation)}}"""
+                            : string.Empty)
+                }}
+                """;
         }
     }
 
@@ -2558,6 +2570,9 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
             _addressKind = actualKind;
         }
 
+        // WHY: ResolveOriginalsAsync walks Descriptor.Sources in stored order, completing each native operation
+        // before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Descriptor.Sources.Count; index++)
         {
             var source = Descriptor.Sources[index];
@@ -2969,7 +2984,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
         if (address.Reverse is not null)
         {
-            held = "(" + held + ") OR (" + address.Table.Match(address.Reverse, parameters) + ")";
+            held = $$"""({{held}}) OR ({{address.Table.Match(address.Reverse, parameters)}})""";
         }
 
         var locator = source.Metadata.FindPrimaryKey()
@@ -2978,18 +2993,17 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
         var actual = new Dictionary<IProperty, object?>(locator.Count);
 
+        // WHY: RequireOriginalAddressAsync appends locator entries directly in their existing traversal order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < locator.Count; index++)
         {
             actual.Add(locator[index], root.Value(row, locator[index]));
         }
 
-        var sql = "SELECT 1 FROM "
-            + address.Table.Address
-            + " WHERE ("
-            + held
-            + ") AND ("
-            + address.Table.Match(actual, parameters)
-            + ") LOCK IN SHARE MODE";
+        var sql = $$"""
+            SELECT 1 FROM {{address.Table.Address}} WHERE ({{held}}) AND
+             ({{address.Table.Match(actual, parameters)}}) LOCK IN SHARE MODE
+            """;
 
         RelationalDataReader? reader = null;
         Exception? failure = null;
@@ -3151,17 +3165,11 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
                     ?? throw Invariant("The native original read lost its actual scalar loan."));
 
             var structure = BindStoredStructure(source, root, row, stored, parameters);
-            var sql = "SELECT "
-                + structure.Self
-                + ", "
-                + structure.Directed
-                + ", "
-                + structure.Undirected
-                + " FROM "
-                + string.Join(" CROSS JOIN ", stored.Tables)
-                + " WHERE "
-                + string.Join(" AND ", stored.Predicates)
-                + " LOCK IN SHARE MODE";
+            var sql = $$"""
+                SELECT {{structure.Self}}, {{structure.Directed}}, {{structure.Undirected}}
+                 FROM {{string.Join(" CROSS JOIN ", stored.Tables)}} WHERE
+                 {{string.Join(" AND ", stored.Predicates)}} LOCK IN SHARE MODE
+                """;
 
             Frame.Execution.Retain(1);
             reserved = true;
@@ -3257,15 +3265,15 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         return (actualKind, GraphArcSet.Create(Descriptor.Rules, actualKind, self));
 
         void RequireNative(
-            CancellationToken token
+            CancellationToken operationCancellationToken
         )
         {
             if (inputs is not null)
             {
-                var observation = processing
+                var scalarObservation = processing
                     ?? throw Invariant("The native original read lost its actual scalar loan.");
 
-                observation.RequireScalarCurrent(Frame, token);
+                scalarObservation.RequireScalarCurrent(Frame, operationCancellationToken);
                 inputs.RequireCurrent(Frame, Descriptor);
             }
         }
@@ -3284,7 +3292,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
         for (var index = 0; index < equality.Length; index++)
         {
-            equality[index] = "(" + stored.From[index] + " <=> " + stored.To[index] + ")";
+            equality[index] = $$"""({{stored.From[index]}} <=> {{stored.To[index]}})""";
         }
 
         var table = stored.OriginalTable;
@@ -3305,11 +3313,11 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
             // WHY: CASE inherits the actual column's native comparison type and collation while
             // comparing the captured BEFORE value. Reading the current payload instead would lose
             // the old structural kind during an explicitly coordinated Host participation change.
-            var native = "(CASE WHEN 0 THEN "
-                + table.Column(kindProperty.Metadata, "original")
-                + " ELSE @"
-                + captured
-                + " END)";
+            var native = $$"""
+                (CASE WHEN 0 THEN {{
+                    table.Column(kindProperty.Metadata, "original")
+                }} ELSE @{{captured}} END)
+                """;
 
             directed = Kind(EdgeKind.Directed);
             undirected = Kind(EdgeKind.Undirected);
@@ -3323,11 +3331,11 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
                 var name = "kind" + parameters.Count.ToString(CultureInfo.InvariantCulture);
                 parameters.Add(new MySqlGraphParameter(name, mapping, constant.Value, false));
 
-                return "(" + native + " <=> @" + name + ")";
+                return $$"""({{native}} <=> @{{name}})""";
             }
         }
 
-        return ("(" + string.Join(" AND ", equality) + ")", directed, undirected);
+        return ($$"""({{string.Join(" AND ", equality)}})""", directed, undirected);
     }
 
     /// <summary>Binds captured original values and native principal joins for both orientation consumers.</summary>
@@ -3371,7 +3379,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         }
 
         var table = SourceWitnesses.ModelTable(source.Metadata);
-        var fromTables = new List<string> { table.Address + " AS " + Quote("original") };
+        var fromTables = new List<string> { $$"""{{table.Address}} AS {{Quote("original")}}""" };
         var locator = source.Metadata.FindPrimaryKey()
                 ?.Properties
             ?? throw Invariant("A stored original requires its complete physical locator.");
@@ -3422,7 +3430,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
                 var principal = Descriptor.Sources.Single(candidate => candidate.Path == endpoint.PrincipalSourcePath);
                 var principalTable = SourceWitnesses.ModelTable(principal.Metadata);
 
-                fromTables.Add(principalTable.Address + " AS " + Quote(alias));
+                fromTables.Add($$"""{{principalTable.Address}} AS {{Quote(alias)}}""");
                 if (inputs is null)
                 {
                     var address = new Dictionary<IProperty, object?>(endpoint.PrincipalKey.Count);
@@ -3438,17 +3446,25 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
                 }
                 else
                 {
+                    // WHY: BindStoredOriginalSqlCore appends endpoint.PrincipalKey entries directly in their existing
+                    // traversal order.
+                    // ReSharper disable once LoopCanBeConvertedToQuery
                     for (var index = 0; index < endpoint.PrincipalKey.Count; index++)
                     {
                         predicates.Add(
-                            "("
-                            + principalTable.Column(endpoint.PrincipalKey[index].Metadata, alias)
-                            + " <=> "
-                            + table.Column(endpoint.DependentForeignKey[index].Metadata, "original")
-                            + ")");
+                            $$"""
+                            ({{
+                                principalTable.Column(endpoint.PrincipalKey[index].Metadata, alias)
+                            }} <=> {{
+                                table.Column(endpoint.DependentForeignKey[index].Metadata, "original")
+                            }})
+                            """);
                     }
                 }
 
+                // WHY: BindStoredOriginalSqlCore appends endpoint.Components entries directly in their existing
+                // traversal order.
+                // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
                 for (var index = 0; index < endpoint.Components.Count; index++)
                 {
                     var component = endpoint.Components[index];
@@ -3476,6 +3492,9 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
                 }
                 else
                 {
+                    // WHY: BindStoredOriginalSqlCore appends endpoint.Components entries directly in their existing
+                    // traversal order.
+                    // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
                     for (var index = 0; index < endpoint.Components.Count; index++)
                     {
                         var component = endpoint.Components[index];
@@ -3516,15 +3535,17 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
             // parameters instead inherit the connection collation, which can disagree on PAD
             // aliases and turn one native self edge into two orientations. The column supplies
             // type/collation only; its current payload must not replace the captured value.
-            return "(CASE WHEN 0 THEN " + nativeColumn + " ELSE @" + name + " END)";
+            return $$"""(CASE WHEN 0 THEN {{nativeColumn}} ELSE @{{name}} END)""";
         }
 
-        return "@"
-            + name
-            + (component.NativeValue is { ProviderClrType: var provider, Collation: { } collation }
-                && provider == typeof(string)
-                    ? " COLLATE " + Quote(collation)
-                    : string.Empty);
+        return $$"""
+            @{{name}}{{
+                (component.NativeValue is { ProviderClrType: var provider, Collation: { } collation }
+                    && provider == typeof(string)
+                        ? $$""" COLLATE {{Quote(collation)}}"""
+                        : string.Empty)
+            }}
+            """;
     }
 
     /// <summary>Captures actual current principal witnesses through the endpoint's declared native binding.</summary>
@@ -3753,6 +3774,9 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
             return;
         }
 
+        // WHY: RetainOriginalAsync walks _originals in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _originals.Count; index++)
         {
             if (await SamePhysicalAsync(_originals[index], row, cancellationToken)
@@ -3829,6 +3853,9 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
             ? GraphAdjacencyTableRole.MultiOwner
             : GraphAdjacencyTableRole.SimpleArc];
 
+        // WHY: LockLogicalAsync walks GenerationState.Generations in stored order, completing each native operation
+        // before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < GenerationState.Generations.Count; index++)
         {
             var generation = GenerationState.Generations[index];
@@ -4052,8 +4079,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
         MySqlGraphMutationTable table,
         IReadOnlyDictionary<IProperty, object?> values,
         CancellationToken cancellationToken
-    ) =>
-        table.InsertAsync(this, values, cancellationToken);
+    ) => table.InsertAsync(this, values, cancellationToken);
 
     private static string Assign(
         MySqlGraphMutationTable table,
@@ -4086,13 +4112,11 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     private static GraphQueryException Unsupported(
         string message
-    ) =>
-        new(GraphQueryFailureReason.UnsupportedCombination, message);
+    ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 
     /// <summary>Borrows only a genuine Host impact range, separately from complete point identities.</summary>
     internal sealed class HostRangeRead

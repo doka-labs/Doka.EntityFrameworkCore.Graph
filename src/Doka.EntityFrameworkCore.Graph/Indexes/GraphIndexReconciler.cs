@@ -183,8 +183,7 @@ internal static class GraphIndexReconciler
                 && StringComparer.Ordinal.Equals(
                     native.Name,
                     GraphIndexOwnership.KeyFactName(requirement.EntityType, key))
-                && !native.HasPrefixLengths
-                && !native.HasUnsupportedOptions
+                && native is { HasPrefixLengths: false, HasUnsupportedOptions: false }
                 && (requirement.IsUnique
                     ? key.Properties.Count == requirement.Properties.Count
                     && requirement.Properties.All(property => !property.IsNullable)
@@ -211,6 +210,8 @@ internal static class GraphIndexReconciler
 
         // WHY: Every domain prefix coordinate is constrained by native equality. Its leading
         // column permutation and direction do not define output order; ordered paths still do.
+        // WHY: Check native prefix coverage by coordinate without imposing an output ordering on the equality prefix.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < expected.Count; index++)
         {
             if (!expected.Contains(actual[index]))
@@ -236,6 +237,8 @@ internal static class GraphIndexReconciler
 
         comparer ??= EqualityComparer<T>.Default;
 
+        // WHY: Compare aligned prefix coordinates directly and stop at the first caller-defined inequality.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < expected.Count; index++)
         {
             if (!comparer.Equals(actual[index], expected[index]))

@@ -117,10 +117,10 @@ public sealed class GraphAvailabilityMutation<TGraphKey, TNodeKey, TEdgeKey>
     private Task<GraphChangeReceipt> ExecuteAsync(
         GraphAvailabilityMutationOperation operation,
         GraphWindowSet windows,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        token.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(windows);
         var edge = _edge?.CreateRemoveRequest();
         var node = _node?.Request(GraphNodeMutationOperation.Ensure);
@@ -146,10 +146,10 @@ public sealed class GraphAvailabilityMutation<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.EdgeTemporal,
             binding.Descriptor.ProviderName,
             (Executor: executor, Request: request),
-            static (state, operationToken) =>
-                state.Executor.ChangeTemporalAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.ChangeTemporalAsync(state.Request, operationCancellationToken),
             null,
-            token);
+            cancellationToken);
     }
 
     private static GraphSupport Missing() => new(
@@ -222,10 +222,10 @@ public sealed class GraphEdgeDurationMutation<TGraphKey, TNodeKey, TEdgeKey>
     private Task<GraphChangeReceipt> ExecuteAsync(
         GraphDurationProfile? profile,
         TimeSpan? constant,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        token.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         var edge = _edge.CreateRemoveRequest();
         GraphQueryQualification.EnsureExecutable(InspectSupport());
         var executor = edge.Binding.ResolveExecutor() as IGraphTemporalMutationExecutor
@@ -247,10 +247,10 @@ public sealed class GraphEdgeDurationMutation<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.EdgeTemporal,
             edge.Binding.Descriptor.ProviderName,
             (Executor: executor, Request: request),
-            static (state, operationToken) =>
-                state.Executor.ChangeTemporalAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.ChangeTemporalAsync(state.Request, operationCancellationToken),
             null,
-            token);
+            cancellationToken);
     }
 }
 

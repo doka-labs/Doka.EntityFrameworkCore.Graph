@@ -57,8 +57,11 @@ internal sealed class ProviderDatabase : IAsyncDisposable
 
         // WHY: Names are fixture-generated ownership claims; arbitrary configured database names never enter cleanup.
         command.CommandText = Target.IsPostgres
-            ? "DROP DATABASE \"" + Name + "\" WITH (FORCE)"
-            : "ALTER DATABASE [" + Name + "] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [" + Name + "]";
+            ? $$"""DROP DATABASE "{{Name}}" WITH (FORCE)"""
+            : $$"""
+            ALTER DATABASE [{{Name}}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+            DROP DATABASE [{{Name}}]
+            """;
 
         await command.ExecuteNonQueryAsync();
     }
@@ -66,8 +69,7 @@ internal sealed class ProviderDatabase : IAsyncDisposable
     internal ProviderContext CreateContext(
         Action<GraphOptionsBuilder>? graphOptions = null,
         DbConnection? sharedConnection = null
-    ) =>
-        CreateContext<ProviderContext>(options => new ProviderContext(options), graphOptions, sharedConnection);
+    ) => CreateContext<ProviderContext>(options => new ProviderContext(options), graphOptions, sharedConnection);
 
     internal TContext CreateContext<TContext>(
         Func<DbContextOptions<TContext>, TContext> factory,
@@ -169,7 +171,7 @@ internal sealed class ProviderDatabase : IAsyncDisposable
     internal static async Task<ProviderDatabase> CreateSqliteAsync(
         ProviderTarget target,
         string name,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         string? directory = null;
@@ -199,7 +201,7 @@ internal sealed class ProviderDatabase : IAsyncDisposable
         {
             // WHY: The anchor owns an in-memory database across independent EF context connections.
             // File databases use the same lifetime so both configurations exercise identical disposal.
-            await anchor.OpenAsync(token);
+            await anchor.OpenAsync(cancellationToken);
 
             return new ProviderDatabase(target, name, settings.ConnectionString, anchor: anchor, directory: directory);
         }
@@ -227,17 +229,19 @@ internal sealed class ProviderDatabase : IAsyncDisposable
         ProviderTarget target,
         ProviderServer server,
         string name,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var connection = OpenConnection(target, server.Administration);
-        await connection.OpenAsync(token);
+        await connection.OpenAsync(cancellationToken);
         await using var command = connection.CreateCommand();
         command.CommandText = target.IsPostgres
-            ? "CREATE DATABASE \"" + name + "\""
-            : "CREATE DATABASE [" + name + "]";
+            ? $$"""
+            CREATE DATABASE "{{name}}"
+            """
+            : $$"""CREATE DATABASE [{{name}}]""";
 
-        await command.ExecuteNonQueryAsync(token);
+        await command.ExecuteNonQueryAsync(cancellationToken);
         var connectionString = target.IsPostgres
             ? new NpgsqlConnectionStringBuilder(server.Administration) { Database = name }.ConnectionString
             : new SqlConnectionStringBuilder(server.Administration) { InitialCatalog = name }.ConnectionString;
@@ -248,15 +252,14 @@ internal sealed class ProviderDatabase : IAsyncDisposable
         {
             if (target.IsSqlServer)
             {
-                command.CommandText = "ALTER DATABASE ["
-                    + name
-                    + "] SET COMPATIBILITY_LEVEL = "
-                    + target.DatabaseLevel.ToString(CultureInfo.InvariantCulture)
-                    + "; ALTER DATABASE ["
-                    + name
-                    + "] SET ALLOW_SNAPSHOT_ISOLATION ON";
+                command.CommandText = $$"""
+                    ALTER DATABASE [{{name}}]
+                    SET COMPATIBILITY_LEVEL = {{target.DatabaseLevel.ToString(CultureInfo.InvariantCulture)}};
+                    ALTER DATABASE [{{name}}]
+                    SET ALLOW_SNAPSHOT_ISOLATION ON
+                    """;
 
-                await command.ExecuteNonQueryAsync(token);
+                await command.ExecuteNonQueryAsync(cancellationToken);
             }
 
             return database;
@@ -277,39 +280,45 @@ internal sealed class ProviderDatabase : IAsyncDisposable
     }
 
     internal async Task<ProviderNativeFacts> ObserveAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var context = CreateContext();
-        await context.Database.OpenConnectionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
         await using var command = context
             .Database
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = Target.IsSqlite
-            ? "SELECT sqlite_version(), sqlite_source_id()"
-            : Target.IsPostgres
-                ? "SELECT version(), current_setting('server_version_num')"
-                : "SELECT CONVERT(nvarchar(128), SERVERPROPERTY('ProductVersion')), compatibility_level "
-                + "FROM sys.databases WHERE name = DB_NAME()";
+        command.CommandText = true switch
+        {
+            _ when Target.IsSqlite => "SELECT sqlite_version(), sqlite_source_id()",
+            _ when Target.IsPostgres => "SELECT version(), current_setting('server_version_num')",
+            _ => """
+                SELECT CONVERT(nvarchar(128), SERVERPROPERTY('ProductVersion')),
+                compatibility_level
+                FROM sys.databases
+                WHERE name = DB_NAME()
+                """,
+        };
 
-        await using var reader = await command.ExecuteReaderAsync(token);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
-        if (!await reader.ReadAsync(token))
+        if (!await reader.ReadAsync(cancellationToken))
         {
             throw new InvalidOperationException("The actual native version query returned no row.");
         }
 
         var version = reader.GetString(0);
         var second = Convert.ToString(reader.GetValue(1), CultureInfo.InvariantCulture)!;
-        var major = Target.IsSqlite
-            ? Version.Parse(version)
-                .Major
-            : Target.IsPostgres
-                ? int.Parse(second, CultureInfo.InvariantCulture) / 10000
-                : Version.Parse(version)
-                    .Major;
+        var major = true switch
+        {
+            _ when Target.IsSqlite => Version.Parse(version)
+                .Major,
+            _ when Target.IsPostgres => int.Parse(second, CultureInfo.InvariantCulture) / 10000,
+            _ => Version.Parse(version)
+                .Major,
+        };
 
         return new ProviderNativeFacts(
             version,

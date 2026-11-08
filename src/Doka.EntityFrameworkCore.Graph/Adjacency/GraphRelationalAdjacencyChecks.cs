@@ -18,19 +18,22 @@ internal static class GraphRelationalAdjacencyChecks
 
             if (adjacency.Scope.Count == 0)
             {
-                Add(entity, "ScopeSlot", Named(entity, "ScopeSlot") + " = 1");
+                Add(entity, "ScopeSlot", $"{Named(entity, "ScopeSlot")} = 1");
             }
 
             if (role is GraphAdjacencyTableRole.Scope)
             {
-                Add(entity, "NextGeneration", Named(entity, "NextGeneration") + " > 0");
+                Add(entity, "NextGeneration", $"{Named(entity, "NextGeneration")} > 0");
                 Add(
                     entity,
                     "ActiveTuple",
                     Optional(
                         entity,
                         ["ActiveGeneration", "ActiveShape", "ActiveProof"],
-                        Named(entity, "ActiveGeneration") + " > 0 AND " + Named(entity, "ActiveProof") + " = 1"));
+                        $"""
+                        {Named(entity, "ActiveGeneration")} > 0
+                        AND {Named(entity, "ActiveProof")} = 1
+                        """));
 
                 Add(
                     entity,
@@ -38,18 +41,16 @@ internal static class GraphRelationalAdjacencyChecks
                     Optional(
                         entity,
                         ["TargetGeneration", "TargetShape"],
-                        Named(entity, "TargetGeneration") + " > 0"));
+                        $"{Named(entity, "TargetGeneration")} > 0"));
 
                 Add(
                     entity,
                     "DistinctTarget",
-                    Named(entity, "ActiveGeneration")
-                    + " IS NULL OR "
-                    + Named(entity, "TargetGeneration")
-                    + " IS NULL OR "
-                    + Named(entity, "ActiveGeneration")
-                    + " <> "
-                    + Named(entity, "TargetGeneration"));
+                    $"""
+                    {Named(entity, "ActiveGeneration")} IS NULL
+                    OR {Named(entity, "TargetGeneration")} IS NULL
+                    OR {Named(entity, "ActiveGeneration")} <> {Named(entity, "TargetGeneration")}
+                    """);
 
                 if (adjacency.Declaration.OnlineRebuild)
                 {
@@ -67,52 +68,29 @@ internal static class GraphRelationalAdjacencyChecks
                                 "OnlineToken", "OnlineGeneration", "OnlinePreviousGeneration", "OnlinePhase",
                                 "OnlineRevision",
                             ],
-                            Named(entity, "OnlineRevision")
-                            + " > 0 AND "
-                            + current
-                            + " > 0 AND "
-                            + previous
-                            + " > 0 AND "
-                            + current
-                            + " <> "
-                            + previous
-                            + " AND "
-                            + active
-                            + " IS NOT NULL AND (("
-                            + phase
-                            + " IN (1, 2) AND "
-                            + active
-                            + " = "
-                            + previous
-                            + " AND "
-                            + target
-                            + " IS NOT NULL AND "
-                            + target
-                            + " = "
-                            + current
-                            + ") OR ("
-                            + phase
-                            + " IN (3, 4, 6) AND "
-                            + active
-                            + " = "
-                            + current
-                            + " AND "
-                            + target
-                            + " IS NULL) OR ("
-                            + phase
-                            + " = 5 AND "
-                            + active
-                            + " = "
-                            + previous
-                            + " AND "
-                            + target
-                            + " IS NULL))"));
+                            $"""
+                            {Named(entity, "OnlineRevision")} > 0
+                            AND {current} > 0
+                            AND {previous} > 0
+                            AND {current} <> {previous}
+                            AND {active} IS NOT NULL
+                            AND (({phase} IN (1, 2)
+                            AND {active} = {previous}
+                            AND {target} IS NOT NULL
+                            AND {target} = {current})
+                            OR ({phase} IN (3, 4, 6)
+                            AND {active} = {current}
+                            AND {target} IS NULL)
+                            OR ({phase} = 5
+                            AND {active} = {previous}
+                            AND {target} IS NULL))
+                            """));
                 }
 
                 continue;
             }
 
-            Add(entity, "Generation", Named(entity, "Generation") + " > 0");
+            Add(entity, "Generation", $"{Named(entity, "Generation")} > 0");
 
             // WHY: Generated identifiers are checked by their allocator and every consuming reference;
             // this common predicate set must also work on engines forbidding identity-column CHECKs.
@@ -122,22 +100,19 @@ internal static class GraphRelationalAdjacencyChecks
                 Add(
                     entity,
                     "NodeReference",
-                    Named(entity, "FromNode")
-                    + " > 0 AND "
-                    + Named(entity, "ToNode")
-                    + " > 0");
+                    $"{Named(entity, "FromNode")} > 0 AND {Named(entity, "ToNode")} > 0");
             }
 
             if (role is not GraphAdjacencyTableRole.CompactOriginal
                 && entity.FindProperty("Original") is not null)
             {
-                Add(entity, "OriginalReference", Named(entity, "Original") + " > 0");
+                Add(entity, "OriginalReference", $"{Named(entity, "Original")} > 0");
             }
 
             if (role is GraphAdjacencyTableRole.Generation)
             {
-                Add(entity, "ShapeFormat", Named(entity, "ShapeFormat") + " > 0");
-                Add(entity, "CoverageProof", Named(entity, "CoverageValidated") + " IN (0, 1)");
+                Add(entity, "ShapeFormat", $"{Named(entity, "ShapeFormat")} > 0");
+                Add(entity, "CoverageProof", $"{Named(entity, "CoverageValidated")} IN (0, 1)");
 
                 continue;
             }
@@ -150,9 +125,9 @@ internal static class GraphRelationalAdjacencyChecks
                     "Kind",
                     adjacency.Definition.Kind switch
                     {
-                        GraphKind.Directed => kind + " = 0",
-                        GraphKind.Undirected => kind + " = 1",
-                        GraphKind.Mixed => kind + " IN (0, 1)",
+                        GraphKind.Directed => $"{kind} = 0",
+                        GraphKind.Undirected => $"{kind} = 1",
+                        GraphKind.Mixed => $"{kind} IN (0, 1)",
                         _ => throw Unsupported("The adjacency structural kind is unknown."),
                     });
             }
@@ -163,18 +138,16 @@ internal static class GraphRelationalAdjacencyChecks
                 Add(
                     entity,
                     "Orientation",
-                    Named(entity, "Orientation")
-                    + " = 0 OR ("
-                    + Named(entity, "Kind")
-                    + " = 1 AND "
-                    + Named(entity, "Orientation")
-                    + " = 1 AND NOT ("
-                    + self
-                    + "))");
+                    $"""
+                    {Named(entity, "Orientation")} = 0
+                    OR ({Named(entity, "Kind")} = 1
+                    AND {Named(entity, "Orientation")} = 1
+                    AND NOT ({self}))
+                    """);
 
                 if (!adjacency.Definition.AllowSelfEdges)
                 {
-                    Add(entity, "NoSelf", "NOT (" + self + ")");
+                    Add(entity, "NoSelf", $"NOT ({self})");
                 }
 
                 if (adjacency.Originals.Count == 0)
@@ -198,17 +171,16 @@ internal static class GraphRelationalAdjacencyChecks
                     if (entity.FindProperty("Source") is not null)
                     {
                         clauses.Add(
-                            Named(entity, "Source")
-                            + " = "
-                            + original.Slot.ToString(CultureInfo.InvariantCulture));
+                            $"{Named(entity, "Source")} = {original.Slot.ToString(CultureInfo.InvariantCulture)}");
                     }
 
-                    clauses.AddRange(original.Selected.Select(property => Column(property) + " IS NOT NULL"));
+                    clauses.AddRange(original.Selected.Select(property => $"{Column(property)} IS NOT NULL"));
+
                     clauses.AddRange(
                         originals
                             .Where(other => other != original)
                             .SelectMany(other => other.Selected)
-                            .Select(property => Column(property) + " IS NULL"));
+                            .Select(property => $"{Column(property)} IS NULL"));
 
                     clauses.AddRange(original.Equalities.Select(Equal));
                     clauses.AddRange(LiteralClauses(entity, "S", original.Sources[0].GraphKey));
@@ -220,7 +192,7 @@ internal static class GraphRelationalAdjacencyChecks
                                 ? original.Sources[0].Key
                                 : null));
 
-                    return "(" + string.Join(" AND ", clauses.DefaultIfEmpty("1 = 1")) + ")";
+                    return $"({string.Join(" AND ", clauses.DefaultIfEmpty("1 = 1"))})";
                 });
 
                 Add(entity, "OriginalWitness", string.Join(" OR ", choices));
@@ -251,14 +223,14 @@ internal static class GraphRelationalAdjacencyChecks
                     var clauses = selected
                         .Use
                         .Selected
-                        .Select(property => Column(property) + " IS NOT NULL")
+                        .Select(property => $"{Column(property)} IS NOT NULL")
                         .ToList();
 
                     clauses.AddRange(
                         endpoints
                             .Where(other => other.Endpoint != selected.Endpoint)
                             .SelectMany(other => other.Use.Selected)
-                            .Select(property => Column(property) + " IS NULL"));
+                            .Select(property => $"{Column(property)} IS NULL"));
 
                     clauses.AddRange(selected.Use.Equalities.Select(Equal));
                     clauses.AddRange(LiteralClauses(entity, "S", selected.Endpoint.Source.GraphKey));
@@ -282,10 +254,10 @@ internal static class GraphRelationalAdjacencyChecks
                             ?? throw Unsupported("A selected endpoint kind has no native literal mapping.");
 
                         GraphModelValidator.ValidateSelectedMapping(property, mapping);
-                        clauses.Add(Column(property) + " = " + mapping.GenerateSqlLiteral(literal.Value));
+                        clauses.Add($"{Column(property)} = {mapping.GenerateSqlLiteral(literal.Value)}");
                     }
 
-                    choices.Add("(" + string.Join(" AND ", clauses.DefaultIfEmpty("1 = 1")) + ")");
+                    choices.Add($"({string.Join(" AND ", clauses.DefaultIfEmpty("1 = 1"))})");
                 }
 
                 Add(entity, side + "Witness", string.Join(" OR ", choices));
@@ -300,8 +272,15 @@ internal static class GraphRelationalAdjacencyChecks
             GraphBoundKey? key
         )
         {
-            foreach (var component in key?.Components ?? [])
+            var components = key?.Components ?? [];
+
+            // WHY: Use indexed traversal of the component list to validate literal coordinates in their canonical
+            // stored order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var componentIndex = 0; componentIndex < components.Count; componentIndex++)
             {
+                var component = components[componentIndex];
+
                 if (component.Literal is not { } literal)
                 {
                     continue;
@@ -315,7 +294,7 @@ internal static class GraphRelationalAdjacencyChecks
 
                 GraphModelValidator.ValidateSelectedMapping(property, mapping);
 
-                yield return Column(property) + " = " + mapping.GenerateSqlLiteral(literal.Value);
+                yield return $"{Column(property)} = {mapping.GenerateSqlLiteral(literal.Value)}";
             }
         }
 
@@ -341,24 +320,17 @@ internal static class GraphRelationalAdjacencyChecks
 
         string Equal(
             GraphAdjacencyColumnEquality pair
-        ) => Column(pair.Left) + " = " + Column(pair.Right);
+        ) => $"{Column(pair.Left)} = {Column(pair.Right)}";
 
         string Same(
             IReadOnlyList<IConventionProperty> first,
             IReadOnlyList<IConventionProperty> second
-        )
-        {
-            if (first.Count == 0
-                || first.Count != second.Count)
-            {
-                throw Unsupported("A self comparison requires both complete native endpoint tuples.");
-            }
-
-            return string.Join(
-                " AND ",
-                first.Select((property, index) =>
-                    Column(property) + " = " + Column(second[index])));
-        }
+        ) => first.Count == 0
+            || first.Count != second.Count
+                ? throw Unsupported("A self comparison requires both complete native endpoint tuples.")
+                : string.Join(
+                    " AND ",
+                    first.Select((property, index) => $"{Column(property)} = {Column(second[index])}"));
 
         IReadOnlyList<IConventionProperty> Endpoint(
             IConventionEntityType entity,
@@ -376,13 +348,9 @@ internal static class GraphRelationalAdjacencyChecks
             IConventionEntityType entity,
             IReadOnlyList<string> names,
             string condition
-        ) => "("
-            + string.Join(" AND ", names.Select(name => Named(entity, name) + " IS NULL"))
-            + ") OR ("
-            + string.Join(" AND ", names.Select(name => Named(entity, name) + " IS NOT NULL"))
-            + " AND "
-            + condition
-            + ")";
+        ) => $"({string.Join(" AND ", names
+            .Select(name => $"{Named(entity, name)} IS NULL"))}) OR ({string.Join(" AND ", names
+            .Select(name => $"{Named(entity, name)} IS NOT NULL"))} AND {condition})";
 
         void Add(
             IConventionEntityType entity,
@@ -396,7 +364,7 @@ internal static class GraphRelationalAdjacencyChecks
                         .GetProperties()
                         .ToArray()),
                 purpose,
-                "(" + predicate + ")"));
+                $"({predicate})"));
     }
 
     private static GraphMappingException Unsupported(

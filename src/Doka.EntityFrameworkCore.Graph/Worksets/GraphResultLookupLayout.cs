@@ -26,8 +26,7 @@ internal static class GraphResultLookupLayout
         bool Temporal(
             string path,
             IEnumerable<GraphRoleKind> roles
-        ) =>
-            roles.Any(kind => kind is GraphRoleKind.ValidityStart or GraphRoleKind.ValidityPresence)
+        ) => roles.Any(kind => kind is GraphRoleKind.ValidityStart or GraphRoleKind.ValidityPresence)
             || definition.Sources.Any(child => child.Owner?.Path == path
                 && child.Kind is GraphSourceKind.Window or GraphSourceKind.Recurrence);
     }
@@ -55,8 +54,7 @@ internal static class GraphResultLookupLayout
         bool Temporal(
             string path,
             IEnumerable<GraphRoleKind> roles
-        ) =>
-            roles.Any(kind => kind is GraphRoleKind.ValidityStart or GraphRoleKind.ValidityPresence)
+        ) => roles.Any(kind => kind is GraphRoleKind.ValidityStart or GraphRoleKind.ValidityPresence)
             || definition.Sources.Any(child => child.OwnerPath == path
                 && child.Kind is GraphSourceKind.Window or GraphSourceKind.Recurrence);
     }
@@ -85,6 +83,8 @@ internal static class GraphResultLookupLayout
 
             var covered = false;
 
+            // WHY: Stop at the first eligible wider or earlier tuple that covers this exact lookup prefix.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var candidate = 0; candidate < tuples.Count; candidate++)
             {
                 // WHY: A wider unqualified tuple cannot replace a usable shorter index. Equal

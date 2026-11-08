@@ -27,8 +27,13 @@ public sealed class GraphAdjacencyRebuildTests
         {
             var cases = new TheoryData<string, string, bool, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in new[] { "native", "nodes", "originals", "both" })
                 {
                     foreach (var named in new[] { false, true })
@@ -52,8 +57,13 @@ public sealed class GraphAdjacencyRebuildTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in new[] { "nodes", "both" })
                 {
                     cases.Add(target.Alias, layout, false);
@@ -214,8 +224,9 @@ public sealed class GraphAdjacencyRebuildTests
         {
             "kind" => "UPDATE `MaintOriginals` SET `Kind` = 'Z' WHERE `GraphId` = 7 AND `Kind` = 'D'",
             "absent-endpoint" => "DELETE FROM `MaintNodes` WHERE `GraphId` = 7 AND `Id` = 'second'",
-            "filtered-endpoint" => "UPDATE `MaintNodes` SET `Payload` = 'exclude' "
-                + "WHERE `GraphId` = 7 AND `Id` = 'second'",
+            "filtered-endpoint" => """
+                UPDATE `MaintNodes` SET `Payload` = 'exclude' WHERE `GraphId` = 7 AND `Id` = 'second'
+                """,
             _ => throw new InvalidOperationException("The authoritative fixture problem is unknown."),
         };
 
@@ -281,8 +292,10 @@ public sealed class GraphAdjacencyRebuildTests
         await context.Database.OpenConnectionAsync(cancellationToken);
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `MaintNodes` (`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`) VALUES "
-            + "(UNHEX('EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'), 7, 'filtered', 1, 'exclude')",
+            """
+            INSERT INTO `MaintNodes` (`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`)
+            VALUES (UNHEX('EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE'), 7, 'filtered', 1, 'exclude')
+            """,
             cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -316,7 +329,7 @@ public sealed class GraphAdjacencyRebuildTests
         var table = new MySqlGraphMutationTable(metadata, context.GetService<ISqlGenerationHelper>());
         var mappings = await MaintenanceFixture.ScalarAsync(
             context,
-            "SELECT COUNT(*) FROM " + table.Address + " WHERE `S0` = 7 AND `Generation` = 1",
+            $$"""SELECT COUNT(*) FROM {{table.Address}} WHERE `S0` = 7 AND `Generation` = 1""",
             cancellationToken);
 
         var surviving = await MaintenanceFixture.ScalarAsync(
@@ -467,10 +480,11 @@ public sealed class GraphAdjacencyRebuildTests
                     .GetDbConnection()
                     .CreateCommand();
 
-                columns.CommandText = "SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, "
-                    + "COALESCE(CHARACTER_SET_NAME, ''), COALESCE(COLLATION_NAME, '') "
-                    + "FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
-                    + "ORDER BY TABLE_NAME, ORDINAL_POSITION";
+                columns.CommandText = """
+                SELECT TABLE_NAME, COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE, COALESCE(CHARACTER_SET_NAME, ''),
+                COALESCE(COLLATION_NAME, '') FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+                ORDER BY TABLE_NAME, ORDINAL_POSITION
+                """;
 
                 await using var actualColumns = await columns.ExecuteReaderAsync(cancellationToken);
 
@@ -482,6 +496,9 @@ public sealed class GraphAdjacencyRebuildTests
                             " | ",
                             Enumerable
                                 .Range(0, 6)
+                                // WHY: string.Join consumes this projection while the native column reader is still
+                                // open.
+                                // ReSharper disable once AccessToDisposedClosure
                                 .Select(index => actualColumns.GetString(index))));
                 }
             }
@@ -529,8 +546,10 @@ public sealed class GraphAdjacencyRebuildTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
-        command.CommandText = "SELECT `Generation`, `CoverageValidated` FROM `Maint_Generation`"
-            + " WHERE `S0` = 7 ORDER BY `Generation`";
+        command.CommandText = """
+        SELECT `Generation`, `CoverageValidated` FROM `Maint_Generation` WHERE `S0` = 7
+        ORDER BY `Generation`
+        """;
 
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {
@@ -634,8 +653,13 @@ public static class MaintenanceFixture
     {
         var result = new TheoryData<string, string, bool>();
 
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             foreach (var layout in new[] { "native", "nodes", "originals", "both" })
             {
                 result.Add(target.Alias, layout, false);
@@ -669,23 +693,25 @@ public static class MaintenanceFixture
             await ExecuteAsync(context, "INSERT INTO `MaintGraphs` (`Id`) VALUES (7), (99)", cancellationToken);
             await ExecuteAsync(
                 context,
-                "INSERT INTO `MaintNodes`"
-                + " (`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`) VALUES"
-                + " (UNHEX('11111111111111111111111111111111'), 7, 'first', 1, 'ok'),"
-                + " (UNHEX('22222222222222222222222222222222'), 7, 'second', 1, 'ok'),"
-                + " (UNHEX('33333333333333333333333333333333'), 7, 'isolate', 1, 'ok'),"
-                + " (UNHEX('44444444444444444444444444444444'), 7, 'lonely', 1, 'ok'),"
-                + " (UNHEX('99999999999999999999999999999999'), 99, 'first', 1, 'ok')",
+                """
+                INSERT INTO `MaintNodes` (`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`)
+                VALUES (UNHEX('11111111111111111111111111111111'), 7, 'first', 1, 'ok'),
+                (UNHEX('22222222222222222222222222222222'), 7, 'second', 1, 'ok'),
+                (UNHEX('33333333333333333333333333333333'), 7, 'isolate', 1, 'ok'),
+                (UNHEX('44444444444444444444444444444444'), 7, 'lonely', 1, 'ok'),
+                (UNHEX('99999999999999999999999999999999'), 99, 'first', 1, 'ok')
+                """,
                 cancellationToken);
 
             await ExecuteAsync(
                 context,
-                "INSERT INTO `MaintOriginals`"
-                + " (`StorageId`, `GraphId`, `From`, `To`, `Kind`, `Enabled`)"
-                + " VALUES (UNHEX('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'), 7, 'first', 'second', 'D', 1),"
-                + " (UNHEX('BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'), 7, 'second', 'first', 'U', 1),"
-                + " (UNHEX('CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'), 7, 'isolate', 'isolate', 'U', 1),"
-                + " (UNHEX('DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'), 99, 'first', 'first', 'D', 1)",
+                """
+                INSERT INTO `MaintOriginals` (`StorageId`, `GraphId`, `From`, `To`, `Kind`, `Enabled`)
+                VALUES (UNHEX('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'), 7, 'first', 'second', 'D', 1),
+                (UNHEX('BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'), 7, 'second', 'first', 'U', 1),
+                (UNHEX('CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC'), 7, 'isolate', 'isolate', 'U', 1),
+                (UNHEX('DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD'), 99, 'first', 'first', 'D', 1)
+                """,
                 cancellationToken);
 
             return database;

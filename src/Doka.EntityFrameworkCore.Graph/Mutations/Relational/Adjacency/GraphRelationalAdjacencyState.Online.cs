@@ -28,8 +28,7 @@ internal static partial class GraphRelationalAdjacencyState
     /// <summary>Consumes incomplete coverage only after GenerationsAsync proved exact target ownership.</summary>
     private static bool Partial(
         GraphRelationalMutationRow generation
-    ) =>
-        generation.Value(Property(generation.Source, "CoverageValidated")) is (byte)0;
+    ) => generation.Value(Property(generation.Source, "CoverageValidated")) is (byte)0;
 
     internal static GraphOnlineRebuildObservation ObserveOnline(
         GraphRelationalMutationRow? row,
@@ -55,26 +54,26 @@ internal static partial class GraphRelationalAdjacencyState
         GraphRelationalMutationStore store,
         GraphOnlineRebuildOperation operation,
         GraphRebuildPhaseKind phase,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await store
-            .ProtectOnlinePhaseAsync(token)
+            .ProtectOnlinePhaseAsync(cancellationToken)
             .ConfigureAwait(false);
 
         var header = Table(store, GraphAdjacencyTableRole.Scope);
-        using var owner = await FindAsync(store, header, Scope(store, header), token)
+        using var owner = await FindAsync(store, header, Scope(store, header), cancellationToken)
                 .ConfigureAwait(false)
             ?? throw Invalid("Online rebuilding requires an existing complete active guard.");
 
-        await RequireHeaderAsync(store, owner, token)
+        await RequireHeaderAsync(store, owner, cancellationToken)
             .ConfigureAwait(false);
 
         var observed = ObserveOnline(owner, operation);
 
         if (phase is GraphRebuildPhaseKind.PrepareCapture)
         {
-            await PrepareOnlineAsync(store, owner, operation, token)
+            await PrepareOnlineAsync(store, owner, operation, cancellationToken)
                 .ConfigureAwait(false);
         }
         else
@@ -91,11 +90,11 @@ internal static partial class GraphRelationalAdjacencyState
                     new RelationalOnlineRows(store, owner, observed),
                     observed,
                     phase,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
-        using var final = await FindAsync(store, header, Scope(store, header), token)
+        using var final = await FindAsync(store, header, Scope(store, header), cancellationToken)
                 .ConfigureAwait(false)
             ?? throw Invalid("The online phase lost its protected durable ownership row.");
 
@@ -106,7 +105,7 @@ internal static partial class GraphRelationalAdjacencyState
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow owner,
         GraphOnlineRebuildOperation operation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var header = owner.Source;
@@ -122,7 +121,12 @@ internal static partial class GraphRelationalAdjacencyState
 
         GraphAdjacencyMaintenance.RequireGenerationCounter(next, CounterMaximum(Property(header, "NextGeneration")));
 
-        await foreach (var retained in GenerationsAsync(store, token)
+        await foreach (var retained in GenerationsAsync(store, cancellationToken)
+
+            // WHY: GenerationsAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             using (retained)
@@ -140,7 +144,7 @@ internal static partial class GraphRelationalAdjacencyState
             shape);
 
         _ = await store
-            .InsertAsync(generations, values, [], token)
+            .InsertAsync(generations, values, [], cancellationToken)
             .ConfigureAwait(false);
 
         operation.Generation = next;
@@ -158,7 +162,7 @@ internal static partial class GraphRelationalAdjacencyState
             assignments.Add(pair.Key, pair.Value);
         }
 
-        await UpdateOneAsync(store, owner, assignments, token)
+        await UpdateOneAsync(store, owner, assignments, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -166,7 +170,7 @@ internal static partial class GraphRelationalAdjacencyState
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow owner,
         GraphOnlineRebuildObservation observed,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var remaining = OnlineBatchSize;
@@ -192,19 +196,24 @@ internal static partial class GraphRelationalAdjacencyState
                         source,
                         observed.Generation,
                         remaining,
-                        token)
+                        cancellationToken)
+
+                    // WHY: ReadOnlineMissingRowsAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(cancellationToken)
                     .ConfigureAwait(false))
                 {
                     using (row)
                     {
                         if (node)
                         {
-                            _ = await NodeAsync(store, observed.Generation, row, true, token)
+                            _ = await NodeAsync(store, observed.Generation, row, true, cancellationToken)
                                 .ConfigureAwait(false);
                         }
                         else
                         {
-                            _ = await PutOriginalAsync(store, observed.Generation, row, token, true)
+                            _ = await PutOriginalAsync(store, observed.Generation, row, cancellationToken, true)
                                 .ConfigureAwait(false);
                         }
 
@@ -221,14 +230,19 @@ internal static partial class GraphRelationalAdjacencyState
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow owner,
         GraphOnlineRebuildObservation observed,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         // WHY: A compatible Host context is more than the same CLR model/store/key. Its actual
         // late-bound source filters must preserve the complete active guard during replacement.
         // Native relation validation proves that population, including SQL equality and joins,
         // without serializing getters or rejecting all contexts with different CLR inputs.
-        await foreach (var retained in GenerationsAsync(store, token)
+        await foreach (var retained in GenerationsAsync(store, cancellationToken)
+
+            // WHY: GenerationsAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             using (retained)
@@ -237,13 +251,13 @@ internal static partial class GraphRelationalAdjacencyState
 
                 if (number != observed.Generation)
                 {
-                    await RequirePopulationAsync(store, number, token)
+                    await RequirePopulationAsync(store, number, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
         }
 
-        await RequirePopulationAsync(store, observed.Generation, token)
+        await RequirePopulationAsync(store, observed.Generation, cancellationToken)
             .ConfigureAwait(false);
 
         var generations = Table(store, GraphAdjacencyTableRole.Generation);
@@ -251,7 +265,7 @@ internal static partial class GraphRelationalAdjacencyState
                     store,
                     generations,
                     Scope(store, generations, observed.Generation),
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false)
             ?? throw Invalid("The current target generation is absent.");
 
@@ -262,7 +276,7 @@ internal static partial class GraphRelationalAdjacencyState
                 {
                     [Property(generations, "CoverageValidated")] = (byte)1,
                 },
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         var shape = Expected(store);
@@ -275,7 +289,7 @@ internal static partial class GraphRelationalAdjacencyState
                     observed.Generation,
                     shape.Digest,
                     true),
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -283,12 +297,17 @@ internal static partial class GraphRelationalAdjacencyState
     private static async ValueTask<bool> CleanupOnlineBatchAsync(
         GraphRelationalMutationStore store,
         ulong active,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var remaining = OnlineBatchSize;
 
-        await foreach (var generation in GenerationsAsync(store, token, false)
+        await foreach (var generation in GenerationsAsync(store, cancellationToken, false)
+
+            // WHY: GenerationsAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             using (generation)
@@ -304,7 +323,7 @@ internal static partial class GraphRelationalAdjacencyState
                     .CleanupOnlineRolesAsync(
                         new RelationalCleanupRows(store, number),
                         remaining,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 if (remaining == 0)
@@ -320,14 +339,14 @@ internal static partial class GraphRelationalAdjacencyState
     private static async ValueTask ClearOnlineGenerationAsync(
         GraphRelationalMutationStore store,
         ulong generation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await GraphAdjacencyMaintenance
             .RetireAsync(
                 new RelationalRetirementRows(store, generation),
                 GraphAdjacencyRetirementScope.Generation,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -352,7 +371,7 @@ internal static partial class GraphRelationalAdjacencyState
         public async ValueTask<long> DeleteRetiredRoleAsync(
             GraphAdjacencyTableRole role,
             int maximum,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             long removed = 0;
@@ -365,14 +384,19 @@ internal static partial class GraphRelationalAdjacencyState
                     null,
                     null,
                     Scope(_store, table, _generation),
-                    token,
+                    cancellationToken,
                     maximumRows: maximum)
+
+                // WHY: ReadRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 using (row)
                 {
                     if (await _store
-                            .DeleteAsync(row, token)
+                            .DeleteAsync(row, cancellationToken)
                             .ConfigureAwait(false)
                         != 1)
                     {
@@ -405,45 +429,42 @@ internal static partial class GraphRelationalAdjacencyState
         }
 
         public ValueTask<bool> BuildAsync(
-            CancellationToken token
-        ) => BuildOnlineAsync(_store, _owner, _observed, token);
+            CancellationToken cancellationToken
+        ) => BuildOnlineAsync(_store, _owner, _observed, cancellationToken);
 
         public ValueTask ActivateAsync(
-            CancellationToken token
-        ) => ActivateOnlineAsync(_store, _owner, _observed, token);
+            CancellationToken cancellationToken
+        ) => ActivateOnlineAsync(_store, _owner, _observed, cancellationToken);
 
         public ValueTask WriteStageAsync(
             GraphOnlineRebuildStage stage,
-            CancellationToken token
-        ) =>
-            UpdateOneAsync(
-                _store,
-                _owner,
-                GraphAdjacencyMaintenance.OnlineStage(new RelationalRowValues(null, _owner.Source, null), stage),
-                token);
+            CancellationToken cancellationToken
+        ) => UpdateOneAsync(
+            _store,
+            _owner,
+            GraphAdjacencyMaintenance.OnlineStage(new RelationalRowValues(null, _owner.Source, null), stage),
+            cancellationToken);
 
         public ValueTask RetireTargetAsync(
-            CancellationToken token
-        ) =>
-            ClearOnlineGenerationAsync(_store, _observed.Generation, token);
+            CancellationToken cancellationToken
+        ) => ClearOnlineGenerationAsync(_store, _observed.Generation, cancellationToken);
 
         public ValueTask<bool> CleanupAsync(
-            CancellationToken token
-        ) =>
-            CleanupOnlineBatchAsync(_store, _observed.Generation, token);
+            CancellationToken cancellationToken
+        ) => CleanupOnlineBatchAsync(_store, _observed.Generation, cancellationToken);
 
         public ValueTask AdvanceRevisionAsync(
             ulong previous,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var property = Property(_owner.Source, "OnlineRevision");
-            if (!GraphAdjacencyMaintenance.TryNextOnlineRevision(previous, CounterMaximum(property), out var next))
-            {
-                throw Invalid("The native online phase revision is exhausted.");
-            }
-
-            return UpdateOneAsync(_store, _owner, new Dictionary<IProperty, object?> { [property] = next }, token);
+            return !GraphAdjacencyMaintenance.TryNextOnlineRevision(previous, CounterMaximum(property), out var next)
+                ? throw Invalid("The native online phase revision is exhausted.")
+                : UpdateOneAsync(_store,
+                    _owner,
+                    new Dictionary<IProperty, object?> { [property] = next },
+                    cancellationToken);
         }
 
         public Exception Failure(
@@ -466,7 +487,6 @@ internal static partial class GraphRelationalAdjacencyState
         /// <inheritdoc />
         public object? Read(
             GraphAdjacencyOnlineCoordinate coordinate
-        ) =>
-            _row.Value(Property(_row.Source, GraphAdjacencyOnlineState.ColumnName(coordinate)));
+        ) => _row.Value(Property(_row.Source, GraphAdjacencyOnlineState.ColumnName(coordinate)));
     }
 }

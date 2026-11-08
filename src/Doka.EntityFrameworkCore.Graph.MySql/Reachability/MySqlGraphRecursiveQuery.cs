@@ -226,7 +226,10 @@ internal static class MySqlGraphRecursiveQuery
             var nodeScope = Scope(node, "n", graph, "gn");
             var edgeScope = Scope(edge, "e", graph, "ge");
             var graphExists = _shape.Instance is { } instance
-                ? "EXISTS (SELECT 1 FROM " + Table(instance) + " AS i WHERE " + Scope(instance, "i", graph, "gi") + ")"
+                ? $$"""
+                EXISTS (SELECT 1 FROM {{Table(instance)}} AS i WHERE
+                 {{Scope(instance, "i", graph, "gi")}})
+                """
                 : "1 = 1";
 
             var startMatch = Match(node.Key!, start, "s", "start");
@@ -253,94 +256,71 @@ internal static class MySqlGraphRecursiveQuery
             }
 
             var nodeSelect = SelectColumns(node, node.Key!.Components, "n", "N");
-            var edgeSelect = SelectColumns(edge, edge.SourceKey.Components, "e", "F")
-                + ", "
-                + SelectColumns(edge, edge.TargetKey.Components, "e", "T");
+            var edgeSelect = $$"""
+                {{
+                    SelectColumns(edge, edge.SourceKey.Components, "e", "F")
+                }}, {{
+                    SelectColumns(edge, edge.TargetKey.Components, "e", "T")
+                }}
+                """;
 
-            var valid = "(EXISTS (SELECT 1 FROM dg_nodes AS f WHERE "
-                + MatchNames("f", "N", "e", "F")
-                + ") AND EXISTS (SELECT 1 FROM dg_nodes AS t WHERE "
-                + MatchNames("t", "N", "e", "T")
-                + "))";
+            var valid = $$"""
+                (EXISTS (SELECT 1 FROM dg_nodes AS f WHERE {{MatchNames("f", "N", "e", "F")}}) AND EXISTS
+                 (SELECT 1 FROM dg_nodes AS t WHERE {{MatchNames("t", "N", "e", "T")}}))
+                """;
 
             var arcs = ArcSelect(from, to, valid);
 
             if (_kind is GraphKind.Undirected)
             {
-                arcs += " UNION ALL "
-                    + ArcSelect("T", "F", valid)
-                    + " WHERE NOT ("
-                    + MatchNames("e", "F", "e", "T")
-                    + ")";
+                arcs += $$"""
+                     UNION ALL {{ArcSelect("T", "F", valid)}} WHERE NOT ({{MatchNames("e", "F", "e", "T")}})
+                    """;
             }
 
             var names = Names("", "N");
-            var reach = "SELECT "
-                + Names("n", "N")
-                + " FROM dg_start AS n"
-                + " UNION DISTINCT SELECT "
-                + Names("a", "B")
-                + " FROM dg_reach AS r JOIN dg_arcs AS a ON "
-                + MatchNames("r", "N", "a", "A")
-                + " WHERE a.EndpointValid = 1";
+            var reach = $$"""
+                SELECT {{Names("n", "N")}} FROM dg_start AS n UNION DISTINCT SELECT {{Names("a", "B")}}
+                 FROM dg_reach AS r JOIN dg_arcs AS a ON {{MatchNames("r", "N", "a", "A")}} WHERE
+                 a.EndpointValid = 1
+                """;
 
-            var sourceExists = "EXISTS (SELECT 1 FROM dg_nodes AS s WHERE " + startMatch + ")";
-            var targetExists = "EXISTS (SELECT 1 FROM dg_nodes AS t WHERE " + targetMatch + ")";
-            var reachable = "EXISTS (SELECT 1 FROM dg_reach AS r JOIN dg_nodes AS t ON "
-                + reachedTarget
-                + " WHERE "
-                + targetMatch
-                + ")";
+            var sourceExists = $$"""EXISTS (SELECT 1 FROM dg_nodes AS s WHERE {{startMatch}})""";
+            var targetExists = $$"""EXISTS (SELECT 1 FROM dg_nodes AS t WHERE {{targetMatch}})""";
+            var reachable = $$"""
+                EXISTS (SELECT 1 FROM dg_reach AS r JOIN dg_nodes AS t ON {{reachedTarget}} WHERE
+                 {{targetMatch}})
+                """;
 
-            var integrity = "NOT EXISTS (SELECT 1 FROM dg_reach AS r JOIN dg_arcs AS a ON "
-                + MatchNames("r", "N", "a", "A")
-                + " WHERE a.EndpointValid = 0)";
+            var integrity = $$"""
+                NOT EXISTS (SELECT 1 FROM dg_reach AS r JOIN dg_arcs AS a ON
+                 {{MatchNames("r", "N", "a", "A")}} WHERE a.EndpointValid = 0)
+                """;
 
-            return "WITH RECURSIVE dg_nodes AS (SELECT "
-                + nodeSelect
-                + " FROM "
-                + Table(node)
-                + " AS n WHERE "
-                + nodeScope
-                + "), dg_edges AS (SELECT "
-                + edgeSelect
-                + " FROM "
-                + Table(edge)
-                + " AS e WHERE "
-                + edgeScope
-                + "), dg_start AS (SELECT "
-                + Names("s", "N")
-                + " FROM dg_nodes AS s WHERE "
-                + startMatch
-                + "), dg_arcs AS ("
-                + arcs
-                + "), dg_reach ("
-                + names
-                + ") AS ("
-                + reach
-                + ") SELECT "
-                + Status(header, "GraphExists", graphExists)
-                + ", "
-                + Status(header, "SourceExists", sourceExists)
-                + ", "
-                + Status(header, "TargetExists", targetExists)
-                + ", "
-                + Status(header, "Reachable", reachable)
-                + ", "
-                + Status(header, "EndpointIntegrityValid", integrity);
+            return $$"""
+                WITH RECURSIVE dg_nodes AS (SELECT {{nodeSelect}} FROM {{Table(node)}} AS n WHERE
+                 {{nodeScope}}), dg_edges AS (SELECT {{edgeSelect}} FROM {{Table(edge)}} AS e WHERE
+                 {{edgeScope}}), dg_start AS (SELECT {{Names("s", "N")}} FROM dg_nodes AS s WHERE
+                 {{startMatch}}), dg_arcs AS ({{arcs}}), dg_reach ({{names}}) AS ({{reach}})
+                 SELECT {{Status(header, "GraphExists", graphExists)}}, {{
+                     Status(header, "SourceExists", sourceExists)
+                 }}, {{
+                     Status(header, "TargetExists", targetExists)
+                 }},
+                 {{Status(header, "Reachable", reachable)}}, {{
+                     Status(header, "EndpointIntegrityValid", integrity)
+                 }}
+                """;
         }
 
         private string ArcSelect(
             string from,
             string to,
             string valid
-        ) => "SELECT "
-            + Rename("e", from, "A")
-            + ", "
-            + Rename("e", to, "B")
-            + ", "
-            + valid
-            + " AS EndpointValid FROM dg_edges AS e";
+        ) => $$"""
+            SELECT {{Rename("e", from, "A")}}, {{Rename("e", to, "B")}}, {{valid}} AS EndpointValid
+             FROM dg_edges AS e
+            """;
 
         private string Scope(
             GraphSourceDescriptor source,
@@ -363,7 +343,7 @@ internal static class MySqlGraphRecursiveQuery
                 var name = prefix + index.ToString(CultureInfo.InvariantCulture);
                 var mapping = MySqlGraphProjection.NativeMapping(component, _mappings);
                 _parameters.Add(new MySqlGraphParameter(name, mapping, values[index], false));
-                atoms[index] = Coordinate(source, component, alias) + " = @" + name;
+                atoms[index] = $$"""{{Coordinate(source, component, alias)}} = @{{name}}""";
             }
 
             return string.Join(" AND ", atoms);
@@ -390,7 +370,11 @@ internal static class MySqlGraphRecursiveQuery
                         values[index],
                         false));
 
-                atoms[index] = alias + "." + Quote("N" + index.ToString(CultureInfo.InvariantCulture)) + " = @" + name;
+                atoms[index] = $$"""
+                    {{alias}}.{{
+                        Quote("N" + index.ToString(CultureInfo.InvariantCulture))
+                    }} = @{{name}}
+                    """;
             }
 
             return string.Join(" AND ", atoms);
@@ -403,9 +387,11 @@ internal static class MySqlGraphRecursiveQuery
             string prefix
         ) => string.Join(
             ", ",
-            components.Select((component, index) => Coordinate(source, component, alias)
-                + " AS "
-                + Quote(prefix + index.ToString(CultureInfo.InvariantCulture))));
+            components.Select((component, index) => $$"""
+                {{Coordinate(source, component, alias)}} AS {{
+                    Quote(prefix + index.ToString(CultureInfo.InvariantCulture))
+                }}
+                """));
 
         private string Coordinate(
             GraphSourceDescriptor source,
@@ -426,13 +412,13 @@ internal static class MySqlGraphRecursiveQuery
             " AND ",
             Enumerable
                 .Range(0, _count)
-                .Select(index => left
-                    + "."
-                    + Quote(leftPrefix + index.ToString(CultureInfo.InvariantCulture))
-                    + " = "
-                    + right
-                    + "."
-                    + Quote(rightPrefix + index.ToString(CultureInfo.InvariantCulture))));
+                .Select(index => $$"""
+                    {{left}}.{{
+                        Quote(leftPrefix + index.ToString(CultureInfo.InvariantCulture))
+                    }} = {{right}}.{{
+                        Quote(rightPrefix + index.ToString(CultureInfo.InvariantCulture))
+                    }}
+                    """));
 
         private string Rename(
             string alias,
@@ -442,11 +428,13 @@ internal static class MySqlGraphRecursiveQuery
             ", ",
             Enumerable
                 .Range(0, _count)
-                .Select(index => alias
-                    + "."
-                    + Quote(from + index.ToString(CultureInfo.InvariantCulture))
-                    + " AS "
-                    + Quote(to + index.ToString(CultureInfo.InvariantCulture))));
+                .Select(index => $$"""
+                    {{alias}}.{{
+                        Quote(from + index.ToString(CultureInfo.InvariantCulture))
+                    }} AS {{
+                        Quote(to + index.ToString(CultureInfo.InvariantCulture))
+                    }}
+                    """));
 
         private string Names(
             string alias,
@@ -455,10 +443,15 @@ internal static class MySqlGraphRecursiveQuery
             ", ",
             Enumerable
                 .Range(0, _count)
-                .Select(index => (alias.Length == 0
-                        ? string.Empty
-                        : alias + ".")
-                    + Quote(prefix + index.ToString(CultureInfo.InvariantCulture))));
+                .Select(index => $$"""
+                    {{
+                        (alias.Length == 0
+                            ? string.Empty
+                            : $$"""{{alias}}.""")
+                    }}{{
+                        Quote(prefix + index.ToString(CultureInfo.InvariantCulture))
+                    }}
+                    """));
 
         private string Status(
             IEntityType header,
@@ -470,14 +463,10 @@ internal static class MySqlGraphRecursiveQuery
             var mapping = property.GetRelationalTypeMapping();
             GraphModelValidator.ValidateSelectedMapping(property, mapping);
 
-            return "CASE WHEN "
-                + condition
-                + " THEN "
-                + mapping.GenerateSqlLiteral(true)
-                + " ELSE "
-                + mapping.GenerateSqlLiteral(false)
-                + " END AS "
-                + Quote(property.GetColumnName() ?? name);
+            return $$"""
+                CASE WHEN {{condition}} THEN {{mapping.GenerateSqlLiteral(true)}} ELSE
+                 {{mapping.GenerateSqlLiteral(false)}} END AS {{Quote(property.GetColumnName() ?? name)}}
+                """;
         }
 
         private string Table(
@@ -508,7 +497,7 @@ internal static class MySqlGraphRecursiveQuery
             var name = property.Metadata.GetColumnName(StoreObjectIdentifier.Table(table.Name, table.Schema))
                 ?? throw Incomplete();
 
-            return alias + "." + Quote(name);
+            return $$"""{{alias}}.{{Quote(name)}}""";
         }
 
         private string Quote(

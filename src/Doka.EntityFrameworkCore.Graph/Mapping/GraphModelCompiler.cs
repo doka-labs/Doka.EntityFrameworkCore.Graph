@@ -15,6 +15,8 @@ internal static class GraphModelCompiler
             var types = GraphModelValidator.AccessKeys(declaration.AccessType);
             var sources = new List<GraphBoundSource>();
 
+            // WHY: Create sources in the explicit kind and identity order before binding relationships between them.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var source in declaration
                 .Sources
                 .OrderBy(item => item.Kind)
@@ -23,6 +25,8 @@ internal static class GraphModelCompiler
                 sources.Add(CreateSource(model, source, source.Kind + ":" + source.Identity, null));
             }
 
+            // WHY: Keep ordered index access to bind source and witness metadata in its stored order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var sourceIndex = 0; sourceIndex < sources.Count; sourceIndex++)
             {
                 var source = sources[sourceIndex];
@@ -144,8 +148,13 @@ internal static class GraphModelCompiler
                 false);
         }
 
-        foreach (var source in definition.Sources)
+        // WHY: Use indexed traversal of the source list to normalize source keys without changing source traversal
+        // order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var sourceIndex = 0; sourceIndex < definition.Sources.Count; sourceIndex++)
         {
+            var source = definition.Sources[sourceIndex];
+
             source.GraphKey = Get(source.GraphKey);
             source.Key = Get(source.Key);
             source.SourceKey = Get(source.SourceKey);
@@ -273,7 +282,7 @@ internal static class GraphModelCompiler
 
                     compose = Expression.Lambda(
                         new CanonicalComponentReorder(originalCompose.Parameters[0], inverse)
-                            .Visit(originalCompose.Body)!,
+                            .Visit(originalCompose.Body),
                         originalCompose.Parameters);
                 }
 
@@ -325,6 +334,8 @@ internal static class GraphModelCompiler
         GraphWorksetModelConvention.Apply(model, definitions, typeMappingSource);
         GraphAdjacencyModelConvention.Apply(model, definitions, Policy(policies));
 
+        // WHY: Keep ordered index access to reconcile native keys and foreign keys in plan order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var definitionIndex = 0; definitionIndex < definitions.Count; definitionIndex++)
         {
             var definition = definitions[definitionIndex];
@@ -359,14 +370,23 @@ internal static class GraphModelCompiler
         var definitions = Bind(model, GraphDeclarationStore.Get((IMutableModel)model));
         GraphAdjacencyModelConvention.Apply(model, definitions, Policy(policies), false);
 
+        // WHY: Keep ordered index access to capture native facts after each preceding definition is qualified.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var definitionIndex = 0; definitionIndex < definitions.Count; definitionIndex++)
         {
             var definition = definitions[definitionIndex];
 
             var policy = Policy(policies);
 
-            foreach (var property in GraphModelFactSelection.SelectedProperties(definition))
+            var selectedProperties = GraphModelFactSelection.SelectedProperties(definition);
+
+            // WHY: Use indexed traversal of the property list to capture native facts after each preceding definition
+            // is qualified.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var propertyIndex = 0; propertyIndex < selectedProperties.Count; propertyIndex++)
             {
+                var property = selectedProperties[propertyIndex];
+
                 GraphModelValidator.ValidateSelectedMapping(
                     property,
                     typeMappingSource.FindMapping((IProperty)property));
@@ -412,10 +432,7 @@ internal static class GraphModelCompiler
                     input);
             }
 
-            var converter = time?.InputConverter
-                ?? (converterExpression is null
-                    ? null
-                    : converterExpression.Compile());
+            var converter = time?.InputConverter ?? (converterExpression?.Compile());
 
             GraphModelValidator.ValidateCapture(converter);
             var timePolicy = temporal
@@ -526,14 +543,11 @@ internal static class GraphModelCompiler
                         && entity?.ClrType == selected.EntityType)
                     .ToArray();
 
-                if (matches.Length != 1)
-                {
-                    throw new GraphMappingException(
+                return matches.Length != 1
+                    ? throw new GraphMappingException(
                         "A host-read proof must select one exact existing source kind "
-                        + "and actual EF root; ambiguous shared roots require their explicit EF name.");
-                }
-
-                return matches[0];
+                        + "and actual EF root; ambiguous shared roots require their explicit EF name.")
+                    : matches[0];
             }
 
             var candidates = declaration
@@ -587,10 +601,8 @@ internal static class GraphModelCompiler
 
             var dependencies = new List<GraphBoundHostReadDependency>(candidates.Length);
 
-            for (var index = 0; index < candidates.Length; index++)
+            foreach (var candidate in candidates)
             {
-                var candidate = candidates[index];
-
                 // WHY: Exact repeated projections, including equivalent fixed forms, are
                 // idempotent. A different complete projection on the same root remains a separate domain link.
                 if (!dependencies.Any(existing => existing.EntityType == candidate.EntityType
@@ -686,6 +698,8 @@ internal static class GraphModelCompiler
         AddSelection(source, GraphRoleKind.Version, source.Declaration.Version);
         AddSelection(source, GraphRoleKind.Incarnation, source.Declaration.Incarnation);
 
+        // WHY: Keep ordered index access to bind declarations in their stored projection and assignment order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var predicateIndex = 0; predicateIndex < source.Declaration.SourcePredicates.Count; predicateIndex++)
         {
             var predicate = source.Declaration.SourcePredicates[predicateIndex];
@@ -695,6 +709,8 @@ internal static class GraphModelCompiler
 
         if (source.Declaration.Node is { } node)
         {
+            // WHY: Keep ordered index access to bind declarations in their stored projection and assignment order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var projectionIndex = 0; projectionIndex < node.Projections.Count; projectionIndex++)
             {
                 var projection = node.Projections[projectionIndex];
@@ -731,6 +747,8 @@ internal static class GraphModelCompiler
                 }
             }
 
+            // WHY: Keep ordered index access to bind declarations in their stored projection and assignment order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var orderIndex = 0; orderIndex < node.Order.Count; orderIndex++)
             {
                 var order = node.Order[orderIndex];
@@ -740,6 +758,8 @@ internal static class GraphModelCompiler
 
             if (source.Key is { } key)
             {
+                // WHY: Keep ordered index access to bind declarations in their stored projection and assignment order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var propertyIndex = 0; propertyIndex < key.Properties.Count; propertyIndex++)
                 {
                     var property = key.Properties[propertyIndex];
@@ -751,6 +771,8 @@ internal static class GraphModelCompiler
                 }
             }
 
+            // WHY: Keep ordered index access to bind declarations in their stored projection and assignment order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var orderIndex = 0; orderIndex < source.Order.Count; orderIndex++)
             {
                 var order = source.Order[orderIndex];
@@ -879,6 +901,9 @@ internal static class GraphModelCompiler
                             sources);
 
                         break;
+                    default:
+                        // WHY: ValidateDuration already requires one complete form before any duration role is bound.
+                        throw new InvalidOperationException("A validated duration form has no binding implementation.");
                 }
 
                 AddSelection(source, GraphRoleKind.DurationWrite, duration.Write, duration.Name, typeof(TimeSpan));
@@ -912,6 +937,8 @@ internal static class GraphModelCompiler
                         Flags: GraphRoleFlags.DeleteOnClear));
             }
 
+            // WHY: Keep ordered index access to bind declarations in their stored projection and assignment order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var assignmentIndex = 0; assignmentIndex < recurrence.ClearAssignments.Count; assignmentIndex++)
             {
                 var assignment = recurrence.ClearAssignments[assignmentIndex];
@@ -952,6 +979,8 @@ internal static class GraphModelCompiler
 
         foreach (var data in source.Declaration.Data.OrderBy(item => item.Name, StringComparer.Ordinal))
         {
+            // WHY: Keep ordered index access to bind declarations in their stored projection and assignment order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var assignmentIndex = 0; assignmentIndex < data.Assignments.Count; assignmentIndex++)
             {
                 var assignment = data.Assignments[assignmentIndex];
@@ -1116,7 +1145,7 @@ internal static class GraphModelCompiler
 
             return new GraphBoundKey(
                 selection.ValueType,
-                Array.AsReadOnly(new[] { property }),
+                Array.AsReadOnly([property]),
                 Array.AsReadOnly(new IReadOnlyList<string>[] { Array.Empty<string>() }),
                 selection,
                 Read: read);
@@ -1261,6 +1290,8 @@ internal static class GraphModelCompiler
                     "The endpoint context declaration differs from its canonical access-key type.");
             }
 
+            // WHY: Keep ordered index access to preserve the existing endpoint-coordinate binding order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < principalScope.Components.Count; index++)
             {
                 var component = principalScope.Components[index];
@@ -1304,6 +1335,8 @@ internal static class GraphModelCompiler
         var properties = new List<IConventionProperty>();
         var direct = true;
 
+        // WHY: Keep ordered index access to preserve the existing endpoint-coordinate binding order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var componentIndex = 0; componentIndex < nodeKey.Properties.Count; componentIndex++)
         {
             var component = nodeKey.Properties[componentIndex];
@@ -1330,9 +1363,9 @@ internal static class GraphModelCompiler
                         reference.Navigation.Parameters[0],
                         nodeKey.Properties,
                         properties)
-                    .Visit(canonicalRead.Body)!
+                    .Visit(canonicalRead.Body)
                 : new GraphParameterSubstitution(canonicalRead.Parameters[0], reference.Navigation.Body)
-                    .Visit(canonicalRead.Body)!;
+                    .Visit(canonicalRead.Body);
 
             read = Expression.Lambda(canonicalBody, reference.Navigation.Parameters);
         }
@@ -1577,11 +1610,10 @@ internal static class GraphModelCompiler
 
         IReadOnlyList<GraphPropertyDescriptor> Tuple(
             IReadOnlyList<IConventionProperty> tuple
-        ) =>
-            Array.AsReadOnly(
-                tuple
-                    .Select(Property)
-                    .ToArray());
+        ) => Array.AsReadOnly(
+            tuple
+                .Select(Property)
+                .ToArray());
 
         return new GraphAdjacencyDescriptor(
             adjacency.Declaration,
@@ -1664,21 +1696,18 @@ internal static class GraphModelCompiler
             .GetProperties()
             .Select(property => new GraphCreationPropertyDescriptor(
                 Property(property),
-                controlled.Contains(property)
-                    ? GraphCreationValueSource.StructuralRole
-                    : supplied.Contains(property) && !assignments.Contains(property)
-                        ? GraphCreationValueSource.FeatureRole
-                        : assignments.Contains(property)
-                            ? GraphCreationValueSource.Data
-                            : property.GetComputedColumnSql() is not null
-                                ? GraphCreationValueSource.Generated
-                                : GraphModelValidator.HasDefault(property)
-                                    ? GraphCreationValueSource.HostDefault
-                                    : property.ValueGenerated != ValueGenerated.Never
-                                        ? GraphCreationValueSource.Generated
-                                        : property.IsNullable
-                                            ? GraphCreationValueSource.HostDefault
-                                            : GraphCreationValueSource.Required,
+                true switch
+                {
+                    _ when controlled.Contains(property) => GraphCreationValueSource.StructuralRole,
+                    _ when supplied.Contains(property) && !assignments.Contains(property) => GraphCreationValueSource
+                        .FeatureRole,
+                    _ when assignments.Contains(property) => GraphCreationValueSource.Data,
+                    _ when property.GetComputedColumnSql() is not null => GraphCreationValueSource.Generated,
+                    _ when GraphModelValidator.HasDefault(property) => GraphCreationValueSource.HostDefault,
+                    _ when property.ValueGenerated != ValueGenerated.Never => GraphCreationValueSource.Generated,
+                    _ when property.IsNullable => GraphCreationValueSource.HostDefault,
+                    _ => GraphCreationValueSource.Required,
+                },
                 CaptureNativeCreation(property, policy)))
             .ToArray();
 
@@ -1942,16 +1971,18 @@ internal static class GraphModelCompiler
             }
 
             var mapped = _dependentProperties[position];
-            Expression read = mapped.PropertyInfo?.GetMethod is not null
-                ? Expression.Property(_dependent, mapped.PropertyInfo)
-                : mapped.FieldInfo is { } field
-                    ? Expression.Field(_dependent, field)
-                    : Expression.Call(
-                        typeof(EF),
-                        nameof(EF.Property),
-                        [mapped.ClrType],
-                        _dependent,
-                        Expression.Constant(mapped.Name));
+            Expression read = true switch
+            {
+                _ when mapped.PropertyInfo?.GetMethod is not null => Expression.Property(_dependent,
+                    mapped.PropertyInfo),
+                _ when mapped.FieldInfo is { } field => Expression.Field(_dependent, field),
+                _ => Expression.Call(
+                    typeof(EF),
+                    nameof(EF.Property),
+                    [mapped.ClrType],
+                    _dependent,
+                    Expression.Constant(mapped.Name)),
+            };
 
             if (read.Type == expectedType)
             {

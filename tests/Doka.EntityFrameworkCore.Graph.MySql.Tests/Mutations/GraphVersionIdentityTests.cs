@@ -22,13 +22,13 @@ public sealed class GraphVersionIdentityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var bytes = new byte[] { 0, 39, 92 };
         var originalGraph = new CompositeGraphKey(17L, new ScopeCode("SCOPE"));
@@ -39,38 +39,40 @@ public sealed class GraphVersionIdentityTests
         {
             await first.Database.ExecuteSqlRawAsync(
                 "INSERT INTO `IdentityInstances` (`Tenant`, `Scope`) VALUES (17, 'scope'), (99, 'other')",
-                token);
+                cancellationToken);
 
             await first.Database.ExecuteSqlRawAsync(
-                "INSERT INTO `IdentityNodes` (`Tenant`, `Scope`, `Kind`, `Family`, `Id`) "
-                + "VALUES (17, 'scope', 3, 'PeRsOn', {0}), (99, 'other', 3, 'PeRsOn', {0})",
+                """
+                INSERT INTO `IdentityNodes` (`Tenant`, `Scope`, `Kind`, `Family`, `Id`)
+                VALUES (17, 'scope', 3, 'PeRsOn', {0}), (99, 'other', 3, 'PeRsOn', {0})
+                """,
                 [bytes],
-                token);
+                cancellationToken);
 
             await using var transaction = await first.Database.BeginTransactionAsync(
                 IsolationLevel.RepeatableRead,
-                token);
+                cancellationToken);
 
             await first
                 .Graph<CompositeGraph>()
                 .InGraph(originalGraph)
                 .Maintenance()
-                .InitializePrivateProofsAsync(token);
+                .InitializePrivateProofsAsync(cancellationToken);
 
             await first
                 .Graph<CompositeGraph>()
                 .InGraph(otherGraph)
                 .Maintenance()
-                .InitializePrivateProofsAsync(token);
+                .InitializePrivateProofsAsync(cancellationToken);
 
             exported = (await first
                 .Graph<CompositeGraph>()
                 .InGraph(originalGraph)
                 .Mutations()
                 .Node(key)
-                .ReadVersionAsync(token)).Export();
+                .ReadVersionAsync(cancellationToken)).Export();
 
-            await transaction.CommitAsync(token);
+            await transaction.CommitAsync(cancellationToken);
         }
 
         await using var host = database.CreateContext();
@@ -87,11 +89,13 @@ public sealed class GraphVersionIdentityTests
         var exportedAgain = imported.Export();
         Array.Clear(exported);
         imported.NodeKey.Id.Value[0] = 99;
-        await using var outer = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var outer =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var crossInstance = await Record.ExceptionAsync(() => otherWriter
             .Node(key)
             .IfVersion(imported)
-            .EnsureAsync(token));
+            .EnsureAsync(cancellationToken));
 
         var originalWriter = host
             .Graph<CompositeGraph>()
@@ -101,7 +105,7 @@ public sealed class GraphVersionIdentityTests
         var noop = await originalWriter
             .Node(key)
             .IfVersion(imported)
-            .EnsureAsync(token);
+            .EnsureAsync(cancellationToken);
 
         // Assert
         Assert.Equal(0, commandsDuringImport);

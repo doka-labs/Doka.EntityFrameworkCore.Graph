@@ -34,17 +34,14 @@ internal sealed class SqlServerGraphHostProofRegistration : IGraphHostProofRegis
 
         internal override bool IsNativeCommand(
             DbCommand command
-        ) =>
-            command.GetType() == typeof(SqlCommand);
+        ) => command.GetType() == typeof(SqlCommand);
 
         internal override bool IsNativeParameter(
             DbParameter parameter
-        ) =>
-            parameter.GetType() == typeof(SqlParameter);
+        ) => parameter.GetType() == typeof(SqlParameter);
 
         internal override bool IsNativeReader(
             DbDataReader reader
-        ) =>
-            reader.GetType() == typeof(SqlDataReader);
+        ) => reader.GetType() == typeof(SqlDataReader);
     }
 }

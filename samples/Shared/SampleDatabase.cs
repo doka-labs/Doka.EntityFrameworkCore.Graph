@@ -83,6 +83,8 @@ internal sealed class SampleDatabase : IAsyncDisposable
 
                     var bindings = ports["3306/tcp"];
 
+                    // WHY: Update the existing indexed binding records before publishing this owned server.
+                    // ReSharper disable once ForCanBeConvertedToForeach
                     for (var index = 0; index < bindings.Count; index++)
                     {
                         bindings[index].HostIP = "127.0.0.1";

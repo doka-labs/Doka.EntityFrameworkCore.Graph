@@ -99,6 +99,8 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
         IReadOnlyList<MySqlGraphNativeProofGuard.Observation> observations
     )
     {
+        // WHY: AddAffected appends observations entries directly in their existing traversal order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < observations.Count; index++)
         {
             if (!_affected.Contains(observations[index]))
@@ -222,7 +224,7 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
                         0,
                         GraphDirectEdgeChangeKind.Removed,
                         removed),
-                    operationToken: cancellationToken)
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
     }
@@ -287,6 +289,9 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
         var rows = new List<MySqlGraphWriteProtection.ProtectedRow>();
         var stored = new HashSet<MySqlGraphStoredRowIdentity>();
 
+        // WHY: CaptureSourcesAsync walks Binding.Descriptor.Sources in stored order, completing each native operation
+        // before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Binding.Descriptor.Sources.Count; index++)
         {
             var source = Binding.Descriptor.Sources[index];
@@ -300,6 +305,8 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
                 .LifecycleSourceAsync(source, cancellationToken)
                 .ConfigureAwait(false);
 
+            // WHY: CaptureSourcesAsync appends captured entries directly in their existing traversal order.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var row = 0; row < captured.Count; row++)
             {
                 if (stored.Add(protection.LifecycleStoredIdentity(captured[row])))
@@ -314,6 +321,5 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
 
     protected static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

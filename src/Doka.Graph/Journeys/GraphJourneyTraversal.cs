@@ -232,10 +232,7 @@ internal sealed class GraphJourneyTraversal<TGraphKey, TNodeKey, TEdgeKey>
         failure = output.Close(failure is null || partial, failure);
         partial &= !output.CleanupFailed;
 
-        if (diagnostics is not null)
-        {
-            diagnostics.Snapshot = execution.Observations?.Capture();
-        }
+        diagnostics?.Snapshot = execution.Observations?.Capture();
 
         if (failure is not null
             && !partial)
@@ -261,14 +258,11 @@ internal sealed class GraphJourneyTraversal<TGraphKey, TNodeKey, TEdgeKey>
 
         execution.Checkpoint(cancellationToken);
 
-        if (!node.Inspection.Exists)
-        {
-            throw new GraphReferenceException(
+        return node.Inspection.Exists
+            ? node
+            : throw new GraphReferenceException(
                 GraphReferenceRole.Node,
                 "A required node is absent from the qualified graph population.");
-        }
-
-        return node;
     }
 
     private static async ValueTask<bool> UsableAsync(
@@ -412,11 +406,10 @@ internal sealed class GraphJourneyTraversal<TGraphKey, TNodeKey, TEdgeKey>
 
         internal void Zero(
             TNodeKey node
-        )
-            => Candidate = new GraphJourney<TGraphKey, TNodeKey, TEdgeKey>(
-                new NodeReference<TGraphKey, TNodeKey>(_graph, node),
-                _request.ReferenceTimeUtc,
-                []);
+        ) => Candidate = new GraphJourney<TGraphKey, TNodeKey, TEdgeKey>(
+            new NodeReference<TGraphKey, TNodeKey>(_graph, node),
+            _request.ReferenceTimeUtc,
+            []);
 
         internal void Prepare(
             int index

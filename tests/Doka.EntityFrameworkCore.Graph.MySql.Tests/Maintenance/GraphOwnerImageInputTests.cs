@@ -20,8 +20,13 @@ public sealed class GraphOwnerImageInputTests
         {
             var result = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, false);
                 result.Add(target.Alias, true);
             }

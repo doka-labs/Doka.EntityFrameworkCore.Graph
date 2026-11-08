@@ -54,6 +54,9 @@ internal sealed class GraphJourneyStateStore<TNodeKey, TEdgeKey> : IDisposable
 
         foreach (var entries in _dominance.Values)
         {
+            // WHY: Retire every indexed dominance alias before clearing its bucket and releasing bucket ownership.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var index = 0; index < entries.Count; index++)
             {
                 failure = _arena.CaptureRelease(entries[index], failure);
@@ -176,6 +179,8 @@ internal sealed class GraphJourneyStateStore<TNodeKey, TEdgeKey> : IDisposable
 
         if (_dominance.TryGetValue(node, out var existing))
         {
+            // WHY: Keep the retained bucket scan indexed while checking each label's current dominance status.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var offset = 0; offset < existing.Count; offset++)
             {
                 _execution.Checkpoint();
@@ -287,6 +292,7 @@ internal sealed class GraphJourneyStateStore<TNodeKey, TEdgeKey> : IDisposable
             return;
         }
 
+        // WHY: Descending indices keep removal of a dominated alias from skipping an unvisited entry.
         for (var offset = entries.Count - 1; offset >= 0; offset--)
         {
             _execution.Checkpoint();
@@ -482,6 +488,8 @@ internal sealed class GraphJourneyStateStore<TNodeKey, TEdgeKey> : IDisposable
         if ((_reductions & GraphJourneyReduction.R2) != 0
             && _dominance.TryGetValue(node, out var entries))
         {
+            // WHY: Inspect retained bucket labels in place while preserving per-label execution checkpoints.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < entries.Count; index++)
             {
                 _execution.Checkpoint();
@@ -505,14 +513,12 @@ internal sealed class GraphJourneyStateStore<TNodeKey, TEdgeKey> : IDisposable
             GraphTickRange.MaximumExclusive,
             window.EndExclusive ?? GraphTickRange.MaximumExclusive);
 
-        if (first > last)
-        {
-            throw new InvalidOperationException("An admitted node window has no native continuity coverage.");
-        }
+        return first > last
+            ? throw new InvalidOperationException("An admitted node window has no native continuity coverage.")
 
-        // WHY: R2 compares native arrivals only. Extended true bounds remain in the temporal source,
-        // and the next visit demand is reopened; a clipped K here never proves unbounded availability.
-        return new GraphTickRange((long)first, (long)last);
+            // WHY: R2 compares native arrivals only. Extended true bounds remain in the temporal source,
+            // and the next visit demand is reopened; a clipped K here never proves unbounded availability.
+            : new GraphTickRange((long)first, (long)last);
     }
 
     private static bool Covers(
@@ -551,7 +557,6 @@ internal sealed class GraphJourneyStateStore<TNodeKey, TEdgeKey> : IDisposable
         /// <inheritdoc />
         public int GetHashCode(
             Key value
-        )
-            => HashCode.Combine(_comparer.GetHashCode(value.Node), value.Arrival, value.First, value.Waiting);
+        ) => HashCode.Combine(_comparer.GetHashCode(value.Node), value.Arrival, value.First, value.Waiting);
     }
 }

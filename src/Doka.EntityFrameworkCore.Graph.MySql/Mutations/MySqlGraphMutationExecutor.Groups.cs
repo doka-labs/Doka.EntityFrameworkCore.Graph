@@ -64,15 +64,15 @@ internal sealed partial class MySqlGraphMutationExecutor
             Func<GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>, CancellationToken, Task>? consume,
             GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>? delta,
             bool direct,
-            CancellationToken token
+            CancellationToken cancellationToken
         ) : base(
             writer.Binding,
-            token,
+            cancellationToken,
             delta is null
                 ? null
                 : new GraphExecutionScope(
                     GraphQueryOptions.Resolve(delta.Options, writer.Binding.Options, writer.Binding.Options),
-                    token))
+                    cancellationToken))
         {
             _writer = writer;
             _work = work;
@@ -85,13 +85,13 @@ internal sealed partial class MySqlGraphMutationExecutor
 
         public override async ValueTask<GraphGroupReceipt> ExecuteAsync(
             MySqlGraphMutationScope scope,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
-            await ReadRuntimeAsync(scope, token)
+            await ReadRuntimeAsync(scope, cancellationToken)
                 .ConfigureAwait(false);
 
-            await ProtectSourceClosureAsync(scope, token)
+            await ProtectSourceClosureAsync(scope, cancellationToken)
                 .ConfigureAwait(false);
 
             _inspection = await MySqlGraphWriteProtection
@@ -108,15 +108,15 @@ internal sealed partial class MySqlGraphMutationExecutor
                             or GraphSourceKind.Edge)
                         .ToArray(),
                     SourceGuard,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             Protection = _inspection.Protection;
-            await RequireGroupVersionAsync(scope, token)
+            await RequireGroupVersionAsync(scope, cancellationToken)
                 .ConfigureAwait(false);
 
             SealSourceBefore();
-            await VerifyProofsAsync(null, token)
+            await VerifyProofsAsync(null, cancellationToken)
                 .ConfigureAwait(false);
 
             var group = Active(scope);
@@ -124,7 +124,7 @@ internal sealed partial class MySqlGraphMutationExecutor
             if (CaptureDirect)
             {
                 _direct = await MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
-                    .OpenAsync(OperationBinding, scope, token)
+                    .OpenAsync(OperationBinding, scope, cancellationToken)
                     .ConfigureAwait(false);
 
                 group.AttachDirect(_direct);
@@ -138,28 +138,28 @@ internal sealed partial class MySqlGraphMutationExecutor
                         OperationBinding,
                         scope,
                         Protection,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
             }
 
-            await _work(_writer, token)
+            await _work(_writer, cancellationToken)
                 .ConfigureAwait(false);
 
             group.ThrowIfFailed();
-            scope.Validate(token);
+            scope.Validate(cancellationToken);
             GraphReachabilityDelta<TGraphKey, TNodeKey>? reachability = null;
 
             if (_capture is not null)
             {
                 reachability = await _capture
-                    .FinishAsync(group.ValidateEffects, group.EffectLifetime, token)
+                    .FinishAsync(group.ValidateEffects, group.EffectLifetime, cancellationToken)
                     .ConfigureAwait(false);
             }
 
             var direct = _direct is null
                 ? null
                 : await _direct
-                    .PublishAsync(group.ValidateEffects, group.EffectLifetime, token)
+                    .PublishAsync(group.ValidateEffects, group.EffectLifetime, cancellationToken)
                     .ConfigureAwait(false);
 
             var receipt = group.Receipt;
@@ -177,10 +177,10 @@ internal sealed partial class MySqlGraphMutationExecutor
                                 receipt,
                                 reachability,
                                 direct),
-                            token)
+                            cancellationToken)
                         .ConfigureAwait(false);
 
-                    scope.Validate(token);
+                    scope.Validate(cancellationToken);
                 }
                 catch (Exception primary)
                 {
@@ -261,8 +261,7 @@ internal sealed partial class MySqlGraphMutationExecutor
 
         private static MySqlGraphMutationGroup Active(
             MySqlGraphMutationScope scope
-        ) =>
-            MySqlGraphMutationGroup.Find(scope.Binding)
+        ) => MySqlGraphMutationGroup.Find(scope.Binding)
             ?? throw new InvalidOperationException("The mutation group lost its actual scoped owner.");
     }
 }

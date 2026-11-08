@@ -16,6 +16,8 @@ internal static class BenchmarkWorkloads
     {
         var cases = new TheoryData<Type>();
 
+        // WHY: Read the indexed workload inventory in its declared order when constructing theory cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Types.Count; index++)
         {
             cases.Add(Types[index]);

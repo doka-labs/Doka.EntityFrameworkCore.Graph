@@ -208,16 +208,14 @@ public sealed class GraphFeatureOwnerIndexTests
     private static void AssertPath(
         IReadOnlyEntityType entity,
         params string[] prefix
-    ) =>
-        Assert.Contains(
-            entity.GetIndexes(),
-            index => Names(index.Properties)
-                    .Take(prefix.Length)
-                    .SequenceEqual(prefix)
-                && !index.IsUnique);
+    ) => Assert.Contains(
+        entity.GetIndexes(),
+        index => Names(index.Properties)
+                .Take(prefix.Length)
+                .SequenceEqual(prefix)
+            && !index.IsUnique);
 
     private static IEnumerable<string> Names(
         IEnumerable<IReadOnlyProperty> properties
-    ) =>
-        properties.Select(property => property.Name);
+    ) => properties.Select(property => property.Name);
 }

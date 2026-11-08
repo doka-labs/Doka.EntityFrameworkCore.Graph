@@ -40,10 +40,10 @@ public sealed class GraphJourneyAcceptanceTests
         {
             var cases = new TheoryData<string, int>();
 
-            for (var index = 0; index < s_literalIds.Length; index++)
+            foreach (var literalId in s_literalIds)
             {
-                cases.Add(s_literalIds[index], (int)GraphJourneyReduction.None);
-                cases.Add(s_literalIds[index], (int)GraphJourneyReduction.All);
+                cases.Add(literalId, (int)GraphJourneyReduction.None);
+                cases.Add(literalId, (int)GraphJourneyReduction.All);
             }
 
             return cases;
@@ -62,12 +62,12 @@ public sealed class GraphJourneyAcceptanceTests
                 GraphJourneyObjective.EarliestArrival, GraphJourneyObjective.Fastest,
             ];
 
-            for (var index = 0; index < objectives.Length; index++)
+            foreach (var objective in objectives)
             {
-                cases.Add(objectives[index], false, false);
-                cases.Add(objectives[index], false, true);
-                cases.Add(objectives[index], true, false);
-                cases.Add(objectives[index], true, true);
+                cases.Add(objective, false, false);
+                cases.Add(objective, false, true);
+                cases.Add(objective, true, false);
+                cases.Add(objective, true, true);
             }
 
             return cases;

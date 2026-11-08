@@ -27,12 +27,12 @@ public sealed class GraphHostOwnerAbsenceTests
                 .Selected()
                 .ToArray();
 
-            for (var index = 0; index < targets.Length; index++)
+            foreach (var targetValue in targets)
             {
-                result.Add(targets[index].Alias, false, false);
-                result.Add(targets[index].Alias, false, true);
-                result.Add(targets[index].Alias, true, false);
-                result.Add(targets[index].Alias, true, true);
+                result.Add(targetValue.Alias, false, false);
+                result.Add(targetValue.Alias, false, true);
+                result.Add(targetValue.Alias, true, false);
+                result.Add(targetValue.Alias, true, true);
             }
 
             return result;
@@ -64,11 +64,11 @@ public sealed class GraphHostOwnerAbsenceTests
                 "fixed",
             };
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var mode = 0; mode < modes.Length; mode++)
+                foreach (var modeValue in modes)
                 {
-                    result.Add(targets[target].Alias, modes[mode]);
+                    result.Add(targetValue.Alias, modeValue);
                 }
             }
 
@@ -88,11 +88,11 @@ public sealed class GraphHostOwnerAbsenceTests
 
             var modes = new[] { "replacement", "late", "disposed" };
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var mode = 0; mode < modes.Length; mode++)
+                foreach (var modeValue in modes)
                 {
-                    result.Add(targets[target].Alias, modes[mode]);
+                    result.Add(targetValue.Alias, modeValue);
                 }
             }
 
@@ -115,11 +115,11 @@ public sealed class GraphHostOwnerAbsenceTests
 
             var modes = new[] { "empty", "ci-present", "ci-insert", "literal" };
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var mode = 0; mode < modes.Length; mode++)
+                foreach (var modeValue in modes)
                 {
-                    result.Add(targets[target].Alias, modes[mode]);
+                    result.Add(targetValue.Alias, modeValue);
                 }
             }
 
@@ -139,11 +139,11 @@ public sealed class GraphHostOwnerAbsenceTests
 
             var modes = new[] { "hide", "value", "comparison" };
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var mode = 0; mode < modes.Length; mode++)
+                foreach (var modeValue in modes)
                 {
-                    result.Add(targets[target].Alias, modes[mode]);
+                    result.Add(targetValue.Alias, modeValue);
                 }
             }
 
@@ -164,37 +164,45 @@ public sealed class GraphHostOwnerAbsenceTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, combined),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedAsync(context, present, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(context, present, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 }, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+            cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         frame.BindHostDefinitions([binding]);
         var request = Request(binding);
         using var observation = database.Probe.Observe();
 
         // Act
-        var receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame, request, token);
+        var receipt =
+            await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame, request, cancellationToken);
+
         var retained = execution.RetainedRecords;
 
         if (receipt is not null)
         {
-            await receipt.RequireAbsentAsync(frame, token);
+            await receipt.RequireAbsentAsync(frame, cancellationToken);
         }
 
         var exactRequest = receipt is null || ReferenceEquals(request, receipt.Request);
         receipt?.Dispose();
-        await frame.CompleteAsync(token);
+        await frame.CompleteAsync(cancellationToken);
         await frame.DisposeAsync();
 
         // Assert
@@ -225,26 +233,32 @@ public sealed class GraphHostOwnerAbsenceTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedAsync(context, false, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(context, false, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 }, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+            cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         frame.BindHostDefinitions([binding]);
         using var receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(
                 frame,
                 Request(binding),
-                token)
+                cancellationToken)
             ?? throw new InvalidOperationException("The actual owner was expected absent.");
 
         // Act
@@ -254,28 +268,29 @@ public sealed class GraphHostOwnerAbsenceTests
             insertMissing
                 ? "INSERT INTO `AbsenceOwners` (`RowId`,`Id`,`Revision`,`Incarnation`) VALUES (70,7,0,1007)"
                 : "INSERT INTO `AbsenceOwners` (`RowId`,`Id`,`Revision`,`Incarnation`) VALUES (110,11,0,1011)",
-            token);
+            cancellationToken);
 
-        var failure = await Record.ExceptionAsync(async () => await receipt.RequireAbsentAsync(frame, token));
+        var failure =
+            await Record.ExceptionAsync(async () => await receipt.RequireAbsentAsync(frame, cancellationToken));
 
         if (failure is not null)
         {
-            await frame.CompensateAsync(failure, token);
+            await frame.CompensateAsync(failure, cancellationToken);
         }
         else
         {
-            await frame.CompleteAsync(token);
+            await frame.CompleteAsync(cancellationToken);
         }
 
         receipt.Dispose();
         await frame.DisposeAsync();
         var missingCount = await context
             .Set<Owner>()
-            .CountAsync(row => row.Id == 7, token);
+            .CountAsync(row => row.Id == 7, cancellationToken);
 
         var independentCount = await context
             .Set<Owner>()
-            .CountAsync(row => row.Id == 11, token);
+            .CountAsync(row => row.Id == 11, cancellationToken);
 
         // Assert
         if (insertMissing)
@@ -316,26 +331,32 @@ public sealed class GraphHostOwnerAbsenceTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedAsync(context, false, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(context, false, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 }, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+            cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         frame.BindHostDefinitions([binding]);
         using var receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(
                 frame,
                 Request(binding),
-                token)
+                cancellationToken)
             ?? throw new InvalidOperationException("The actual owner was expected absent.");
 
         await using var unopened = database.CreateContext();
@@ -343,24 +364,26 @@ public sealed class GraphHostOwnerAbsenceTests
             unopened.Database.GetDbConnection()
                 .ConnectionString);
 
-        await writer.OpenAsync(token);
-        await ExecuteAsync(writer, "SET SESSION innodb_lock_wait_timeout = 1", token);
+        await writer.OpenAsync(cancellationToken);
+        await ExecuteAsync(writer, "SET SESSION innodb_lock_wait_timeout = 1", cancellationToken);
         const string missingInsert =
             "INSERT INTO `AbsenceOwners` (`RowId`,`Id`,`Revision`,`Incarnation`) VALUES (77,7,0,1007)";
 
         // Act
-        var blocked = await Record.ExceptionAsync(async () => await ExecuteAsync(writer, missingInsert, token));
+        var blocked =
+            await Record.ExceptionAsync(async () => await ExecuteAsync(writer, missingInsert, cancellationToken));
+
         var independent = await ExecuteAsync(
             writer,
             "INSERT INTO `AbsenceOwners` (`RowId`,`Id`,`Revision`,`Incarnation`) VALUES (110,11,0,1011)",
-            token);
+            cancellationToken);
 
-        await receipt.RequireAbsentAsync(frame, token);
+        await receipt.RequireAbsentAsync(frame, cancellationToken);
         receipt.Dispose();
-        await frame.CompleteAsync(token);
+        await frame.CompleteAsync(cancellationToken);
         await frame.DisposeAsync();
-        await host.CommitAsync(token);
-        var afterRelease = await ExecuteAsync(writer, missingInsert, token);
+        await host.CommitAsync(cancellationToken);
+        var afterRelease = await ExecuteAsync(writer, missingInsert, cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -386,26 +409,32 @@ public sealed class GraphHostOwnerAbsenceTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedAsync(context, false, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(context, false, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 }, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+            cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         frame.BindHostDefinitions([binding]);
         using var receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(
                 frame,
                 Request(binding),
-                token)
+                cancellationToken)
             ?? throw new InvalidOperationException("The actual owner was expected absent.");
 
         var primary = new InvalidOperationException("Original unrelated Host effect failure.");
@@ -415,19 +444,21 @@ public sealed class GraphHostOwnerAbsenceTests
         await ExecuteFrameAsync(
             frame,
             "INSERT INTO `AbsenceOwners` (`RowId`,`Id`,`Revision`,`Incarnation`) VALUES (110,11,0,1011)",
-            token);
+            cancellationToken);
 
-        await frame.CompensateAsync(primary, token);
-        var witness = await MySqlGraphMutationWitness.CaptureAsync(frame, token)
+        await frame.CompensateAsync(primary, cancellationToken);
+        var witness = await MySqlGraphMutationWitness.CaptureAsync(frame, cancellationToken)
             ?? throw new InvalidOperationException("The original cleanup witness must be available.");
 
-        var result = await receipt.ReconcileRollbackAsync(frame, boundary, witness, token);
-        var rejected = await Record.ExceptionAsync(async () => await receipt.RequireAbsentAsync(frame, token));
+        var result = await receipt.ReconcileRollbackAsync(frame, boundary, witness, cancellationToken);
+        var rejected =
+            await Record.ExceptionAsync(async () => await receipt.RequireAbsentAsync(frame, cancellationToken));
+
         receipt.Dispose();
         await frame.DisposeAsync();
         var restored = await context
             .Set<Owner>()
-            .CountAsync(row => row.Id == 11, token);
+            .CountAsync(row => row.Id == 11, cancellationToken);
 
         // Assert
         Assert.Equal(MySqlGraphHostProtectionRollback.NativeLocksRetained, result);
@@ -451,33 +482,40 @@ public sealed class GraphHostOwnerAbsenceTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => ConfigurePrivate(model, mode),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedAsync(context, true, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(context, true, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var binding = GraphBinding.Create(context, typeof(PrivateAbsenceGraph));
         var request = Request(binding);
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 }, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+            cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         frame.BindHostDefinitions([binding]);
         using var observation = database.Probe.Observe();
 
         // Act
-        var receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame, request, token)
+        var receipt =
+            await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame, request, cancellationToken)
             ?? throw new InvalidOperationException("The selected private component has no initialized owner.");
 
-        await receipt.RequireAbsentAsync(frame, token);
+        await receipt.RequireAbsentAsync(frame, cancellationToken);
         var exactRequest = ReferenceEquals(request, receipt.Request);
         receipt.Dispose();
-        await frame.CompleteAsync(token);
+        await frame.CompleteAsync(cancellationToken);
         await frame.DisposeAsync();
         var privateCount = 0;
         var tables = new HashSet<string>(StringComparer.Ordinal);
@@ -509,12 +547,16 @@ public sealed class GraphHostOwnerAbsenceTests
                 .CreateCommand();
 
             command.Transaction = host.GetDbTransaction();
-            command.CommandText = "SELECT COUNT(*) FROM "
-                + context
-                    .GetService<ISqlGenerationHelper>()
-                    .DelimitIdentifier(name, metadata.GetSchema());
+            command.CommandText = $$"""
+                SELECT COUNT(*) FROM {{
+                    context
+                        .GetService<ISqlGenerationHelper>()
+                        .DelimitIdentifier(name, metadata.GetSchema())
+                }}
+                """;
 
-            privateCount += Convert.ToInt32(await command.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+            privateCount += Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken),
+                CultureInfo.InvariantCulture);
         }
 
         // Assert
@@ -538,29 +580,37 @@ public sealed class GraphHostOwnerAbsenceTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigureNullable,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedAsync(context, true, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(context, true, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var binding = GraphBinding.Create(context, typeof(NullableAbsenceGraph));
         var request = Request(binding);
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 }, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+            cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         frame.BindHostDefinitions([binding]);
 
         // Act
-        var receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame, request, token);
-        var actual = await request.Storage.Version.ReadCurrentAsync(frame, token);
+        var receipt =
+            await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame, request, cancellationToken);
+
+        var actual = await request.Storage.Version.ReadCurrentAsync(frame, cancellationToken);
         receipt?.Dispose();
-        await frame.CompleteAsync(token);
+        await frame.CompleteAsync(cancellationToken);
         await frame.DisposeAsync();
 
         // Assert
@@ -583,24 +633,31 @@ public sealed class GraphHostOwnerAbsenceTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedAsync(context, false, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(context, false, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 }, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+            cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         frame.BindHostDefinitions([binding]);
         var request = Request(binding);
-        using var receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame, request, token)
+        using var receipt =
+            await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame, request, cancellationToken)
             ?? throw new InvalidOperationException("The original actual owner must be missing.");
 
         // Act
@@ -609,7 +666,7 @@ public sealed class GraphHostOwnerAbsenceTests
             if (mode is "disposed")
             {
                 receipt.Dispose();
-                await receipt.RequireAbsentAsync(frame, token);
+                await receipt.RequireAbsentAsync(frame, cancellationToken);
             }
             else
             {
@@ -625,20 +682,20 @@ public sealed class GraphHostOwnerAbsenceTests
                     await ExecuteFrameAsync(
                         frame,
                         "INSERT INTO `AbsenceOwners` (`RowId`,`Id`,`Revision`,`Incarnation`) VALUES (110,11,0,1011)",
-                        token);
+                        cancellationToken);
                 }
 
                 using var late = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(
                     frame,
                     candidate,
-                    token);
+                    cancellationToken);
             }
         });
 
         receipt.Dispose();
         await frame.CompensateAsync(
             failure ?? new InvalidOperationException("Expected original lifetime rejection."),
-            token);
+            cancellationToken);
 
         await frame.DisposeAsync();
 
@@ -675,15 +732,15 @@ public sealed class GraphHostOwnerAbsenceTests
     )
     {
         // Arrange
-        var cleanupToken = TestContext.Current.CancellationToken;
-        using var provided = CancellationTokenSource.CreateLinkedTokenSource(cleanupToken);
-        var token = provided.Token;
+        var cleanupCancellationToken = TestContext.Current.CancellationToken;
+        using var provided = CancellationTokenSource.CreateLinkedTokenSource(cleanupCancellationToken);
+        var cancellationToken = provided.Token;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: cleanupToken);
+            cancellationToken: cleanupCancellationToken);
 
         var managedFailure = new InvalidOperationException("Managed reader cannot supply native column facts.");
         var cleanupFailure = new IOException("Independent actual absence-catalog reader disposal failure.");
@@ -695,15 +752,19 @@ public sealed class GraphHostOwnerAbsenceTests
                 : null);
 
         await using var context = database.CreateContext(interceptor: fault);
-        await SeedAsync(context, false, cleanupToken);
+        await SeedAsync(context, false, cleanupCancellationToken);
         await using var host = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            cleanupToken);
+            cleanupCancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 }, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+            cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         frame.BindHostDefinitions([binding]);
         var request = Request(binding);
         MySqlGraphHostDomainProtection.OwnerAbsence? receipt = null;
@@ -711,13 +772,15 @@ public sealed class GraphHostOwnerAbsenceTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
-            receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame, request, token));
+            receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame,
+                request,
+                cancellationToken));
 
         var recorded = boundary.CleanupFailures.ToArray();
         fault.Armed = false;
         await frame.CompensateAsync(
             failure ?? new InvalidOperationException("Expected actual read/cleanup failure."),
-            cleanupToken);
+            cleanupCancellationToken);
 
         receipt?.Dispose();
         await frame.DisposeAsync();
@@ -728,7 +791,7 @@ public sealed class GraphHostOwnerAbsenceTests
 
         command.Transaction = host.GetDbTransaction();
         command.CommandText = "SELECT 1";
-        var native = await command.ExecuteScalarAsync(cleanupToken);
+        var native = await command.ExecuteScalarAsync(cleanupCancellationToken);
 
         // Assert
         Assert.Null(receipt);
@@ -740,7 +803,7 @@ public sealed class GraphHostOwnerAbsenceTests
         if (cancel)
         {
             Assert.Equal(
-                token,
+                cancellationToken,
                 Assert.IsAssignableFrom<OperationCanceledException>(failure)
                     .CancellationToken);
 
@@ -772,29 +835,35 @@ public sealed class GraphHostOwnerAbsenceTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigureComposite,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `CompositeAbsenceOwners` (`RowId`,`GraphId`,`Version`,`Incarnation`) VALUES "
-            + "(10,'Alpha',0,1001),(90,'Zulu',0,1009)",
-            token);
+            """
+            INSERT INTO `CompositeAbsenceOwners` (`RowId`,`GraphId`,`Version`,`Incarnation`)
+            VALUES (10,'Alpha',0,1001),(90,'Zulu',0,1009)
+            """,
+            cancellationToken);
 
         if (mode is "ci-present")
         {
             await context.Database.ExecuteSqlRawAsync(
-                "INSERT INTO `CompositeAbsenceOwners` (`RowId`,`GraphId`,`Version`,`Incarnation`) "
-                + "VALUES (70,'mAiN',0,1007)",
-                token);
+                """
+                INSERT INTO `CompositeAbsenceOwners` (`RowId`,`GraphId`,`Version`,`Incarnation`)
+                VALUES (70,'mAiN',0,1007)
+                """,
+                cancellationToken);
         }
 
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var binding = GraphBinding.Create(context, typeof(CompositeAbsenceGraph));
         var proof = binding.Descriptor.HostReadProofs.Single();
         var key = new CompositeDomain(
@@ -804,16 +873,22 @@ public sealed class GraphHostOwnerAbsenceTests
             "MAIN");
 
         var request = new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, key, []);
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 }, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+            cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         frame.BindHostDefinitions([binding]);
         MySqlGraphHostDomainProtection.OwnerAbsence? receipt = null;
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame, request, token);
+            receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame,
+                request,
+                cancellationToken);
 
             if (receipt is not null)
             {
@@ -822,22 +897,24 @@ public sealed class GraphHostOwnerAbsenceTests
                     boundary.RecordPossibleEffect();
                     await ExecuteFrameAsync(
                         frame,
-                        "INSERT INTO `CompositeAbsenceOwners` (`RowId`,`GraphId`,`Version`,`Incarnation`) "
-                        + "VALUES (77,'mAiN',0,1007)",
-                        token);
+                        """
+                        INSERT INTO `CompositeAbsenceOwners` (`RowId`,`GraphId`,`Version`,`Incarnation`)
+                        VALUES (77,'mAiN',0,1007)
+                        """,
+                        cancellationToken);
                 }
 
-                await receipt.RequireAbsentAsync(frame, token);
+                await receipt.RequireAbsentAsync(frame, cancellationToken);
             }
         });
 
         if (failure is not null)
         {
-            await frame.CompensateAsync(failure, token);
+            await frame.CompensateAsync(failure, cancellationToken);
         }
         else
         {
-            await frame.CompleteAsync(token);
+            await frame.CompleteAsync(cancellationToken);
         }
 
         receipt?.Dispose();
@@ -846,7 +923,7 @@ public sealed class GraphHostOwnerAbsenceTests
             .Set<CompositeOwner>()
             .Where(row => row.GraphId == "MAIN")
             .Select(row => row.RowId)
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
         var graphKey = proof.OwnerSource?.GraphKey
             ?? throw new InvalidOperationException("The actual composite owner graph shape is missing.");
@@ -895,54 +972,62 @@ public sealed class GraphHostOwnerAbsenceTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedAsync(context, false, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(context, false, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 }, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+            cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         frame.BindHostDefinitions([binding]);
         using var receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(
                 frame,
                 Request(binding),
-                token)
+                cancellationToken)
             ?? throw new InvalidOperationException("The actual owner must be absent.");
 
         await using var otherContext = database.CreateContext();
         await using var otherHost = await otherContext.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var otherBinding = GraphBinding.Create(otherContext, typeof(AbsenceGraph));
         var otherExecution = new GraphExecutionScope(
             otherBinding.QueryOptions with { MaxRetainedSearchStates = 128 },
-            token);
+            cancellationToken);
 
         var otherBoundary = new MySqlGraphMutationBoundary();
         await using var other = await MySqlGraphMutationScope.OpenAsync(
             otherBinding,
             otherExecution,
             otherBoundary,
-            token);
+            cancellationToken);
 
         other.BindHostDefinitions([otherBinding]);
 
         // Act
-        var rejected = await Record.ExceptionAsync(async () => await receipt.RequireAbsentAsync(other, token));
-        await receipt.RequireAbsentAsync(frame, token);
+        var rejected =
+            await Record.ExceptionAsync(async () => await receipt.RequireAbsentAsync(other, cancellationToken));
+
+        await receipt.RequireAbsentAsync(frame, cancellationToken);
         receipt.Dispose();
-        await other.CompleteAsync(token);
+        await other.CompleteAsync(cancellationToken);
         await other.DisposeAsync();
-        await frame.CompleteAsync(token);
+        await frame.CompleteAsync(cancellationToken);
         await frame.DisposeAsync();
 
         // Assert
@@ -967,22 +1052,28 @@ public sealed class GraphHostOwnerAbsenceTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var fault = new HiddenOwnerFault(mode);
         await using var context = database.CreateContext(interceptor: fault);
-        await SeedAsync(context, true, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(context, true, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 }, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+            cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         frame.BindHostDefinitions([binding]);
         var request = Request(binding);
         MySqlGraphHostDomainProtection.OwnerAbsence? receipt = null;
@@ -993,11 +1084,13 @@ public sealed class GraphHostOwnerAbsenceTests
         // Act
         if (mode is "hide")
         {
-            receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame, request, token);
+            receipt = await MySqlGraphHostDomainProtection.TryAcquireOwnerAbsenceAsync(frame,
+                request,
+                cancellationToken);
         }
         else if (mode is "value")
         {
-            current = await request.Storage.Version.ReadCurrentAsync(frame, token);
+            current = await request.Storage.Version.ReadCurrentAsync(frame, cancellationToken);
         }
         else
         {
@@ -1005,20 +1098,20 @@ public sealed class GraphHostOwnerAbsenceTests
                 frame,
                 request.Storage.Version.Property,
                 999L,
-                token);
+                cancellationToken);
 
             current = comparison.Current;
         }
 
         fault.Armed = false;
         receipt?.Dispose();
-        await frame.CompleteAsync(token);
+        await frame.CompleteAsync(cancellationToken);
         await frame.DisposeAsync();
         var actual = await context
             .Set<Owner>()
             .Where(row => row.Id == 7)
             .Select(row => row.Revision)
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
         // Assert
         Assert.Null(receipt);
@@ -1057,22 +1150,28 @@ public sealed class GraphHostOwnerAbsenceTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var fault = new HiddenOwnerFault("existence");
         await using var context = database.CreateContext(interceptor: fault);
-        await SeedAsync(context, true, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(context, true, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var binding = GraphBinding.Create(context, typeof(AbsenceGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 }, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions with { MaxRetainedSearchStates = 128 },
+            cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         frame.BindHostDefinitions([binding]);
         var first = Request(binding)
             .Storage.Version;
@@ -1083,28 +1182,31 @@ public sealed class GraphHostOwnerAbsenceTests
             8L,
             []).Storage.Version;
 
-        var firstCurrent = await first.ReadCurrentAsync(frame, token)
+        var firstCurrent = await first.ReadCurrentAsync(frame, cancellationToken)
             ?? throw new InvalidOperationException("The first actual native owner must exist.");
 
-        var secondCurrent = await second.ReadCurrentAsync(frame, token)
+        var secondCurrent = await second.ReadCurrentAsync(frame, cancellationToken)
             ?? throw new InvalidOperationException("The second actual native owner must exist.");
 
         fault.Armed = true;
 
         // Act
         var matched = contains
-            ? await second.ContainsOwnerAsync(frame, firstCurrent.Owner, token)
-            : await MySqlGraphHostProofStore.SameOwnerAsync(frame, firstCurrent.Owner, secondCurrent.Owner, token);
+            ? await second.ContainsOwnerAsync(frame, firstCurrent.Owner, cancellationToken)
+            : await MySqlGraphHostProofStore.SameOwnerAsync(frame,
+                firstCurrent.Owner,
+                secondCurrent.Owner,
+                cancellationToken);
 
         fault.Armed = false;
-        await frame.CompleteAsync(token);
+        await frame.CompleteAsync(cancellationToken);
         await frame.DisposeAsync();
         var actual = await context
             .Set<Owner>()
             .Where(row => row.Id == 7 || row.Id == 8)
             .Select(row => row.RowId)
             .OrderBy(value => value)
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
         // Assert
         Assert.False(matched);
@@ -1121,26 +1223,28 @@ public sealed class GraphHostOwnerAbsenceTests
 
     private static MySqlGraphHostDomainProtection.DomainRequest Request(
         GraphBinding binding
-    ) =>
-        new(binding, binding.Descriptor.HostReadProofs.Single(), 7L, []);
+    ) => new(binding, binding.Descriptor.HostReadProofs.Single(), 7L, []);
 
     private static Task<int> SeedAsync(
         DbContext context,
         bool present,
-        CancellationToken token
-    ) =>
-        context.Database.ExecuteSqlRawAsync(
-            present
-                ? "INSERT INTO `AbsenceOwners` (`RowId`,`Id`,`Revision`,`Incarnation`) VALUES "
-                + "(60,6,0,1006),(70,7,0,1007),(80,8,0,1008),(100,10,0,1010)"
-                : "INSERT INTO `AbsenceOwners` (`RowId`,`Id`,`Revision`,`Incarnation`) VALUES "
-                + "(60,6,0,1006),(80,8,0,1008),(100,10,0,1010)",
-            token);
+        CancellationToken cancellationToken
+    ) => context.Database.ExecuteSqlRawAsync(
+        present
+            ? """
+            INSERT INTO `AbsenceOwners` (`RowId`,`Id`,`Revision`,`Incarnation`)
+            VALUES (60,6,0,1006),(70,7,0,1007),(80,8,0,1008),(100,10,0,1010)
+            """
+            : """
+            INSERT INTO `AbsenceOwners` (`RowId`,`Id`,`Revision`,`Incarnation`)
+            VALUES (60,6,0,1006),(80,8,0,1008),(100,10,0,1010)
+            """,
+        cancellationToken);
 
     private static async Task<int> ExecuteFrameAsync(
         MySqlGraphMutationScope frame,
         string sql,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = frame.Lease.NativeConnection.CreateCommand();
@@ -1149,19 +1253,19 @@ public sealed class GraphHostOwnerAbsenceTests
 
         command.CommandText = sql;
 
-        return await command.ExecuteNonQueryAsync(token);
+        return await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static async Task<int> ExecuteAsync(
         MySqlConnection connection,
         string sql,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = connection.CreateCommand();
         command.CommandText = sql;
 
-        return await command.ExecuteNonQueryAsync(token);
+        return await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static void Configure(

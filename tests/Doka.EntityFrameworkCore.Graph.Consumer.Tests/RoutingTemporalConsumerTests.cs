@@ -22,19 +22,21 @@ public sealed class RoutingTemporalConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
-        await RoutingConsumerSeed.SeedAsync(host, token, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         await RoutingConsumerSeed
             .Writer(host)
             .Edge(11)
             .Availability
             .ReplaceAsync(
                 RoutingConsumerSeed.Windows(epoch.AddTicks(19), epoch.AddTicks(39)),
-                token);
+                cancellationToken);
 
         var scope = RoutingConsumerSeed.Scope(host);
         var localInput = DateTime.SpecifyKind(
@@ -47,42 +49,42 @@ public sealed class RoutingTemporalConsumerTests
         var before = await scope
             .AsOf(epoch.AddTicks(9))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var start = await scope
             .AsOf(epoch.AddTicks(10))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var lastTick = await scope
             .AsOf(epoch.AddTicks(29))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var end = await scope
             .AsOf(epoch.AddTicks(30))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var converted = scope.AsOf(localInput);
         var inputOnce = await converted
             .ReachableFrom(1)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var offset = await scope
             .AsOf(new DateTimeOffset(epoch.AddTicks(10)))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var structural = await converted
             .Structural()
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var stored = await host
             .LinkWindows
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(0L, before);
@@ -112,16 +114,18 @@ public sealed class RoutingTemporalConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
-        await RoutingConsumerSeed.SeedAsync(host, token, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = RoutingConsumerSeed.Writer(host);
         var edge = writer.Edge(11);
-        await edge.Availability.ReplaceAsync(RoutingConsumerSeed.Windows(epoch, epoch.AddHours(2)), token);
-        var before = await edge.ReadVersionAsync(token);
+        await edge.Availability.ReplaceAsync(RoutingConsumerSeed.Windows(epoch, epoch.AddHours(2)), cancellationToken);
+        var before = await edge.ReadVersionAsync(cancellationToken);
 
         // Act
         var noop = await edge
@@ -129,38 +133,40 @@ public sealed class RoutingTemporalConsumerTests
             .Availability
             .ExtendAsync(
                 RoutingConsumerSeed.Windows(epoch.AddMinutes(10), epoch.AddMinutes(20)),
-                token);
+                cancellationToken);
 
-        var same = await edge.ReadVersionAsync(token);
-        await edge.Availability.ExtendAsync(RoutingConsumerSeed.Windows(epoch.AddHours(2), epoch.AddHours(3)), token);
+        var same = await edge.ReadVersionAsync(cancellationToken);
+        await edge.Availability.ExtendAsync(RoutingConsumerSeed.Windows(epoch.AddHours(2), epoch.AddHours(3)),
+            cancellationToken);
+
         await new RoutingService(host).CloseAsync(
             11,
             RoutingConsumerSeed.Windows(epoch.AddHours(1), epoch.AddHours(2)),
-            token);
+            cancellationToken);
 
         var split = await host
             .LinkWindows
             .AsNoTracking()
             .OrderBy(row => row.StartUtc)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        await edge.Availability.ReplaceAsync(GraphWindowSet.Empty, token);
+        await edge.Availability.ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
         var unavailable = await RoutingConsumerSeed
             .Scope(host)
             .AsOf(epoch)
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var retained = await host
             .Links
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
-        var after = await edge.ReadVersionAsync(token);
+        var after = await edge.ReadVersionAsync(cancellationToken);
         var stale = await Record.ExceptionAsync(() => edge
             .IfVersion(before)
             .Availability
-            .ReplaceAsync(GraphWindowSet.Empty, token));
+            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken));
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Unchanged, noop.Outcome);
@@ -180,7 +186,7 @@ public sealed class RoutingTemporalConsumerTests
             await RoutingConsumerSeed
                 .Scope(host)
                 .Edges
-                .LongCountAsync(token));
+                .LongCountAsync(cancellationToken));
     }
 
     /// <summary>
@@ -193,49 +199,51 @@ public sealed class RoutingTemporalConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2),
             RoutingConsumerSeed.Link(12, 2, 4),
             RoutingConsumerSeed.Link(13, 1, 4, 9));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         await RoutingConsumerSeed
             .Writer(host)
             .Node(2)
             .Availability
-            .ReplaceAsync(GraphWindowSet.Empty, token);
+            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
 
         var view = RoutingConsumerSeed
             .Scope(host)
             .AsOf(epoch);
 
         // Act
-        var nodes = await view.Nodes.ToListAsync(token);
-        var edges = await view.Edges.ToListAsync(token);
+        var nodes = await view.Nodes.ToListAsync(cancellationToken);
+        var edges = await view.Edges.ToListAsync(cancellationToken);
         var reached = await view
             .ReachableFrom(1)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var pairs = await view
             .ConnectionsFrom(node => node.Key == 1)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var weighted = await view
             .WithCosts(RoutingGraph.Cost)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var structural = await view
             .Structural()
             .WithCosts(RoutingGraph.Cost)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         // Assert
         Assert.DoesNotContain(nodes, node => node.Key == 2);
@@ -261,7 +269,7 @@ public sealed class RoutingTemporalConsumerTests
             await host
                 .Stops
                 .AsNoTracking()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
     }
 
     /// <summary>
@@ -274,17 +282,19 @@ public sealed class RoutingTemporalConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
-        await RoutingConsumerSeed.SeedAsync(host, token, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         await RoutingConsumerSeed
             .Writer(host)
             .Edge(11)
             .Availability
-            .ReplaceAsync(GraphWindowSet.Empty, token);
+            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
 
         host.UtcRules.AddRange(
             new RoutingUtcRule
@@ -339,7 +349,7 @@ public sealed class RoutingTemporalConsumerTests
                     .AddMinutes(20),
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var scope = RoutingConsumerSeed.Scope(host);
 
@@ -347,12 +357,12 @@ public sealed class RoutingTemporalConsumerTests
         var cut = await scope
             .AsOf(epoch.AddMinutes(12))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var sibling = await scope
             .AsOf(epoch.AddMinutes(20))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var next = await scope
             .AsOf(
@@ -360,7 +370,7 @@ public sealed class RoutingTemporalConsumerTests
                     .AddDays(1)
                     .AddMinutes(20))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var calendar = await scope
             .AsOf(
@@ -368,7 +378,7 @@ public sealed class RoutingTemporalConsumerTests
                     .AddHours(2)
                     .AddMinutes(5))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var calendarCut = await scope
             .AsOf(
@@ -376,18 +386,18 @@ public sealed class RoutingTemporalConsumerTests
                     .AddHours(2)
                     .AddMinutes(15))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         await RoutingConsumerSeed
             .Writer(host)
             .Edge(11)
             .Availability
-            .ReplaceAsync(GraphWindowSet.Empty, token);
+            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
 
         var storedCalendar = await host
             .CalendarRules
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(0L, cut);
@@ -399,19 +409,19 @@ public sealed class RoutingTemporalConsumerTests
             await host
                 .UtcRules
                 .AsNoTracking()
-                .ToListAsync(token));
+                .ToListAsync(cancellationToken));
 
         Assert.Empty(
             await host
                 .UtcExceptions
                 .AsNoTracking()
-                .ToListAsync(token));
+                .ToListAsync(cancellationToken));
 
         Assert.Empty(
             await host
                 .CalendarExceptions
                 .AsNoTracking()
-                .ToListAsync(token));
+                .ToListAsync(cancellationToken));
 
         Assert.False(storedCalendar.Enabled);
         Assert.Equal("UTC", storedCalendar.ZoneId);
@@ -420,7 +430,7 @@ public sealed class RoutingTemporalConsumerTests
             await host
                 .Links
                 .AsNoTracking()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
     }
 
     /// <summary>Calendar missing-day policies retain the requested phase through February and March.</summary>
@@ -431,27 +441,29 @@ public sealed class RoutingTemporalConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2),
             RoutingConsumerSeed.Link(12, 1, 4));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = RoutingConsumerSeed.Writer(host);
         await writer
             .Edge(11)
             .Availability
-            .ReplaceAsync(GraphWindowSet.Empty, token);
+            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
 
         await writer
             .Edge(12)
             .Availability
-            .ReplaceAsync(GraphWindowSet.Empty, token);
+            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
 
         host.CalendarRules.AddRange(
             new RoutingCalendarRule
@@ -475,7 +487,7 @@ public sealed class RoutingTemporalConsumerTests
                 Count = 3,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var scope = RoutingConsumerSeed.Scope(host);
 
@@ -491,7 +503,7 @@ public sealed class RoutingTemporalConsumerTests
                     0,
                     DateTimeKind.Utc))
             .Edges
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var marchEarly = await scope
             .AsOf(
@@ -504,7 +516,7 @@ public sealed class RoutingTemporalConsumerTests
                     0,
                     DateTimeKind.Utc))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var march = await scope
             .AsOf(
@@ -517,7 +529,7 @@ public sealed class RoutingTemporalConsumerTests
                     0,
                     DateTimeKind.Utc))
             .Edges
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -543,17 +555,19 @@ public sealed class RoutingTemporalConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2),
             RoutingConsumerSeed.Link(12, 2, 4));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = RoutingConsumerSeed.Writer(host);
         List<(long Source, long Target)> removed = [];
         long added = -1;
@@ -566,50 +580,50 @@ public sealed class RoutingTemporalConsumerTests
         await writer
             .WithReachabilityDelta(delta)
             .ExecuteAsync(
-                async (group, cancellation) =>
+                async (group, callbackCancellationToken) =>
                 {
                     await group
                         .Edge(12)
                         .Availability
-                        .ReplaceAsync(GraphWindowSet.Empty, cancellation);
+                        .ReplaceAsync(GraphWindowSet.Empty, callbackCancellationToken);
 
                     await group
                         .Edge(11)
                         .Availability
-                        .ReplaceAsync(GraphWindowSet.Empty, cancellation);
+                        .ReplaceAsync(GraphWindowSet.Empty, callbackCancellationToken);
 
                     await group
                         .Edge(11)
                         .Availability
-                        .ReplaceAsync(GraphWindowSet.Unbounded, cancellation);
+                        .ReplaceAsync(GraphWindowSet.Unbounded, callbackCancellationToken);
                 },
-                async (effects, cancellation) =>
+                async (effects, callbackCancellationToken) =>
                 {
-                    added = await effects.Reachability!.Added.LongCountAsync(cancellation);
-                    var changes = await effects.Reachability.Removed.ToListAsync(cancellation);
+                    added = await effects.Reachability!.Added.LongCountAsync(callbackCancellationToken);
+                    var changes = await effects.Reachability.Removed.ToListAsync(callbackCancellationToken);
                     removed = changes
                         .Select(change => (change.Source.Key, change.Target.Key))
                         .ToList();
                 },
-                token);
+                cancellationToken);
 
         var unavailable = await RoutingConsumerSeed
             .Scope(host)
             .AsOf(epoch)
             .ReachableFrom(1)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        await transaction.RollbackAsync(token);
+        await transaction.RollbackAsync(cancellationToken);
         await using var observer = RoutingConsumerSeed.Context(database);
         await using var readTransaction = await observer.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var restored = await RoutingConsumerSeed
             .Scope(observer)
             .AsOf(epoch)
             .ReachableFrom(1)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(0L, added);
@@ -636,34 +650,38 @@ public sealed class RoutingTemporalConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
-        await RoutingConsumerSeed.SeedAsync(host, token, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
-        var link = await host.Links.SingleAsync(token);
+        await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        var link = await host.Links.SingleAsync(cancellationToken);
         link.Duration = TimeSpan.FromSeconds(9);
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         var expected = RoutingConsumerSeed.Epoch.AddSeconds(9);
         var changed = await RoutingConsumerSeed
             .Journey(host)
             .DepartAt(RoutingConsumerSeed.Epoch)
-            .EarliestArrivalAsync(token);
+            .EarliestArrivalAsync(cancellationToken);
 
         link.Duration = TimeSpan.FromTicks(-1);
 
         // Act
-        var rejected = await Record.ExceptionAsync(() => host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token));
+        var rejected =
+            await Record.ExceptionAsync(() => host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken));
+
         host.ChangeTracker.Clear();
         var stored = await host
             .Links
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var recovered = await RoutingConsumerSeed
             .Journey(host)
             .DepartAt(RoutingConsumerSeed.Epoch)
-            .EarliestArrivalAsync(token);
+            .EarliestArrivalAsync(cancellationToken);
 
         // Assert
         Assert.Equal(expected, changed.Journey!.ArrivalUtc);
@@ -687,18 +705,20 @@ public sealed class RoutingTemporalConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2, seconds: 0),
             RoutingConsumerSeed.Link(12, 1, 3, seconds: 0),
             RoutingConsumerSeed.Link(13, 1, 4, seconds: 0),
             RoutingConsumerSeed.Link(14, 1, 5, seconds: 0));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = RoutingConsumerSeed.Writer(host);
 
         foreach (var key in new long[] { 11, 12, 13, 14 })
@@ -706,7 +726,7 @@ public sealed class RoutingTemporalConsumerTests
             await writer
                 .Edge(key)
                 .Availability
-                .ReplaceAsync(GraphWindowSet.Empty, token);
+                .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
         }
 
         var marchAnchor = new DateTime(
@@ -777,7 +797,7 @@ public sealed class RoutingTemporalConsumerTests
                 Count = 1,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var march = new DateTime(
             2026,
@@ -802,25 +822,25 @@ public sealed class RoutingTemporalConsumerTests
             .Journey(host, target: 2)
             .DepartNoEarlierThan(march)
             .ArrivalNoLaterThan(march.AddHours(3))
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         var shifted = await RoutingConsumerSeed
             .Journey(host, target: 3)
             .DepartNoEarlierThan(march)
             .ArrivalNoLaterThan(march.AddHours(3))
-            .EarliestArrivalAsync(token);
+            .EarliestArrivalAsync(cancellationToken);
 
         var earlier = await RoutingConsumerSeed
             .Journey(host)
             .DepartNoEarlierThan(october)
             .ArrivalNoLaterThan(october.AddHours(3))
-            .EarliestArrivalAsync(token);
+            .EarliestArrivalAsync(cancellationToken);
 
         var later = await RoutingConsumerSeed
             .Journey(host, target: 5)
             .DepartNoEarlierThan(october)
             .ArrivalNoLaterThan(october.AddHours(3))
-            .EarliestArrivalAsync(token);
+            .EarliestArrivalAsync(cancellationToken);
 
         // Assert
         Assert.False(skipped);

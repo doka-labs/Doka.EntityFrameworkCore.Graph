@@ -62,12 +62,12 @@ public static class GraphHostSaveExtensions
                 GraphTelemetryOperation.HostSave,
                 context.Database.ProviderName,
                 (Coordinator: coordinator, Context: context, Execution: execution, Save: saveChanges),
-                static (state, operationToken) =>
+                static (state, operationCancellationToken) =>
                     state.Coordinator.ExecuteAsync(
                         state.Context,
                         state.Execution,
                         state.Save,
-                        operationToken),
+                        operationCancellationToken),
                 null,
                 cancellationToken);
         }

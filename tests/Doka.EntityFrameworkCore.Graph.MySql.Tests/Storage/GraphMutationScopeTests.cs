@@ -20,8 +20,13 @@ public sealed class GraphMutationScopeTests
         {
             var result = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, false);
                 result.Add(target.Alias, true);
             }
@@ -189,7 +194,7 @@ public sealed class GraphMutationScopeTests
                 .Number);
 
         Assert.Same(primary, facts.PrimaryFailure);
-        Assert.Null(GraphFailures.Inspect(primary!));
+        Assert.Null(GraphFailures.Inspect(primary));
         Assert.True(facts.MarkerRolledBack);
         Assert.True(facts.MarkerReleased);
         Assert.True(facts.FinalIdentityVerified);
@@ -530,7 +535,7 @@ public sealed class GraphMutationScopeTests
         Assert.True(facts.CloseCompleted);
         Assert.True(facts.GatesReleased);
         Assert.Empty(facts.CleanupFailures);
-        Assert.Null(GraphFailures.Inspect(primary!));
+        Assert.Null(GraphFailures.Inspect(primary));
         Assert.Equal((1L, 1L, 1L), remaining);
     }
 
@@ -870,7 +875,7 @@ public sealed class GraphMutationScopeTests
             Assert.True(facts.GatesReleased);
             Assert.Equal((11L, 2L, 2L), remaining);
             Assert.Equal((1L, 1L, 1L), aborted);
-            Assert.Null(GraphFailures.Inspect(primary!));
+            Assert.Null(GraphFailures.Inspect(primary));
             Assert.Equal(0, database.Probe.OpenReaders);
         }
         finally
@@ -1097,7 +1102,7 @@ public sealed class GraphMutationScopeTests
             Assert.True(facts.GatesReleased);
             Assert.Equal((11L, 2L, 2L), remaining);
             Assert.Equal((1L, 1L, 1L), aborted);
-            Assert.Null(GraphFailures.Inspect(primary!));
+            Assert.Null(GraphFailures.Inspect(primary));
             Assert.Equal(0, database.Probe.OpenReaders);
         }
         finally
@@ -1350,7 +1355,7 @@ public sealed class GraphMutationScopeTests
         Assert.True(facts.CloseCompleted);
         Assert.True(facts.GatesReleased);
         Assert.Equal((11L, 2L, 1L), remaining);
-        Assert.Null(GraphFailures.Inspect(primary!));
+        Assert.Null(GraphFailures.Inspect(primary));
     }
 
     [Theory]
@@ -1507,9 +1512,13 @@ public sealed class GraphMutationScopeTests
             : await MySqlTestDeadlock.AbortHostAsync(
                 context,
                 writer,
-                async (sql, token) =>
+                async (sql, callbackCancellationToken) =>
                 {
-                    _ = await MySqlGraphCommand.ExecuteAsync(scope.Lease, execution, sql, null, token);
+                    _ = await MySqlGraphCommand.ExecuteAsync(scope.Lease,
+                        execution,
+                        sql,
+                        null,
+                        callbackCancellationToken);
                 },
                 cancellationToken);
 
@@ -1556,7 +1565,7 @@ public sealed class GraphMutationScopeTests
 
         Assert.Equal((1L, 1L, 1L), committed);
         Assert.Equal(2, finalValue);
-        Assert.Null(GraphFailures.Inspect(primary!));
+        Assert.Null(GraphFailures.Inspect(primary));
         Assert.True(facts.CloseCompleted);
         Assert.True(facts.GatesReleased);
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -1668,6 +1677,10 @@ public sealed class GraphMutationScopeTests
             }
 
             disposal = Record
+
+                // WHY: The barrier is released and all probe tasks are drained before the scope, host and token source
+                // dispose.
+                // ReSharper disable once AccessToDisposedClosure
                 .ExceptionAsync(async () => await scope.DisposeAsync())
                 .AsTask();
 
@@ -1679,7 +1692,15 @@ public sealed class GraphMutationScopeTests
                     await using var unexpected = await MySqlGraphSessionLease.OpenAsync(
                         binding.Rental,
                         execution,
+
+                        // WHY: The barrier is released and all probe tasks are drained before the scope, host and token
+                        // source dispose.
+                        // ReSharper disable once AccessToDisposedClosure
                         host,
+
+                        // WHY: The barrier is released and all probe tasks are drained before the scope, host and token
+                        // source dispose.
+                        // ReSharper disable once AccessToDisposedClosure
                         overlapCancellation.Token);
                 })
                 .AsTask();
@@ -1934,10 +1955,13 @@ public sealed class GraphMutationScopeTests
     )
     {
         // WHY: A database identifier cannot be passed as a SQL value parameter; use the native delimiter.
-        var sql = "USE "
-            + context
-                .GetService<ISqlGenerationHelper>()
-                .DelimitIdentifier(database);
+        var sql = $$"""
+            USE {{
+                context
+                    .GetService<ISqlGenerationHelper>()
+                    .DelimitIdentifier(database)
+            }}
+            """;
 
         return context.Database.ExecuteSqlRawAsync(sql, cancellationToken);
     }
@@ -2313,7 +2337,7 @@ public sealed class GraphMutationScopeTests
             await using var command = connection.CreateCommand();
 
             // WHY: The fixture owns this generated identifier; production code never interpolates a host address.
-            command.CommandText = "USE `" + _database + "`";
+            command.CommandText = $$"""USE `{{_database}}`""";
             await command.ExecuteNonQueryAsync(cancellationToken);
             Changed = true;
         }

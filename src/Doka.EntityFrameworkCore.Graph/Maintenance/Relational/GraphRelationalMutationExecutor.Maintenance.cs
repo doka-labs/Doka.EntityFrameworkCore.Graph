@@ -19,8 +19,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphAdjacenc
             requirements.Add(new GraphSupportRequirement("UnrestrictedMaintenanceScopeRequired"));
         }
 
-        if (!binding.ExplicitStructural
-            && binding.Descriptor.TimePolicy is not null)
+        if (binding is { ExplicitStructural: false, Descriptor.TimePolicy: not null })
         {
             requirements.Add(new GraphSupportRequirement("ExplicitStructuralViewRequired"));
         }
@@ -53,15 +52,15 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphAdjacenc
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        RunAsync(
-            binding,
-            (store, token) => GraphRelationalMaintenance.InspectAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        where TEdgeKey : notnull => RunAsync(
+        binding,
+        (store, callbackCancellationToken) =>
+            GraphRelationalMaintenance.InspectAsync<TGraphKey, TNodeKey, TEdgeKey>(
                 store,
                 binding,
                 options,
-                token),
-            cancellationToken);
+                callbackCancellationToken),
+        cancellationToken);
 
     /// <inheritdoc />
     public Task<GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>> PlanRebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -71,15 +70,15 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphAdjacenc
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        RunAsync(
-            binding,
-            (store, token) => GraphRelationalMaintenance.PreviewAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        where TEdgeKey : notnull => RunAsync(
+        binding,
+        (store, callbackCancellationToken) =>
+            GraphRelationalMaintenance.PreviewAsync<TGraphKey, TNodeKey, TEdgeKey>(
                 store,
                 binding,
                 mode,
-                token),
-            cancellationToken);
+                callbackCancellationToken),
+        cancellationToken);
 
     /// <inheritdoc />
     public Task<GraphRebuildReceipt<TGraphKey>> RebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -88,45 +87,44 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphAdjacenc
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        RunAsync(
-            binding,
-            async (store, token) =>
+        where TEdgeKey : notnull => RunAsync(
+        binding,
+        async (store, callbackCancellationToken) =>
+        {
+            var descriptor = binding.Descriptor;
+
+            if (descriptor.Adjacency is null)
             {
-                var descriptor = binding.Descriptor;
+                return new GraphRebuildReceipt<TGraphKey>(binding.Graph, GraphRebuildMode.WritePaused, []);
+            }
 
-                if (descriptor.Adjacency is null)
-                {
-                    return new GraphRebuildReceipt<TGraphKey>(binding.Graph, GraphRebuildMode.WritePaused, []);
-                }
+            var before = await GraphRelationalMaintenance
+                .InspectAsync<TGraphKey, TNodeKey, TEdgeKey>(
+                    store,
+                    binding,
+                    new GraphValidationOptions
+                    {
+                        Areas = GraphValidationAreas.Structure,
+                    },
+                    callbackCancellationToken)
+                .ConfigureAwait(false);
 
-                var before = await GraphRelationalMaintenance
-                    .InspectAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                        store,
-                        binding,
-                        new GraphValidationOptions
-                        {
-                            Areas = GraphValidationAreas.Structure,
-                        },
-                        token)
-                    .ConfigureAwait(false);
+            if (!before.IsValid)
+            {
+                throw GraphRelationalAdjacencyState.Invalid(
+                    "Authoritative graph findings prevent rebuilding its configured derived structures.");
+            }
 
-                if (!before.IsValid)
-                {
-                    throw GraphRelationalAdjacencyState.Invalid(
-                        "Authoritative graph findings prevent rebuilding its configured derived structures.");
-                }
+            _ = await GraphRelationalAdjacencyState
+                .RebuildAsync(store, callbackCancellationToken)
+                .ConfigureAwait(false);
 
-                _ = await GraphRelationalAdjacencyState
-                    .RebuildAsync(store, token)
-                    .ConfigureAwait(false);
+            Changed();
 
-                Changed();
-
-                return new GraphRebuildReceipt<TGraphKey>(
-                    binding.Graph,
-                    GraphRebuildMode.WritePaused,
-                    [new GraphDerivedStructure(descriptor.Identity)]);
-            },
-            cancellationToken);
+            return new GraphRebuildReceipt<TGraphKey>(
+                binding.Graph,
+                GraphRebuildMode.WritePaused,
+                [new GraphDerivedStructure(descriptor.Identity)]);
+        },
+        cancellationToken);
 }

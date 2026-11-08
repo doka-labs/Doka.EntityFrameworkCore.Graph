@@ -86,21 +86,22 @@ internal readonly record struct GraphOnlineRebuildObservation(
             _ => false,
         };
 
-    internal GraphRebuildActivationState Activation => !MatchesOperation || !IsCoherent
-        ? GraphRebuildActivationState.Unknown
-        : Generation == 0
-            ? GraphRebuildActivationState.NoReplacementActive
-            : ActiveGeneration == Generation
-                ? GraphRebuildActivationState.ReplacementActive
-                : ActiveGeneration == PreviousGeneration
-                    ? GraphRebuildActivationState.NoReplacementActive
-                    : GraphRebuildActivationState.Unknown;
+    internal GraphRebuildActivationState Activation => true switch
+    {
+        _ when !MatchesOperation || !IsCoherent => GraphRebuildActivationState.Unknown,
+        _ when Generation == 0 => GraphRebuildActivationState.NoReplacementActive,
+        _ when ActiveGeneration == Generation => GraphRebuildActivationState.ReplacementActive,
+        _ when ActiveGeneration == PreviousGeneration => GraphRebuildActivationState.NoReplacementActive,
+        _ => GraphRebuildActivationState.Unknown,
+    };
 
-    internal GraphRecoveryRequirement Recovery => !MatchesOperation || !IsCoherent
-        ? GraphRecoveryRequirement.Unknown
-        : Stage is GraphOnlineRebuildStage.Cleaned or GraphOnlineRebuildStage.Aborted
-            ? GraphRecoveryRequirement.NotRequired
-            : GraphRecoveryRequirement.Required;
+    internal GraphRecoveryRequirement Recovery => true switch
+    {
+        _ when !MatchesOperation || !IsCoherent => GraphRecoveryRequirement.Unknown,
+        _ when Stage is GraphOnlineRebuildStage.Cleaned or GraphOnlineRebuildStage.Aborted => GraphRecoveryRequirement
+            .NotRequired,
+        _ => GraphRecoveryRequirement.Required,
+    };
 }
 
 /// <summary>Separates one current native phase from the shared Host callback/commit protocol.</summary>
@@ -119,7 +120,7 @@ internal interface IGraphOnlineRebuildExecutor
     Task<GraphOnlineRebuildObservation> ObserveOnlineRebuildAsync<TGraphKey>(
         GraphMutationBinding<TGraphKey> binding,
         GraphOnlineRebuildOperation? operation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull;
 
@@ -128,7 +129,7 @@ internal interface IGraphOnlineRebuildExecutor
         GraphMutationBinding<TGraphKey> binding,
         GraphOnlineRebuildOperation operation,
         GraphRebuildPhaseKind phase,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull

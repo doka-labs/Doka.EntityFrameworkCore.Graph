@@ -72,7 +72,7 @@ public sealed class GraphInstalledOwnerWarningTests
             var owner = binding.Descriptor.Workset.Model.FindEntityType(binding.Descriptor.Workset.OwnerEntityName)!;
             var helper = context.GetService<ISqlGenerationHelper>();
             var address = helper.DelimitIdentifier(owner.GetTableName()!, owner.GetSchema());
-            gate.Prefix = "INSERT INTO " + address + " ";
+            gate.Prefix = $$"""INSERT INTO {{address}} """;
             Assert.Equal(8, owner.FindProperty("G0")!.GetMaxLength());
             var execution = new GraphExecutionScope(
                 new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
@@ -87,8 +87,8 @@ public sealed class GraphInstalledOwnerWarningTests
                 cancellationToken));
 
             gate.Armed = false;
-            var rows = await ScalarAsync(context, "SELECT COUNT(*) FROM " + address, cancellationToken);
-            var stored = await ScalarAsync(context, "SELECT `G0` FROM " + address, cancellationToken);
+            var rows = await ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{address}}""", cancellationToken);
+            var stored = await ScalarAsync(context, $$"""SELECT `G0` FROM {{address}}""", cancellationToken);
 
             // Assert
             Assert.NotEmpty(warnings);

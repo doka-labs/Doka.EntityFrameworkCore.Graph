@@ -57,12 +57,14 @@ internal sealed class GraphRelationalHostSourceBefore : IAsyncDisposable
     internal static async ValueTask<GraphRelationalHostSourceBefore> CaptureAsync(
         GraphRelationalMutationStore store,
         GraphSourceDescriptor source,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var properties = GraphRelationalMutationSelection.Snapshot(store.Binding.Descriptor, source.Metadata);
         var fields = new List<GraphRelationalMutationInputColumn>();
 
+        // WHY: Keep each value column name aligned with the physical property index used by the capture projection.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < properties.Count; index++)
         {
             var property = properties[index];
@@ -139,7 +141,7 @@ internal sealed class GraphRelationalHostSourceBefore : IAsyncDisposable
             .ToArray();
 
         var stage = await store
-            .CreateInputStageAsync(fields, token)
+            .CreateInputStageAsync(fields, cancellationToken)
             .ConfigureAwait(false);
 
         var result = new GraphRelationalHostSourceBefore(
@@ -156,7 +158,7 @@ internal sealed class GraphRelationalHostSourceBefore : IAsyncDisposable
         try
         {
             await result
-                .CaptureRowsAsync(fields.Count, token)
+                .CaptureRowsAsync(fields.Count, cancellationToken)
                 .ConfigureAwait(false);
 
             return result;
@@ -182,7 +184,7 @@ internal sealed class GraphRelationalHostSourceBefore : IAsyncDisposable
 
     private async ValueTask CaptureRowsAsync(
         int fieldCount,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var projection = await _store
@@ -190,22 +192,27 @@ internal sealed class GraphRelationalHostSourceBefore : IAsyncDisposable
                 Source,
                 (row, roots) =>
                     ProjectCells(row, roots, fieldCount),
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         // WHY: Old principal identities and membership belong to this one native snapshot.
         // Project their complete scalar coordinates in SQL instead of issuing ReadKey per owner.
         await _stage
-            .FillQueryAsync(projection, token)
+            .FillQueryAsync(projection, cancellationToken)
             .ConfigureAwait(false);
 
         await _stage
-            .ForceDatabaseAsync(token)
+            .ForceDatabaseAsync(cancellationToken)
             .ConfigureAwait(false);
 
         // WHY: FirstOrDefault's default value is never proof that a principal exists. Reject
         // absent/ambiguous native joins before the Host delegate, using the projected cardinality.
-        await foreach (var row in ReadAsync(token)
+        await foreach (var row in ReadAsync(cancellationToken)
+
+            // WHY: ReadAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             row.Dispose();
@@ -228,6 +235,8 @@ internal sealed class GraphRelationalHostSourceBefore : IAsyncDisposable
                 typeof(object));
         }
 
+        // WHY: Keep ordered index access to project retained canonical keys in their frozen key order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _keys.Count; index++)
         {
             var key = _keys[index];
@@ -312,24 +321,27 @@ internal sealed class GraphRelationalHostSourceBefore : IAsyncDisposable
     /// <summary>Excludes an old physical point already owned by an actual tracked before/after transition.</summary>
     internal ValueTask MarkHandledAsync(
         GraphRelationalMutationRow point,
-        CancellationToken token
-    ) =>
-        _stage.MarkPhysicalHandledAsync(_store.Binding.Descriptor, point, _locator, _handled, token);
+        CancellationToken cancellationToken
+    ) => _stage.MarkPhysicalHandledAsync(_store.Binding.Descriptor, point, _locator, _handled, cancellationToken);
 
     /// <summary>Tests old physical membership using the original native key domain, including removed owners.</summary>
     internal ValueTask<bool> ContainsAsync(
         GraphRelationalMutationRow point,
-        CancellationToken token
-    ) =>
-        _stage.ContainsPhysicalAsync(_store.Binding.Descriptor, point, _locator, token);
+        CancellationToken cancellationToken
+    ) => _stage.ContainsPhysicalAsync(_store.Binding.Descriptor, point, _locator, cancellationToken);
 
     /// <summary>Restores bounded unhandled old rows without consulting any changed live principal.</summary>
     internal async IAsyncEnumerable<GraphRelationalMutationRow> ReadAsync(
-        [EnumeratorCancellation] CancellationToken token
+        [EnumeratorCancellation] CancellationToken cancellationToken
     )
     {
         await foreach (var captured in _stage
-            .ReadAsync(token)
+            .ReadAsync(cancellationToken)
+
+            // WHY: ReadAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             if (Convert.ToInt64(captured.Values[_valid], CultureInfo.InvariantCulture) != 1)
@@ -355,6 +367,8 @@ internal sealed class GraphRelationalHostSourceBefore : IAsyncDisposable
 
             try
             {
+                // WHY: Keep ordered index access to reconstruct captured key coordinates in their frozen key order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < _keys.Count; index++)
                 {
                     var key = _keys[index];
@@ -405,8 +419,7 @@ internal sealed class GraphRelationalHostSourceBefore : IAsyncDisposable
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     private sealed record KeyCells(
         GraphKeyDescriptor Key,

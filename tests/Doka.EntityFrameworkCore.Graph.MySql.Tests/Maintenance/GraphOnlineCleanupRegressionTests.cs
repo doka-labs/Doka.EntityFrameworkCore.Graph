@@ -22,8 +22,13 @@ public sealed class GraphOnlineCleanupRegressionTests
         {
             var cases = new TheoryData<string, string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in new[] { "nodes", "originals", "both" })
                 {
                     cases.Add(target.Alias, layout, "graph-detach-remaining");
@@ -49,11 +54,11 @@ public sealed class GraphOnlineCleanupRegressionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, layout, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, layout, cancellationToken);
         await using var caller = database.CreateContext();
-        await caller.Database.OpenConnectionAsync(token);
-        using var forward = CancellationTokenSource.CreateLinkedTokenSource(token);
+        await caller.Database.OpenConnectionAsync(cancellationToken);
+        using var forward = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var cleanups = 0;
         var rollbackRows = -1L;
         var source = "unselected-cleanup-control";
@@ -64,29 +69,32 @@ public sealed class GraphOnlineCleanupRegressionTests
         var failure = await Record.ExceptionAsync(() => Scope(caller)
             .Maintenance()
             .RebuildOnlineAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
                     if (phase.Kind is GraphRebuildPhaseKind.Cleanup)
                     {
                         cleanups++;
                     }
 
+                    // WHY: RebuildOnlineAsync awaits each phase callback before the captured test resources leave
+                    // scope.
+                    // ReSharper disable once AccessToDisposedClosure
                     await using (var host = database.CreateContext())
                     await using (var transaction = await host.Database.BeginTransactionAsync(
                         phase.RequiredIsolation,
-                        cancellation))
+                        callbackCancellationToken))
                     {
-                        await phase.ExecuteAsync(Scope(host), cancellation);
+                        await phase.ExecuteAsync(Scope(host), callbackCancellationToken);
 
                         if (scenario is "rollback-cleanup"
                             && cleanups == 2)
                         {
-                            await transaction.RollbackAsync(cancellation);
+                            await transaction.RollbackAsync(callbackCancellationToken);
 
                             return;
                         }
 
-                        await transaction.CommitAsync(cancellation);
+                        await transaction.CommitAsync(callbackCancellationToken);
                     }
 
                     if (phase.Kind is not GraphRebuildPhaseKind.Cleanup
@@ -96,12 +104,19 @@ public sealed class GraphOnlineCleanupRegressionTests
                     }
 
                     source = await SelectRetiredSourceAsync(
+
+                        // WHY: RebuildOnlineAsync awaits each phase callback before the captured test resources leave
+                        // scope.
+                        // ReSharper disable once AccessToDisposedClosure
                         caller,
                         scenario is "host-delete-zero-owner",
                         scenario is "graph-detach-remaining",
-                        cancellation);
+                        callbackCancellationToken);
 
-                    control = await ReadControlAsync(caller, source, cancellation);
+                    // WHY: RebuildOnlineAsync awaits each phase callback before the captured test resources leave
+                    // scope.
+                    // ReSharper disable once AccessToDisposedClosure
+                    control = await ReadControlAsync(caller, source, callbackCancellationToken);
                     _output.WriteLine(
                         "ONLINE_CLEANUP_RETIRED_CONTROL "
                         + JsonSerializer.Serialize(
@@ -125,17 +140,20 @@ public sealed class GraphOnlineCleanupRegressionTests
                             "The native control did not establish its retired FK case.");
                     }
 
+                    // WHY: RebuildOnlineAsync awaits each phase callback before the captured test resources leave
+                    // scope.
+                    // ReSharper disable once AccessToDisposedClosure
                     await using var writer = database.CreateContext();
                     await using var write = await writer.Database.BeginTransactionAsync(
                         IsolationLevel.RepeatableRead,
-                        cancellation);
+                        callbackCancellationToken);
 
                     if (scenario is "graph-detach-remaining")
                     {
                         await Scope(writer)
                             .Mutations()
                             .Node(source)
-                            .DetachAsync(cancellation);
+                            .DetachAsync(callbackCancellationToken);
                     }
                     else if (scenario is "host-delete-remaining" or "host-delete-zero-owner")
                     {
@@ -144,10 +162,10 @@ public sealed class GraphOnlineCleanupRegressionTests
                             .SingleAsync(
                                 row =>
                                     row.GraphId == 7 && row.From == source,
-                                cancellation);
+                                callbackCancellationToken);
 
                         writer.Remove(original);
-                        await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync, cancellation);
+                        await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync, callbackCancellationToken);
                     }
                     else
                     {
@@ -161,16 +179,19 @@ public sealed class GraphOnlineCleanupRegressionTests
                                 Payload = "ok",
                             });
 
-                        await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync, cancellation);
+                        await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync, callbackCancellationToken);
                     }
 
                     liveWrite = await Scope(writer)
-                        .CanReachAsync("first", "second", cancellation);
+                        .CanReachAsync("first", "second", callbackCancellationToken);
 
-                    await write.CommitAsync(cancellation);
+                    await write.CommitAsync(callbackCancellationToken);
 
                     if (scenario is "cancel-cleanup")
                     {
+                        // WHY: RebuildOnlineAsync awaits each phase callback before the captured test resources leave
+                        // scope.
+                        // ReSharper disable once AccessToDisposedClosure
                         await forward.CancelAsync();
                     }
                 },
@@ -178,11 +199,11 @@ public sealed class GraphOnlineCleanupRegressionTests
 
         var before = await Scope(caller)
             .Maintenance()
-            .InspectOnlineRebuildAsync(token);
+            .InspectOnlineRebuildAsync(cancellationToken);
 
         if (scenario is "rollback-cleanup")
         {
-            rollbackRows = (await ReadControlAsync(caller, source, token)).RetiredRows;
+            rollbackRows = (await ReadControlAsync(caller, source, cancellationToken)).RetiredRows;
         }
 
         await using var recovery = database.CreateContext();
@@ -190,30 +211,32 @@ public sealed class GraphOnlineCleanupRegressionTests
         var recovered = await Scope(recovery)
             .Maintenance()
             .RecoverOnlineRebuildAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
                     recoveryCalls++;
                     await using var host = database.CreateContext();
                     await using var transaction = await host.Database.BeginTransactionAsync(
                         phase.RequiredIsolation,
-                        cancellation);
+                        callbackCancellationToken);
 
-                    await phase.ExecuteAsync(Scope(host), cancellation);
-                    await transaction.CommitAsync(cancellation);
+                    await phase.ExecuteAsync(Scope(host), callbackCancellationToken);
+                    await transaction.CommitAsync(callbackCancellationToken);
                 },
-                token);
+                cancellationToken);
 
-        var remaining = await ReadControlAsync(caller, source, token);
-        await using var inspection = await caller.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        var remaining = await ReadControlAsync(caller, source, cancellationToken);
+        await using var inspection =
+            await caller.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var validation = await Scope(caller)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         var reachable = await Scope(caller)
-            .CanReachAsync("first", "second", token);
+            .CanReachAsync("first", "second", cancellationToken);
 
         var chain = await Scope(caller)
-            .CanReachAsync("chain-001", "chain-073", token);
+            .CanReachAsync("chain-001", "chain-073", cancellationToken);
 
         // Assert
         if (scenario is not ("rollback-cleanup" or "cancel-cleanup"))
@@ -258,12 +281,14 @@ public sealed class GraphOnlineCleanupRegressionTests
     private async Task<NativeDatabase> CreateAsync(
         string target,
         string layout,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        var database = await MaintenanceFixture.CreateAsync(_servers, target, layout, true, token, online: true);
+        var database =
+            await MaintenanceFixture.CreateAsync(_servers, target, layout, true, cancellationToken, online: true);
+
         await using var host = database.CreateContext();
-        await host.Database.OpenConnectionAsync(token);
+        await host.Database.OpenConnectionAsync(cancellationToken);
 
         for (var index = 1; index <= 73; index++)
         {
@@ -271,10 +296,10 @@ public sealed class GraphOnlineCleanupRegressionTests
             var name = "chain-" + index.ToString("D3", CultureInfo.InvariantCulture);
             await host.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO `MaintNodes` (`StorageId`,`GraphId`,`Id`,`Enabled`,`Payload`)
-                 VALUES (UNHEX({node}),7,{name},1,'ok')
-                 """,
-                token);
+                INSERT INTO `MaintNodes` (`StorageId`,`GraphId`,`Id`,`Enabled`,`Payload`)
+                VALUES (UNHEX({node}),7,{name},1,'ok')
+                """,
+                cancellationToken);
 
             if (index < 73)
             {
@@ -282,34 +307,35 @@ public sealed class GraphOnlineCleanupRegressionTests
                 var next = "chain-" + (index + 1).ToString("D3", CultureInfo.InvariantCulture);
                 await host.Database.ExecuteSqlInterpolatedAsync(
                     $"""
-                     INSERT INTO `MaintOriginals` (`StorageId`,`GraphId`,`From`,`To`,`Kind`,`Enabled`)
-                     VALUES (UNHEX({original}),7,{name},{next},'D',1)
-                     """,
-                    token);
+                    INSERT INTO `MaintOriginals` (`StorageId`,`GraphId`,`From`,`To`,`Kind`,`Enabled`)
+                    VALUES (UNHEX({original}),7,{name},{next},'D',1)
+                    """,
+                    cancellationToken);
             }
         }
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         await Scope(host)
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
-        await transaction.CommitAsync(token);
+        await transaction.CommitAsync(cancellationToken);
 
         return database;
     }
 
     private static GraphScope<long, string, Guid> Scope(
         NativeContext host
-    ) =>
-        host
-            .Graph<MaintenanceFixture.NamedGraph>()
-            .InGraph(7L);
+    ) => host
+        .Graph<MaintenanceFixture.NamedGraph>()
+        .InGraph(7L);
 
     private static async Task<Control> ReadControlAsync(
         NativeContext host,
         string from,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var descriptor = GraphModelMapping.Get(host.Model, typeof(MaintenanceFixture.NamedGraph))
@@ -332,46 +358,47 @@ public sealed class GraphOnlineCleanupRegressionTests
             map is null
                 ? [arc, owner, original]
                 : [arc, owner, map, original],
-            operationToken: token);
+            operationCancellationToken: cancellationToken);
 
         var owners = await CountAsync(
             map is null
                 ? [owner, original]
                 : [owner, map, original],
-            operationToken: token);
+            operationCancellationToken: cancellationToken);
 
         long retired = 0;
 
+        // WHY: Read each retired native table count before adding it to the shared cleanup total.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var table in descriptor.Tables.Where(table => table.Role is not GraphAdjacencyTableRole.Scope))
         {
             retired += await MaintenanceFixture.ScalarAsync(
                 host,
-                "SELECT COUNT(*) FROM `"
-                + table.TableName
-                + "` WHERE `S0` = 7 AND `Generation` <> (SELECT `ActiveGeneration` FROM `Maint_Scope` WHERE `S0`=7)",
-                token);
+                $$"""
+                SELECT COUNT(*) FROM `{{table.TableName}}`
+                WHERE `S0` = 7 AND `Generation` <> (SELECT `ActiveGeneration` FROM `Maint_Scope`
+                WHERE `S0`=7)
+                """,
+                cancellationToken);
         }
 
         var phase = await MaintenanceFixture.ScalarAsync(
             host,
             "SELECT `OnlinePhase` FROM `Maint_Scope` WHERE `S0`=7",
-            token);
+            cancellationToken);
 
         return new Control(arcs, owners, retired, (byte)phase);
 
         async Task<long> CountAsync(
             IEntityType[] path,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             var relation = OriginalRelation(host, path, "a");
-            var text = "SELECT COUNT(*) "
-                + relation.From
-                + " WHERE "
-                + relation.Predicate
-                + " AND "
-                + relation.HostAlias
-                + ".`From`=@source";
+            var text = $$"""
+                SELECT COUNT(*) {{relation.From}}
+                WHERE {{relation.Predicate}} AND {{relation.HostAlias}}.`From`=@source
+                """;
 
             await using var command = host
                 .Database
@@ -381,7 +408,8 @@ public sealed class GraphOnlineCleanupRegressionTests
             command.CommandText = text;
             command.Parameters.Add(new MySqlParameter("source", from));
 
-            return Convert.ToInt64(await command.ExecuteScalarAsync(operationToken), CultureInfo.InvariantCulture);
+            return Convert.ToInt64(await command.ExecuteScalarAsync(operationCancellationToken),
+                CultureInfo.InvariantCulture);
         }
     }
 
@@ -390,7 +418,7 @@ public sealed class GraphOnlineCleanupRegressionTests
         NativeContext host,
         bool ownerOnly,
         bool excludeAnchor,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var descriptor = GraphModelMapping.Get(host.Model, typeof(MaintenanceFixture.NamedGraph))
@@ -434,46 +462,32 @@ public sealed class GraphOnlineCleanupRegressionTests
                 key[index]
                     .GetColumnName(store)!);
 
-            identity[index] = owners.HostAlias + "." + column + "=" + arcs.HostAlias + "." + column;
+            identity[index] = $$"""{{owners.HostAlias}}.{{column}}={{arcs.HostAlias}}.{{column}}""";
         }
 
         // WHY: LIMIT cleanup may choose a different native access plan. Select the observed FK
         // condition using full original identity, rather than guessing which 64 arcs disappeared.
-        var source = owners.HostAlias + ".`From`";
-        var exists = "EXISTS (SELECT 1 "
-            + arcs.From
-            + " WHERE "
-            + arcs.Predicate
-            + " AND "
-            + string.Join(" AND ", identity)
-            + ")";
+        var source = $$"""{{owners.HostAlias}}.`From`""";
+        var exists = $$"""
+            EXISTS (SELECT 1 {{arcs.From}} WHERE {{arcs.Predicate}} AND {{string.Join(" AND ", identity)}})
+            """;
 
         await using var command = host
             .Database
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "SELECT "
-            + source
-            + " "
-            + owners.From
-            + " WHERE "
-            + owners.Predicate
-            + " AND "
-            + source
-            + " LIKE 'chain-%' AND "
-            + (ownerOnly
-                ? "NOT "
-                : "")
-            + exists
-            + (excludeAnchor
-                ? " AND " + source + " <> 'chain-001'"
-                : "")
-            + " ORDER BY "
-            + source
-            + " LIMIT 1";
+        command.CommandText = $$"""
+            SELECT {{source}} {{owners.From}}
+            WHERE {{owners.Predicate}} AND {{source}} LIKE 'chain-%' AND
+            {{(ownerOnly ? "NOT " : "")}}{{exists}}{{
+                (excludeAnchor
+                    ? $$""" AND {{source}} <> 'chain-001'"""
+                    : "")
+            }} ORDER BY {{source}} LIMIT 1
+            """;
 
-        return await command.ExecuteScalarAsync(token) as string
+        return await command.ExecuteScalarAsync(cancellationToken) as string
             ?? throw new InvalidOperationException("The actual retired FK dependency selection returned no case.");
     }
 
@@ -486,12 +500,9 @@ public sealed class GraphOnlineCleanupRegressionTests
     {
         var sql = host.GetService<ISqlGenerationHelper>();
         var first = prefix + "0";
-        var text = "FROM "
-            + sql.DelimitIdentifier(
-                path[0]
-                    .GetTableName()!)
-            + " "
-            + first;
+        var text = $$"""
+            FROM {{sql.DelimitIdentifier(path[0].GetTableName()!)}} {{first}}
+            """;
 
         for (var index = 1; index < path.Length; index++)
         {
@@ -517,38 +528,34 @@ public sealed class GraphOnlineCleanupRegressionTests
 
             for (var component = 0; component < equality.Length; component++)
             {
-                equality[component] = left
-                    + "."
-                    + sql.DelimitIdentifier(
-                        foreign
-                            .Properties[component]
-                            .GetColumnName(childStore)!)
-                    + "="
-                    + right
-                    + "."
-                    + sql.DelimitIdentifier(
-                        foreign
-                            .PrincipalKey
-                            .Properties[component]
-                            .GetColumnName(parentStore)!);
+                equality[component] = $$"""
+                    {{left}}.{{
+                        sql.DelimitIdentifier(
+                            foreign
+                                .Properties[component]
+                                .GetColumnName(childStore)!)
+                    }}={{right}}.{{
+                        sql.DelimitIdentifier(
+                            foreign
+                                .PrincipalKey
+                                .Properties[component]
+                                .GetColumnName(parentStore)!)
+                    }}
+                    """;
             }
 
-            text += " JOIN "
-                + sql.DelimitIdentifier(
-                    path[index]
-                        .GetTableName()!)
-                + " "
-                + right
-                + " ON "
-                + string.Join(" AND ", equality);
+            text += $$"""
+                 JOIN {{sql.DelimitIdentifier(path[index].GetTableName()!)}} {{right}} ON
+                {{string.Join(" AND ", equality)}}
+                """;
         }
 
         return new OriginalJoin(
             text,
-            first
-            + ".`S0`=7 AND "
-            + first
-            + ".`Generation` <> (SELECT `ActiveGeneration` FROM `Maint_Scope` WHERE `S0`=7)",
+            $$"""
+            {{first}}.`S0`=7 AND {{first}}.`Generation` <> (SELECT `ActiveGeneration` FROM `Maint_Scope`
+            WHERE `S0`=7)
+            """,
             prefix + (path.Length - 1).ToString(CultureInfo.InvariantCulture));
     }
 

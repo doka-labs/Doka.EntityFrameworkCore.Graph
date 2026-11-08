@@ -6,8 +6,7 @@ internal static class GraphMutationVersionIdentity
     internal static string CoordinateName(
         GraphKeyComponentDescriptor component,
         int index
-    ) =>
-        index.ToString(CultureInfo.InvariantCulture)
+    ) => index.ToString(CultureInfo.InvariantCulture)
         + "|"
         + (component.Property is { } property
             ? property.Metadata.DeclaringType.Name + ":" + property.Name
@@ -35,11 +34,15 @@ internal static class GraphMutationVersionIdentity
             .Select(source => source.GraphKey)
             .FirstOrDefault(key => key is not null);
 
-        var graphKey = graphShape is null
-            ? state.Graph.Count == 0
-                ? binding.Descriptor.FixedInstanceKey
-                : throw Invalid("A fixed instance token has an unexpected mapped key projection.")
-            : Compose(graphShape, state.Graph);
+        var graphKey = graphShape switch
+        {
+            null => true switch
+            {
+                _ when state.Graph.Count == 0 => binding.Descriptor.FixedInstanceKey,
+                _ => throw Invalid("A fixed instance token has an unexpected mapped key projection."),
+            },
+            _ => Compose(graphShape, state.Graph),
+        };
 
         if (graphKey is byte[] bytes)
         {
@@ -77,7 +80,7 @@ internal static class GraphMutationVersionIdentity
                 throw Invalid("The transported node identity has another source role.");
             }
 
-            node = GraphValue.Specified<TNodeKey>(
+            node = GraphValue.Specified(
                 Compose(source.Key!, state.LogicalIdentity[0].Values, native: true)
                     is TNodeKey key
                     ? key
@@ -129,8 +132,7 @@ internal static class GraphMutationVersionIdentity
 
         GraphSourceDescriptor Source(
             string path
-        ) =>
-            binding.Descriptor.Sources.SingleOrDefault(source => source.Path == path)
+        ) => binding.Descriptor.Sources.SingleOrDefault(source => source.Path == path)
             ?? throw Invalid("The transported identity source is not part of the configured definition.");
 
         TNodeKey Endpoint(
@@ -195,6 +197,5 @@ internal static class GraphMutationVersionIdentity
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

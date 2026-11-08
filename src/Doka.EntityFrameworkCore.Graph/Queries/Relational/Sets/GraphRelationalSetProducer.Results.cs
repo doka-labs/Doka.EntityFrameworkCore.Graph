@@ -32,43 +32,37 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             var fields = RowMetadata
                 .GetProperties()
                 .Select(property =>
-                    keys.Contains(property.Name)
-                        ? Tables.Quote(property.Name)
-                        : property.Name == "Sequence"
-                            ? "MIN("
-                            + Tables.Quote("Sequence")
-                            + ") AS "
-                            + Tables.Quote("Sequence")
-                            : property.Name == "Direct"
-                                ? "MAX("
-                                + Tables.Quote("Direct")
-                                + ") AS "
-                                + Tables.Quote("Direct")
-                                : (property.IsNullable
-                                    ? "NULL"
-                                    : "0")
-                                + " AS "
-                                + Tables.Quote(property.Name));
+                    true switch
+                    {
+                        _ when keys.Contains(property.Name) => Tables.Quote(property.Name),
+                        _ when property.Name == "Sequence" =>
+                            $$"""MIN({{Tables.Quote("Sequence")}}) AS {{Tables.Quote("Sequence")}}""",
+                        _ when property.Name == "Direct" =>
+                            $$"""MAX({{Tables.Quote("Direct")}}) AS {{Tables.Quote("Direct")}}""",
+                        _ => $$"""
+                            {{(property.IsNullable ? "NULL" : "0")}} AS {{Tables.Quote(property.Name)}}
+                            """,
+                    });
 
             var self = string.Join(
                 " AND ",
                 NodeKey.Components.Select((_, index) =>
-                    Tables.Quote("O" + index.ToString(CultureInfo.InvariantCulture))
-                    + " = "
-                    + Tables.Quote("K" + index.ToString(CultureInfo.InvariantCulture))));
+                    $$"""
+                    {{Tables.Quote("O" + index.ToString(CultureInfo.InvariantCulture))}} = {{
+                        Tables.Quote("K" + index.ToString(CultureInfo.InvariantCulture))
+                    }}
+                    """));
 
             return Tables.RootSql(
-                "SELECT "
-                + string.Join(", ", fields)
-                + " FROM ("
-                + Tables.RelationSql(_visited)
-                + ") AS "
-                + Tables.Quote("results")
-                + (Request.IncludeAnchor
-                    ? ""
-                    : " WHERE NOT (" + self + ")")
-                + " GROUP BY "
-                + string.Join(", ", keys.Select(Tables.Quote)));
+                $$"""
+                SELECT {{string.Join(", ", fields)}}
+                FROM ({{Tables.RelationSql(_visited)}}) AS {{Tables.Quote("results")}}{{
+                    (Request.IncludeAnchor
+                        ? ""
+                        : $$""" WHERE NOT ({{self}})""")
+                }}
+                GROUP BY {{string.Join(", ", keys.Select(Tables.Quote))}}
+                """);
         }
     }
 

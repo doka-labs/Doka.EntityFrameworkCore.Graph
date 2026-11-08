@@ -18,6 +18,9 @@ internal static partial class MySqlGraphVersions
         await RequireInitializedAsync(protection, role, logicalKey, cancellationToken)
             .ConfigureAwait(false);
 
+        // WHY: RequireAsync walks binding.VersionPreconditions in stored order, completing each native operation
+        // before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < binding.VersionPreconditions.Count; index++)
         {
             await RequireOneAsync(
@@ -47,7 +50,7 @@ internal static partial class MySqlGraphVersions
 
         if (protection.Descriptor.PrivateInstanceProofs is not null)
         {
-            await RequirePrivateAsync(null, operationToken: cancellationToken)
+            await RequirePrivateAsync(null, operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -60,7 +63,8 @@ internal static partial class MySqlGraphVersions
 
             if (protection.PrivateInstanceBefore?.Source.PrivateProofs is not null)
             {
-                await RequirePrivateAsync(protection.PrivateInstanceBefore, operationToken: cancellationToken)
+                await RequirePrivateAsync(protection.PrivateInstanceBefore,
+                        operationCancellationToken: cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -84,25 +88,28 @@ internal static partial class MySqlGraphVersions
 
         if (row?.Source.PrivateProofs is not null)
         {
-            await RequirePrivateAsync(row, operationToken: cancellationToken)
+            await RequirePrivateAsync(row, operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
 
         async ValueTask RequirePrivateAsync(
             MySqlGraphWriteProtection.ProtectedRow? owner,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         ) => await UsePrivateAsync(
                 protection,
                 owner,
-                (binding, _, _, current, callbackToken) =>
+                (binding, _, _, current, callbackCancellationToken) =>
                 {
-                    protection.Frame.Execution.Checkpoint(callbackToken);
+                    protection.Frame.Execution.Checkpoint(callbackCancellationToken);
 
                     if (current is null)
                     {
                         throw Invalid("Initialize the complete existing private proof state before ordinary writes.");
                     }
 
+                    // WHY: RequireInitializedAsync checks binding.Components in stored order and stops at the first
+                    // invalid coordinate.
+                    // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
                     for (var index = 0; index < binding.Components.Count; index++)
                     {
                         if (current.IsNull(0, binding.Components[index], protection.Frame))
@@ -113,7 +120,7 @@ internal static partial class MySqlGraphVersions
 
                     return ValueTask.CompletedTask;
                 },
-                operationToken)
+                operationCancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -197,26 +204,26 @@ internal static partial class MySqlGraphVersions
         GraphVersionProof? privateIncarnation = null;
         if (row?.Source.PrivateProofs is not null)
         {
-            await ReadPrivateAsync(row, operationToken: cancellationToken)
+            await ReadPrivateAsync(row, operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
 
         if (role is GraphVersionRole.Instance
             && protection.Descriptor.PrivateInstanceProofs is not null)
         {
-            await ReadPrivateAsync(null, operationToken: cancellationToken)
+            await ReadPrivateAsync(null, operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
 
         async ValueTask ReadPrivateAsync(
             MySqlGraphWriteProtection.ProtectedRow? privateRow,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         ) => await UsePrivateAsync(
                 protection,
                 privateRow,
-                (binding, _, _, current, callbackToken) =>
+                (binding, _, _, current, callbackCancellationToken) =>
                 {
-                    protection.Frame.Execution.Checkpoint(callbackToken);
+                    protection.Frame.Execution.Checkpoint(callbackCancellationToken);
 
                     if (current is null)
                     {
@@ -224,6 +231,9 @@ internal static partial class MySqlGraphVersions
                             "Initialize the existing state's complete private proofs before reading a version.");
                     }
 
+                    // WHY: CaptureAsync checks binding.Components in stored order and stops at the first invalid
+                    // coordinate.
+                    // ReSharper disable once ForCanBeConvertedToForeach
                     for (var index = 0; index < binding.Components.Count; index++)
                     {
                         var property = binding.Components[index];
@@ -255,7 +265,7 @@ internal static partial class MySqlGraphVersions
 
                     return ValueTask.CompletedTask;
                 },
-                operationToken)
+                operationCancellationToken)
             .ConfigureAwait(false);
 
         var mappedVersion = Mapped(row, GraphRoleKind.Version);
@@ -323,22 +333,21 @@ internal static partial class MySqlGraphVersions
         GraphPrivateProofSchema.Binding binding,
         MySqlGraphPhysicalSource.Page current,
         IProperty property
-    ) =>
-        new(
-            binding.Source.Metadata.Name,
-            property.Name,
-            Array.AsReadOnly(
-                binding
-                    .Address
-                    .Select(address => new GraphVersionField(
-                        address.Name,
-                        GraphScalarValueCodec.Clone(
-                            current.ProviderValue(0, address)
-                                .Value)))
-                    .ToArray()),
-            GraphScalarValueCodec.Clone(
-                current.ProviderValue(0, property)
-                    .Value));
+    ) => new(
+        binding.Source.Metadata.Name,
+        property.Name,
+        Array.AsReadOnly(
+            binding
+                .Address
+                .Select(address => new GraphVersionField(
+                    address.Name,
+                    GraphScalarValueCodec.Clone(
+                        current.ProviderValue(0, address)
+                            .Value)))
+                .ToArray()),
+        GraphScalarValueCodec.Clone(
+            current.ProviderValue(0, property)
+                .Value));
 
     private static async ValueTask<GraphVersionProof?> CaptureInstanceIncarnationAsync(
         MySqlGraphWriteProtection protection,
@@ -352,13 +361,13 @@ internal static partial class MySqlGraphVersions
         var result = Mapped(owner, GraphRoleKind.Incarnation);
         if (owner?.Source.PrivateProofs?.Incarnation is true)
         {
-            await ReadPrivateAsync(owner, operationToken: cancellationToken)
+            await ReadPrivateAsync(owner, operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
 
         if (protection.Descriptor.PrivateInstanceProofs?.Incarnation is true)
         {
-            await ReadPrivateAsync(null, operationToken: cancellationToken)
+            await ReadPrivateAsync(null, operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -372,13 +381,13 @@ internal static partial class MySqlGraphVersions
 
         async ValueTask ReadPrivateAsync(
             MySqlGraphWriteProtection.ProtectedRow? actual,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         ) => await UsePrivateAsync(
                 protection,
                 actual,
-                (binding, _, _, current, callbackToken) =>
+                (binding, _, _, current, callbackCancellationToken) =>
                 {
-                    protection.Frame.Execution.Checkpoint(callbackToken);
+                    protection.Frame.Execution.Checkpoint(callbackCancellationToken);
 
                     if (current is null
                         || result is not null)
@@ -396,7 +405,7 @@ internal static partial class MySqlGraphVersions
 
                     return ValueTask.CompletedTask;
                 },
-                operationToken)
+                operationCancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -439,13 +448,12 @@ internal static partial class MySqlGraphVersions
 
     private static GraphVersionField[] Address(
         MySqlGraphWriteProtection.ProtectedRow row
-    ) =>
-        MySqlGraphSourceQuery
-            .Locator(row.Source)
-            .Select(property => new GraphVersionField(
-                property.Name,
-                GraphScalarValueCodec.Clone(row.NativeValue(property))))
-            .ToArray();
+    ) => MySqlGraphSourceQuery
+        .Locator(row.Source)
+        .Select(property => new GraphVersionField(
+            property.Name,
+            GraphScalarValueCodec.Clone(row.NativeValue(property))))
+        .ToArray();
 
     private static object? Provider(
         IProperty property,
@@ -539,16 +547,16 @@ internal static partial class MySqlGraphVersions
         await RequireLogicalIdentityAsync(scope, binding, expected, actual, cancellationToken)
             .ConfigureAwait(false);
 
-        await RequireProofAsync(expected.Version, actual.Version, operationToken: cancellationToken)
+        await RequireProofAsync(expected.Version, actual.Version, operationCancellationToken: cancellationToken)
             .ConfigureAwait(false);
 
-        await RequireProofAsync(expected.Incarnation, actual.Incarnation, operationToken: cancellationToken)
+        await RequireProofAsync(expected.Incarnation, actual.Incarnation, operationCancellationToken: cancellationToken)
             .ConfigureAwait(false);
 
         if (expected.InstanceIncarnation is { } instance
             && actual.InstanceIncarnation is { } currentInstance)
         {
-            await RequireProofAsync(instance, currentInstance, operationToken: cancellationToken)
+            await RequireProofAsync(instance, currentInstance, operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
         else if (expected.InstanceIncarnation is not null
@@ -560,7 +568,7 @@ internal static partial class MySqlGraphVersions
         async ValueTask RequireProofAsync(
             GraphVersionProof supplied,
             GraphVersionProof current,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             if (supplied.Entity != current.Entity
@@ -581,7 +589,7 @@ internal static partial class MySqlGraphVersions
                     metadata,
                     supplied.Address,
                     current.Address,
-                    operationToken)
+                    operationCancellationToken)
                 .ConfigureAwait(false);
 
             await RequireScalarAsync(
@@ -590,7 +598,7 @@ internal static partial class MySqlGraphVersions
                     property,
                     supplied.Value,
                     current.Value,
-                    operationToken,
+                    operationCancellationToken,
                     raw: true)
                 .ConfigureAwait(false);
         }
@@ -649,11 +657,15 @@ internal static partial class MySqlGraphVersions
             || definition.Sources.Any(source => source.PrivateProofs is not null
                 && entity == GraphConstraintReconciler.ProofEntityName(definition.Identity, source.Path));
 
-        var mapping = raw && actual is not null
-            ? native
-                ? MySqlGraphPhysicalSource.ProviderMapping(property, actual.GetType())
-                : MySqlGraphNativeScalarMapping.Create(property, actual.GetType())
-            : property.GetRelationalTypeMapping();
+        var mapping = true switch
+        {
+            _ when raw && actual is not null => native switch
+            {
+                true => MySqlGraphPhysicalSource.ProviderMapping(property, actual.GetType()),
+                _ => MySqlGraphNativeScalarMapping.Create(property, actual.GetType()),
+            },
+            _ => property.GetRelationalTypeMapping(),
+        };
 
         var facts = binding.Descriptor.NativeFacts?.Properties.SingleOrDefault(fact =>
             fact.EntityName == property.DeclaringType.Name && fact.PropertyName == property.Name);
@@ -702,6 +714,5 @@ internal static partial class MySqlGraphVersions
 
     private static GraphMutationRejectedException Conflict(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.VersionConflict, message);
+    ) => new(GraphMutationRejectionReason.VersionConflict, message);
 }

@@ -20,6 +20,8 @@ public sealed class GraphNativeProtectionReadLifetimeTests
             var result = new TheoryData<string, string, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 foreach (var path in new[] { "range", "page", "payload" })
@@ -43,6 +45,8 @@ public sealed class GraphNativeProtectionReadLifetimeTests
             var result = new TheoryData<string, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 foreach (var action in new[] { "effect", "complete", "compensate", "dispose" })
@@ -73,7 +77,7 @@ public sealed class GraphNativeProtectionReadLifetimeTests
             accessRuleFilter: false,
             cancellationToken: cancellationToken);
 
-        var suspended = new ProtectionSuspension(phase: "executing", cleanupToken: cancellationToken);
+        var suspended = new ProtectionSuspension(phase: "executing", cleanupCancellationToken: cancellationToken);
         await using var context = database.CreateContext(interceptor: suspended);
         await using var host = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
@@ -457,11 +461,11 @@ public sealed class GraphNativeProtectionReadLifetimeTests
 
         public ProtectionSuspension(
             string phase,
-            CancellationToken cleanupToken
+            CancellationToken cleanupCancellationToken
         )
         {
             _phase = phase;
-            _cleanupToken = cleanupToken;
+            _cleanupToken = cleanupCancellationToken;
         }
 
         internal string? TableAddress { get; set; }
@@ -487,7 +491,7 @@ public sealed class GraphNativeProtectionReadLifetimeTests
             if (Armed
                 && TableAddress is { } address
                 && command.CommandText.StartsWith("SELECT ", StringComparison.Ordinal)
-                && command.CommandText.Contains(" FROM " + address, StringComparison.Ordinal)
+                && command.CommandText.Contains($$""" FROM {{address}}""", StringComparison.Ordinal)
                 && command.CommandText.Contains(" FOR UPDATE", StringComparison.Ordinal)
                 && MatchesRead(command.CommandText))
             {

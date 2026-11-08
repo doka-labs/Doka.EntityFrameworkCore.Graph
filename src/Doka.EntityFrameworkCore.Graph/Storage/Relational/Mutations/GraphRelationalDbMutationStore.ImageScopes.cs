@@ -7,6 +7,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         var definition = Binding.Descriptor;
         var included = new HashSet<IEntityType>(ReferenceEqualityComparer.Instance);
 
+        // WHY: Yield indexed declared sources while recording their metadata in the shared inclusion set.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < definition.Sources.Count; index++)
         {
             var source = definition.Sources[index];
@@ -21,6 +23,8 @@ internal sealed partial class GraphRelationalDbMutationStore
             yield return PrivateDatabaseImageScope(proof);
         }
 
+        // WHY: Inspect indexed source declarations for their private proof scopes after the original source pass.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < definition.Sources.Count; index++)
         {
             if (definition.Sources[index].PrivateProofs is null)
@@ -35,6 +39,8 @@ internal sealed partial class GraphRelationalDbMutationStore
 
         if (definition.Adjacency is { } adjacency)
         {
+            // WHY: Resolve indexed adjacency tables against the bound context before yielding their image scopes.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < adjacency.Tables.Count; index++)
             {
                 var metadata = Binding.Context.Model.FindEntityType(adjacency.Tables[index].EntityName)
@@ -48,10 +54,14 @@ internal sealed partial class GraphRelationalDbMutationStore
 
         // WHY: Explicit Host dependency domains can have no graph coordinate. Their declared
         // finite physical closure is the authority; unrelated installed reader namespaces are not.
+        // Inspect indexed Host proof declarations before processing each declaration's dependency inventory.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < definition.HostReadProofs.Count; index++)
         {
             var dependencies = definition.HostReadProofs[index].Dependencies;
 
+            // WHY: Yield indexed Host dependencies only when their metadata first enters the inclusion set.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var dependency = 0; dependency < dependencies.Count; dependency++)
             {
                 var metadata = dependencies[dependency].Metadata;
@@ -72,6 +82,8 @@ internal sealed partial class GraphRelationalDbMutationStore
     {
         var values = new Dictionary<IProperty, object?>();
 
+        // WHY: Bind indexed proof origins according to their declared coordinate use.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < binding.Origins.Count; index++)
         {
             var coordinate = binding.Origins[index];
@@ -116,14 +128,19 @@ internal sealed partial class GraphRelationalDbMutationStore
                 root.Expression));
 
         var row = Expression.Parameter(root.ElementType, "imagePhysicalScope");
-        var predicate = GraphRelationalNativeGraphDomains.Needs(source)
-            ? GraphRelationalNativeGraphDomains.ScopePredicate(source, row, GraphKey, _nativeDomains)
-            : source.GraphKey is { } graph
-                ? GraphRelationalProjection.EqualComponents(
-                    graph,
-                    row,
-                    GraphRelationalProjection.Split(graph, GraphKey))
-                : Expression.Constant(true);
+        var predicate = true switch
+        {
+            _ when GraphRelationalNativeGraphDomains.Needs(source) => GraphRelationalNativeGraphDomains.ScopePredicate(
+                source,
+                row,
+                GraphKey,
+                _nativeDomains),
+            _ when source.GraphKey is { } graph => GraphRelationalProjection.EqualComponents(
+                graph,
+                row,
+                GraphRelationalProjection.Split(graph, GraphKey)),
+            _ => Expression.Constant(true),
+        };
 
         if (source.GraphKey is null
             && GraphSourceScope.IsAuxiliary(source.Kind))
@@ -169,9 +186,17 @@ internal sealed partial class GraphRelationalDbMutationStore
             await foreach (var parentRoot in DatabaseImageRootsAsync(
                     new DatabaseImageScope(parent, null),
                     cancellationToken)
+                // WHY: DatabaseImageRootsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 await foreach (var parentRow in ReadRootAsync(parent, parentRoot, cancellationToken)
+                    // WHY: ReadRootAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(cancellationToken)
                     .ConfigureAwait(false))
                 {
                     using var owner = parentRow;

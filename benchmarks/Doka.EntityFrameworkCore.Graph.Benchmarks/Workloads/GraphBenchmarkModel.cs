@@ -194,8 +194,10 @@ internal static class GraphBenchmarkModel
         {
             // WHY: Explicit fixture identities do not advance PostgreSQL's generated sequence.
             await host.Database.ExecuteSqlRawAsync(
-                "SELECT setval(pg_get_serial_sequence('\"BenchmarkEdges\"','Id'),"
-                + "(SELECT MAX(\"Id\") FROM \"BenchmarkEdges\"),true)",
+                """
+                SELECT setval(pg_get_serial_sequence('"BenchmarkEdges"','Id'),
+                    (SELECT MAX("Id") FROM "BenchmarkEdges"),true)
+                """,
                 cancellationToken);
         }
     }
@@ -208,7 +210,7 @@ public sealed class BenchmarkGraph : GraphAccess<long, long, long>
     public static GraphData<BenchmarkPayload> Data { get; } = new("benchmark.payload");
 }
 
-/// <summary>Supplies typed creation data independently from its structural edge input.</summary>
+/// <summary>Supplies typed creation data independently of its structural edge input.</summary>
 /// <param name="Payload">The Host value mapped onto the new original.</param>
 public sealed record BenchmarkPayload(string Payload);
 

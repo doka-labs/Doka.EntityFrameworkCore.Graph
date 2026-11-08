@@ -77,6 +77,8 @@ internal static class GraphKeyExpressionShape
         var remaining = new List<Type>(leaves.Count);
         var paths = new HashSet<string>(StringComparer.Ordinal);
 
+        // WHY: Keep ordered index access to validate selected coordinates in their existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < leaves.Count; index++)
         {
             var leaf = leaves[index];
@@ -89,6 +91,8 @@ internal static class GraphKeyExpressionShape
             remaining.Add(leaf.Type);
         }
 
+        // WHY: Keep ordered index access to validate selected coordinates in their existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var componentIndex = 0; componentIndex < consumed.Count; componentIndex++)
         {
             var component = consumed[componentIndex];
@@ -130,12 +134,9 @@ internal static class GraphKeyExpressionShape
         var leaves = new List<Expression>();
         Collect(expression, parameter, leaves, mappedProperties);
 
-        if (leaves.Count == 0)
-        {
-            throw new ArgumentException("A key component projection cannot be empty.");
-        }
-
-        return leaves.AsReadOnly();
+        return leaves.Count == 0
+            ? throw new ArgumentException("A key component projection cannot be empty.")
+            : leaves.AsReadOnly();
     }
 
     /// <summary>Preserves declared leaf order for one-time reconstruction of closed component bindings.</summary>
@@ -160,6 +161,9 @@ internal static class GraphKeyExpressionShape
         switch (expression)
         {
             case NewExpression constructed:
+                // WHY: Keep ordered index access to collect projection arguments and member bindings in their stored
+                // expression order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < constructed.Arguments.Count; index++)
                 {
                     Collect(constructed.Arguments[index], parameter, leaves, mappedProperties);
@@ -167,11 +171,17 @@ internal static class GraphKeyExpressionShape
 
                 break;
             case MemberInitExpression initialized:
+                // WHY: Keep ordered index access to collect projection arguments and member bindings in their stored
+                // expression order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < initialized.NewExpression.Arguments.Count; index++)
                 {
                     Collect(initialized.NewExpression.Arguments[index], parameter, leaves, mappedProperties);
                 }
 
+                // WHY: Keep ordered index access to collect projection arguments and member bindings in their stored
+                // expression order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < initialized.Bindings.Count; index++)
                 {
                     var binding = initialized.Bindings[index];
@@ -243,8 +253,12 @@ internal static class GraphKeyExpressionShape
                 ReadComponent(conditional.IfFalse, path));
         }
 
-        foreach (var name in path)
+        // WHY: Use indexed traversal of the name list to resolve each member in canonical path order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var pathIndex = 0; pathIndex < path.Count; pathIndex++)
         {
+            var name = path[pathIndex];
+
             if (value is MemberInitExpression initialized
                 && initialized
                         .Bindings
@@ -295,8 +309,7 @@ internal static class GraphKeyExpressionShape
     {
         if (!call.Method.IsGenericMethod
             || call.Method.GetGenericMethodDefinition() != s_efPropertyMethod
-            || call.Arguments.Count != 2
-            || call.Arguments[1] is not ConstantExpression { Value: string name }
+            || call.Arguments is not [_, ConstantExpression { Value: string name }]
             || string.IsNullOrWhiteSpace(name))
         {
             return false;
@@ -350,6 +363,8 @@ internal static class GraphKeyExpressionShape
                     CollectConstructorPaths(initialized.NewExpression, prefix, paths);
                 }
 
+                // WHY: Keep ordered index access to collect expression bindings in their existing member order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < initialized.Bindings.Count; index++)
                 {
                     var binding = initialized.Bindings[index];
@@ -409,11 +424,15 @@ internal static class GraphKeyExpressionShape
         bool tuple
     )
     {
-        var expectedName = tuple
-            ? index == 7
-                ? "Rest"
-                : "Item" + (index + 1).ToString(CultureInfo.InvariantCulture)
-            : parameter.Name;
+        var expectedName = tuple switch
+        {
+            true => index switch
+            {
+                7 => "Rest",
+                _ => "Item" + (index + 1).ToString(CultureInfo.InvariantCulture),
+            },
+            _ => parameter.Name,
+        };
 
         string? result = null;
 
@@ -433,13 +452,10 @@ internal static class GraphKeyExpressionShape
 
             var type = member switch
             {
-                PropertyInfo property
-                    when property.GetMethod is { IsStatic: false }
-                    && property.GetIndexParameters()
+                PropertyInfo { GetMethod.IsStatic: false } property when property.GetIndexParameters()
                         .Length
-                    == 0
-                    => property.PropertyType,
-                FieldInfo field when !field.IsStatic => field.FieldType,
+                    == 0 => property.PropertyType,
+                FieldInfo { IsStatic: false } field => field.FieldType,
                 _ => null,
             };
 

@@ -179,6 +179,7 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
             }
 
             _attemptAvailable = true;
+
             var domain = GraphJourneyAdmission.DepartureDomain(in State.Borrow(Parent), _request, _translation);
 
             if (domain is not { } actual)
@@ -367,6 +368,8 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
 
         GraphDurationContribution? selected = null;
 
+        // WHY: Scan retained contributions in order to select the first active row and the next domain boundary.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var offset = 0; offset < _durations.Count; offset++)
         {
             Execution.Checkpoint();
@@ -392,6 +395,8 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
             throw new GraphDurationException(GraphDurationFailureReason.MissingDuration);
         }
 
+        // WHY: Check every active retained contribution against the selected function before accepting the slice.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var offset = 0; offset < _durations.Count; offset++)
         {
             Execution.Checkpoint();
@@ -517,6 +522,7 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
         _analysisCharged = false;
         _pieceCredit = true;
         _targetPosition = 0;
+
         var complete = _edge.Target.Availability is null;
         var targetDemand = new GraphTickRange(0, GraphTickRange.MaximumExclusive);
         _targetCoverage = new GraphJourneyTemporalCoverage(
@@ -895,12 +901,9 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
         var hops = State.Borrow(Parent)
             .Hops;
 
-        if (hops == long.MaxValue)
-        {
-            throw new GraphJourneyException(GraphJourneyFailureReason.WitnessNotRepresentable);
-        }
-
-        return hops + 1;
+        return hops == long.MaxValue
+            ? throw new GraphJourneyException(GraphJourneyFailureReason.WitnessNotRepresentable)
+            : hops + 1;
     }
 
     private void UpdatePriority()
@@ -1170,6 +1173,7 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
             NoteCleanupFailure(failure is not null);
             GraphReadCleanup.Throw(failure);
             ClearWindows(_edgeWindows);
+
             var demand = new GraphTickRange(_domain.First, _requiredEdgeProof);
             _edgeCoverage = new GraphJourneyTemporalCoverage(demand, demand.StartInclusive, false);
         }
@@ -1308,6 +1312,8 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
         {
             changed = false;
 
+            // WHY: Revisit the retained rows until no overlap extends the connected availability component.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < windows.Count; index++)
             {
                 Execution.Checkpoint();
@@ -1373,6 +1379,8 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
         long fallback
     )
     {
+        // WHY: Compare all retained starts to find the next boundary without assuming source row order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < windows.Count; index++)
         {
             Execution.Checkpoint();
@@ -1393,13 +1401,13 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
         long last,
         BigInteger? bound,
         long first
-    )
-        => bound is { } finite && finite > first && finite - 1 < last
-            ? (long)(finite - 1)
-            : last;
+    ) => bound is { } finite && finite > first && finite - 1 < last
+        ? (long)(finite - 1)
+        : last;
 
     private void RetireExpired()
     {
+        // WHY: Removing from the end leaves every unvisited window at its original index.
         for (var index = _edgeWindows.Count - 1; index >= 0; index--)
         {
             Execution.Checkpoint();
@@ -1414,6 +1422,7 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
             }
         }
 
+        // WHY: Removing from the end leaves every unvisited duration at its original index.
         for (var index = _durations.Count - 1; index >= 0; index--)
         {
             Execution.Checkpoint();
@@ -1431,6 +1440,7 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
         if (State.Borrow(Parent)
             .IsInitial)
         {
+            // WHY: Removing from the end leaves every unvisited node window at its original index.
             for (var index = _nodeWindows.Count - 1; index >= 0; index--)
             {
                 Execution.Checkpoint();

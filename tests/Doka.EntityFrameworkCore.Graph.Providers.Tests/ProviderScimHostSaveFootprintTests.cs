@@ -24,44 +24,44 @@ public sealed class ProviderScimHostSaveFootprintTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var small = await ProviderScimConsumerTests.CreateSeededAsync(
             _fixture,
             target,
-            token,
+            cancellationToken,
             unrelatedMemberships: 8);
 
         await using var large = await ProviderScimConsumerTests.CreateSeededAsync(
             _fixture,
             target,
-            token,
+            cancellationToken,
             unrelatedMemberships: 40);
 
-        await using var smallProbe = await ProviderNativeCommandProbe.OpenAsync(small, token);
-        await using var largeProbe = await ProviderNativeCommandProbe.OpenAsync(large, token);
+        await using var smallProbe = await ProviderNativeCommandProbe.OpenAsync(small, cancellationToken);
+        await using var largeProbe = await ProviderNativeCommandProbe.OpenAsync(large, cancellationToken);
         await using var smallHost = ProviderScimConsumerTests.Context(small, smallProbe.Connection);
         await using var largeHost = ProviderScimConsumerTests.Context(large, largeProbe.Connection);
         await using var smallTransaction = await smallHost.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         await using var largeTransaction = await largeHost.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
-        var smallOriginal = await OriginalAsync(smallHost, "A", token);
-        var largeOriginal = await OriginalAsync(largeHost, "A", token);
+        var smallOriginal = await OriginalAsync(smallHost, "A", cancellationToken);
+        var largeOriginal = await OriginalAsync(largeHost, "A", cancellationToken);
         var expected = new InvalidOperationException("SCIM local Host callback failed after persistence.");
 
         // Act
-        var smallResult = await ChangeAsync(smallHost, smallProbe, expected, token);
-        var largeResult = await ChangeAsync(largeHost, largeProbe, expected, token);
-        var smallGroups = await GroupsAsync(smallHost, token);
-        var largeGroups = await GroupsAsync(largeHost, token);
-        var smallPersisted = await OriginalAsync(smallHost, "D", token);
-        var largePersisted = await OriginalAsync(largeHost, "D", token);
-        var smallUnchanged = await OriginalAsync(smallHost, "A", token);
-        var largeUnchanged = await OriginalAsync(largeHost, "A", token);
+        var smallResult = await ChangeAsync(smallHost, smallProbe, expected, cancellationToken);
+        var largeResult = await ChangeAsync(largeHost, largeProbe, expected, cancellationToken);
+        var smallGroups = await GroupsAsync(smallHost, cancellationToken);
+        var largeGroups = await GroupsAsync(largeHost, cancellationToken);
+        var smallPersisted = await OriginalAsync(smallHost, "D", cancellationToken);
+        var largePersisted = await OriginalAsync(largeHost, "D", cancellationToken);
+        var smallUnchanged = await OriginalAsync(smallHost, "A", cancellationToken);
+        var largeUnchanged = await OriginalAsync(largeHost, "A", cancellationToken);
 
         _output.WriteLine(
             "SCIM_HOST_SAVE_FOOTPRINT "
@@ -104,7 +104,7 @@ public sealed class ProviderScimHostSaveFootprintTests
     private static Task<ScimMembership> OriginalAsync(
         ScimGraphContext host,
         string group,
-        CancellationToken token
+        CancellationToken cancellationToken
     ) => host
         .Memberships
         .AsNoTracking()
@@ -113,11 +113,11 @@ public sealed class ProviderScimHostSaveFootprintTests
                 && row.SubjectKind == ProviderScimConsumerTests.Subject.Kind
                 && row.SubjectId == ProviderScimConsumerTests.Subject.Id
                 && row.GroupId == group,
-            token);
+            cancellationToken);
 
     private static async Task<string[]> GroupsAsync(
         ScimGraphContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var groups = await new ScimMembershipService(host)
@@ -125,7 +125,7 @@ public sealed class ProviderScimHostSaveFootprintTests
                 ProviderScimConsumerTests.DirectoryId,
                 ProviderScimConsumerTests.Subject)
             .OrderBy(row => row.Value)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         return groups
             .Select(row => row.Value)
@@ -136,7 +136,7 @@ public sealed class ProviderScimHostSaveFootprintTests
         ScimGraphContext host,
         ProviderNativeCommandProbe native,
         Exception expected,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var original = new ScimMembership
@@ -149,13 +149,13 @@ public sealed class ProviderScimHostSaveFootprintTests
 
         host.Memberships.Add(original);
         var before = native.Capture();
-        var changed = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        var changed = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         var added = native
             .Capture()
             .Since(before);
 
         before = native.Capture();
-        var unchanged = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        var unchanged = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         var noop = native
             .Capture()
             .Since(before);
@@ -164,13 +164,13 @@ public sealed class ProviderScimHostSaveFootprintTests
         before = native.Capture();
 
         var failure = await Record.ExceptionAsync(() => host.SaveGraphHostChangesAsync(
-            async cancellation =>
+            async callbackCancellationToken =>
             {
-                await host.SaveChangesAsync(cancellation);
+                await host.SaveChangesAsync(callbackCancellationToken);
 
                 throw expected;
             },
-            token));
+            cancellationToken));
 
         var removalRollback = native
             .Capture()

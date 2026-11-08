@@ -11,9 +11,8 @@ internal static class CalendarReferenceOracle
     {
         var result = new List<long>();
 
-        for (var index = 0; index < intervals.Length; index++)
+        foreach (var interval in intervals)
         {
-            var interval = intervals[index];
             var utc = (Int128)local - interval.Offset;
 
             if (utc >= interval.Start

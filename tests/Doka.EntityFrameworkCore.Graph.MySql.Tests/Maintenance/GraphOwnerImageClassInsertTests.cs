@@ -143,17 +143,17 @@ public sealed class GraphOwnerImageClassInsertTests
                 Assert.Contains(domain.Table!.Address, insert.Sql, StringComparison.Ordinal);
                 Assert.Contains("RETURNING", insert.Sql, StringComparison.Ordinal);
                 Assert.Contains(
-                    "AS `" + MySqlGraphOwnerImageClassInsert.ClassAlias + "`",
+                    $$"""AS `{{MySqlGraphOwnerImageClassInsert.ClassAlias}}`""",
                     insert.Sql,
                     StringComparison.Ordinal);
 
                 Assert.Contains(
-                    "AS `" + MySqlGraphOwnerImageClassInsert.AttemptAlias + "`",
+                    $$"""AS `{{MySqlGraphOwnerImageClassInsert.AttemptAlias}}`""",
                     insert.Sql,
                     StringComparison.Ordinal);
 
                 Assert.Contains(
-                    "AS `" + MySqlGraphOwnerImageClassInsert.AgreementAlias + "`",
+                    $$"""AS `{{MySqlGraphOwnerImageClassInsert.AgreementAlias}}`""",
                     insert.Sql,
                     StringComparison.Ordinal);
 

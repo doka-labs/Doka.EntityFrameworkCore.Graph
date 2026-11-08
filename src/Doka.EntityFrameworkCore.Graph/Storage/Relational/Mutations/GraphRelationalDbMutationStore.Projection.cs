@@ -16,6 +16,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         RequireProtection();
         var closure = GraphSourceScope.RequiredSources(Binding.Descriptor, source);
 
+        // WHY: Qualify each indexed projection dependency sequentially before constructing the protected root.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < closure.Count; index++)
         {
             RequireSource(closure[index]);
@@ -40,6 +42,8 @@ internal sealed partial class GraphRelationalDbMutationStore
             GraphSourceDescriptor requested
         )
         {
+            // WHY: Search the indexed dependency closure for the exact requested source before exposing its root.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var index = 0; index < closure.Count; index++)
             {
                 if (ReferenceEquals(closure[index], requested))
@@ -55,8 +59,7 @@ internal sealed partial class GraphRelationalDbMutationStore
     /// <summary>Recognizes only exact scalar roots produced by this live frame's native graph domains.</summary>
     private bool OwnsNativeProjectionRoot(
         Expression root
-    ) =>
-        !_disposed && _nativeDomains?.KnownRoots.Contains(root) is true;
+    ) => !_disposed && _nativeDomains?.KnownRoots.Contains(root) is true;
 
     internal override async ValueTask<object?[]> ProjectAsync(
         GraphRelationalMutationRow row,

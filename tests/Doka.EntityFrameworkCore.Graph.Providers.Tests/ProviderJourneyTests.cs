@@ -22,21 +22,21 @@ public sealed class ProviderJourneyTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = ProviderSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2, seconds: 2),
             ProviderSeed.Edge(12, 2, 4, seconds: 2),
             ProviderSeed.Edge(13, 1, 4, seconds: 1));
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = ProviderSeed.Writer(host);
         await writer
@@ -46,7 +46,7 @@ public sealed class ProviderJourneyTests
                 ProviderSeed.Windows(
                     epoch.AddSeconds(5),
                     epoch.AddSeconds(100)),
-                token);
+                cancellationToken);
 
         await writer
             .Edge(13)
@@ -55,7 +55,7 @@ public sealed class ProviderJourneyTests
                 ProviderSeed.Windows(
                     epoch.AddSeconds(10),
                     epoch.AddSeconds(100)),
-                token);
+                cancellationToken);
 
         var query = ProviderSeed
             .Journey(host, JourneyWaiting.Allow(null, null))
@@ -65,17 +65,17 @@ public sealed class ProviderJourneyTests
 
         // Act
         var support = query.InspectSupport(GraphJourneyObjective.EarliestArrival);
-        var exists = await query.ExistsAsync(token);
-        var any = await query.FindAsync(token);
-        var earliest = await query.EarliestArrivalAsync(token);
-        var fastest = await query.FastestAsync(token);
-        var exploredExists = await query.ExploreExistsAsync(token);
-        var exploredFind = await query.ExploreFindAsync(token);
-        var exploredEarliest = await query.ExploreEarliestArrivalAsync(token);
-        var exploredFastest = await query.ExploreFastestAsync(token);
+        var exists = await query.ExistsAsync(cancellationToken);
+        var any = await query.FindAsync(cancellationToken);
+        var earliest = await query.EarliestArrivalAsync(cancellationToken);
+        var fastest = await query.FastestAsync(cancellationToken);
+        var exploredExists = await query.ExploreExistsAsync(cancellationToken);
+        var exploredFind = await query.ExploreFindAsync(cancellationToken);
+        var exploredEarliest = await query.ExploreEarliestArrivalAsync(cancellationToken);
+        var exploredFastest = await query.ExploreFastestAsync(cancellationToken);
         var exactDeparture = await query
             .DepartAt(epoch)
-            .FastestAsync(token);
+            .FastestAsync(cancellationToken);
 
         // Assert
         var earliestWitness = Assert.IsType<GraphJourney<long, long, long>>(earliest.Journey);
@@ -133,20 +133,20 @@ public sealed class ProviderJourneyTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = ProviderSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2, seconds: 0),
             ProviderSeed.Edge(12, 2, 4, seconds: 0));
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         await ProviderSeed
             .Writer(host)
@@ -156,7 +156,7 @@ public sealed class ProviderJourneyTests
                 ProviderSeed.Windows(
                     epoch.AddSeconds(20),
                     epoch.AddSeconds(30)),
-                token);
+                cancellationToken);
 
         var bounded = ProviderSeed
             .Journey(
@@ -172,30 +172,30 @@ public sealed class ProviderJourneyTests
             .AsNoTracking()
             .OrderBy(edge => edge.Id)
             .Select(edge => edge.Duration)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var inclusive = await bounded.EarliestArrivalAsync(token);
+        var inclusive = await bounded.EarliestArrivalAsync(cancellationToken);
         var earlier = await bounded
             .ArrivalNoLaterThan(
                 epoch
                     .AddSeconds(20)
                     .AddTicks(-1))
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         var perVisit = await ProviderSeed
             .Journey(host, JourneyWaiting.Allow(TimeSpan.FromSeconds(19), null))
             .DepartAt(epoch)
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         var total = await ProviderSeed
             .Journey(host, JourneyWaiting.Allow(null, TimeSpan.FromSeconds(19)))
             .DepartAt(epoch)
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         var forbidden = await ProviderSeed
             .Journey(host)
             .DepartAt(epoch)
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         var already = await ProviderSeed
             .Scope(host)
@@ -206,7 +206,7 @@ public sealed class ProviderJourneyTests
                 GraphEdgeAvailabilityRule.AtDeparture,
                 JourneyWaiting.Forbidden)
             .DepartAt(epoch)
-            .EarliestArrivalAsync(token);
+            .EarliestArrivalAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new[] { TimeSpan.Zero, TimeSpan.Zero }, persistedDurations);
@@ -231,26 +231,26 @@ public sealed class ProviderJourneyTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = ProviderSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2, seconds: 0),
             ProviderSeed.Edge(12, 2, 4, seconds: 0));
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = ProviderSeed.Writer(host);
         await writer
             .Edge(11)
             .Availability
-            .ReplaceAsync(ProviderSeed.Windows(epoch, epoch.AddSeconds(30)), token);
+            .ReplaceAsync(ProviderSeed.Windows(epoch, epoch.AddSeconds(30)), cancellationToken);
 
         await writer
             .Edge(12)
@@ -259,7 +259,7 @@ public sealed class ProviderJourneyTests
                 ProviderSeed.Windows(
                     epoch.AddSeconds(30),
                     epoch.AddSeconds(40)),
-                token);
+                cancellationToken);
 
         await writer
             .Edge(11)
@@ -274,7 +274,7 @@ public sealed class ProviderJourneyTests
                         1,
                         1),
                 ]),
-                token);
+                cancellationToken);
 
         await writer
             .Edge(12)
@@ -286,7 +286,7 @@ public sealed class ProviderJourneyTests
                         new GraphTimeWindow(epoch.AddSeconds(30), epoch.AddSeconds(40)),
                         TimeSpan.Zero),
                 ]),
-                token);
+                cancellationToken);
 
         var query = ProviderSeed
             .Journey(host, durations: ProviderGraph.Profile)
@@ -295,13 +295,13 @@ public sealed class ProviderJourneyTests
             .ArrivalNoLaterThan(epoch.AddSeconds(30));
 
         // Act
-        var result = await query.EarliestArrivalAsync(token);
+        var result = await query.EarliestArrivalAsync(cancellationToken);
         var excluded = await query
             .FirstDepartureNoLaterThan(
                 epoch
                     .AddSeconds(10)
                     .AddTicks(-1))
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         // Assert
         var witness = Assert.IsType<GraphJourney<long, long, long>>(result.Journey);

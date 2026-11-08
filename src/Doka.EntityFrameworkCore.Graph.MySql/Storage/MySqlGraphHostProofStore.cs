@@ -29,8 +29,7 @@ internal static class MySqlGraphHostProofStore
     internal static object ComposeDomain(
         GraphKeyDescriptor shape,
         IReadOnlyList<object?> values
-    ) =>
-        MySqlGraphProjection.Compose(shape, values);
+    ) => MySqlGraphProjection.Compose(shape, values);
 
     private static Component Owner(
         Domain request,
@@ -181,17 +180,18 @@ internal static class MySqlGraphHostProofStore
         CancellationToken cancellationToken
     )
     {
-        var sql = "SELECT 1 FROM "
-            + table.Address
-            + " FORCE INDEX ("
-            + scope
-                .Lease
-                .Context
-                .GetService<ISqlGenerationHelper>()
-                .DelimitIdentifier(index)
-            + ") WHERE "
-            + string.Join(" AND ", clauses)
-            + " FOR UPDATE";
+        var addressSql = table.Address;
+        var identifierSql = scope
+            .Lease
+            .Context
+            .GetService<ISqlGenerationHelper>()
+            .DelimitIdentifier(index);
+
+        var predicateSql = string.Join(" AND ", clauses);
+        var sql = $$"""
+            SELECT 1 FROM {{addressSql}} FORCE INDEX ({{identifierSql}}) WHERE {{predicateSql}}
+             FOR UPDATE
+            """;
 
         RelationalDataReader? reader = null;
         Exception? failure = null;
@@ -285,7 +285,7 @@ internal static class MySqlGraphHostProofStore
                     Snapshot(property, values[index]),
                     property.IsNullable));
 
-            clauses.Add("(" + table.Column(target) + " <=> @" + name + ")");
+            clauses.Add($$"""({{table.Column(target)}} <=> @{{name}})""");
         }
     }
 
@@ -317,6 +317,8 @@ internal static class MySqlGraphHostProofStore
 
         if (shape is null)
         {
+            // WHY: Use the first available declared graph key to bind this proof owner's domain shape.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < binding.Descriptor.Sources.Count; index++)
             {
                 if (binding.Descriptor.Sources[index].GraphKey is { } candidate)
@@ -345,13 +347,11 @@ internal static class MySqlGraphHostProofStore
     internal static object? Snapshot(
         IProperty property,
         object? value
-    ) =>
-        MySqlGraphProjection.Snapshot(property, value);
+    ) => MySqlGraphProjection.Snapshot(property, value);
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     /// <summary>Owns live metadata bindings; retained ledger stamps use scalar-only addresses.</summary>
     internal sealed class Domain
@@ -381,6 +381,8 @@ internal static class MySqlGraphHostProofStore
             var ranges = new List<Range>(proof.SourcePaths.Count + proof.Dependencies.Count);
             List<GraphSourceDescriptor>? features = null;
 
+            // WHY: Bind declared source-path ranges in proof order before adding dependency ranges.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < proof.SourcePaths.Count; index++)
             {
                 var path = proof.SourcePaths[index];
@@ -393,6 +395,8 @@ internal static class MySqlGraphHostProofStore
                 }
             }
 
+            // WHY: Append declared dependency ranges after the source-path ranges in the proof storage layout.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var index = 0; index < proof.Dependencies.Count; index++)
             {
                 var dependency = proof.Dependencies[index];
@@ -418,18 +422,18 @@ internal static class MySqlGraphHostProofStore
             CancellationToken cancellationToken
         )
         {
-            await RequireAsync(Version.Range, operationToken: cancellationToken)
+            await RequireAsync(Version.Range, operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
             if (!ReferenceEquals(Version, Incarnation))
             {
-                await RequireAsync(Incarnation.Range, operationToken: cancellationToken)
+                await RequireAsync(Incarnation.Range, operationCancellationToken: cancellationToken)
                     .ConfigureAwait(false);
             }
 
             async ValueTask RequireAsync(
                 Range range,
-                CancellationToken operationToken
+                CancellationToken operationCancellationToken
             )
             {
                 if (range.DomainKey is { } key
@@ -438,7 +442,7 @@ internal static class MySqlGraphHostProofStore
                             frame,
                             key,
                             range.DomainOperand ?? throw Invariant("The actual owner domain operand is absent."),
-                            operationToken)
+                            operationCancellationToken)
                         .ConfigureAwait(false))
                 {
                     throw Invariant("The selected owner does not contain the complete requested native domain.");
@@ -513,8 +517,7 @@ internal static class MySqlGraphHostProofStore
             MySqlGraphFeatureProtection.Protection protection,
             MySqlGraphMutationScope frame,
             GraphSourceDescriptor source
-        ) =>
-            protection.RequireCurrent(frame, Binding, source, _domainKey);
+        ) => protection.RequireCurrent(frame, Binding, source, _domainKey);
     }
 
     /// <summary>Binds one selected scalar to its existing physical owner and ordinary snapshot root.</summary>
@@ -925,14 +928,13 @@ internal static class MySqlGraphHostProofStore
         internal static Range ForSource(
             Domain request,
             GraphSourceDescriptor source
-        ) =>
-            ForKey(
-                request,
-                source.Metadata,
-                source.GraphKey,
-                GraphSourceScope.IsAuxiliary(source.Kind)
-                    ? source
-                    : null);
+        ) => ForKey(
+            request,
+            source.Metadata,
+            source.GraphKey,
+            GraphSourceScope.IsAuxiliary(source.Kind)
+                ? source
+                : null);
 
         private static Range ForKey(
             Domain request,

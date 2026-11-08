@@ -57,23 +57,26 @@ internal sealed class GraphMutationBinding<TGraphKey>
 
     internal GraphMutationBinding<TGraphKey> WithVersion(
         GraphVersionState version
-    ) =>
-        new(HostBinding, _identity, Options, ExplicitStructural, Restricted, AsOfUtc)
-        {
-            VersionPreconditions = Array.AsReadOnly(
-                VersionPreconditions
-                    .Where(current => current.Role != version.Role)
-                    .Append(version)
-                    .ToArray()),
-        };
+    ) => new(HostBinding, _identity, Options, ExplicitStructural, Restricted, AsOfUtc)
+    {
+        VersionPreconditions = Array.AsReadOnly(
+            VersionPreconditions
+                .Where(current => current.Role != version.Role)
+                .Append(version)
+                .ToArray()),
+    };
 
-    internal GraphMutationBinding<TGraphKey> WithoutVersion() =>
-        new(HostBinding, _identity, Options, ExplicitStructural, Restricted, AsOfUtc);
+    internal GraphMutationBinding<TGraphKey> WithoutVersion() => new(
+        HostBinding,
+        _identity,
+        Options,
+        ExplicitStructural,
+        Restricted,
+        AsOfUtc);
 
     internal void RequireSameGraph(
         GraphMutationBinding<TGraphKey> other
-    ) =>
-        _identity.RequireCompatible(other.Graph, nameof(other));
+    ) => _identity.RequireCompatible(other.Graph, nameof(other));
 
     internal void RequireDomainCompatible<TNodeKey>(
         GraphValue<NodeReference<TGraphKey, TNodeKey>> operand
@@ -197,7 +200,12 @@ internal sealed class GraphMutationBinding<TGraphKey>
             {
                 GraphKind.Directed => EdgeKind.Directed,
                 GraphKind.Undirected => EdgeKind.Undirected,
-                _ => throw new ArgumentException("Mixed graphs require an explicit edge kind.", nameof(structure)),
+                GraphKind.Mixed => throw new ArgumentException(
+                    "Mixed graphs require an explicit edge kind.",
+                    nameof(structure)),
+
+                // WHY: Mapping validation already qualified GraphKind; new kinds need explicit direction semantics.
+                _ => throw new InvalidOperationException("A validated graph kind has no direction resolution."),
             };
 
         // WHY: This checks direction through the shared authority without claiming native endpoint equality.

@@ -148,15 +148,15 @@ internal static class GraphHostProofServiceRegistration
     )
         where T : class
     {
-        var key = typeof(T) == typeof(ICommandBatchPreparer)
-            ? s_preparerKey
-            : typeof(T) == typeof(IBatchExecutor)
-                ? s_executorKey
-                : typeof(T) == typeof(IRelationalCommandDiagnosticsLogger)
-                    ? s_commandDiagnosticsKey
-                    : typeof(T) == typeof(IDiagnosticsLogger<DbLoggerCategory.Database.Transaction>)
-                        ? s_transactionDiagnosticsKey
-                        : throw TopologyFailure();
+        var key = typeof(T) switch
+        {
+            _ when typeof(T) == typeof(ICommandBatchPreparer) => s_preparerKey,
+            _ when typeof(T) == typeof(IBatchExecutor) => s_executorKey,
+            _ when typeof(T) == typeof(IRelationalCommandDiagnosticsLogger) => s_commandDiagnosticsKey,
+            _ when typeof(T) == typeof(IDiagnosticsLogger<DbLoggerCategory.Database.Transaction>) =>
+                s_transactionDiagnosticsKey,
+            _ => throw TopologyFailure(),
+        };
 
         var originals = services
             .GetKeyedServices<T>(key)
@@ -283,6 +283,7 @@ internal static class GraphHostProofServiceRegistration
     {
         ServiceDescriptor? original = null;
 
+        // WHY: Inspect the ordered service descriptors by index and reject conflicting Host service topology.
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < services.Count; index++)
         {
@@ -380,8 +381,8 @@ internal static class GraphHostProofServiceRegistration
         return ServiceDescriptor.Describe(serviceType, closed, openGenericSource.Lifetime);
     }
 
-    private static InvalidOperationException TopologyFailure() =>
-        new("The selected Host-proof integration requires its exact scoped wrappers and private native originals.");
+    private static InvalidOperationException TopologyFailure() => new(
+        "The selected Host-proof integration requires its exact scoped wrappers and private native originals.");
 
     private sealed record OriginalDescriptors(
         ServiceDescriptor Original,

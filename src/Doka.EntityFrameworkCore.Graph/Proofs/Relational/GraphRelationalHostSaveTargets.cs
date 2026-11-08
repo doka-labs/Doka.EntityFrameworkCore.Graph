@@ -51,7 +51,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
     internal async ValueTask ResolveAsync(
         GraphRelationalReadPlatform platform,
         GraphRelationalMutationStore? active,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (active is not null)
@@ -63,6 +63,8 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
 
         try
         {
+            // WHY: Keep ordered index access to resolve admitted entry and domain targets in their retained order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _plan.Domains.Count; index++)
             {
                 var domain = _plan.Domains[index];
@@ -83,17 +85,21 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
                         .OpenSessionAsync(
                             binding,
                             _plan.Execution,
-                            token)
+                            cancellationToken)
                         .ConfigureAwait(false));
 
-                await ResolveParentAsync(session, platform, domain, token)
+                await ResolveParentAsync(session, platform, domain, cancellationToken)
                     .ConfigureAwait(false);
             }
 
+            // WHY: Keep ordered index access to resolve admitted entry and domain targets in their retained order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _plan.Entries.Count; index++)
             {
                 var entry = _plan.Entries[index];
 
+                // WHY: Keep ordered index access to resolve admitted entry and domain targets in their retained order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var selected = 0; selected < entry.AdjacencyBindings.Count; selected++)
                 {
                     var mapped = entry.AdjacencyBindings[selected];
@@ -120,10 +126,10 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
                                 .OpenSessionAsync(
                                     binding,
                                     _plan.Execution,
-                                    token)
+                                    cancellationToken)
                                 .ConfigureAwait(false));
 
-                        await ResolveInheritedEntryAsync(session, platform, binding, mapped, entry, token)
+                        await ResolveInheritedEntryAsync(session, platform, binding, mapped, entry, cancellationToken)
                             .ConfigureAwait(false);
 
                         continue;
@@ -156,7 +162,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
         GraphRelationalReadSession session,
         GraphRelationalReadPlatform platform,
         GraphHostMutationPlan.DomainSnapshot domain,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var selected = domain.Binding;
@@ -174,7 +180,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
                 chain,
                 domain.Components,
                 domain.Entry,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -184,7 +190,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
         GraphBinding binding,
         GraphHostAdjacencyBinding mapped,
         GraphHostMutationPlan.EntrySnapshot entry,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var chain = GraphSourceScope.Resolve(binding.Descriptor, mapped.Source);
@@ -201,7 +207,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
                     chain,
                     GraphRelationalProjection.Split(input, Compose(entry, mapped.Properties, input, original: true)),
                     entry,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -214,7 +220,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
                     chain,
                     GraphRelationalProjection.Split(input, Compose(entry, mapped.Properties, input, original: false)),
                     entry,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
     }
@@ -226,7 +232,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
         IReadOnlyList<GraphSourceDescriptor> chain,
         IReadOnlyList<object?> input,
         GraphHostMutationPlan.EntrySnapshot entry,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await session
@@ -234,7 +240,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
                 chain
                     .Select(source => source.Metadata)
                     .ToArray(),
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         var parent = chain[1];
@@ -267,7 +273,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
 
         while (true)
         {
-            session.Validate(_plan.Execution, token);
+            session.Validate(_plan.Execution, cancellationToken);
             var pageRoot = after is null
                 ? root
                 : platform.SeekAfter(_plan.Rental.Context, root, parent, locator, after);
@@ -284,7 +290,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
                     GraphRelationalSourceQuery.Select<object?[]>(pageRoot, Expression.Lambda(projection, row)),
                     _plan.Execution,
                     128,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             if (page is null
@@ -386,10 +392,9 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
 
     internal IReadOnlyList<GraphRelationalMutationStoreBinding> ForEntry(
         GraphHostMutationPlan.EntrySnapshot entry
-    ) =>
-        _entries.TryGetValue(entry, out var targets)
-            ? targets
-            : Array.Empty<GraphRelationalMutationStoreBinding>();
+    ) => _entries.TryGetValue(entry, out var targets)
+        ? targets
+        : Array.Empty<GraphRelationalMutationStoreBinding>();
 
     private void Add(
         GraphBinding binding,

@@ -61,6 +61,8 @@ internal sealed class GraphHostMutationPlan : IDisposable
 
         _disposed = true;
 
+        // WHY: Keep ordered index access to release retained values in their existing cleanup order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _entries.Count; index++)
         {
             _entries[index]
@@ -146,6 +148,8 @@ internal sealed class GraphHostMutationPlan : IDisposable
             var snapshot = new EntrySnapshot(entry, selection, execution);
             entries.Add(snapshot);
 
+            // WHY: Keep ordered index access to capture selected Host values and outputs in admission order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var position = 0; position < selection.GeneratedOutputs.Count; position++)
             {
                 var selected = selection.GeneratedOutputs[position];
@@ -164,6 +168,8 @@ internal sealed class GraphHostMutationPlan : IDisposable
             // retains every candidate; actual native observations decide which populations changed.
             var bindings = selection.DomainBindings;
 
+            // WHY: Keep ordered index access to capture selected Host values and outputs in admission order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var position = 0; position < bindings.Count; position++)
             {
                 var binding = bindings[position];
@@ -246,6 +252,9 @@ internal sealed class GraphHostMutationPlan : IDisposable
 
         if (entry.EntityState is EntityState.Modified)
         {
+            // WHY: Keep ordered index access to stop at the first written selected property.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var index = 0; index < selection.Properties.Count; index++)
             {
                 var property = selection.Properties[index].Metadata;
@@ -370,6 +379,8 @@ internal sealed class GraphHostMutationPlan : IDisposable
         {
             var values = new Dictionary<IProperty, object?>(Properties.Count, ReferenceEqualityComparer.Instance);
 
+            // WHY: Keep ordered index access to snapshot selected properties in their frozen coordinate order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < Properties.Count; index++)
             {
                 values.Add(Properties[index], Value(Properties[index], original: false));

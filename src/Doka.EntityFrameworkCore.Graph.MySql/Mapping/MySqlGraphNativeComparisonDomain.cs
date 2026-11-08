@@ -218,14 +218,17 @@ internal static partial class MySqlGraphNativeColumnFacts
                     return Profile.Original;
                 }
 
-                if (parameter.Value is string
-                    && parameter.MySqlDbType is MySqlDbType.VarChar
+                if (parameter is
+                {
+                    Value: string,
+                    MySqlDbType: MySqlDbType.VarChar
                         or MySqlDbType.VarString
                         or MySqlDbType.String
                         or MySqlDbType.TinyText
                         or MySqlDbType.Text
                         or MySqlDbType.MediumText
-                        or MySqlDbType.LongText
+                        or MySqlDbType.LongText,
+                }
                     && type is "char" or "varchar" or "tinytext" or "text" or "mediumtext" or "longtext"
                     && StringComparer.OrdinalIgnoreCase.Equals(child.CharacterSet, "utf8mb4")
                     && child.Collation is not null)
@@ -233,13 +236,16 @@ internal static partial class MySqlGraphNativeColumnFacts
                     return Profile.Text;
                 }
 
-                if (parameter.Value is byte[]
-                    && parameter.MySqlDbType is MySqlDbType.Binary
+                if (parameter is
+                {
+                    Value: byte[],
+                    MySqlDbType: MySqlDbType.Binary
                         or MySqlDbType.VarBinary
                         or MySqlDbType.TinyBlob
                         or MySqlDbType.Blob
                         or MySqlDbType.MediumBlob
-                        or MySqlDbType.LongBlob
+                        or MySqlDbType.LongBlob,
+                }
                     && type is "binary" or "varbinary" or "tinyblob" or "blob" or "mediumblob" or "longblob")
                 {
                     return Profile.Binary;
@@ -293,19 +299,16 @@ internal static partial class MySqlGraphNativeColumnFacts
                 Profile.Text => TextDeclaration(child),
                 Profile.Binary => "LONGBLOB",
                 Profile.Decimal => "DECIMAL(65,30)",
+                // WHY: The original comparison profile returned before native declaration selection.
+                Profile.Original => throw Invariant("The original comparison profile bypasses native declarations."),
                 _ => throw Invariant("The comparison profile has no actual native declaration."),
             };
 
-            return helper.DelimitIdentifier("Sequence")
-                + " BIGINT NOT NULL PRIMARY KEY,"
-                + helper.DelimitIdentifier("Input")
-                + " "
-                + type
-                + " NULL,UNIQUE KEY "
-                + helper.DelimitIdentifier("InputIdentity")
-                + " ("
-                + helper.DelimitIdentifier("Input")
-                + ")";
+            return $$"""
+                {{helper.DelimitIdentifier("Sequence")}} BIGINT NOT NULL PRIMARY KEY,
+                {{helper.DelimitIdentifier("Input")}} {{type}} NULL,UNIQUE KEY
+                 {{helper.DelimitIdentifier("InputIdentity")}} ({{helper.DelimitIdentifier("Input")}})
+                """;
         }
 
         private static string TextDeclaration(
@@ -315,7 +318,7 @@ internal static partial class MySqlGraphNativeColumnFacts
             RequireDomainIdentifier(child.CharacterSet!);
             RequireDomainIdentifier(child.Collation!);
 
-            return "LONGTEXT CHARACTER SET " + child.CharacterSet + " COLLATE " + child.Collation;
+            return $$"""LONGTEXT CHARACTER SET {{child.CharacterSet}} COLLATE {{child.Collation}}""";
         }
 
         private async ValueTask RequireNativeSchemaAsync(
@@ -326,7 +329,7 @@ internal static partial class MySqlGraphNativeColumnFacts
         {
             var table = Table ?? throw Invariant("A native dictionary requires its actual created table.");
             await ReadSchemaAsync(
-                    "SHOW FULL COLUMNS FROM " + table.Address,
+                    $$"""SHOW FULL COLUMNS FROM {{table.Address}}""",
                     data =>
                     {
                         RequireHeader(
@@ -336,14 +339,14 @@ internal static partial class MySqlGraphNativeColumnFacts
                                 "Privileges", "Comment",
                             ]);
                     },
-                    async (data, operationToken) =>
+                    async (data, operationCancellationToken) =>
                     {
                         var count = 0;
                         while (await data
-                            .ReadAsync(operationToken)
+                            .ReadAsync(operationCancellationToken)
                             .ConfigureAwait(false))
                         {
-                            owner.Validate(operationToken);
+                            owner.Validate(operationCancellationToken);
                             var sequence = count == 0;
                             var expectedType = sequence
                                 ? data.GetString(1) is "bigint" or "bigint(20)"
@@ -385,11 +388,11 @@ internal static partial class MySqlGraphNativeColumnFacts
                             throw Unsupported("The comparison dictionary is missing an exact native field.");
                         }
                     },
-                    operationToken: cancellationToken)
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
             await ReadSchemaAsync(
-                    "SHOW INDEX FROM " + table.Address,
+                    $$"""SHOW INDEX FROM {{table.Address}}""",
                     data =>
                     {
                         RequireHeader(
@@ -400,14 +403,14 @@ internal static partial class MySqlGraphNativeColumnFacts
                                 "Ignored",
                             ]);
                     },
-                    async (data, operationToken) =>
+                    async (data, operationCancellationToken) =>
                     {
                         var seen = 0;
                         while (await data
-                            .ReadAsync(operationToken)
+                            .ReadAsync(operationCancellationToken)
                             .ConfigureAwait(false))
                         {
-                            owner.Validate(operationToken);
+                            owner.Validate(operationCancellationToken);
                             var primary = data.GetString(2) == "PRIMARY";
                             var bit = primary
                                 ? 1
@@ -445,11 +448,11 @@ internal static partial class MySqlGraphNativeColumnFacts
                             throw Unsupported("The dictionary is missing its complete native unique input index.");
                         }
                     },
-                    operationToken: cancellationToken)
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
             await ReadSchemaAsync(
-                    "SHOW CREATE TABLE " + table.Address,
+                    $$"""SHOW CREATE TABLE {{table.Address}}""",
                     data =>
                     {
                         if (data.FieldCount != 2
@@ -459,10 +462,10 @@ internal static partial class MySqlGraphNativeColumnFacts
                             throw Unsupported("The actual comparison CREATE projection has an unexpected shape.");
                         }
                     },
-                    async (data, operationToken) =>
+                    async (data, operationCancellationToken) =>
                     {
                         if (!await data
-                                .ReadAsync(operationToken)
+                                .ReadAsync(operationCancellationToken)
                                 .ConfigureAwait(false)
                             || _binding
                                 .Context
@@ -477,21 +480,21 @@ internal static partial class MySqlGraphNativeColumnFacts
                                     .GetString(1)
                                     .Contains("USING HASH", StringComparison.OrdinalIgnoreCase))
                             || await data
-                                .ReadAsync(operationToken)
+                                .ReadAsync(operationCancellationToken)
                                 .ConfigureAwait(false))
                         {
                             throw Unsupported(
                                 "The native dictionary lacks its original full-value hash uniqueness recipe.");
                         }
                     },
-                    operationToken: cancellationToken)
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
             async ValueTask ReadSchemaAsync(
                 string sql,
                 Action<MySqlDataReader> header,
                 Func<MySqlDataReader, CancellationToken, ValueTask> consume,
-                CancellationToken operationToken
+                CancellationToken operationCancellationToken
             )
             {
                 RelationalDataReader? reader = null;
@@ -500,17 +503,17 @@ internal static partial class MySqlGraphNativeColumnFacts
                 {
                     RequireCurrent(_frame, _binding, _source, _role);
                     var dispatched = await owner
-                        .ReadAsync(sql, [], operationToken)
+                        .ReadAsync(sql, [], operationCancellationToken)
                         .ConfigureAwait(false);
 
                     reader = dispatched.Reader;
                     var data = MySqlGraphNativeMetadataReader.RequireNativeProjection(dispatched.NativeReader);
                     header(data);
-                    await consume(data, operationToken)
+                    await consume(data, operationCancellationToken)
                         .ConfigureAwait(false);
 
                     if (await data
-                        .NextResultAsync(operationToken)
+                        .NextResultAsync(operationCancellationToken)
                         .ConfigureAwait(false))
                     {
                         throw Unsupported("The comparison metadata returned another native result.");
@@ -526,7 +529,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                     .ConfigureAwait(false);
 
                 GraphReadCleanup.Throw(primary);
-                owner.Validate(operationToken);
+                owner.Validate(operationCancellationToken);
                 RequireCurrent(_frame, _binding, _source, _role);
             }
         }

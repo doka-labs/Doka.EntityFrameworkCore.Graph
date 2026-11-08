@@ -23,14 +23,10 @@ internal sealed class GraphExpressionProperties : ExpressionVisitor
     internal static bool IsSourceParameter(
         Expression expression,
         ParameterExpression? candidate
-    ) =>
-        expression == candidate
+    ) => expression == candidate
         || (expression is UnaryExpression
             {
-                NodeType: ExpressionType.Convert,
-                Method: null,
-                Type: var target,
-                Operand: var operand,
+                NodeType: ExpressionType.Convert, Method: null, Type: var target, Operand: var operand,
             }
             && target == typeof(object)
             && operand == candidate);

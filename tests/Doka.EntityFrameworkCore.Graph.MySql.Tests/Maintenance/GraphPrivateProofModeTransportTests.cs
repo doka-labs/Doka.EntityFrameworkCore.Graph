@@ -19,8 +19,13 @@ public sealed class GraphPrivateProofModeTransportTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var mode in new[] { string.Empty, "NO_BACKSLASH_ESCAPES", "ANSI_QUOTES,NO_BACKSLASH_ESCAPES" })
                 {
                     result.Add(target.Alias, mode);
@@ -72,10 +77,11 @@ public sealed class GraphPrivateProofModeTransportTests
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "CREATE TABLE `ModeTransport` (`Value` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin"
-            + " NOT NULL, CONSTRAINT `ModeTransportCheck` CHECK ("
-            + check
-            + ")) ENGINE=InnoDB",
+            $$"""
+            CREATE TABLE `ModeTransport` (`Value` varchar(64) CHARACTER
+            SET utf8mb4 COLLATE utf8mb4_bin NOT NULL, CONSTRAINT `ModeTransportCheck` CHECK ({{check}}))
+            ENGINE=InnoDB
+            """,
             cancellationToken);
 
         // Act

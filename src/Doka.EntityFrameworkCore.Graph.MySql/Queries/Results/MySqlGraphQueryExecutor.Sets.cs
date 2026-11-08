@@ -4,8 +4,7 @@ internal sealed partial class MySqlGraphQueryExecutor
 {
     internal override GraphQueryRelation<TResult> DescribeSet<TGraphKey, TNodeKey, TEdgeKey, TResult>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request
-    ) =>
-        MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>.Describe<TResult>(request);
+    ) => MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>.Describe<TResult>(request);
 
     protected override GraphSupport QualifySetCore<TGraphKey, TNodeKey, TEdgeKey>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
@@ -88,17 +87,16 @@ internal sealed partial class MySqlGraphQueryExecutor
                 session.Context,
                 context.Execution,
                 session.Validate,
-                token =>
+                callbackCancellationToken =>
                 {
-                    token.ThrowIfCancellationRequested();
+                    callbackCancellationToken.ThrowIfCancellationRequested();
                     session.ReadScope.Validate();
                 },
-                static (name, select) => "CREATE TEMPORARY TABLE "
-                    + name
-                    + " ENGINE=InnoDB ROW_FORMAT=DYNAMIC AS "
-                    + select,
-                static name => "DROP TEMPORARY TABLE " + name,
-                static name => "SELECT COUNT(*) FROM " + name,
+                static (name, select) => $$"""
+                    CREATE TEMPORARY TABLE {{name}} ENGINE=InnoDB ROW_FORMAT=DYNAMIC AS {{select}}
+                    """,
+                static name => $$"""DROP TEMPORARY TABLE {{name}}""",
+                static name => $$"""SELECT COUNT(*) FROM {{name}}""",
                 canCopyDirect: query =>
                 {
                     var dependencies = new GraphRelationalSourceDependencies(session.Context.Model, owner.OwnsRoot);
@@ -108,12 +106,14 @@ internal sealed partial class MySqlGraphQueryExecutor
                     // Only owned private rows can use that copy; Host facts retain ordinary SELECT pages.
                     return dependencies.Entities.Count == 0;
                 },
-                canRepeatHostRows: (query, token) =>
+                canRepeatHostRows: (query, callbackCancellationToken) =>
                 {
                     var dependencies = new GraphRelationalSourceDependencies(session.Context.Model, owner.OwnsRoot);
                     dependencies.Visit(query.Expression);
 
-                    return session.RuntimeFacts.HasMaterializedHostColumnsAsync(session, dependencies.Entities, token);
+                    return session.RuntimeFacts.HasMaterializedHostColumnsAsync(session,
+                        dependencies.Entities,
+                        callbackCancellationToken);
                 },
                 requestIndex: request.Binding.Options.Algorithms?.ResultBasisStrategy
                     is GraphResultBasisStrategy.SharedIndexed,
@@ -122,12 +122,10 @@ internal sealed partial class MySqlGraphQueryExecutor
                 // is still checked by the same native DYNAMIC key budget as other private worksets.
                 canIndex: facts => facts.Count <= 16
                     && MySqlGraphWorksetModelPolicy.MaximumKeyBytes(session.RuntimeFacts.PageSize) is >= 128,
-                createIndexed: static (name, select, fields) => "CREATE TEMPORARY TABLE "
-                    + name
-                    + " (KEY `DokaBasisOrder` ("
-                    + string.Join(", ", fields)
-                    + ")) ENGINE=InnoDB ROW_FORMAT=DYNAMIC AS "
-                    + select);
+                createIndexed: static (name, select, fields) => $$"""
+                    CREATE TEMPORARY TABLE {{name}} (KEY `DokaBasisOrder` ({{string.Join(", ", fields)}}))
+                     ENGINE=InnoDB ROW_FORMAT=DYNAMIC AS {{select}}
+                    """);
         }
 
         var relation = await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>

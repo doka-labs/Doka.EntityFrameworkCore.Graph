@@ -25,8 +25,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             throw Invariant("An image envelope contains a field outside its authorized actual native table.");
         }
 
-        if (_owner._databaseImageMode
-            && _owner._databaseImagesReady
+        if (_owner is { _databaseImageMode: true, _databaseImagesReady: true }
             && properties.All(property => _owner._databaseImages.Any(image =>
                 image.View.Table(image.Scope.Source)
                     .Store
@@ -93,6 +92,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         await DropDatabaseImagesAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        // WHY: Protect indexed Host views sequentially before capturing their database-image scopes.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var viewIndex = 0; viewIndex < _hostViews.Count; viewIndex++)
         {
             var view = _hostViews[viewIndex];
@@ -184,11 +185,11 @@ internal sealed partial class GraphRelationalDbMutationStore
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            declarations[index] = columns[index]
-                + " "
-                + _dialect.ImageColumnType(facts.Value)
-                + workspace.CollationSql(facts.Value, sql)
-                + " NULL";
+            declarations[index] = $$"""
+                {{columns[index]}} {{_dialect.ImageColumnType(facts.Value)}}{{
+                    workspace.CollationSql(facts.Value, sql)
+                }} NULL
+                """;
         }
 
         var image = new DatabaseImage(
@@ -220,24 +221,18 @@ internal sealed partial class GraphRelationalDbMutationStore
 
         var indexColumns = string.Join(", ", locatorColumns);
         await CommandAsync(
-                "CREATE INDEX "
-                + sql.DelimitIdentifier("dg_before_pk_" + suffix)
-                + " ON "
-                + before
-                + " ("
-                + indexColumns
-                + ")",
+                $$"""
+                CREATE INDEX {{sql.DelimitIdentifier("dg_before_pk_" + suffix)}}
+                ON {{before}} ({{indexColumns}})
+                """,
                 cancellationToken)
             .ConfigureAwait(false);
 
         await CommandAsync(
-                "CREATE INDEX "
-                + sql.DelimitIdentifier("dg_current_pk_" + suffix)
-                + " ON "
-                + current
-                + " ("
-                + indexColumns
-                + ")",
+                $$"""
+                CREATE INDEX {{sql.DelimitIdentifier("dg_current_pk_" + suffix)}}
+                ON {{current}} ({{indexColumns}})
+                """,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -278,12 +273,9 @@ internal sealed partial class GraphRelationalDbMutationStore
         }
 
         command.Transaction = Lease.NativeTransaction;
-        command.CommandText = "INSERT INTO "
-            + destination
-            + " ("
-            + string.Join(", ", image.Columns)
-            + ") "
-            + command.CommandText;
+        command.CommandText = $$"""
+            INSERT INTO {{destination}} ({{string.Join(", ", image.Columns)}}) {{command.CommandText}}
+            """;
 
         if (cleanup)
         {
@@ -302,9 +294,11 @@ internal sealed partial class GraphRelationalDbMutationStore
     }
 
     private async ValueTask<bool> VerifyDatabaseImagesAsync(
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
+        // WHY: Build native image comparisons directly from the indexed database-image inventory.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _owner._databaseImages.Count; index++)
         {
             var image = _owner._databaseImages[index];
@@ -312,58 +306,74 @@ internal sealed partial class GraphRelationalDbMutationStore
             var table = view.Table(image.Scope.Source);
             var original = new List<string>(image.Properties.Count + table.Locator.Count);
 
+            // WHY: Resolve each indexed locator's image column before appending its native equality condition.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var locatorIndex = 0; locatorIndex < table.Locator.Count; locatorIndex++)
             {
                 var locator = table.Locator[locatorIndex];
                 var imageIndex = ImagePropertyIndex(image, table, locator);
-                original.Add(table.Column(locator, "live") + " = before_image." + image.Columns[imageIndex]);
+                original.Add($$"""
+                    {{table.Column(locator, "live")}} = before_image.{{image.Columns[imageIndex]}}
+                    """);
             }
 
+            // WHY: Pair each image property with the stored image column at the same component position.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var component = 0; component < image.Properties.Count; component++)
             {
                 original.Add(
                     _dialect.ExactImageValueSql(
                         table.Column(image.Properties[component], "live"),
-                        "before_image." + image.Columns[component]));
+                        $$"""before_image.{{image.Columns[component]}}"""));
             }
 
             // WHY: The expected relation matches the raw table, not a current membership join.
             // A changed/deleted principal must not hide an original that moved out of the graph.
-            var missing = "SELECT CASE WHEN EXISTS (SELECT 1 FROM "
-                + image.Before
-                + " before_image WHERE NOT EXISTS (SELECT 1 FROM "
-                + table.Address
-                + " live WHERE "
-                + string.Join(" AND ", original)
-                + ")) THEN 1 ELSE 0 END";
+            var missing = $$"""
+                SELECT CASE WHEN EXISTS (SELECT 1
+                FROM {{image.Before}} before_image
+                WHERE NOT EXISTS (SELECT 1
+                FROM {{table.Address}} live
+                WHERE {{string.Join(" AND ", original)}}))
+                THEN 1
+                ELSE 0 END
+                """;
 
-            if (await CleanupScalarTrueAsync(missing, cleanupToken)
+            if (await CleanupScalarTrueAsync(missing, cleanupCancellationToken)
                 .ConfigureAwait(false))
             {
                 return false;
             }
 
             await view
-                .FillDatabaseImageAsync(image, image.Current, cleanup: true, cancellationToken: cleanupToken)
+                .FillDatabaseImageAsync(image,
+                    image.Current,
+                    cleanup: true,
+                    cancellationToken: cleanupCancellationToken)
                 .ConfigureAwait(false);
 
             var current = table
                 .Locator
                 .Select(property => image.Columns[ImagePropertyIndex(image, table, property)])
-                .Select(column => "current_image." + column + " = before_image." + column)
+                .Select(column => $$"""current_image.{{column}} = before_image.{{column}}""")
                 .Concat(
                     image.Columns.Select(column =>
-                        _dialect.ExactImageValueSql("current_image." + column, "before_image." + column)));
+                        _dialect.ExactImageValueSql($$"""current_image.{{column}}""",
+                            $$"""
+                            before_image.{{column}}
+                            """)));
 
-            var additional = "SELECT CASE WHEN EXISTS (SELECT 1 FROM "
-                + image.Current
-                + " current_image WHERE NOT EXISTS (SELECT 1 FROM "
-                + image.Before
-                + " before_image WHERE "
-                + string.Join(" AND ", current)
-                + ")) THEN 1 ELSE 0 END";
+            var additional = $$"""
+                SELECT CASE WHEN EXISTS (SELECT 1
+                FROM {{image.Current}} current_image
+                WHERE NOT EXISTS (SELECT 1
+                FROM {{image.Before}} before_image
+                WHERE {{string.Join(" AND ", current)}}))
+                THEN 1
+                ELSE 0 END
+                """;
 
-            if (await CleanupScalarTrueAsync(additional, cleanupToken)
+            if (await CleanupScalarTrueAsync(additional, cleanupCancellationToken)
                 .ConfigureAwait(false))
             {
                 return false;
@@ -408,21 +418,21 @@ internal sealed partial class GraphRelationalDbMutationStore
 
     private async ValueTask<bool> CleanupScalarTrueAsync(
         string sql,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
-        await using var command = Lease.CreateCleanupCommand(sql, cleanupToken);
+        await using var command = Lease.CreateCleanupCommand(sql, cleanupCancellationToken);
         var value = await command
-            .ExecuteScalarAsync(cleanupToken)
+            .ExecuteScalarAsync(cleanupCancellationToken)
             .ConfigureAwait(false);
 
-        Lease.ValidateWitness(cleanupToken);
+        Lease.ValidateWitness(cleanupCancellationToken);
 
         return value is not null and not DBNull && Convert.ToInt64(value, CultureInfo.InvariantCulture) == 1;
     }
 
     private async ValueTask DropDatabaseImagesAsync(
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         Exception? failure = null;
@@ -439,7 +449,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                     await CleanupCommandAsync(
                             ReadPlatform.WorkspaceDialect.DropTemporaryTableSql(
                                 image.OwnerTable ?? throw Invariant("A created owner image lost its private name.")),
-                            cleanupToken)
+                            cleanupCancellationToken)
                         .ConfigureAwait(false);
 
                     image.OwnerCreated = false;
@@ -468,7 +478,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                                 before
                                     ? image.Before
                                     : image.Current),
-                            cleanupToken)
+                            cleanupCancellationToken)
                         .ConfigureAwait(false);
 
                     if (before)
@@ -488,9 +498,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                 }
             }
 
-            if (!image.BeforeCreated
-                && !image.CurrentCreated
-                && !image.OwnerCreated)
+            if (image is { BeforeCreated: false, CurrentCreated: false, OwnerCreated: false })
             {
                 image.Dispose();
                 _owner._databaseImages.RemoveAt(index);
@@ -510,6 +518,8 @@ internal sealed partial class GraphRelationalDbMutationStore
         var images = _owner._databaseImages;
         var capturedStore = false;
 
+        // WHY: Search indexed captured images and stop when the requested physical store is found.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < images.Count; index++)
         {
             if (images[index]
@@ -551,6 +561,8 @@ internal sealed partial class GraphRelationalDbMutationStore
                     continue;
                 }
 
+                // WHY: Inspect indexed image properties and stop at the first exact native column match.
+                // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
                 for (var field = 0; field < image.Properties.Count; field++)
                 {
                     if (image
@@ -594,6 +606,8 @@ internal sealed partial class GraphRelationalDbMutationStore
 
     private void ClearPointImages()
     {
+        // WHY: Dispose each indexed point image before releasing its charge and clearing the shared inventory.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _before.Count; index++)
         {
             _before[index]

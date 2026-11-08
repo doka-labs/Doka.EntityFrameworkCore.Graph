@@ -160,8 +160,7 @@ internal sealed class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TI
                         projected.Expression,
                         Expression.Constant(GraphRelationalInputProjection.Tag)));
 
-                if (Execution.RemainingRetainedRecords is { } remaining
-                    && remaining < int.MaxValue)
+                if (Execution.RemainingRetainedRecords is { } remaining and < int.MaxValue)
                 {
                     projected = projected.Provider.CreateQuery(
                         Expression.Call(
@@ -341,11 +340,9 @@ internal sealed class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TI
 
         using var replay = Frame.Lease.NativeConnection.CreateCommand();
         replay.Transaction = transaction;
-        replay.CommandText = "SELECT "
-            + string.Join(", ", cells)
-            + " FROM "
-            + physical.Address
-            + " ORDER BY `ordinal`";
+        replay.CommandText = $$"""
+            SELECT {{string.Join(", ", cells)}} FROM {{physical.Address}} ORDER BY `ordinal`
+            """;
 
         var copied = await MySqlGraphCommand
             .ExecuteBulkInputAsync(
@@ -390,6 +387,8 @@ internal sealed class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TI
 
             if (_direct.Count != 0)
             {
+                // WHY: AddAsync walks _direct in stored order, completing each native operation before advancing.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < _direct.Count; index++)
                 {
                     await InsertAsync(_direct[index], cancellationToken)
@@ -439,19 +438,15 @@ internal sealed class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TI
         table.RequireColumns(Frame, _request.Binding.HostBinding, Layout.Columns);
         var slots = Enumerable
             .Range(0, Layout.Count)
-            .Select(index => "@input" + index.ToString(CultureInfo.InvariantCulture));
+            .Select(index => $$"""@input{{index.ToString(CultureInfo.InvariantCulture)}}""");
 
         Execution.Retain(1);
         _retained++;
         var inserted = await _context
             .ExecuteAsync(
-                "INSERT INTO "
-                + table.Address
-                + " ("
-                + Layout.Names
-                + ") VALUES ("
-                + string.Join(", ", slots)
-                + ")",
+                $$"""
+                INSERT INTO {{table.Address}} ({{Layout.Names}}) VALUES ({{string.Join(", ", slots)}})
+                """,
                 Layout.Parameters(values),
                 null,
                 cancellationToken)
@@ -474,6 +469,7 @@ internal sealed class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TI
 
         if (_direct.Count != 0)
         {
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _direct.Count; index++)
             {
                 await InsertAsync(_direct[index], cancellationToken)
@@ -488,10 +484,10 @@ internal sealed class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TI
 
         var table = _table ?? throw Invalid("The native correlation relation has no actual input table.");
         table.RequireColumns(Frame, _request.Binding.HostBinding, Layout.Columns);
-        var sql = "SELECT (`ordinal` - 1) AS `Ordinal`, "
-            + Layout.CorrelationColumn
-            + " AS `Value` FROM "
-            + table.Address;
+        var sql = $$"""
+            SELECT (`ordinal` - 1) AS `Ordinal`, {{Layout.CorrelationColumn}} AS `Value`
+             FROM {{table.Address}}
+            """;
 
         return Frame.Lease.Context.Database.SqlQueryRaw<GraphBulkCorrelationRow<TCorrelation>>(sql);
     }
@@ -527,13 +523,12 @@ internal sealed class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TI
             var actual = await MySqlGraphCommand
                 .ReadMappedNativeAsync(
                     Frame,
-                    "SELECT `ordinal`, "
-                    + Layout.Names
-                    + " FROM "
-                    + _table.Address
-                    + " WHERE `ordinal` > "
-                    + _lastNativeOrdinal.ToString(CultureInfo.InvariantCulture)
-                    + " ORDER BY `ordinal` LIMIT 1",
+                    $$"""
+                    SELECT `ordinal`, {{Layout.Names}} FROM {{_table.Address}} WHERE `ordinal` > {{
+                        _lastNativeOrdinal.ToString(CultureInfo.InvariantCulture)
+                    }}
+                     ORDER BY `ordinal` LIMIT 1
+                    """,
                     [],
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -588,8 +583,7 @@ internal sealed class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TI
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }
 
 /// <summary>Provides only the two native scalar columns of a requested correlation relation.</summary>

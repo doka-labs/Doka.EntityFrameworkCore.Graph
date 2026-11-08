@@ -8,7 +8,7 @@ internal sealed class GraphHostAdjacencyTransition
     /// <summary>Freezes every affected before-image before any adapter withdraws its derived witnesses.</summary>
     internal async ValueTask PrepareAsync(
         IGraphHostAdjacencyPreparation owner,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (_phase != 0)
@@ -20,11 +20,11 @@ internal sealed class GraphHostAdjacencyTransition
         // later Host callback may reinterpret a partially withdrawn relation as a new baseline.
         _phase = 1;
         await owner
-            .CaptureBeforeAsync(token)
+            .CaptureBeforeAsync(cancellationToken)
             .ConfigureAwait(false);
 
         await owner
-            .WithdrawBeforeAsync(token)
+            .WithdrawBeforeAsync(cancellationToken)
             .ConfigureAwait(false);
 
         _phase = 2;
@@ -33,7 +33,7 @@ internal sealed class GraphHostAdjacencyTransition
     /// <summary>Publishes verified Host effects in the same principal/dependent order for every adapter.</summary>
     internal async ValueTask CompleteAsync(
         IGraphHostAdjacencyPublication owner,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (_phase != 2)
@@ -43,18 +43,18 @@ internal sealed class GraphHostAdjacencyTransition
 
         _phase = 3;
         await owner
-            .CaptureAfterAsync(token)
+            .CaptureAfterAsync(cancellationToken)
             .ConfigureAwait(false);
 
         for (var phase = 0; phase <= (int)GraphHostAdjacencyPublicationPhase.Auxiliary; phase++)
         {
             await owner
-                .PublishAfterAsync((GraphHostAdjacencyPublicationPhase)phase, token)
+                .PublishAfterAsync((GraphHostAdjacencyPublicationPhase)phase, cancellationToken)
                 .ConfigureAwait(false);
         }
 
         await owner
-            .CompleteAfterAsync(token)
+            .CompleteAfterAsync(cancellationToken)
             .ConfigureAwait(false);
 
         _phase = 4;
@@ -94,27 +94,30 @@ internal sealed class GraphHostAdjacencyTransition
                 && entry.IsWritten(property);
         }
 
-        return changed
-            ? source.Kind is GraphSourceKind.Instance
-                ? GraphHostAdjacencyImpact.Instance
-                : GraphHostAdjacencyImpact.Incident
-            : GraphHostAdjacencyImpact.Point;
+        return changed switch
+        {
+            true => true switch
+            {
+                _ when source.Kind is GraphSourceKind.Instance => GraphHostAdjacencyImpact.Instance,
+                _ => GraphHostAdjacencyImpact.Incident,
+            },
+            _ => GraphHostAdjacencyImpact.Point,
+        };
     }
 
     /// <summary>Places births before dependents and edge retirements before node/instance retirement.</summary>
     internal static GraphHostAdjacencyPublicationPhase Publication(
         GraphSourceKind kind,
         bool absentAfter
-    ) =>
-        (kind, absentAfter) switch
-        {
-            (GraphSourceKind.Instance, false) or (GraphSourceKind.Edge, true) =>
-                GraphHostAdjacencyPublicationPhase.Instance,
-            (GraphSourceKind.Node or GraphSourceKind.HostNode, _) => GraphHostAdjacencyPublicationPhase.Node,
-            (GraphSourceKind.Edge, false) or (GraphSourceKind.Instance, true) =>
-                GraphHostAdjacencyPublicationPhase.Original,
-            _ => GraphHostAdjacencyPublicationPhase.Auxiliary,
-        };
+    ) => (kind, absentAfter) switch
+    {
+        (GraphSourceKind.Instance, false) or (GraphSourceKind.Edge, true) =>
+            GraphHostAdjacencyPublicationPhase.Instance,
+        (GraphSourceKind.Node or GraphSourceKind.HostNode, _) => GraphHostAdjacencyPublicationPhase.Node,
+        (GraphSourceKind.Edge, false) or (GraphSourceKind.Instance, true) =>
+            GraphHostAdjacencyPublicationPhase.Original,
+        _ => GraphHostAdjacencyPublicationPhase.Auxiliary,
+    };
 
     /// <summary>Distinguishes identity movement from a written participation or payload input.</summary>
     internal static bool MovesNodeIdentity(
@@ -138,6 +141,8 @@ internal sealed class GraphHostAdjacencyTransition
                 continue;
             }
 
+            // WHY: Keep ordered index access to stop at the first selected written node-key property.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < key.Properties.Count; index++)
             {
                 if (selected.Properties.GetValueOrDefault(key.Properties[index].Metadata) is { } property
@@ -161,12 +166,12 @@ internal interface IGraphHostAdjacencyPreparation
 {
     /// <summary>Captures all applicable before witnesses without withdrawing a later capture's baseline.</summary>
     ValueTask CaptureBeforeAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     /// <summary>Withdraws only captured dependents before the Host can change authoritative owners.</summary>
     ValueTask WithdrawBeforeAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 }
 
@@ -175,18 +180,18 @@ internal interface IGraphHostAdjacencyPublication
 {
     /// <summary>Verifies persisted Host outputs before any shared publication phase runs.</summary>
     ValueTask CaptureAfterAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     /// <summary>Publishes the adapter's contribution to one shared principal/dependent phase.</summary>
     ValueTask PublishAfterAsync(
         GraphHostAdjacencyPublicationPhase phase,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     /// <summary>Completes selected auxiliary maintenance and final graph revision accounting.</summary>
     ValueTask CompleteAfterAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 }
 

@@ -22,8 +22,15 @@ public sealed class ProviderGeneratedBatchComparisonTests
         {
             var data = new TheoryData<string, bool, bool>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 data.Add(target.Alias, false, false);
                 data.Add(target.Alias, false, true);
                 data.Add(target.Alias, true, false);
@@ -45,16 +52,16 @@ public sealed class ProviderGeneratedBatchComparisonTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<BatchContext>(options => new BatchContext(options));
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         host.Nodes.AddRange(new BatchNode { Id = 1 }, new BatchNode { Id = 2 }, new BatchNode { Id = 3 });
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var writer = host
             .Graph<BatchGraph>()
@@ -106,16 +113,16 @@ public sealed class ProviderGeneratedBatchComparisonTests
 
         // Act
         var receipt = await operation.ExecuteWithReferencesAsync(
-            async (references, cancellation) =>
+            async (references, callbackCancellationToken) =>
             {
-                created = await references.ToListAsync(cancellation);
+                created = await references.ToListAsync(callbackCancellationToken);
             },
-            token);
+            cancellationToken);
 
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToDictionaryAsync(row => row.Id, token);
+            .ToDictionaryAsync(row => row.Id, cancellationToken);
 
         // Assert
         Assert.Equal(new GraphCreateBatchReceipt(17), receipt);
@@ -182,16 +189,16 @@ public sealed class ProviderGeneratedBatchComparisonTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<BatchContext>(options => new BatchContext(options));
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         host.Nodes.AddRange(new BatchNode { Id = 1 }, new BatchNode { Id = 2 });
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var rows = Enumerable
             .Range(0, 17)
@@ -209,11 +216,11 @@ public sealed class ProviderGeneratedBatchComparisonTests
             .CreateEdges(rows);
 
         // Act
-        var failure = await Record.ExceptionAsync(() => operation.ExecuteAsync(token));
+        var failure = await Record.ExceptionAsync(() => operation.ExecuteAsync(cancellationToken));
         var actual = await host
             .Edges
             .AsNoTracking()
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.IsType<GraphReferenceException>(failure);
@@ -248,13 +255,13 @@ public sealed class ProviderGeneratedBatchComparisonTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<BatchContext>(options => new BatchContext(options));
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         // WHY: The physical endpoint satisfies the installed FK while graph admission excludes it.
         host.Nodes.AddRange(
@@ -267,13 +274,13 @@ public sealed class ProviderGeneratedBatchComparisonTests
                 Enabled = false,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var insert = database.Target.IsSqlServer
             ? "INSERT INTO [BatchEdges] ([Source],[Target]) VALUES (1,2),(3,99)"
             : "INSERT INTO \"BatchEdges\" (\"Source\",\"Target\") VALUES (1,2),(3,99)";
 
-        await host.Database.ExecuteSqlRawAsync(insert, token);
+        await host.Database.ExecuteSqlRawAsync(insert, cancellationToken);
         var options = new GraphQueryOptions
         {
             Algorithms = new GraphAlgorithmOptions
@@ -293,7 +300,7 @@ public sealed class ProviderGeneratedBatchComparisonTests
             .WithQueryOptions(options);
 
         var writer = graph.Mutations();
-        var excludedTarget = await graph.ContainsNodeAsync(99L, token);
+        var excludedTarget = await graph.ContainsNodeAsync(99L, cancellationToken);
         var selection = writer
             .ReachabilityDelta()
             .Sources(node => node.Key == 1L);
@@ -306,12 +313,12 @@ public sealed class ProviderGeneratedBatchComparisonTests
             .WithReachabilityDelta(selection)
             .ExecuteAsync(
                 (_, _) => Task.CompletedTask,
-                async (effects, cancellation) =>
+                async (effects, callbackCancellationToken) =>
                 {
-                    added = await effects.Reachability!.Added.LongCountAsync(cancellation);
-                    removed = await effects.Reachability.Removed.LongCountAsync(cancellation);
+                    added = await effects.Reachability!.Added.LongCountAsync(callbackCancellationToken);
+                    removed = await effects.Reachability.Removed.LongCountAsync(callbackCancellationToken);
                 },
-                token));
+                cancellationToken));
 
         // Assert
         Assert.False(excludedTarget);

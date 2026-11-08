@@ -20,8 +20,13 @@ public sealed class GraphNativeBudgetTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -36,8 +41,13 @@ public sealed class GraphNativeBudgetTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -52,8 +62,13 @@ public sealed class GraphNativeBudgetTests
         {
             var cases = new TheoryData<string, bool, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var shortest in new[] { false, true })
                 {
                     cases.Add(target.Alias, shortest, "found");
@@ -72,8 +87,13 @@ public sealed class GraphNativeBudgetTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "reachability");
                 cases.Add(target.Alias, "find");
                 cases.Add(target.Alias, "shortest");
@@ -679,12 +699,14 @@ public sealed class GraphNativeBudgetTests
 
         if (installed)
         {
+            // WHY: Read each installed workset count before adding it to the shared cleanup total.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var role in new[] { "Owner", "Visited", "Current", "Next" })
             {
                 installedRows += Convert.ToInt64(
                     await GraphTemporaryWorksetTests.ScalarAsync(
                         context,
-                        "SELECT COUNT(*) FROM `BudgetWork" + role + "`",
+                        $$"""SELECT COUNT(*) FROM `BudgetWork{{role}}`""",
                         cancellationToken),
                     CultureInfo.InvariantCulture);
             }
@@ -703,7 +725,7 @@ public sealed class GraphNativeBudgetTests
                     await Record.ExceptionAsync(async () =>
                         await GraphTemporaryWorksetTests.ScalarAsync(
                             context,
-                            "SELECT COUNT(*) FROM " + table,
+                            $$"""SELECT COUNT(*) FROM {{table}}""",
                             cancellationToken)));
             }
         }
@@ -843,7 +865,13 @@ public sealed class GraphNativeBudgetTests
                 RegexOptions.CultureInvariant),
             () =>
             {
+                // WHY: The context and its awaited readers finish before this callback's cancellation source and
+                // database dispose.
+                // ReSharper disable once AccessToDisposedClosure
                 readersWhenCanceled = database.Probe.OpenReaders;
+                // WHY: The context and its awaited readers finish before this callback's cancellation source and
+                // database dispose.
+                // ReSharper disable once AccessToDisposedClosure
                 canceled.Cancel();
             },
             requireRows: true,
@@ -910,7 +938,7 @@ public sealed class GraphNativeBudgetTests
                 await Record.ExceptionAsync(async () =>
                     await GraphTemporaryWorksetTests.ScalarAsync(
                         context,
-                        "SELECT COUNT(*) FROM " + table,
+                        $$"""SELECT COUNT(*) FROM {{table}}""",
                         cancellationToken)));
         }
 
@@ -953,7 +981,7 @@ public sealed class GraphNativeBudgetTests
                 .Match(created.Sql, @"^CREATE TEMPORARY TABLE (?<table>`[^`]+`)")
                 .Groups["table"].Value;
 
-            Assert.Single(commands, command => command.Sql == "DROP TEMPORARY TABLE " + table);
+            Assert.Single(commands, command => command.Sql == $$"""DROP TEMPORARY TABLE {{table}}""");
         }
 
         Assert.DoesNotContain(
@@ -1025,12 +1053,14 @@ public sealed class GraphNativeBudgetTests
 
         if (installed)
         {
+            // WHY: Read each installed workset count before adding it to the shared cleanup total.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var role in new[] { "Owner", "Visited", "Current", "Next" })
             {
                 installedRows += Convert.ToInt64(
                     await GraphTemporaryWorksetTests.ScalarAsync(
                         context,
-                        "SELECT COUNT(*) FROM `BudgetWork" + role + "`",
+                        $$"""SELECT COUNT(*) FROM `BudgetWork{{role}}`""",
                         cancellationToken),
                     CultureInfo.InvariantCulture);
             }
@@ -1049,7 +1079,7 @@ public sealed class GraphNativeBudgetTests
                     await Record.ExceptionAsync(async () =>
                         await GraphTemporaryWorksetTests.ScalarAsync(
                             context,
-                            "SELECT COUNT(*) FROM " + table,
+                            $$"""SELECT COUNT(*) FROM {{table}}""",
                             cancellationToken)));
             }
         }
@@ -1079,7 +1109,7 @@ public sealed class GraphNativeBudgetTests
                 Assert.Single(
                     commands,
                     command => command.Sql.StartsWith(
-                        "DELETE FROM `BudgetWork" + role + "` WHERE ",
+                        $$"""DELETE FROM `BudgetWork{{role}}` WHERE """,
                         StringComparison.Ordinal));
             }
 
@@ -1102,7 +1132,7 @@ public sealed class GraphNativeBudgetTests
                 .Match(created.Sql, @"^CREATE TEMPORARY TABLE (?<table>`[^`]+`)")
                 .Groups["table"].Value;
 
-            Assert.Single(commands, command => command.Sql == "DROP TEMPORARY TABLE " + table);
+            Assert.Single(commands, command => command.Sql == $$"""DROP TEMPORARY TABLE {{table}}""");
         }
 
         Assert.DoesNotContain(
@@ -1176,12 +1206,14 @@ public sealed class GraphNativeBudgetTests
 
         if (installed)
         {
+            // WHY: Read each installed workset count before adding it to the shared cleanup total.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var role in new[] { "Owner", "Visited", "Current", "Next" })
             {
                 installedRows += Convert.ToInt64(
                     await GraphTemporaryWorksetTests.ScalarAsync(
                         context,
-                        "SELECT COUNT(*) FROM `BudgetWork" + role + "`",
+                        $$"""SELECT COUNT(*) FROM `BudgetWork{{role}}`""",
                         cancellationToken),
                     CultureInfo.InvariantCulture);
             }
@@ -1200,7 +1232,7 @@ public sealed class GraphNativeBudgetTests
                     await Record.ExceptionAsync(async () =>
                         await GraphTemporaryWorksetTests.ScalarAsync(
                             context,
-                            "SELECT COUNT(*) FROM " + table,
+                            $$"""SELECT COUNT(*) FROM {{table}}""",
                             cancellationToken)));
             }
         }

@@ -53,12 +53,12 @@ internal abstract class GraphRelationalMutationStore
     /// <summary>Attempts marker rollback and cleanup without consuming an expired forward budget.</summary>
     public abstract ValueTask CompensateAsync(
         Exception primary,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     );
 
     /// <summary>Produces fresh original-transaction activity and address evidence.</summary>
     public abstract ValueTask<GraphRelationalMutationStoreWitness?> CaptureWitnessAsync(
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     );
 
     /// <inheritdoc />
@@ -134,26 +134,23 @@ internal abstract class GraphRelationalMutationStore
     /// <summary>Populates a qualified complete generation without per-original transport.</summary>
     internal virtual ValueTask<long?> TryPopulateAdjacencyAsync(
         ulong generation,
-        CancellationToken token
-    ) =>
-        ValueTask.FromResult<long?>(null);
+        CancellationToken cancellationToken
+    ) => ValueTask.FromResult<long?>(null);
 
     /// <summary>Proves both directions of a qualified complete population through native anti-joins.</summary>
     internal virtual ValueTask<bool> TryValidateAdjacencyPopulationAsync(
         ulong generation,
-        CancellationToken token
-    ) =>
-        ValueTask.FromResult(false);
+        CancellationToken cancellationToken
+    ) => ValueTask.FromResult(false);
 
     /// <summary>Proves qualified authoritative identities and endpoint participation as native relations.</summary>
     internal virtual ValueTask<bool> TryValidateAdjacencyStructureAsync(
-        CancellationToken token
-    ) =>
-        ValueTask.FromResult(false);
+        CancellationToken cancellationToken
+    ) => ValueTask.FromResult(false);
 
     /// <summary>Clears qualified private roles under the already captured broad rollback reference.</summary>
     internal virtual ValueTask<bool> TryClearAdjacencyAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     ) => ValueTask.FromResult(false);
 
     /// <summary>Reads a bounded current native anti-join against the target's complete physical witnesses.</summary>
@@ -162,18 +159,16 @@ internal abstract class GraphRelationalMutationStore
         ulong generation,
         int maximumRows,
         CancellationToken cancellationToken
-    ) =>
-        throw new GraphQueryException(
-            GraphQueryFailureReason.UnsupportedCombination,
-            "The native row store does not provide bounded online capture population.");
+    ) => throw new GraphQueryException(
+        GraphQueryFailureReason.UnsupportedCombination,
+        "The native row store does not provide bounded online capture population.");
 
     /// <summary>Closes ordinary writer admission for one bounded online phase without copying graph state.</summary>
     internal virtual ValueTask ProtectOnlinePhaseAsync(
         CancellationToken cancellationToken
-    ) =>
-        throw new GraphQueryException(
-            GraphQueryFailureReason.UnsupportedCombination,
-            "The native row store does not provide online phase admission protection.");
+    ) => throw new GraphQueryException(
+        GraphQueryFailureReason.UnsupportedCombination,
+        "The native row store does not provide online phase admission protection.");
 
     /// <summary>Resolves the actual current canonical key, including principal-join and literal components.</summary>
     internal abstract ValueTask<object> ReadKeyAsync(
@@ -226,10 +221,9 @@ internal abstract class GraphRelationalMutationStore
         GraphSourceDescriptor source,
         IReadOnlyList<GraphGeneratedLocator> locators,
         CancellationToken cancellationToken
-    ) =>
-        throw new GraphQueryException(
-            GraphQueryFailureReason.UnsupportedCombination,
-            "This native store has no qualified bundled generated-original reader.");
+    ) => throw new GraphQueryException(
+        GraphQueryFailureReason.UnsupportedCombination,
+        "This native store has no qualified bundled generated-original reader.");
 
     /// <summary>Updates only the retained exact physical row and reports its actual affected count.</summary>
     internal abstract ValueTask<int> UpdateAsync(
@@ -275,7 +269,7 @@ internal abstract class GraphRelationalMutationStore
     /// <summary>Verifies actual restored before-images or qualified native whole-Host abort.</summary>
     internal abstract ValueTask<GraphRelationalMutationReconciliation> ReconcileAsync(
         GraphRelationalMutationStoreWitness witness,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     );
 }
 

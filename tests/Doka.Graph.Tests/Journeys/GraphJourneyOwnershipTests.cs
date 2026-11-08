@@ -354,6 +354,8 @@ public sealed class GraphJourneyOwnershipTests
         var next = -1;
 
         // Act
+        // WHY: Record.Exception completes this callback before state is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => next = state.TryAdd(
             root,
             in later,
@@ -892,6 +894,8 @@ public sealed class GraphJourneyOwnershipTests
         armed = true;
         var error = Record.Exception(() => unpublished = GraphJourneyReconstruction.Create(
             new GraphReference<string>("fixture"),
+            // WHY: Record.Exception completes this callback before state is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             state,
             history.Child,
             Utc(0),
@@ -957,6 +961,8 @@ public sealed class GraphJourneyOwnershipTests
         var baseline = execution.RetainedRecords;
         var error = Record.Exception(() => unpublished = GraphJourneyReconstruction.Create(
             new GraphReference<string>("fixture"),
+            // WHY: Record.Exception completes this callback before state is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             state,
             history.Child,
             Utc(0),

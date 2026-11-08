@@ -31,7 +31,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
     /// <summary>Closes all source populations only for final validation and atomic activation.</summary>
     internal ValueTask AcquireOnlineActivationBarrierAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (_acquisitionKind is not AcquisitionKind.Online)
@@ -41,6 +41,6 @@ internal sealed partial class MySqlGraphWriteProtection
 
         // WHY: Global identity/membership validation needs complete native scope operands. Only
         // activation closes those populations; bounded copying never becomes a full write-paused rebuild.
-        return LockPhysicalScopesAsync(token);
+        return LockPhysicalScopesAsync(cancellationToken);
     }
 }

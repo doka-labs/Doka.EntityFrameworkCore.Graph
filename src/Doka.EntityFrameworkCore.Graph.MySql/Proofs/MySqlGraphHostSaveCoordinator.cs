@@ -66,8 +66,7 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
             }
 
             if (group is not null
-                && !plan.HasSelectedWrites
-                && plan.Index.IsEmpty)
+                && plan is { HasSelectedWrites: false, Index.IsEmpty: true })
             {
                 plan.Dispose();
 
@@ -91,7 +90,7 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
         MySqlGraphMutationGroup group,
         Func<CancellationToken, Task<int>> saveChanges,
         Exception? preparationFailure,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         try
@@ -99,7 +98,7 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
             return await group
                 .ExecuteChildAsync(
                     new UnselectedSaveUnit(group, saveChanges),
-                    token,
+                    cancellationToken,
                     preparationFailure,
                     hostSave: true)
                 .ConfigureAwait(false);
@@ -112,8 +111,7 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
 
     internal static MySqlGraphMutationGroup? FindGroup(
         DbContext context
-    ) =>
-        ((IInfrastructure<IServiceProvider>)context)
+    ) => ((IInfrastructure<IServiceProvider>)context)
         .Instance
         .GetServices<GraphMutationExecutor>()
         .OfType<MySqlGraphMutationExecutor>()
@@ -124,7 +122,7 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
     internal static async Task ExecuteHostCallbackAsync(
         MySqlGraphMutationScope scope,
         Func<CancellationToken, Task> hostChange,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var group = FindGroup(scope.Lease.Context)
@@ -135,29 +133,29 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
             throw new InvalidOperationException("The Host callback belongs to another native mutation frame.");
         }
 
-        scope.Validate(token);
-        await hostChange(token)
+        scope.Validate(cancellationToken);
+        await hostChange(cancellationToken)
             .ConfigureAwait(false);
 
         group.ThrowIfFailed();
-        scope.Validate(token);
+        scope.Validate(cancellationToken);
     }
 
     private async Task<int> ExecuteUnitAsync(
         SaveUnit unit,
         MySqlGraphMutationGroup? group,
         Exception? preparationFailure,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         try
         {
             return group is not null
                 ? await group
-                    .ExecuteChildAsync(unit, token, preparationFailure, hostSave: true)
+                    .ExecuteChildAsync(unit, cancellationToken, preparationFailure, hostSave: true)
                     .ConfigureAwait(false)
                 : await MySqlGraphMutationBoundaryRunner
-                    .RunAsync(unit, token, preparationFailure)
+                    .RunAsync(unit, cancellationToken, preparationFailure)
                     .ConfigureAwait(false);
         }
         finally
@@ -168,8 +166,7 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     /// <summary>Lends a native command child when the immutable model selects no graph proof footprint.</summary>
     private sealed class UnselectedSaveUnit : IMySqlGraphMutationUnit<int>, IMySqlGraphHostSaveUnit
@@ -194,7 +191,7 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
 
         public async ValueTask<int> ExecuteAsync(
             MySqlGraphMutationScope scope,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             if (!ReferenceEquals(scope, _group.Scope)
@@ -204,17 +201,17 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
                 throw new InvalidOperationException("The unselected native save lost its exact empty model footprint.");
             }
 
-            scope.Validate(token);
+            scope.Validate(cancellationToken);
             _runtime = await scope
-                .GetRuntimeFactsAsync(token)
+                .GetRuntimeFactsAsync(cancellationToken)
                 .ConfigureAwait(false);
 
             scope.Boundary.RecordPossibleEffect();
             using var loan = scope.Lease.ObserveEfQueryExecution();
-            var result = await _saveChanges(token)
+            var result = await _saveChanges(cancellationToken)
                 .ConfigureAwait(false);
 
-            scope.Validate(token);
+            scope.Validate(cancellationToken);
 
             return result;
         }
@@ -227,7 +224,7 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
             MySqlGraphMutationScope scope,
             MySqlGraphMutationBoundary boundary,
             MySqlGraphMutationWitness witness,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             // WHY: This unselected unit only interprets the cleanup witness; other contract branches perform IO.
@@ -245,13 +242,15 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
             }
 
             var restored = ReferenceEquals(scope, _group.Scope)
-                && witness.Active
-                && witness.AddressFailure is null
-                && boundary.HasQualifiedRollbackMarker
-                && boundary.MarkerRolledBack
-                && boundary.MarkerReleased
-                && boundary.FinalIdentityVerified
-                && boundary.CleanupFailures.Count == 0;
+                && witness is { Active: true, AddressFailure: null }
+                && boundary is
+                {
+                    HasQualifiedRollbackMarker: true,
+                    MarkerRolledBack: true,
+                    MarkerReleased: true,
+                    FinalIdentityVerified: true,
+                    CleanupFailures.Count: 0,
+                };
 
             return ValueTask.FromResult(
                 restored
@@ -388,6 +387,9 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
 
             var requests = new List<MySqlGraphHostDomainProtection.DomainRequest>();
 
+            // WHY: ExecuteAsync walks _plan.Domains in stored order, completing each native operation before
+            // advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _plan.Domains.Count; index++)
             {
                 var domain = _plan.Domains[index];
@@ -442,6 +444,8 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
             var footprints = new Dictionary<GraphHostMutationPlan.EntrySnapshot,
                 List<GraphHostReadDomainBinding>>(ReferenceEqualityComparer.Instance);
 
+            // WHY: ExecuteAsync appends _plan.Domains entries directly in their existing traversal order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _plan.Domains.Count; index++)
             {
                 var input = _plan.Domains[index];
@@ -458,6 +462,9 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
                 }
             }
 
+            // WHY: ExecuteAsync walks _plan.Entries in stored order, completing each native operation before
+            // advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _plan.Entries.Count; index++)
             {
                 var entry = _plan.Entries[index];
@@ -566,6 +573,7 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
 
             // WHY: Normal Host writes follow the local writer's proof-domain, generation-header,
             // original order. Only intrinsic missing-owner exclusion requires an earlier before read.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _effects.Count; index++)
             {
                 if (!_effects[index].RequiresEarlyBefore)
@@ -607,6 +615,8 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
                 throw Invariant("The selected Host delegate did not complete its actual admitted persistence step.");
             }
 
+            // WHY: ExecuteAsync walks _effects in stored order, completing each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _effects.Count; index++)
             {
                 await _effects[index]
@@ -614,6 +624,8 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
                     .ConfigureAwait(false);
             }
 
+            // WHY: Validate each excluded effect against its captured binding before advancing the Host save.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _excluded.Count; index++)
             {
                 _excluded[index]
@@ -627,6 +639,8 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
 
             var advancing = new List<MySqlGraphNativeProofGuard.Observation>();
 
+            // WHY: ExecuteAsync appends _observations entries directly in their existing traversal order.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var index = 0; index < _observations.Count; index++)
             {
                 var observation = _observations[index];
@@ -760,7 +774,7 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
             MySqlGraphMutationScope scope,
             MySqlGraphMutationBoundary boundary,
             MySqlGraphMutationWitness witness,
-            CancellationToken cleanupToken
+            CancellationToken cleanupCancellationToken
         )
         {
             witness.RequireFor(scope);
@@ -773,7 +787,7 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
 
             var proof = _proofProtected && _guard is { } guard
                 ? await guard
-                    .ReconcileRollbackAsync(scope, boundary, witness, cleanupToken)
+                    .ReconcileRollbackAsync(scope, boundary, witness, cleanupCancellationToken)
                     .ConfigureAwait(false)
                 : MySqlGraphMutationReconciliation.NoTouchedState;
 
@@ -977,15 +991,21 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
 
         private void CaptureBindings()
         {
+            // WHY: Capture bindings from plan domains before adding bindings selected by individual entries.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _plan.Domains.Count; index++)
             {
                 _ = Bind(_plan.Domains[index].Binding.Definition);
             }
 
+            // WHY: Visit planned entries in save order while collecting their closed Host binding envelope.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _plan.Entries.Count; index++)
             {
                 var selected = _plan.Entries[index].AdjacencyBindings;
 
+                // WHY: Append each entry's selected binding in captured order to the closed Host envelope.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var bindingIndex = 0; bindingIndex < selected.Count; bindingIndex++)
                 {
                     _ = Bind(selected[bindingIndex].Definition);
@@ -1366,6 +1386,8 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
                     var values = new Dictionary<IProperty, object?>();
                     var properties = _bindings[index].SelectedWriteProperties;
 
+                    // WHY: VerifyAfterAsync appends properties entries directly in their existing traversal order.
+                    // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
                     for (var position = 0; position < properties.Count; position++)
                     {
                         var property = properties[position];
@@ -1493,6 +1515,8 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
         {
             var values = new Dictionary<IProperty, object?>(_locator.Count);
 
+            // WHY: Address appends _locator entries directly in their existing traversal order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _locator.Count; index++)
             {
                 var property = _locator[index];
@@ -1512,6 +1536,8 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
         {
             var values = new Dictionary<IProperty, object?>();
 
+            // WHY: Values appends Entry.Properties entries directly in their existing traversal order.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var index = 0; index < Entry.Properties.Count; index++)
             {
                 var property = Entry.Properties[index];

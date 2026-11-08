@@ -21,11 +21,18 @@ public sealed class ProviderHostReceiptTests
             var result = new TheoryData<string, string>();
             string[] faults = ["suppressed", "parameter", "command-text", "replaced-reader", "missing-reader"];
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
-                for (var index = 0; index < faults.Length; index++)
+                var target = targets[index];
+
+                foreach (var fault in faults)
                 {
-                    result.Add(target.Alias, faults[index]);
+                    result.Add(target.Alias, fault);
                 }
             }
 
@@ -44,22 +51,25 @@ public sealed class ProviderHostReceiptTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
 
         await using (var seed = database.CreateContext())
         {
-            await ProviderSeed.InitializeAsync(database, seed, token, ProviderSeed.Edge(11, 1, 4));
+            await ProviderSeed.InitializeAsync(database, seed, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         }
 
         using var interceptor = new ReceiptInterceptor(fault);
         await using var host = database.CreateContext<ProviderContext>(options => new ProviderContext(
+
+            // WHY: CreateContext invokes this factory synchronously before the captured owner leaves its using scope.
+            // ReSharper disable once AccessToDisposedClosure
             new DbContextOptionsBuilder<ProviderContext>(options).AddInterceptors(interceptor)
                 .Options));
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         await host
             .Inputs
@@ -67,24 +77,26 @@ public sealed class ProviderHostReceiptTests
             .ExecuteUpdateAsync(
                 update => update
                     .SetProperty(row => row.Correlation, "outer-prefix"),
-                token);
+                cancellationToken);
 
-        var tracked = await host.Edges.SingleAsync(token);
+        var tracked = await host.Edges.SingleAsync(cancellationToken);
         tracked.Label = AttemptedLabel;
         var callbacks = 0;
         interceptor.Armed = true;
 
         // Act
         var failure = await Record.ExceptionAsync(() => host.SaveGraphHostChangesAsync(
-            async cancellation =>
+            async callbackCancellationToken =>
             {
                 callbacks++;
 
                 // WHY: The actual EF save is the behavior under test; a Graph writer would bypass
                 // the native command/parameter/reader receipt boundary these faults attempt to forge.
-                return await host.SaveChangesAsync(cancellation);
+                // WHY: SaveGraphHostChangesAsync awaits this save callback before the captured Host scope is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                return await host.SaveChangesAsync(callbackCancellationToken);
             },
-            token));
+            cancellationToken));
 
         interceptor.Armed = false;
         var suppliedReaderClosed = interceptor.SuppliedReader?.IsClosed;
@@ -92,37 +104,37 @@ public sealed class ProviderHostReceiptTests
         var stored = await host
             .Edges
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var prefix = await host
             .Inputs
             .Where(row => row.Id == 1)
             .Select(row => row.Correlation)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var recovered = await ProviderSeed
             .Scope(host)
             .ReachableFrom(1)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var retainedTransaction = host.Database.CurrentTransaction;
         var retainedTrackedLabel = tracked.Label;
         var retainedState = host.Entry(tracked)
             .State;
 
-        await transaction.CommitAsync(token);
+        await transaction.CommitAsync(cancellationToken);
         await using var observer = database.CreateContext();
         var committedLabel = await observer
             .Edges
             .AsNoTracking()
             .Select(row => row.Label)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var committedPrefix = await observer
             .Inputs
             .Where(row => row.Id == 1)
             .Select(row => row.Correlation)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         var rejected = failure is DbUpdateException { InnerException: GraphQueryException nested }
@@ -201,8 +213,7 @@ public sealed class ProviderHostReceiptTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result
-        ) =>
-            Executing(command, eventData, result);
+        ) => Executing(command, eventData, result);
 
         public override ValueTask<InterceptionResult<DbDataReader>>
             ReaderExecutingAsync(
@@ -216,8 +227,7 @@ public sealed class ProviderHostReceiptTests
             DbCommand command,
             CommandExecutedEventData eventData,
             DbDataReader result
-        ) =>
-            Executed(command, result);
+        ) => Executed(command, result);
 
         public override ValueTask<DbDataReader> ReaderExecutedAsync(
             DbCommand command,

@@ -185,13 +185,14 @@ public sealed class GraphObservedRelationLayoutTests
         using var context = fixture.Create(ConfigureLookup);
         var definition = OfflineModelFixture.Descriptor<LookupGraph>(context);
         var dependent = definition.Sources.Single(source => source.Kind is GraphSourceKind.Edge);
-        var source = variant is "source"
-            ? dependent.Rebind(context.Model)
-            : variant is "foreign-model"
-                ? dependent.Rebind(
-                    context.GetService<IDesignTimeModel>()
-                        .Model)
-                : dependent;
+        var source = variant switch
+        {
+            "source" => dependent.Rebind(context.Model),
+            "foreign-model" => dependent.Rebind(
+                context.GetService<IDesignTimeModel>()
+                    .Model),
+            _ => dependent,
+        };
 
         var endpoint = variant is "endpoint"
             ? dependent.SourceKey!.Rebind(context.Model)
@@ -227,14 +228,15 @@ public sealed class GraphObservedRelationLayoutTests
 
         var entityName = definition.Workset.AddressEntityName(source.Metadata.Name);
         var table = source.Metadata.GetTableName()!;
-        var sql = "SELECT 0 AS `Sequence`, "
-            + string.Join(
-                ", ",
-                fields.Select(field =>
-                    "`" + field.Origin.GetColumnName() + "` AS `" + field.Carrier.Name + "`"))
-            + " FROM `"
-            + table
-            + "`";
+        var sql = $$"""
+            SELECT 0 AS `Sequence`, {{
+                string.Join(
+                    ", ",
+                    fields.Select(field =>
+                        $$"""`{{field.Origin.GetColumnName()}}` AS `{{field.Carrier.Name}}`"""))
+            }}
+            FROM `{{table}}`
+            """;
 
         var query = context
             .Set<Dictionary<string, object>>(entityName)
@@ -250,12 +252,12 @@ public sealed class GraphObservedRelationLayoutTests
         var projection = command.CommandText[..command.CommandText.IndexOf("\nFROM", StringComparison.Ordinal)];
 
         // Assert
-        Assert.Contains("`" + identity.Name + "`", projection, StringComparison.Ordinal);
-        Assert.Contains("`" + locator.Name + "`", projection, StringComparison.Ordinal);
+        Assert.Contains($$"""`{{identity.Name}}`""", projection, StringComparison.Ordinal);
+        Assert.Contains($$"""`{{locator.Name}}`""", projection, StringComparison.Ordinal);
         Assert.All(
             fields.Where(field => field.Origin.Name is "AltA" or "AltB"),
             field =>
-                Assert.DoesNotContain("`" + field.Carrier.Name + "`", projection, StringComparison.Ordinal));
+                Assert.DoesNotContain($$"""`{{field.Carrier.Name}}`""", projection, StringComparison.Ordinal));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
@@ -359,6 +361,8 @@ public sealed class GraphObservedRelationLayoutTests
             })));
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => context.Model);
 
         // Assert
@@ -450,17 +454,15 @@ public sealed class GraphObservedRelationLayoutTests
     private static IEnumerable<string> Origins(
         GraphObservedRelationLayout layout,
         IReadOnlyList<int> tuple
-    ) =>
-        tuple.Select(index => layout.Fields[index].Origin.Name);
+    ) => tuple.Select(index => layout.Fields[index].Origin.Name);
 
     private static object FieldShape(
         GraphWorksetDescriptor.AddressField field
-    ) =>
-        (field.Origin.DeclaringType.Name, field.Origin.Name, field.Carrier.Name, field.Carrier.ClrType,
-            field.Carrier.IsNullable, field.Carrier.Sentinel, field.Carrier.GetRelationalTypeMapping()
-                .StoreType,
-            field.Carrier.GetMaxLength(), field.Carrier.GetPrecision(), field.Carrier.GetScale(),
-            field.Carrier.IsUnicode(), field.Carrier.IsFixedLength());
+    ) => (field.Origin.DeclaringType.Name, field.Origin.Name, field.Carrier.Name, field.Carrier.ClrType,
+        field.Carrier.IsNullable, field.Carrier.Sentinel, field.Carrier.GetRelationalTypeMapping()
+            .StoreType,
+        field.Carrier.GetMaxLength(), field.Carrier.GetPrecision(), field.Carrier.GetScale(),
+        field.Carrier.IsUnicode(), field.Carrier.IsFixedLength());
 
     private static void Configure(
         ModelBuilder model,

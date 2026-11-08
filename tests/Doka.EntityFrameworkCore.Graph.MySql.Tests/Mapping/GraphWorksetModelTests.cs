@@ -51,8 +51,13 @@ public sealed class GraphWorksetModelTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -402,8 +407,7 @@ public sealed class GraphWorksetModelTests
         var result = property.DeclaringType.Name.EndsWith(":Result", StringComparison.Ordinal) || installedResult;
 
         if (installedResult
-            && !property.IsNullable
-            && property.Name.Length > 1
+            && property is { IsNullable: false, Name.Length: > 1 }
             && property.Name[0] == 'G'
             && int.TryParse(property.Name.AsSpan(1), out _)
             && Nullable.GetUnderlyingType(property.ClrType) is { } physical)
@@ -486,20 +490,26 @@ public sealed class GraphWorksetModelTests
         var queries = new[]
         {
             "SELECT CONCAT('T|',TABLE_NAME,'|',ENGINE) FROM information_schema.TABLES WHERE TABLE_SCHEMA=@schema",
-            "SELECT CONCAT('C|',TABLE_NAME,'|',COLUMN_NAME,'|',COLUMN_TYPE,'|',COALESCE(CHARACTER_SET_NAME,''),'|',"
-            + "COALESCE(COLLATION_NAME,''),'|',IS_NULLABLE) FROM information_schema.COLUMNS "
-            + "WHERE TABLE_SCHEMA=@schema",
-            "SELECT CONCAT('I|',TABLE_NAME,'|',NON_UNIQUE,'|',GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX)) "
-            + "FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=@schema "
-            + "GROUP BY TABLE_NAME,INDEX_NAME,NON_UNIQUE",
-            "SELECT CONCAT('F|',k.TABLE_NAME,'|',GROUP_CONCAT(k.COLUMN_NAME ORDER BY k.ORDINAL_POSITION),'|',"
-            + "k.REFERENCED_TABLE_NAME,'|',GROUP_CONCAT(k.REFERENCED_COLUMN_NAME ORDER BY k.ORDINAL_POSITION),'|',"
-            + "r.DELETE_RULE) FROM information_schema.KEY_COLUMN_USAGE k "
-            + "JOIN information_schema.REFERENTIAL_CONSTRAINTS r "
-            + "ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.TABLE_NAME=k.TABLE_NAME "
-            + "AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME WHERE k.TABLE_SCHEMA=@schema "
-            + "AND k.REFERENCED_TABLE_NAME IS NOT NULL "
-            + "GROUP BY k.TABLE_NAME,k.CONSTRAINT_NAME,k.REFERENCED_TABLE_NAME,r.DELETE_RULE",
+            """
+            SELECT CONCAT('C|',TABLE_NAME,'|',COLUMN_NAME,'|',COLUMN_TYPE,'|',COALESCE(CHARACTER_SET_NAME,
+            ''),'|',COALESCE(COLLATION_NAME,''),'|',IS_NULLABLE) FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA=@schema
+            """,
+            """
+            SELECT CONCAT('I|',TABLE_NAME,'|',NON_UNIQUE,'|',GROUP_CONCAT(COLUMN_NAME
+            ORDER BY SEQ_IN_INDEX)) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=@schema
+            GROUP BY TABLE_NAME,INDEX_NAME,NON_UNIQUE
+            """,
+            """
+            SELECT CONCAT('F|',k.TABLE_NAME,'|',GROUP_CONCAT(k.COLUMN_NAME
+            ORDER BY k.ORDINAL_POSITION),'|',k.REFERENCED_TABLE_NAME,'|',
+            GROUP_CONCAT(k.REFERENCED_COLUMN_NAME ORDER BY k.ORDINAL_POSITION),'|',r.DELETE_RULE)
+            FROM information_schema.KEY_COLUMN_USAGE k
+            JOIN information_schema.REFERENTIAL_CONSTRAINTS r ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND
+            r.TABLE_NAME=k.TABLE_NAME AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME
+            WHERE k.TABLE_SCHEMA=@schema AND k.REFERENCED_TABLE_NAME IS NOT NULL
+            GROUP BY k.TABLE_NAME,k.CONSTRAINT_NAME,k.REFERENCED_TABLE_NAME,r.DELETE_RULE
+            """,
         };
 
         var connection = context.Database.GetDbConnection();

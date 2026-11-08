@@ -28,14 +28,12 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
     public virtual IInterceptors? Interceptors => Inner.Interceptors;
 
     /// <inheritdoc />
-    public virtual bool ShouldLogSensitiveData() =>
-        Inner.ShouldLogSensitiveData();
+    public virtual bool ShouldLogSensitiveData() => Inner.ShouldLogSensitiveData();
 
     /// <inheritdoc />
     public virtual bool ShouldLog(
         EventDefinitionBase definition
-    ) =>
-        Inner.ShouldLog(definition);
+    ) => Inner.ShouldLog(definition);
 
     /// <inheritdoc />
     public virtual void DispatchEventData(
@@ -43,16 +41,14 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         EventData eventData,
         bool diagnosticSourceEnabled,
         bool simpleLogEnabled
-    ) =>
-        Inner.DispatchEventData(definition, eventData, diagnosticSourceEnabled, simpleLogEnabled);
+    ) => Inner.DispatchEventData(definition, eventData, diagnosticSourceEnabled, simpleLogEnabled);
 
     /// <inheritdoc />
     public virtual bool NeedsEventData(
         EventDefinitionBase definition,
         out bool diagnosticSourceEnabled,
         out bool simpleLogEnabled
-    ) =>
-        Inner.NeedsEventData(definition, out diagnosticSourceEnabled, out simpleLogEnabled);
+    ) => Inner.NeedsEventData(definition, out diagnosticSourceEnabled, out simpleLogEnabled);
 
     /// <inheritdoc />
     public virtual bool NeedsEventData<TInterceptor>(
@@ -61,8 +57,10 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         out bool diagnosticSourceEnabled,
         out bool simpleLogEnabled
     )
-        where TInterceptor : class, IInterceptor =>
-        Inner.NeedsEventData(definition, out interceptor, out diagnosticSourceEnabled, out simpleLogEnabled);
+        where TInterceptor : class, IInterceptor => Inner.NeedsEventData(definition,
+        out interceptor,
+        out diagnosticSourceEnabled,
+        out simpleLogEnabled);
 
     /// <inheritdoc />
     public virtual InterceptionResult<DbCommand> CommandCreating(
@@ -73,15 +71,14 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         Guid connectionId,
         DateTimeOffset startTime,
         CommandSource commandSource
-    ) =>
-        Inner.CommandCreating(
-            connection,
-            commandMethod,
-            context,
-            commandId,
-            connectionId,
-            startTime,
-            commandSource);
+    ) => Inner.CommandCreating(
+        connection,
+        commandMethod,
+        context,
+        commandId,
+        connectionId,
+        startTime,
+        commandSource);
 
     /// <inheritdoc />
     public virtual DbCommand CommandCreated(
@@ -94,17 +91,16 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         DateTimeOffset startTime,
         TimeSpan duration,
         CommandSource commandSource
-    ) =>
-        Inner.CommandCreated(
-            connection,
-            command,
-            commandMethod,
-            context,
-            commandId,
-            connectionId,
-            startTime,
-            duration,
-            commandSource);
+    ) => Inner.CommandCreated(
+        connection,
+        command,
+        commandMethod,
+        context,
+        commandId,
+        connectionId,
+        startTime,
+        duration,
+        commandSource);
 
     /// <inheritdoc />
     public virtual DbCommand CommandInitialized(
@@ -117,17 +113,16 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         DateTimeOffset startTime,
         TimeSpan duration,
         CommandSource commandSource
-    ) =>
-        Inner.CommandInitialized(
-            connection,
-            command,
-            commandMethod,
-            context,
-            commandId,
-            connectionId,
-            startTime,
-            duration,
-            commandSource);
+    ) => Inner.CommandInitialized(
+        connection,
+        command,
+        commandMethod,
+        context,
+        commandId,
+        connectionId,
+        startTime,
+        duration,
+        commandSource);
 
     /// <inheritdoc />
     public virtual InterceptionResult<DbDataReader> CommandReaderExecuting(
@@ -139,16 +134,15 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         Guid connectionId,
         DateTimeOffset startTime,
         CommandSource commandSource
-    ) =>
-        Inner.CommandReaderExecuting(
-            connection,
-            command,
-            logCommandText,
-            context,
-            commandId,
-            connectionId,
-            startTime,
-            commandSource);
+    ) => Inner.CommandReaderExecuting(
+        connection,
+        command,
+        logCommandText,
+        context,
+        commandId,
+        connectionId,
+        startTime,
+        commandSource);
 
     /// <inheritdoc />
     public virtual InterceptionResult<object> CommandScalarExecuting(
@@ -160,16 +154,15 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         Guid connectionId,
         DateTimeOffset startTime,
         CommandSource commandSource
-    ) =>
-        Inner.CommandScalarExecuting(
-            connection,
-            command,
-            logCommandText,
-            context,
-            commandId,
-            connectionId,
-            startTime,
-            commandSource);
+    ) => Inner.CommandScalarExecuting(
+        connection,
+        command,
+        logCommandText,
+        context,
+        commandId,
+        connectionId,
+        startTime,
+        commandSource);
 
     /// <inheritdoc />
     public virtual InterceptionResult<int> CommandNonQueryExecuting(
@@ -181,16 +174,15 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         Guid connectionId,
         DateTimeOffset startTime,
         CommandSource commandSource
-    ) =>
-        Inner.CommandNonQueryExecuting(
-            connection,
-            command,
-            logCommandText,
-            context,
-            commandId,
-            connectionId,
-            startTime,
-            commandSource);
+    ) => Inner.CommandNonQueryExecuting(
+        connection,
+        command,
+        logCommandText,
+        context,
+        commandId,
+        connectionId,
+        startTime,
+        commandSource);
 
     /// <inheritdoc />
     public virtual ValueTask<InterceptionResult<DbDataReader>> CommandReaderExecutingAsync(
@@ -203,17 +195,16 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         DateTimeOffset startTime,
         CommandSource commandSource,
         CancellationToken cancellationToken
-    ) =>
-        Inner.CommandReaderExecutingAsync(
-            connection,
-            command,
-            logCommandText,
-            context,
-            commandId,
-            connectionId,
-            startTime,
-            commandSource,
-            cancellationToken);
+    ) => Inner.CommandReaderExecutingAsync(
+        connection,
+        command,
+        logCommandText,
+        context,
+        commandId,
+        connectionId,
+        startTime,
+        commandSource,
+        cancellationToken);
 
     /// <inheritdoc />
     public virtual ValueTask<InterceptionResult<object>> CommandScalarExecutingAsync(
@@ -226,17 +217,16 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         DateTimeOffset startTime,
         CommandSource commandSource,
         CancellationToken cancellationToken
-    ) =>
-        Inner.CommandScalarExecutingAsync(
-            connection,
-            command,
-            logCommandText,
-            context,
-            commandId,
-            connectionId,
-            startTime,
-            commandSource,
-            cancellationToken);
+    ) => Inner.CommandScalarExecutingAsync(
+        connection,
+        command,
+        logCommandText,
+        context,
+        commandId,
+        connectionId,
+        startTime,
+        commandSource,
+        cancellationToken);
 
     /// <inheritdoc />
     public virtual ValueTask<InterceptionResult<int>> CommandNonQueryExecutingAsync(
@@ -249,17 +239,16 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         DateTimeOffset startTime,
         CommandSource commandSource,
         CancellationToken cancellationToken
-    ) =>
-        Inner.CommandNonQueryExecutingAsync(
-            connection,
-            command,
-            logCommandText,
-            context,
-            commandId,
-            connectionId,
-            startTime,
-            commandSource,
-            cancellationToken);
+    ) => Inner.CommandNonQueryExecutingAsync(
+        connection,
+        command,
+        logCommandText,
+        context,
+        commandId,
+        connectionId,
+        startTime,
+        commandSource,
+        cancellationToken);
 
     /// <inheritdoc />
     public virtual DbDataReader CommandReaderExecuted(
@@ -273,18 +262,17 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         DateTimeOffset startTime,
         TimeSpan duration,
         CommandSource commandSource
-    ) =>
-        Inner.CommandReaderExecuted(
-            connection,
-            command,
-            logCommandText,
-            context,
-            commandId,
-            connectionId,
-            methodResult,
-            startTime,
-            duration,
-            commandSource);
+    ) => Inner.CommandReaderExecuted(
+        connection,
+        command,
+        logCommandText,
+        context,
+        commandId,
+        connectionId,
+        methodResult,
+        startTime,
+        duration,
+        commandSource);
 
     /// <inheritdoc />
     public virtual object? CommandScalarExecuted(
@@ -298,18 +286,17 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         DateTimeOffset startTime,
         TimeSpan duration,
         CommandSource commandSource
-    ) =>
-        Inner.CommandScalarExecuted(
-            connection,
-            command,
-            logCommandText,
-            context,
-            commandId,
-            connectionId,
-            methodResult,
-            startTime,
-            duration,
-            commandSource);
+    ) => Inner.CommandScalarExecuted(
+        connection,
+        command,
+        logCommandText,
+        context,
+        commandId,
+        connectionId,
+        methodResult,
+        startTime,
+        duration,
+        commandSource);
 
     /// <inheritdoc />
     public virtual int CommandNonQueryExecuted(
@@ -323,18 +310,17 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         DateTimeOffset startTime,
         TimeSpan duration,
         CommandSource commandSource
-    ) =>
-        Inner.CommandNonQueryExecuted(
-            connection,
-            command,
-            logCommandText,
-            context,
-            commandId,
-            connectionId,
-            methodResult,
-            startTime,
-            duration,
-            commandSource);
+    ) => Inner.CommandNonQueryExecuted(
+        connection,
+        command,
+        logCommandText,
+        context,
+        commandId,
+        connectionId,
+        methodResult,
+        startTime,
+        duration,
+        commandSource);
 
     /// <inheritdoc />
     public virtual ValueTask<DbDataReader> CommandReaderExecutedAsync(
@@ -349,19 +335,18 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         TimeSpan duration,
         CommandSource commandSource,
         CancellationToken cancellationToken
-    ) =>
-        Inner.CommandReaderExecutedAsync(
-            connection,
-            command,
-            logCommandText,
-            context,
-            commandId,
-            connectionId,
-            methodResult,
-            startTime,
-            duration,
-            commandSource,
-            cancellationToken);
+    ) => Inner.CommandReaderExecutedAsync(
+        connection,
+        command,
+        logCommandText,
+        context,
+        commandId,
+        connectionId,
+        methodResult,
+        startTime,
+        duration,
+        commandSource,
+        cancellationToken);
 
     /// <inheritdoc />
     public virtual ValueTask<object?> CommandScalarExecutedAsync(
@@ -376,19 +361,18 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         TimeSpan duration,
         CommandSource commandSource,
         CancellationToken cancellationToken
-    ) =>
-        Inner.CommandScalarExecutedAsync(
-            connection,
-            command,
-            logCommandText,
-            context,
-            commandId,
-            connectionId,
-            methodResult,
-            startTime,
-            duration,
-            commandSource,
-            cancellationToken);
+    ) => Inner.CommandScalarExecutedAsync(
+        connection,
+        command,
+        logCommandText,
+        context,
+        commandId,
+        connectionId,
+        methodResult,
+        startTime,
+        duration,
+        commandSource,
+        cancellationToken);
 
     /// <inheritdoc />
     public virtual ValueTask<int> CommandNonQueryExecutedAsync(
@@ -403,19 +387,18 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         TimeSpan duration,
         CommandSource commandSource,
         CancellationToken cancellationToken
-    ) =>
-        Inner.CommandNonQueryExecutedAsync(
-            connection,
-            command,
-            logCommandText,
-            context,
-            commandId,
-            connectionId,
-            methodResult,
-            startTime,
-            duration,
-            commandSource,
-            cancellationToken);
+    ) => Inner.CommandNonQueryExecutedAsync(
+        connection,
+        command,
+        logCommandText,
+        context,
+        commandId,
+        connectionId,
+        methodResult,
+        startTime,
+        duration,
+        commandSource,
+        cancellationToken);
 
     /// <inheritdoc />
     public virtual void CommandError(
@@ -430,19 +413,18 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         DateTimeOffset startTime,
         TimeSpan duration,
         CommandSource commandSource
-    ) =>
-        Inner.CommandError(
-            connection,
-            command,
-            logCommandText,
-            context,
-            executeMethod,
-            commandId,
-            connectionId,
-            exception,
-            startTime,
-            duration,
-            commandSource);
+    ) => Inner.CommandError(
+        connection,
+        command,
+        logCommandText,
+        context,
+        executeMethod,
+        commandId,
+        connectionId,
+        exception,
+        startTime,
+        duration,
+        commandSource);
 
     /// <inheritdoc />
     public virtual Task CommandErrorAsync(
@@ -458,20 +440,19 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         TimeSpan duration,
         CommandSource commandSource,
         CancellationToken cancellationToken
-    ) =>
-        Inner.CommandErrorAsync(
-            connection,
-            command,
-            logCommandText,
-            context,
-            executeMethod,
-            commandId,
-            connectionId,
-            exception,
-            startTime,
-            duration,
-            commandSource,
-            cancellationToken);
+    ) => Inner.CommandErrorAsync(
+        connection,
+        command,
+        logCommandText,
+        context,
+        executeMethod,
+        commandId,
+        connectionId,
+        exception,
+        startTime,
+        duration,
+        commandSource,
+        cancellationToken);
 
     /// <inheritdoc />
     public virtual void CommandCanceled(
@@ -485,18 +466,17 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         DateTimeOffset startTime,
         TimeSpan duration,
         CommandSource commandSource
-    ) =>
-        Inner.CommandCanceled(
-            connection,
-            command,
-            logCommandText,
-            context,
-            executeMethod,
-            commandId,
-            connectionId,
-            startTime,
-            duration,
-            commandSource);
+    ) => Inner.CommandCanceled(
+        connection,
+        command,
+        logCommandText,
+        context,
+        executeMethod,
+        commandId,
+        connectionId,
+        startTime,
+        duration,
+        commandSource);
 
     /// <inheritdoc />
     public virtual Task CommandCanceledAsync(
@@ -511,19 +491,18 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         TimeSpan duration,
         CommandSource commandSource,
         CancellationToken cancellationToken
-    ) =>
-        Inner.CommandCanceledAsync(
-            connection,
-            command,
-            logCommandText,
-            context,
-            executeMethod,
-            commandId,
-            connectionId,
-            startTime,
-            duration,
-            commandSource,
-            cancellationToken);
+    ) => Inner.CommandCanceledAsync(
+        connection,
+        command,
+        logCommandText,
+        context,
+        executeMethod,
+        commandId,
+        connectionId,
+        startTime,
+        duration,
+        commandSource,
+        cancellationToken);
 
     /// <inheritdoc />
     public virtual InterceptionResult DataReaderDisposing(
@@ -535,16 +514,15 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         int readCount,
         DateTimeOffset startTime,
         TimeSpan duration
-    ) =>
-        Inner.DataReaderDisposing(
-            connection,
-            command,
-            dataReader,
-            commandId,
-            recordsAffected,
-            readCount,
-            startTime,
-            duration);
+    ) => Inner.DataReaderDisposing(
+        connection,
+        command,
+        dataReader,
+        commandId,
+        recordsAffected,
+        readCount,
+        startTime,
+        duration);
 
     /// <inheritdoc />
     public virtual InterceptionResult DataReaderClosing(
@@ -555,15 +533,14 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         int recordsAffected,
         int readCount,
         DateTimeOffset startTime
-    ) =>
-        Inner.DataReaderClosing(
-            connection,
-            command,
-            dataReader,
-            commandId,
-            recordsAffected,
-            readCount,
-            startTime);
+    ) => Inner.DataReaderClosing(
+        connection,
+        command,
+        dataReader,
+        commandId,
+        recordsAffected,
+        readCount,
+        startTime);
 
     /// <inheritdoc />
     public virtual ValueTask<InterceptionResult> DataReaderClosingAsync(
@@ -574,37 +551,32 @@ internal abstract class GraphRelationalCommandDiagnosticsForwarder : IRelational
         int recordsAffected,
         int readCount,
         DateTimeOffset startTime
-    ) =>
-        Inner.DataReaderClosingAsync(
-            connection,
-            command,
-            dataReader,
-            commandId,
-            recordsAffected,
-            readCount,
-            startTime);
+    ) => Inner.DataReaderClosingAsync(
+        connection,
+        command,
+        dataReader,
+        commandId,
+        recordsAffected,
+        readCount,
+        startTime);
 
     /// <inheritdoc />
     public virtual bool ShouldLogCommandCreate(
         DateTimeOffset now
-    ) =>
-        Inner.ShouldLogCommandCreate(now);
+    ) => Inner.ShouldLogCommandCreate(now);
 
     /// <inheritdoc />
     public virtual bool ShouldLogCommandExecute(
         DateTimeOffset now
-    ) =>
-        Inner.ShouldLogCommandExecute(now);
+    ) => Inner.ShouldLogCommandExecute(now);
 
     /// <inheritdoc />
     public virtual bool ShouldLogDataReaderClose(
         DateTimeOffset now
-    ) =>
-        Inner.ShouldLogDataReaderClose(now);
+    ) => Inner.ShouldLogDataReaderClose(now);
 
     /// <inheritdoc />
     public virtual bool ShouldLogDataReaderDispose(
         DateTimeOffset now
-    ) =>
-        Inner.ShouldLogDataReaderDispose(now);
+    ) => Inner.ShouldLogDataReaderDispose(now);
 }

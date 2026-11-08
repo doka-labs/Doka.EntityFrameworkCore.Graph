@@ -23,10 +23,10 @@ public sealed class GraphHostReadProofIndexTests
 
             var cases = new TheoryData<string, bool>();
 
-            for (var index = 0; index < targets.Length; index++)
+            foreach (var targetValue in targets)
             {
-                cases.Add(targets[index].Alias, false);
-                cases.Add(targets[index].Alias, true);
+                cases.Add(targetValue.Alias, false);
+                cases.Add(targetValue.Alias, true);
             }
 
             return cases;
@@ -96,16 +96,12 @@ public sealed class GraphHostReadProofIndexTests
         Assert.Null(failure);
         Assert.Contains(
             indexes,
-            index => index.Column == "GraphId"
-                && index.Position == 1
-                && !index.Unique
-                && index.Type == "BTREE"
-                && index.Prefix is null);
+            index => index is { Column: "GraphId", Position: 1, Unique: false, Type: "BTREE", Prefix: null });
 
         Assert.Contains(
             database.Probe.Commands,
             command => command.Sql.Contains("FORCE INDEX", StringComparison.Ordinal)
-                && command.Sql.Contains("`" + tableName + "`", StringComparison.Ordinal)
+                && command.Sql.Contains($$"""`{{tableName}}`""", StringComparison.Ordinal)
                 && command.Sql.EndsWith("FOR UPDATE", StringComparison.Ordinal));
 
         Assert.Equal(0, openReaders);
@@ -123,8 +119,11 @@ public sealed class GraphHostReadProofIndexTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = "SELECT COLUMN_NAME, SEQ_IN_INDEX, NON_UNIQUE, INDEX_TYPE, SUB_PART "
-            + "FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @table";
+        command.CommandText = """
+        SELECT COLUMN_NAME, SEQ_IN_INDEX, NON_UNIQUE, INDEX_TYPE, SUB_PART
+        FROM information_schema.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @table
+        """;
 
         var parameter = command.CreateParameter();
         parameter.ParameterName = "table";

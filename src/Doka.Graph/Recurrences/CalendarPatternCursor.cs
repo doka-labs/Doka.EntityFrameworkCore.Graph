@@ -168,7 +168,9 @@ internal sealed class CalendarPatternCursor
                     GraphRecurrenceFailureReason.MissingCalendarDay,
                     "The needed original calendar position has no requested target day.",
                     nameof(requestedDay));
+            case GraphMissingDay.Unspecified:
             default:
+                // WHY: Preparation validated the missing-day policy before this cursor was created.
                 throw new InvalidOperationException("A prepared missing-day policy must be explicit.");
         }
     }

@@ -47,14 +47,12 @@ internal sealed class GraphJourneyAgenda<TNodeKey, TEdgeKey> : IAsyncDisposable
 
             var boundary = _boundary?.Minimum;
 
-            if (ordinary is not { } left)
+            return ordinary switch
             {
-                return boundary;
-            }
-
-            return boundary is not { } right || left.CompareTo(right) <= 0
-                ? ordinary
-                : boundary;
+                null => boundary,
+                { } left when boundary is not { } right || left.CompareTo(right) <= 0 => ordinary,
+                _ => boundary,
+            };
         }
     }
 
@@ -412,16 +410,13 @@ internal sealed class GraphJourneyAgenda<TNodeKey, TEdgeKey> : IAsyncDisposable
 
         internal GraphJourneyWork<TNodeKey, TEdgeKey>? Take()
         {
-            if (_fifo is { } fifo)
+            return _fifo switch
             {
-                return fifo.TryDequeue(out var next)
-                    ? next
-                    : null;
-            }
-
-            return Ordered!.TryDequeue(out var first, out _)
-                ? first
-                : null;
+                { } fifo when fifo.TryDequeue(out var next) => next,
+                not null => null,
+                _ when Ordered!.TryDequeue(out var first, out _) => first,
+                _ => null,
+            };
         }
     }
 }
@@ -493,8 +488,7 @@ internal abstract class GraphJourneyWork<TNodeKey, TEdgeKey> : IAsyncDisposable
 
         _disposed = true;
         Execution.Observations?.RecordWork(GraphObservationMetric.WorkCleanups);
-        Exception? failure = null;
-
+        Exception? failure;
         try
         {
             failure = await CloseAsync(null)

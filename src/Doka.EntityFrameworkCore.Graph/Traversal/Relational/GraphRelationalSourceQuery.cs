@@ -11,10 +11,9 @@ internal static class GraphRelationalSourceQuery
     internal static IQueryable Root(
         DbContext context,
         IEntityType metadata
-    ) =>
-        s_roots
-            .GetValue(metadata, static entity => new RootFactory(entity))
-            .Create(context);
+    ) => s_roots
+        .GetValue(metadata, static entity => new RootFactory(entity))
+        .Create(context);
 
     /// <summary>Preserves native scope and every explicitly declared source-membership condition.</summary>
     internal static IQueryable Root(
@@ -26,12 +25,21 @@ internal static class GraphRelationalSourceQuery
     {
         var root = Root(context, source.Metadata);
         var row = Expression.Parameter(root.ElementType, "graphSource");
-        var predicate = GraphRelationalNativeGraphDomains.Needs(source)
-            ? GraphRelationalNativeGraphDomains.ScopePredicate(source, row, graphKey, domains)
-            : source.GraphKey is { } key
-                ? GraphRelationalProjection.EqualComponents(key, row, GraphRelationalProjection.Split(key, graphKey))
-                : Expression.Constant(true);
+        var predicate = true switch
+        {
+            _ when GraphRelationalNativeGraphDomains.Needs(source) => GraphRelationalNativeGraphDomains.ScopePredicate(
+                source,
+                row,
+                graphKey,
+                domains),
+            _ when source.GraphKey is { } key => GraphRelationalProjection.EqualComponents(key,
+                row,
+                GraphRelationalProjection.Split(key, graphKey)),
+            _ => Expression.Constant(true),
+        };
 
+        // WHY: Keep ordered index access to apply source filters in their stored role order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < source.Roles.Count; index++)
         {
             if (source.Roles[index] is { Kind: GraphRoleKind.SourceFilter, Expression: { } filter })
@@ -47,23 +55,21 @@ internal static class GraphRelationalSourceQuery
     internal static IQueryable Where(
         IQueryable source,
         LambdaExpression predicate
-    ) =>
-        source.Provider.CreateQuery(
-            Expression.Call(
-                s_whereMethod.MakeGenericMethod(source.ElementType),
-                source.Expression,
-                Expression.Quote(predicate)));
+    ) => source.Provider.CreateQuery(
+        Expression.Call(
+            s_whereMethod.MakeGenericMethod(source.ElementType),
+            source.Expression,
+            Expression.Quote(predicate)));
 
     /// <summary>Projects mapped scalars and explicit detached construction through the native EF provider.</summary>
     internal static IQueryable<T> Select<T>(
         IQueryable source,
         LambdaExpression projection
-    ) =>
-        source.Provider.CreateQuery<T>(
-            Expression.Call(
-                s_selectMethod.MakeGenericMethod(source.ElementType, typeof(T)),
-                source.Expression,
-                Expression.Quote(projection)));
+    ) => source.Provider.CreateQuery<T>(
+        Expression.Call(
+            s_selectMethod.MakeGenericMethod(source.ElementType, typeof(T)),
+            source.Expression,
+            Expression.Quote(projection)));
 
     /// <summary>Creates a correlated native existence condition.</summary>
     internal static Expression Any(
@@ -95,8 +101,7 @@ internal static class GraphRelationalSourceQuery
     /// <summary>Requires the complete mapped physical key for stable candidate attribution.</summary>
     internal static IReadOnlyList<IProperty> Locator(
         GraphSourceDescriptor source
-    ) =>
-        source.Metadata.FindPrimaryKey()
+    ) => source.Metadata.FindPrimaryKey()
             ?.Properties
         ?? source
             .Metadata
@@ -141,6 +146,9 @@ internal static class GraphRelationalSourceQuery
         var row = Expression.Parameter(source.ElementType, "addressedGraphRow");
         Expression condition = Expression.Constant(false);
 
+        // WHY: Compose admitted locator alternatives by index in their existing left-associated expression shape.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < candidates.Count; index++)
         {
             condition = Expression.OrElse(condition, Address(row, locator, candidates[index].Locator));
@@ -214,8 +222,7 @@ internal static class GraphRelationalSourceQuery
             var context = Expression.Parameter(typeof(DbContext), "context");
             var method = typeof(DbContext)
                 .GetMethods()
-                .Single(candidate => candidate.Name == nameof(DbContext.Set)
-                    && candidate.IsGenericMethodDefinition
+                .Single(candidate => candidate is { Name: nameof(DbContext.Set), IsGenericMethodDefinition: true }
                     && candidate.GetParameters()
                         .Length
                     == (metadata.HasSharedClrType

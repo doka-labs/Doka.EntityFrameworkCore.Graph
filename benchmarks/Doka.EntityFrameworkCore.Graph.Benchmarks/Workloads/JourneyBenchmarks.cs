@@ -127,7 +127,7 @@ public class JourneyBenchmarks : NativeBenchmarkCase
     private Task<long> Execute(
         CancellationToken cancellationToken
     ) => InFrameAsync(
-        async (host, callbackToken) =>
+        async (host, callbackCancellationToken) =>
         {
             var epoch = GraphBenchmarkModel.Epoch;
             var durations = Profile is "affine" or "nonfifo"
@@ -158,9 +158,9 @@ public class JourneyBenchmarks : NativeBenchmarkCase
                 .ArrivalNoLaterThan(epoch.AddTicks(400));
 
             var result = Fastest
-                ? await query.FastestAsync(cancellationToken: callbackToken)
+                ? await query.FastestAsync(cancellationToken: callbackCancellationToken)
                 : await query.EarliestArrivalAsync(
-                    cancellationToken: callbackToken);
+                    cancellationToken: callbackCancellationToken);
 
             // WHY: Equal fastest duration/hops leaves departure unconstrained; validate the selected
             // optimum rather than imposing an unpromised earliest-arrival witness tie.

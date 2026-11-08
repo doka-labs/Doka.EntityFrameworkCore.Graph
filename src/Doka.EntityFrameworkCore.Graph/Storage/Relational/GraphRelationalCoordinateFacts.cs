@@ -53,6 +53,8 @@ internal abstract partial class GraphRelationalOwnedReadSession
         GraphRelationalCoordinateFacts? selected = null;
         GraphRelationalCoordinateFacts? virtualDomain = null;
 
+        // WHY: Qualify indexed coordinate members sequentially under the caller's cancellation token.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < members.Count; index++)
         {
             var member = members[index];
@@ -185,8 +187,7 @@ internal abstract partial class GraphRelationalOwnedReadSession
     private static bool SameDomain(
         GraphRelationalCoordinateFacts first,
         GraphRelationalCoordinateFacts second
-    ) =>
-        first.EqualityFamily == second.EqualityFamily && first.CollationIdentity == second.CollationIdentity;
+    ) => first.EqualityFamily == second.EqualityFamily && first.CollationIdentity == second.CollationIdentity;
 
     private static List<GraphKeyComponentDescriptor> CoordinateFamily(
         GraphModelDescriptor definition,
@@ -197,6 +198,8 @@ internal abstract partial class GraphRelationalOwnedReadSession
         var nodes = new List<GraphKeyDescriptor>();
         var edges = new List<GraphKeyDescriptor>();
 
+        // WHY: Inspect the indexed source description before gathering each source's native coordinate family.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < definition.Sources.Count; index++)
         {
             var source = definition.Sources[index];
@@ -221,6 +224,8 @@ internal abstract partial class GraphRelationalOwnedReadSession
                 Add(nodes, source.TargetKey);
             }
 
+            // WHY: Inspect indexed source roles while preserving their structural and selected-key domain checks.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var roleIndex = 0; roleIndex < source.Roles.Count; roleIndex++)
             {
                 var role = source.Roles[roleIndex];
@@ -231,17 +236,19 @@ internal abstract partial class GraphRelationalOwnedReadSession
                     continue;
                 }
 
-                switch (role.Kind)
+                // WHY: Only selected feature-owner roles extend node or edge domains; other roles add no family.
+                var family = role.Kind switch
                 {
-                    case GraphRoleKind.WindowNodeOwner:
-                    case GraphRoleKind.RecurrenceNodeOwner:
-                        Add(nodes, role.KeyBinding);
-                        break;
-                    case GraphRoleKind.WindowEdgeOwner:
-                    case GraphRoleKind.RecurrenceEdgeOwner:
-                    case GraphRoleKind.DurationEdgeOwner:
-                        Add(edges, role.KeyBinding);
-                        break;
+                    GraphRoleKind.WindowNodeOwner or GraphRoleKind.RecurrenceNodeOwner => nodes,
+                    GraphRoleKind.WindowEdgeOwner
+                        or GraphRoleKind.RecurrenceEdgeOwner
+                        or GraphRoleKind.DurationEdgeOwner => edges,
+                    _ => null,
+                };
+
+                if (family is not null)
+                {
+                    Add(family, role.KeyBinding);
                 }
             }
         }
@@ -269,8 +276,11 @@ internal abstract partial class GraphRelationalOwnedReadSession
                 Add(rules, role.KeyBinding);
             }
 
-            foreach (var source in definition.Sources)
+            // WHY: Inspect the indexed source inventory for owners of this recurrence's rule domain.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var sourceIndex = 0; sourceIndex < definition.Sources.Count; sourceIndex++)
             {
+                var source = definition.Sources[sourceIndex];
                 foreach (var role in source.Roles.Where(role => role.Kind is GraphRoleKind.WindowRuleOwner
                     && StringComparer.Ordinal.Equals(role.RelatedSource, recurrence.Path)))
                 {
@@ -289,8 +299,7 @@ internal abstract partial class GraphRelationalOwnedReadSession
     private static bool Contains(
         GraphKeyDescriptor? key,
         GraphKeyComponentDescriptor selected
-    ) =>
-        key?.Components.Any(component => ReferenceEquals(component, selected)) is true;
+    ) => key?.Components.Any(component => ReferenceEquals(component, selected)) is true;
 
     private static void Add(
         List<GraphKeyDescriptor> keys,
@@ -314,6 +323,8 @@ internal abstract partial class GraphRelationalOwnedReadSession
             return;
         }
 
+        // WHY: Check each indexed family key against the selected component before adding its coordinate.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < family.Count; index++)
         {
             var key = family[index];

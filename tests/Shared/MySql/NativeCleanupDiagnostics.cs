@@ -19,17 +19,17 @@ internal static class NativeCleanupDiagnostics
         try
         {
             Directory.CreateDirectory(directory);
-            var logs = await readLogs();
+            var (stdout, stderr) = await readLogs();
 
             // WHY: Fixture credentials can appear in server diagnostics and must not enter retained artifacts.
             await File.WriteAllTextAsync(
                 Path.Combine(directory, "stdout.log"),
-                logs.Stdout.Replace(password, "[redacted]", StringComparison.Ordinal),
+                stdout.Replace(password, "[redacted]", StringComparison.Ordinal),
                 CancellationToken.None);
 
             await File.WriteAllTextAsync(
                 Path.Combine(directory, "stderr.log"),
-                logs.Stderr.Replace(password, "[redacted]", StringComparison.Ordinal),
+                stderr.Replace(password, "[redacted]", StringComparison.Ordinal),
                 CancellationToken.None);
 
             captured = true;
@@ -44,8 +44,7 @@ internal static class NativeCleanupDiagnostics
             ? "Native database cleanup failed. Container logs: " + directory
             : "Native database cleanup and container log capture failed. Diagnostic directory: " + directory;
 
-        var failure = new AggregateException(message, errors);
-        failure.Data[DirectoryKey] = directory;
+        var failure = new AggregateException(message, errors) { Data = { [DirectoryKey] = directory } };
 
         return failure;
     }

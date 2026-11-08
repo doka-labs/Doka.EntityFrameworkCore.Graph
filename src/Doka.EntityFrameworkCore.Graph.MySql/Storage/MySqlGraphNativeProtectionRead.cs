@@ -355,11 +355,9 @@ internal sealed class MySqlGraphNativeProtectionRead : IAsyncDisposable
                 .GetService<ISqlGenerationHelper>()
                 .DelimitIdentifier("PRIMARY");
 
-            var sql = "SELECT 1 FROM "
-                + table.Address
-                + " FORCE INDEX ("
-                + index
-                + ") WHERE 1 = 0 LOCK IN SHARE MODE";
+            var sql = $$"""
+                SELECT 1 FROM {{table.Address}} FORCE INDEX ({{index}}) WHERE 1 = 0 LOCK IN SHARE MODE
+                """;
 
             return await read
                 .DispatchAsync(sql, Array.Empty<MySqlGraphParameter>(), cancellationToken)
@@ -397,7 +395,7 @@ internal sealed class MySqlGraphNativeProtectionRead : IAsyncDisposable
         if (alternativeValues is not null)
         {
             alternative = Snapshot(alternativeValues);
-            predicate = "(" + predicate + ") OR (" + table.Match(alternative, parameters) + ")";
+            predicate = $$"""({{predicate}}) OR ({{table.Match(alternative, parameters)}})""";
         }
 
         prefixOwner?.PrepareNativePrefix(selected, alternative, parameters);
@@ -420,13 +418,15 @@ internal sealed class MySqlGraphNativeProtectionRead : IAsyncDisposable
                     MySqlGraphProjection.Snapshot(comparison.ExpectedProperty, comparison.Value),
                     comparison.ExpectedProperty.IsNullable));
 
-            columns += ", (" + table.Column(comparison.Column) + " <=> @expected)";
+            columns += $$""", ({{table.Column(comparison.Column)}} <=> @expected)""";
         }
 
         if (comparisons is { Count: > 0 })
         {
             var comparedColumns = new StringBuilder(columns);
 
+            // WHY: Append comparisons SQL fragments in their current coordinate order within BuildRead.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var position = 0; position < comparisons.Count; position++)
             {
                 var item = comparisons[position];
@@ -464,16 +464,17 @@ internal sealed class MySqlGraphNativeProtectionRead : IAsyncDisposable
                 .GetService<ISqlGenerationHelper>()
                 .DelimitIdentifier(forcedIndex);
 
-        var sql = "SELECT "
-            + columns
-            + " FROM "
-            + table.Address
-            + MySqlGraphWriterSourceQuery.IndexHintSql(index, forceIndex)
-            + " WHERE "
-            + predicate
-            + (locking is MySqlGraphWriterLock.Update
-                ? " FOR UPDATE"
-                : " LOCK IN SHARE MODE");
+        var columnsSql = columns;
+        var addressSql = table.Address;
+        var indexHintSql = MySqlGraphWriterSourceQuery.IndexHintSql(index, forceIndex);
+        var predicateSql = predicate;
+        var lockingSql = locking is MySqlGraphWriterLock.Update
+            ? " FOR UPDATE"
+            : " LOCK IN SHARE MODE";
+
+        var sql = $$"""
+            SELECT {{columnsSql}} FROM {{addressSql}}{{indexHintSql}} WHERE {{predicateSql}}{{lockingSql}}
+            """;
 
         return (sql, parameters);
     }
@@ -542,11 +543,11 @@ internal sealed class MySqlGraphNativeProtectionRead : IAsyncDisposable
 
         if (alternativeValues is not null)
         {
-            predicate = "("
-                + predicate
-                + ") OR ("
-                + table.Match(Snapshot(alternativeValues), parameters, "p")
-                + ")";
+            predicate = $$"""
+                ({{predicate}}) OR ({{
+                    table.Match(Snapshot(alternativeValues), parameters, "p")
+                }})
+                """;
         }
 
         return BuildPageSql(
@@ -660,7 +661,7 @@ internal sealed class MySqlGraphNativeProtectionRead : IAsyncDisposable
                 .Append(" WHERE (")
                 .Append(predicate)
                 .Append(") ORDER BY ")
-                .AppendJoin(", ", locator.Select(property => table.Column(property, "p") + " DESC"))
+                .AppendJoin(", ", locator.Select(property => $$"""{{table.Column(property, "p")}} DESC"""))
                 .Append(" LIMIT 1 FOR UPDATE");
 
             var advance = after is null
@@ -671,11 +672,10 @@ internal sealed class MySqlGraphNativeProtectionRead : IAsyncDisposable
                     property => table.Column(property, "maximum"),
                     parameters);
 
-            var sql = "SELECT `maximum`.*, (CASE WHEN "
-                + advance
-                + " THEN TRUE ELSE FALSE END) AS __doka_advance FROM ("
-                + maximum
-                + ") AS `maximum`";
+            var sql = $$"""
+                SELECT `maximum`.*, (CASE WHEN {{advance}} THEN TRUE ELSE FALSE END) AS __doka_advance
+                 FROM ({{maximum}}) AS `maximum`
+                """;
 
             return await read
                 .DispatchAsync(sql, parameters, cancellationToken)
@@ -735,6 +735,8 @@ internal sealed class MySqlGraphNativeProtectionRead : IAsyncDisposable
 
         if (comparisons is not null)
         {
+            // WHY: BuildPageSql checks comparisons in stored order and stops at the first invalid coordinate.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var position = 0; position < comparisons.Count; position++)
             {
                 var comparison = comparisons[position];
@@ -805,40 +807,41 @@ internal sealed class MySqlGraphNativeProtectionRead : IAsyncDisposable
                         .ProviderOperand(0, property)
                         .Parameter(property, name));
 
-                names[position] = "@" + name;
-                equal[position] = table.Column(property, "p") + " = " + names[position];
-                before[position] = "("
-                    + string.Join(
-                        " AND ",
-                        equal
-                            .Take(position)
-                            .Append(
-                                table.Column(property, "p") + " < " + names[position]))
-                    + ")";
+                names[position] = $$"""@{{name}}""";
+                equal[position] = $$"""{{table.Column(property, "p")}} = {{names[position]}}""";
+                before[position] = $$"""
+                    ({{
+                        string.Join(
+                            " AND ",
+                            equal
+                                .Take(position)
+                                .Append(
+                                    $$"""{{table.Column(property, "p")}} < {{names[position]}}"""))
+                    }})
+                    """;
             }
 
             var selected = sql.ToString();
-            var strict = selected
-                + " AND ("
-                + string.Join(" OR ", before)
-                + ") ORDER BY "
-                + string.Join(", ", locator.Select(property => table.Column(property, "p")))
-                + " LIMIT "
-                + maximum.ToString(CultureInfo.InvariantCulture)
-                + " FOR UPDATE";
+            var strict = $$"""
+                {{selected}} AND ({{string.Join(" OR ", before)}}) ORDER BY {{
+                    string.Join(", ", locator.Select(property => table.Column(property, "p")))
+                }} LIMIT {{
+                    maximum.ToString(CultureInfo.InvariantCulture)
+                }} FOR UPDATE
+                """;
 
-            var point = selected + " AND (" + string.Join(" AND ", equal) + ") FOR UPDATE";
+            var point = $$"""{{selected}} AND ({{string.Join(" AND ", equal)}}) FOR UPDATE""";
 
             // WHY: An open suffix can lock the next graph's first parent. The strict interval
             // stops at an actual owned row; its separate exact point preserves that final row.
-            return ("SELECT `bounded`.* FROM (("
-                + strict
-                + ") UNION ALL ("
-                + point
-                + ")) AS `bounded` ORDER BY "
-                + string.Join(", ", locator.Select(property => table.Column(property, "bounded")))
-                + " LIMIT "
-                + maximum.ToString(CultureInfo.InvariantCulture), parameters);
+            return ($$"""
+                SELECT `bounded`.* FROM (({{strict}}) UNION ALL ({{point}})) AS `bounded` ORDER BY {{
+                    string.Join(", ", locator.Select(property => table.Column(property, "bounded")))
+                }}
+                 LIMIT {{
+                     maximum.ToString(CultureInfo.InvariantCulture)
+                 }}
+                """, parameters);
         }
 
         sql
@@ -1072,6 +1075,8 @@ internal sealed class MySqlGraphNativeProtectionRead : IAsyncDisposable
                     throw Invariant("The native locator completion differs from its actual qualified access path.");
                 }
 
+                // WHY: CompleteLocatorAsync checks actual in stored order and stops at the first invalid coordinate.
+                // ReSharper disable once LoopCanBeConvertedToQuery
                 for (var position = 0; position < actual.Count; position++)
                 {
                     if (!ReferenceEquals(actual[position], prefix[position]))
@@ -1405,8 +1410,7 @@ internal sealed class MySqlGraphNativeProtectionRead : IAsyncDisposable
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     /// <summary>Describes one native mapped comparison without accepting arbitrary SQL projections.</summary>
     internal sealed record Comparison(
@@ -1481,7 +1485,7 @@ internal sealed class MySqlGraphNativeProtectionRead : IAsyncDisposable
                         : producer.CaptureProtectionInput(
                             command,
                             reader,
-                            "@" + name,
+                            $$"""@{{name}}""",
                             property.GetRelationalTypeMapping()));
             }
 
@@ -1579,7 +1583,7 @@ internal sealed class MySqlGraphNativeProtectionRead : IAsyncDisposable
 
             return _alternative is null
                 ? predicate
-                : "(" + predicate + ") OR (" + table.Match(_alternative, parameters, alias) + ")";
+                : $$"""({{predicate}}) OR ({{table.Match(_alternative, parameters, alias)}})""";
         }
 
         /// <summary>Renders the same native branches as indexed arguments for an ordinary SQL root.</summary>
@@ -1595,7 +1599,7 @@ internal sealed class MySqlGraphNativeProtectionRead : IAsyncDisposable
 
             return _alternative is null
                 ? predicate
-                : "(" + predicate + ") OR (" + table.MatchSqlRoot(_alternative, parameters, alias) + ")";
+                : $$"""({{predicate}}) OR ({{table.MatchSqlRoot(_alternative, parameters, alias)}})""";
         }
     }
 

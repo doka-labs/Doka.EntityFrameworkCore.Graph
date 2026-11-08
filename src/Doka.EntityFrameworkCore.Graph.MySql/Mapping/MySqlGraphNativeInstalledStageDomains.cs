@@ -29,8 +29,12 @@ internal static partial class MySqlGraphNativeColumnFacts
             throw Invariant("The installed native preparation lost its actual mapped tables or purpose.");
         }
 
-        foreach (var field in layout.Fields)
+        // WHY: Require every copied field against the same actual source-column owner before installed-stage use.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var fieldIndex = 0; fieldIndex < layout.Fields.Count; fieldIndex++)
         {
+            var field = layout.Fields[fieldIndex];
+
             _ = source.RequireSource(frame, binding.Descriptor, layout.Source, field.Origin);
         }
     }
@@ -80,10 +84,12 @@ internal static partial class MySqlGraphNativeColumnFacts
         {
             var dispatched = await reader
                 .ReadAsync(
-                    "SELECT TABLE_SCHEMA,TABLE_NAME,COLUMN_NAME,COLUMN_DEFAULT,"
-                    + "EXTRA,GENERATION_EXPRESSION FROM information_schema.COLUMNS WHERE "
-                    + "(TABLE_SCHEMA=COALESCE(@rowsSchema,DATABASE()) AND TABLE_NAME=@rowsTable) OR "
-                    + "(TABLE_SCHEMA=COALESCE(@ownerSchema,DATABASE()) AND TABLE_NAME=@ownerTable)",
+                    """
+                    SELECT TABLE_SCHEMA,TABLE_NAME,COLUMN_NAME,COLUMN_DEFAULT,EXTRA,GENERATION_EXPRESSION
+                     FROM information_schema.COLUMNS WHERE (TABLE_SCHEMA=COALESCE(@rowsSchema,DATABASE())
+                     AND TABLE_NAME=@rowsTable) OR (TABLE_SCHEMA=COALESCE(@ownerSchema,DATABASE()) AND
+                     TABLE_NAME=@ownerTable)
+                    """,
                     parameters,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -194,6 +200,9 @@ internal static partial class MySqlGraphNativeColumnFacts
                     .ToArray()),
         };
 
+        // WHY: RequireInstalledIndexesAsync appends metadata.GetIndexes() entries directly in their existing
+        // traversal order.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var index in metadata.GetIndexes())
         {
             expected.Add(
@@ -377,9 +386,10 @@ internal static partial class MySqlGraphNativeColumnFacts
         {
             var dispatched = await reader
                 .ReadAsync(
-                    "SELECT CONSTRAINT_NAME,CONSTRAINT_TYPE "
-                    + "FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA=COALESCE(@schema,DATABASE()) "
-                    + "AND TABLE_NAME=@table",
+                    """
+                    SELECT CONSTRAINT_NAME,CONSTRAINT_TYPE FROM information_schema.TABLE_CONSTRAINTS WHERE
+                     CONSTRAINT_SCHEMA=COALESCE(@schema,DATABASE()) AND TABLE_NAME=@table
+                    """,
                     parameters,
                     cancellationToken)
                 .ConfigureAwait(false);

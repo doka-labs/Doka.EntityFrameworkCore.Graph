@@ -9,8 +9,7 @@ internal static class MySqlGraphNativeLiteralEquality
         GraphKeyDescriptor key,
         object operand,
         CancellationToken cancellationToken
-    ) =>
-        MatchAsync(scope, key, MySqlGraphProjection.Split(key, operand), cancellationToken);
+    ) => MatchAsync(scope, key, MySqlGraphProjection.Split(key, operand), cancellationToken);
 
     /// <summary>Compares every virtual coordinate using the existing mapped native literal semantics.</summary>
     internal static async ValueTask<bool> MatchAsync(
@@ -123,15 +122,14 @@ internal static class MySqlGraphNativeLiteralEquality
                 representable.Add(secondRoundtrip!);
             }
 
-            equal[index] = "(" + first + " <=> " + second + ")";
-            less[index] = "("
-                + (index == 0
-                    ? string.Empty
-                    : string.Join(" AND ", equal.Take(index)) + " AND ")
-                + first
-                + " < "
-                + second
-                + ")";
+            equal[index] = $$"""({{first}} <=> {{second}})""";
+            less[index] = $$"""
+                ({{
+                    (index == 0
+                        ? string.Empty
+                        : $$"""{{string.Join(" AND ", equal.Take(index))}} AND """)
+                }}{{first}} < {{second}})
+                """;
         }
 
         using var nativeObservation = scope.BeginNativeScalarObservation(cancellationToken);
@@ -139,13 +137,10 @@ internal static class MySqlGraphNativeLiteralEquality
             ? "1"
             : string.Join(" AND ", representable);
 
-        var sql = "SELECT CASE WHEN NOT ("
-            + valid
-            + ") THEN 2 WHEN "
-            + string.Join(" AND ", equal)
-            + " THEN 0 WHEN "
-            + string.Join(" OR ", less)
-            + " THEN -1 ELSE 1 END";
+        var sql = $$"""
+            SELECT CASE WHEN NOT ({{valid}}) THEN 2 WHEN {{string.Join(" AND ", equal)}} THEN 0 WHEN
+             {{string.Join(" OR ", less)}} THEN -1 ELSE 1 END
+            """;
 
         RelationalDataReader? reader = null;
         Exception? failure = null;
@@ -218,14 +213,13 @@ internal static class MySqlGraphNativeLiteralEquality
         var first = NativeParameter(scope, mapping, collation, left, parameters, out var firstRoundtrip);
         var second = NativeParameter(scope, mapping, collation, right, parameters, out var secondRoundtrip);
 
-        return "("
-            + (firstRoundtrip is null
-                ? string.Empty
-                : firstRoundtrip + " AND " + secondRoundtrip + " AND ")
-            + first
-            + " <=> "
-            + second
-            + ")";
+        return $$"""
+            ({{
+                (firstRoundtrip is null
+                    ? string.Empty
+                    : $$"""{{firstRoundtrip}} AND {{secondRoundtrip}} AND """)
+            }}{{first}} <=> {{second}})
+            """;
     }
 
     private static async ValueTask PrepareCollationAsync(
@@ -264,7 +258,7 @@ internal static class MySqlGraphNativeLiteralEquality
                     : GraphHostProofValueSnapshots.Snapshot(mapping.Comparer, value),
                 value is null));
 
-        var native = "@" + name;
+        var native = $$"""@{{name}}""";
         roundtrip = null;
 
         if ((mapping.Converter?.ProviderClrType ?? mapping.ClrType) == typeof(string)
@@ -275,14 +269,12 @@ internal static class MySqlGraphNativeLiteralEquality
                 .GetNativeTableFactsCache()
                 .RequireCharacterSet(collation);
 
-            var converted = "CONVERT(" + native + " USING " + helper.DelimitIdentifier(characterSet) + ")";
-            roundtrip = "(HEX(CONVERT("
-                + native
-                + " USING utf8mb4)) <=> HEX(CONVERT("
-                + converted
-                + " USING utf8mb4)))";
+            var converted = $$"""CONVERT({{native}} USING {{helper.DelimitIdentifier(characterSet)}})""";
+            roundtrip = $$"""
+                (HEX(CONVERT({{native}} USING utf8mb4)) <=> HEX(CONVERT({{converted}} USING utf8mb4)))
+                """;
 
-            native = converted + " COLLATE " + helper.DelimitIdentifier(collation);
+            native = $$"""{{converted}} COLLATE {{helper.DelimitIdentifier(collation)}}""";
         }
 
         return native;
@@ -307,7 +299,7 @@ internal static class MySqlGraphNativeLiteralEquality
                 .ReadProtectionAsync(
                     scope.Lease,
                     scope.Execution,
-                    "SELECT " + string.Join(" AND ", predicates),
+                    $$"""SELECT {{string.Join(" AND ", predicates)}}""",
                     parameters,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -351,6 +343,5 @@ internal static class MySqlGraphNativeLiteralEquality
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

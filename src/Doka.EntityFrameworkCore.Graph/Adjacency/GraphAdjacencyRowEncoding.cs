@@ -55,8 +55,13 @@ internal static class GraphAdjacencyRowEncoding
         object?[] parts,
         TValues reader
     )
-        where TValues : struct, IGraphAdjacencyColumnValues =>
-        AddCanonical(values, prefix, parts, parts.Length, reader, strict: false);
+        where TValues : struct, IGraphAdjacencyColumnValues => AddCanonical(
+        values,
+        prefix,
+        parts,
+        parts.Length,
+        reader,
+        strict: false);
 
     /// <summary>Requires fresh compact-map coordinates in the declared key-component order.</summary>
     internal static void AddCanonicalExact<TValues>(
@@ -66,8 +71,13 @@ internal static class GraphAdjacencyRowEncoding
         object?[] parts,
         TValues reader
     )
-        where TValues : struct, IGraphAdjacencyColumnValues =>
-        AddCanonical(values, prefix, parts, componentCount, reader, strict: true);
+        where TValues : struct, IGraphAdjacencyColumnValues => AddCanonical(
+        values,
+        prefix,
+        parts,
+        componentCount,
+        reader,
+        strict: true);
 
     private static void AddCanonical<TValues>(
         Dictionary<IProperty, object?> values,
@@ -143,8 +153,13 @@ internal static class GraphAdjacencyRowEncoding
         StoreObjectIdentifier table,
         TValues reader
     )
-        where TValues : struct, IGraphAdjacencyWitnessValues =>
-        AddWitness(values, principal, witness, table, reader, strict: true);
+        where TValues : struct, IGraphAdjacencyWitnessValues => AddWitness(
+        values,
+        principal,
+        witness,
+        table,
+        reader,
+        strict: true);
 
     private static void AddWitness<TValues>(
         Dictionary<IProperty, object?> values,
@@ -268,10 +283,12 @@ internal static class GraphAdjacencyRowEncoding
     }
 
     /// <summary>Keeps endpoint-side column selection separate from original-role alias rebinding.</summary>
-    private readonly struct EndpointWitnessValues<TValues> : IGraphAdjacencyWitnessValues
+    private struct EndpointWitnessValues<TValues> : IGraphAdjacencyWitnessValues
         where TValues : struct, IGraphAdjacencyWitnessValues
     {
-        private readonly TValues _reader;
+        // WHY: This adapter owns its reader value; the concrete readers preserve their struct state.
+        // A writable receiver avoids per-column defensive copies at the constrained interface call.
+        private TValues _reader;
 
         public EndpointWitnessValues(
             TValues reader
@@ -281,7 +298,7 @@ internal static class GraphAdjacencyRowEncoding
         }
 
         /// <inheritdoc />
-        public IProperty WitnessColumn(
+        public readonly IProperty WitnessColumn(
             IProperty selected
         ) => selected;
 
@@ -289,7 +306,6 @@ internal static class GraphAdjacencyRowEncoding
         public object? PrincipalValue(
             IProperty property,
             StoreObjectIdentifier table
-        ) =>
-            _reader.PrincipalValue(property, table);
+        ) => _reader.PrincipalValue(property, table);
     }
 }

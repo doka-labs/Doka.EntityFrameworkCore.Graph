@@ -29,6 +29,8 @@ internal static class MySqlGraphEdgeValues
 
         var address = new Dictionary<IProperty, object?>(locator.Count);
 
+        // WHY: MatchesAsync appends locator entries directly in their existing traversal order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < locator.Count; index++)
         {
             address.Add(locator[index], original.Value(locator[index]));
@@ -46,7 +48,7 @@ internal static class MySqlGraphEdgeValues
             var actual = await MySqlGraphCommand
                 .ReadMappedNativeAsync(
                     protection.Frame,
-                    "SELECT (" + claim + ") FROM " + table.Address + " WHERE " + where + " LOCK IN SHARE MODE",
+                    $$"""SELECT ({{claim}}) FROM {{table.Address}} WHERE {{where}} LOCK IN SHARE MODE""",
                     parameters,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -108,6 +110,5 @@ internal static class MySqlGraphEdgeValues
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

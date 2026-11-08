@@ -23,8 +23,13 @@ public sealed class GraphBroadWorksetTests
         {
             var cases = new TheoryData<string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var installed in new[] { false, true })
                 {
                     cases.Add(target.Alias, installed, false);
@@ -43,8 +48,13 @@ public sealed class GraphBroadWorksetTests
         {
             var cases = new TheoryData<string, bool, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var installed in new[] { false, true })
                 {
                     foreach (var broadScope in new[] { false, true })
@@ -72,20 +82,20 @@ public sealed class GraphBroadWorksetTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, installed, broadScope),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
-        var sortLength = await ScalarAsync(context, "SELECT @@max_sort_length AS `Value`", token);
+        var sortLength = await ScalarAsync(context, "SELECT @@max_sort_length AS `Value`", cancellationToken);
         var values = Values(sortLength);
         var binding = GraphBinding.Create(
             context,
@@ -93,8 +103,10 @@ public sealed class GraphBroadWorksetTests
                 ? typeof(BroadScopeGraph)
                 : typeof(BroadNodeGraph));
 
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, token);
-        await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, cancellationToken);
+
+        await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
         object graph = broadScope
             ? values.Graph
             : 7L;
@@ -106,10 +118,10 @@ public sealed class GraphBroadWorksetTests
         using var observation = database.Probe.Observe();
 
         // Act
-        await using var workset = await OpenAsync(session, graph, installed, token);
+        await using var workset = await OpenAsync(session, graph, installed, cancellationToken);
         var native = (MySqlGraphWorkset<string>)workset;
-        var primary = await PrimaryAsync(context, native.VisitedTable, token);
-        await workset.SeedAsync(values.Start, token);
+        var primary = await PrimaryAsync(context, native.VisitedTable, cancellationToken);
+        await workset.SeedAsync(values.Start, cancellationToken);
         var added = await workset.AddNextBatchAsync(
             new[]
             {
@@ -119,40 +131,41 @@ public sealed class GraphBroadWorksetTests
                 values.End,
                 values.End,
             },
-            token);
+            cancellationToken);
 
-        var initial = await GraphTemporaryWorksetTests.DrainAsync(workset, 2, token);
-        var advanced = await workset.AdvanceAsync(token);
+        var initial = await GraphTemporaryWorksetTests.DrainAsync(workset, 2, cancellationToken);
+        var advanced = await workset.AdvanceAsync(cancellationToken);
         string[] frontier;
         long first;
         long last;
 
-        using (var portion = await workset.ReadCurrentAsync(8, token))
+        using (var portion = await workset.ReadCurrentAsync(8, cancellationToken))
         {
             frontier = portion!.Nodes.ToArray();
             first = portion.FirstSequence;
             last = portion.LastSequence;
         }
 
-        var eof = await workset.ReadCurrentAsync(8, token);
-        var cycle = await workset.AddNextBatchAsync(new[] { values.Start, values.Middle, values.End }, token);
-        var complete = await workset.AdvanceAsync(token);
+        var eof = await workset.ReadCurrentAsync(8, cancellationToken);
+        var cycle = await workset.AddNextBatchAsync(new[] { values.Start, values.Middle, values.End },
+            cancellationToken);
+
+        var complete = await workset.AdvanceAsync(cancellationToken);
         var stored = await GraphSetLookupTests.RowsAsync(
             context,
-            "SELECT `Sequence`,HEX(`K0`) AS `Key`"
-            + (broadScope
+            $$"""
+            SELECT `Sequence`,HEX(`K0`) AS `Key`{{(broadScope
                 ? ",HEX(`G0`) AS `Scope`"
-                : "")
-            + " FROM "
-            + native.VisitedTable
-            + " WHERE "
-            + native.ScopePredicate()
-            + " ORDER BY `Sequence`",
+                : "")}}
+            FROM {{native.VisitedTable}}
+            WHERE {{native.ScopePredicate()}}
+            ORDER BY `Sequence`
+            """,
             native.ScopeParameters(),
-            token);
+            cancellationToken);
 
         await using var foreign = installed
-            ? await OpenAsync(session, otherGraph, true, token)
+            ? await OpenAsync(session, otherGraph, true, cancellationToken)
             : null;
 
         string[] ownerPrimary = [];
@@ -160,18 +173,22 @@ public sealed class GraphBroadWorksetTests
 
         if (installed)
         {
-            ownerPrimary = await PrimaryAsync(context, "`BroadOwner`", token);
+            ownerPrimary = await PrimaryAsync(context, "`BroadOwner`", cancellationToken);
             ownerForeignKey = (await GraphSetLookupTests.RowsAsync(
                     context,
-                    "SELECT COLUMN_NAME AS `Column` FROM information_schema.KEY_COLUMN_USAGE "
-                    + "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='BroadVisited' "
-                    + "AND REFERENCED_TABLE_NAME='BroadOwner' ORDER BY ORDINAL_POSITION",
+                    """
+                    SELECT COLUMN_NAME AS `Column`
+                    FROM information_schema.KEY_COLUMN_USAGE
+                    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='BroadVisited' AND
+                    REFERENCED_TABLE_NAME='BroadOwner'
+                    ORDER BY ORDINAL_POSITION
+                    """,
                     [],
-                    token))
+                    cancellationToken))
                 .Select(row => (string)row["Column"]!)
                 .ToArray();
 
-            await foreign!.SeedAsync(values.Start, token);
+            await foreign!.SeedAsync(values.Start, cancellationToken);
         }
 
         await workset.DisposeAsync();
@@ -179,7 +196,7 @@ public sealed class GraphBroadWorksetTests
             ? await ScalarAsync(
                 context,
                 "SELECT COUNT(*) AS `Value` FROM `BroadVisited`",
-                token)
+                cancellationToken)
             : 0;
 
         var foreignScope = installed && broadScope
@@ -187,7 +204,7 @@ public sealed class GraphBroadWorksetTests
                 context,
                 "SELECT HEX(`G0`) AS `Scope` FROM `BroadOwner`",
                 [],
-                token)
+                cancellationToken)
             : [];
 
         if (foreign is not null)
@@ -196,7 +213,7 @@ public sealed class GraphBroadWorksetTests
         }
 
         var remaining = installed
-            ? await RemainingAsync(context, token)
+            ? await RemainingAsync(context, cancellationToken)
             : 0;
 
         var commands = database.Probe.Commands;
@@ -307,20 +324,20 @@ public sealed class GraphBroadWorksetTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, installed, broadScope),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
-        var values = Values(await ScalarAsync(context, "SELECT @@max_sort_length AS `Value`", token));
+        var values = Values(await ScalarAsync(context, "SELECT @@max_sort_length AS `Value`", cancellationToken));
         var binding = GraphBinding.Create(
             context,
             broadScope
@@ -330,24 +347,25 @@ public sealed class GraphBroadWorksetTests
         var execution = new GraphExecutionScope(
             new GraphQueryOptions
             {
-                MaxRetainedSearchStates = cancel
-                    ? 1000
-                    : installed
-                        ? 5
-                        : 4,
+                MaxRetainedSearchStates = cancel switch
+                {
+                    true => 1000,
+                    _ when installed => 5,
+                    _ => 4,
+                },
             },
-            token);
+            cancellationToken);
 
-        await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, token);
+        await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
         await using var workset = await OpenAsync(
             session,
             broadScope
                 ? values.Graph
                 : 7L,
             installed,
-            token);
+            cancellationToken);
 
-        await workset.SeedAsync(values.Start, token);
+        await workset.SeedAsync(values.Start, cancellationToken);
         using var canceled = new CancellationTokenSource();
         using var observation = database.Probe.Observe();
 
@@ -362,15 +380,15 @@ public sealed class GraphBroadWorksetTests
         }
         else
         {
-            duplicate = await workset.AddNextBatchAsync(new[] { values.StartAlias }, token);
+            duplicate = await workset.AddNextBatchAsync(new[] { values.StartAlias }, cancellationToken);
             failure = await Record.ExceptionAsync(async () =>
-                await workset.AddNextBatchAsync(new[] { values.Middle }, token));
+                await workset.AddNextBatchAsync(new[] { values.Middle }, cancellationToken));
         }
 
         var beforeCleanup = database.Probe.Commands;
         await workset.DisposeAsync();
         var remaining = installed
-            ? await RemainingAsync(context, token)
+            ? await RemainingAsync(context, cancellationToken)
             : 0;
 
         // Assert
@@ -416,19 +434,19 @@ public sealed class GraphBroadWorksetTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, installed, broadScope),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        var values = await SeedAsync(database, broadScope, token);
+        var values = await SeedAsync(database, broadScope, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         // Act
         List<Dictionary<string, object?>> graphEquality = [];
@@ -442,7 +460,7 @@ public sealed class GraphBroadWorksetTests
                 context,
                 "SELECT `StorageId`,(`Scope`=@alias) AS `Equal` FROM `BroadGraphs` ORDER BY `StorageId`",
                 [new MySqlGraphParameter("alias", scopeMapping, values.GraphAlias, false)],
-                token);
+                cancellationToken);
         }
 
         var result = broadScope
@@ -453,7 +471,7 @@ public sealed class GraphBroadWorksetTests
                     .InGraph(values.GraphAlias)
                     .Structural(),
                 values,
-                token)
+                cancellationToken)
             : await PublicAsync(
                 database,
                 context
@@ -461,7 +479,7 @@ public sealed class GraphBroadWorksetTests
                     .InGraph(7L)
                     .Structural(),
                 values,
-                token);
+                cancellationToken);
 
         var foreign = broadScope
             ? await context
@@ -469,16 +487,16 @@ public sealed class GraphBroadWorksetTests
                 .InGraph(values.OtherGraph)
                 .Structural()
                 .WithQueryOptions(new GraphQueryOptions { MaxExaminedTransitions = 1000 })
-                .CanReachAsync(values.Start, values.End, token)
+                .CanReachAsync(values.Start, values.End, cancellationToken)
             : await context
                 .Graph<BroadNodeGraph>()
                 .InGraph(8L)
                 .Structural()
                 .WithQueryOptions(new GraphQueryOptions { MaxExaminedTransitions = 1000 })
-                .CanReachAsync(values.Start, values.End, token);
+                .CanReachAsync(values.Start, values.End, cancellationToken);
 
         var remaining = installed
-            ? await RemainingAsync(context, token)
+            ? await RemainingAsync(context, cancellationToken)
             : 0;
 
         // Assert
@@ -534,20 +552,20 @@ public sealed class GraphBroadWorksetTests
         NativeDatabase database,
         GraphScope<TGraphKey, string, SimpleEdgeKey<string>> scope,
         Inputs values,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
     {
         scope = scope.WithQueryOptions(new GraphQueryOptions { MaxExaminedTransitions = 1000 });
         using var observation = database.Probe.Observe();
-        var forward = await scope.CanReachAsync(values.StartAlias, values.End, token);
-        var reverse = await scope.CanReachAsync(values.End, values.Start, token);
-        var isolated = await scope.CanReachAsync(values.Start, values.Isolated, token);
-        var self = await scope.CanReachAsync(values.StartAlias, values.Start, token);
+        var forward = await scope.CanReachAsync(values.StartAlias, values.End, cancellationToken);
+        var reverse = await scope.CanReachAsync(values.End, values.Start, cancellationToken);
+        var isolated = await scope.CanReachAsync(values.Start, values.Isolated, cancellationToken);
+        var self = await scope.CanReachAsync(values.StartAlias, values.Start, cancellationToken);
         var commands = database.Probe.Commands;
         var request = scope.CreateRequest(GraphStructuralOperation.Reachability, values.StartAlias, values.End, false);
         var executor = (MySqlGraphQueryExecutor)request.Binding.ResolveExecutor();
-        var reference = await executor.ReferenceReachabilityAsync(request, token);
+        var reference = await executor.ReferenceReachabilityAsync(request, cancellationToken);
 
         return new PublicResult(forward, reverse, isolated, self, reference, commands);
     }
@@ -555,12 +573,12 @@ public sealed class GraphBroadWorksetTests
     private static async Task<Inputs> SeedAsync(
         NativeDatabase database,
         bool broadScope,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var context = database.CreateContext();
-        await context.Database.OpenConnectionAsync(token);
-        var values = Values(await ScalarAsync(context, "SELECT @@max_sort_length AS `Value`", token));
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        var values = Values(await ScalarAsync(context, "SELECT @@max_sort_length AS `Value`", cancellationToken));
 
         if (broadScope)
         {
@@ -627,7 +645,7 @@ public sealed class GraphBroadWorksetTests
             }
         }
 
-        await context.SaveChangesAsync(token);
+        await context.SaveChangesAsync(cancellationToken);
 
         return values;
     }
@@ -787,10 +805,10 @@ public sealed class GraphBroadWorksetTests
         MySqlGraphSession session,
         object graph,
         bool installed,
-        CancellationToken token
+        CancellationToken cancellationToken
     ) => installed
-        ? MySqlGraphInstalledWorkset<string>.CreateAsync(session, graph, token)
-        : MySqlGraphTemporaryWorkset<string>.CreateAsync(session, graph, token);
+        ? MySqlGraphInstalledWorkset<string>.CreateAsync(session, graph, cancellationToken)
+        : MySqlGraphTemporaryWorkset<string>.CreateAsync(session, graph, cancellationToken);
 
     private static Inputs Values(
         long sortLength
@@ -813,9 +831,8 @@ public sealed class GraphBroadWorksetTests
     private static async Task<string[]> PrimaryAsync(
         NativeContext context,
         string address,
-        CancellationToken token
-    ) =>
-        (await GraphSetLookupTests.RowsAsync(context, "SHOW INDEX FROM " + address, [], token))
+        CancellationToken cancellationToken
+    ) => (await GraphSetLookupTests.RowsAsync(context, $$"""SHOW INDEX FROM {{address}}""", [], cancellationToken))
         .Where(row => Equals(row["Key_name"], "PRIMARY"))
         .OrderBy(row => Convert.ToInt32(row["Seq_in_index"], CultureInfo.InvariantCulture))
         .Select(row => (string)row["Column_name"]!)
@@ -823,22 +840,26 @@ public sealed class GraphBroadWorksetTests
 
     private static Task<long> RemainingAsync(
         NativeContext context,
-        CancellationToken token
+        CancellationToken cancellationToken
     ) => ScalarAsync(
         context,
-        "SELECT (SELECT COUNT(*) FROM `BroadOwner`)+(SELECT COUNT(*) FROM `BroadVisited`)"
-        + "+(SELECT COUNT(*) FROM `BroadCurrent`)+(SELECT COUNT(*) FROM `BroadNext`) AS `Value`",
-        token);
+        """
+        SELECT (SELECT COUNT(*)
+        FROM `BroadOwner`)+(SELECT COUNT(*)
+        FROM `BroadVisited`)+(SELECT COUNT(*)
+        FROM `BroadCurrent`)+(SELECT COUNT(*)
+        FROM `BroadNext`) AS `Value`
+        """,
+        cancellationToken);
 
     private static async Task<long> ScalarAsync(
         NativeContext context,
         string sql,
-        CancellationToken token
-    ) =>
-        Convert.ToInt64(
-            (await GraphSetLookupTests.RowsAsync(context, sql, [], token))
-            .Single()["Value"],
-            CultureInfo.InvariantCulture);
+        CancellationToken cancellationToken
+    ) => Convert.ToInt64(
+        (await GraphSetLookupTests.RowsAsync(context, sql, [], cancellationToken))
+        .Single()["Value"],
+        CultureInfo.InvariantCulture);
 
     private sealed record Inputs(
         int PrefixLength,

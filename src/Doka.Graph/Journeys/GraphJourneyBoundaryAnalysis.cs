@@ -115,27 +115,16 @@ internal static class GraphJourneyBoundaryAnalysis
     internal static GraphJourneyBoundaryCandidate? Least(
         GraphJourneyBoundaryCandidate? first,
         GraphJourneyBoundaryCandidate? second
-    )
+    ) => first switch
     {
-        if (first is not { } left)
-        {
-            return second;
-        }
-
-        return second is not { } right || left.Priority.CompareTo(right.Priority) <= 0
-            ? first
-            : second;
-    }
+        null => second,
+        { } left when second is not { } right || left.Priority.CompareTo(right.Priority) <= 0 => first,
+        _ => second,
+    };
 
     private static long NextHops(
         long hops
-    )
-    {
-        if (hops == long.MaxValue)
-        {
-            throw new GraphJourneyException(GraphJourneyFailureReason.WitnessNotRepresentable);
-        }
-
-        return hops + 1;
-    }
+    ) => hops == long.MaxValue
+        ? throw new GraphJourneyException(GraphJourneyFailureReason.WitnessNotRepresentable)
+        : hops + 1;
 }

@@ -66,10 +66,9 @@ internal abstract class GraphRelationalMutationInputStage : IAsyncDisposable
         IReadOnlyList<(int ColumnOrdinal, IProperty Property)> locator,
         object?[] values,
         CancellationToken cancellationToken
-    ) =>
-        throw new GraphQueryException(
-            GraphQueryFailureReason.UnsupportedCombination,
-            "This input stage cannot retain unique native physical identities while capture remains open.");
+    ) => throw new GraphQueryException(
+        GraphQueryFailureReason.UnsupportedCombination,
+        "This input stage cannot retain unique native physical identities while capture remains open.");
 
     /// <summary>Finds an identity's zero-based ordinal using its native physical key domain.</summary>
     internal virtual ValueTask<long?> FindPhysicalOrdinalAsync(
@@ -77,10 +76,9 @@ internal abstract class GraphRelationalMutationInputStage : IAsyncDisposable
         GraphRelationalMutationRow point,
         IReadOnlyList<(int ColumnOrdinal, IProperty Property)> locator,
         CancellationToken cancellationToken
-    ) =>
-        throw new GraphQueryException(
-            GraphQueryFailureReason.UnsupportedCombination,
-            "This input stage cannot attribute a captured native physical identity to its insertion ordinal.");
+    ) => throw new GraphQueryException(
+        GraphQueryFailureReason.UnsupportedCombination,
+        "This input stage cannot attribute a captured native physical identity to its insertion ordinal.");
 
     /// <summary>Marks a captured physical original as handled without depending on a surviving LIVE row.</summary>
     internal abstract ValueTask MarkPhysicalHandledAsync(

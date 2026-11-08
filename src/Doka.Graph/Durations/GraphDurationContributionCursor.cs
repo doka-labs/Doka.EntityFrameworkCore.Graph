@@ -91,6 +91,8 @@ internal sealed class GraphDurationContributionCursor : IGraphDurationContributi
                 {
                     var next = lower;
 
+                    // WHY: Scan stable retained-row slots in place while selecting the next sweep boundary.
+                    // ReSharper disable once ForCanBeConvertedToForeach
                     for (var index = 0; index < _rows.Count; index++)
                     {
                         var start = _rows[index].Domain.StartInclusive;
@@ -125,6 +127,8 @@ internal sealed class GraphDurationContributionCursor : IGraphDurationContributi
                     boundary = futureStart;
                 }
 
+                // WHY: Read each retained-row slot directly to bound this sweep by either endpoint.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < _rows.Count; index++)
                 {
                     var domain = _rows[index].Domain;
@@ -255,6 +259,8 @@ internal sealed class GraphDurationContributionCursor : IGraphDurationContributi
     {
         var effective = GraphRecurrenceContribution.EffectiveCoverage(_demand, rule.Bounds);
 
+        // WHY: Keep the checkpoint before indexed section access during preparation.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _template.Sections.Length; index++)
         {
             _execution.Checkpoint(cancellationToken);
@@ -362,6 +368,8 @@ internal sealed class GraphDurationContributionCursor : IGraphDurationContributi
         {
             BigInteger? minimum = null;
 
+            // WHY: Visit retained stream slots directly, checking cancellation before each read.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _streams.Count; index++)
             {
                 _execution.Checkpoint(cancellationToken);
@@ -408,6 +416,7 @@ internal sealed class GraphDurationContributionCursor : IGraphDurationContributi
             var selected = -1;
             BigInteger? minimum = null;
 
+            // WHY: Retain the winning slot so consuming its final occurrence removes that exact stream.
             for (var index = 0; index < _streams.Count; index++)
             {
                 var stream = _streams[index];
@@ -492,6 +501,8 @@ internal sealed class GraphDurationContributionCursor : IGraphDurationContributi
             {
                 var occurrence = _calendarCursor.ReadOccurrenceFor(cancellationToken);
 
+                // WHY: Charge the checkpoint and preparation work before reading each template section.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < _template.Sections.Length; index++)
                 {
                     _execution.Checkpoint(cancellationToken);
@@ -579,6 +590,7 @@ internal sealed class GraphDurationContributionCursor : IGraphDurationContributi
 
     private int FindActive()
     {
+        // WHY: Return the retained-row position used by the subsequent interval agreement check.
         for (var index = 0; index < _rows.Count; index++)
         {
             if (_rows[index]
@@ -600,6 +612,8 @@ internal sealed class GraphDurationContributionCursor : IGraphDurationContributi
     {
         var first = _rows[selected];
 
+        // WHY: Keep agreement checks indexed, with cancellation observed before each retained row is read.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _rows.Count; index++)
         {
             _execution.Checkpoint(cancellationToken);
@@ -633,6 +647,7 @@ internal sealed class GraphDurationContributionCursor : IGraphDurationContributi
 
     private void DropObsolete()
     {
+        // WHY: Descending removal cannot skip an unchecked row when retained slots shift.
         for (var index = _rows.Count - 1; index >= 0; index--)
         {
             if (_rows[index].Domain.EndExclusive is { } end
@@ -654,6 +669,7 @@ internal sealed class GraphDurationContributionCursor : IGraphDurationContributi
         var position = BigInteger.Max(start ?? _demand.StartInclusive, _demand.StartInclusive);
         var end = BigInteger.Min(bounds.AvailabilityEndUtc?.Ticks ?? _demand.EndExclusive, _demand.EndExclusive);
 
+        // WHY: Read only the indexed cut prefix needed to move the demand position to its end.
         for (var index = 0; _cuts is not null && index < _cuts.Count && position < end; index++)
         {
             _execution.Checkpoint(cancellationToken);
@@ -711,6 +727,7 @@ internal sealed class GraphDurationContributionCursor : IGraphDurationContributi
 
         var start = domain.StartInclusive;
 
+        // WHY: Apply stored cuts in order while advancing one surviving start boundary.
         for (var index = 0; _cuts is not null && index < _cuts.Count; index++)
         {
             _execution.Checkpoint(cancellationToken);
@@ -825,14 +842,12 @@ internal sealed class GraphDurationContributionCursor : IGraphDurationContributi
 
     private static GraphJourneyTemporalRange FromWindow(
         GraphTimeWindow window
-    )
-        => new(window.Start?.Ticks, window.End?.Ticks);
+    ) => new(window.Start?.Ticks, window.End?.Ticks);
 
     private static GraphJourneyTemporalRange Shift(
         GraphJourneyTemporalRange domain,
         BigInteger offset
-    )
-        => new(domain.StartInclusive + offset, domain.EndExclusive + offset);
+    ) => new(domain.StartInclusive + offset, domain.EndExclusive + offset);
 
     private async ValueTask<Exception?> DisposeOwnersAsync(
         Exception? primary
@@ -923,11 +938,11 @@ internal sealed class GraphDurationContributionCursor : IGraphDurationContributi
             observations?.ChangeCapacity(GraphObservationStorage.DurationStreams, streamCapacity, 0);
         }
 
-        ReadOnlySpan<GraphRetainedRelease> releases = stackalloc GraphRetainedRelease[]
-        {
+        ReadOnlySpan<GraphRetainedRelease> releases =
+        [
             new(rows, GraphRetainedRole.DurationWorkingRow),
             new(continuations, GraphRetainedRole.TemporalContinuation),
-        };
+        ];
 
         return GraphReadCleanup.ReleaseMany(_execution, releases, failure);
     }

@@ -23,18 +23,19 @@ public sealed class ProviderOnlineContextFilterTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var origin = Context(database, 0);
 
         bool before;
 
-        await using (var read = await origin.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, token))
+        await using (var read =
+            await origin.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken))
         {
             before = await Adjacency(origin)
-                .CanReachAsync(1, 2, token);
+                .CanReachAsync(1, 2, cancellationToken);
 
-            await read.CommitAsync(token);
+            await read.CommitAsync(cancellationToken);
         }
 
         var phases = new List<GraphRebuildPhaseKind>();
@@ -46,33 +47,38 @@ public sealed class ProviderOnlineContextFilterTests
         var failure = await Record.ExceptionAsync(() => Adjacency(origin)
             .Maintenance()
             .RebuildOnlineAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
                     phases.Add(phase.Kind);
+
+                    // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer resource
+                    // is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     await using var host = Context(database, 1);
                     await using var transaction = await host.Database.BeginTransactionAsync(
                         phase.RequiredIsolation,
-                        cancellation);
+                        callbackCancellationToken);
 
-                    await phase.ExecuteAsync(Adjacency(host), cancellation);
-                    await transaction.CommitAsync(cancellation);
+                    await phase.ExecuteAsync(Adjacency(host), callbackCancellationToken);
+                    await transaction.CommitAsync(callbackCancellationToken);
                 },
-                token));
+                cancellationToken));
 
         bool direct;
         bool derived;
 
-        await using (var read = await origin.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, token))
+        await using (var read =
+            await origin.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken))
         {
             direct = await origin
                 .Graph<ReferenceGraph>()
                 .InGraph(1L)
-                .CanReachAsync(1, 2, token);
+                .CanReachAsync(1, 2, cancellationToken);
 
             derived = await Adjacency(origin)
-                .CanReachAsync(1, 2, token);
+                .CanReachAsync(1, 2, cancellationToken);
 
-            await read.CommitAsync(token);
+            await read.CommitAsync(cancellationToken);
         }
 
         _output.WriteLine(
@@ -102,27 +108,27 @@ public sealed class ProviderOnlineContextFilterTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database, 1);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         // Act
         var physical = await host
             .Edges
             .IgnoreQueryFilters()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
-        var visible = await host.Edges.CountAsync(token);
+        var visible = await host.Edges.CountAsync(cancellationToken);
         var direct = await host
             .Graph<ReferenceGraph>()
             .InGraph(1L)
-            .CanReachAsync(3, 4, token);
+            .CanReachAsync(3, 4, cancellationToken);
 
         var derived = await Adjacency(host)
-            .CanReachAsync(3, 4, token);
+            .CanReachAsync(3, 4, cancellationToken);
 
         _output.WriteLine(
             "ORDINARY_CONTEXT_FILTER Target={0}; Physical={1}; Visible={2}; Direct={3}; Derived={4}",
@@ -141,16 +147,18 @@ public sealed class ProviderOnlineContextFilterTests
 
     private async Task<ProviderDatabase> CreateAsync(
         string target,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var origin = Context(database, 0);
-        await origin.Database.EnsureCreatedAsync(token);
-        await using var seed = await origin.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, token);
+        await origin.Database.EnsureCreatedAsync(cancellationToken);
+        await using var seed =
+            await origin.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken);
+
         await Adjacency(origin)
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         origin.Nodes.AddRange(
             Enumerable
@@ -173,8 +181,8 @@ public sealed class ProviderOnlineContextFilterTests
                 Visibility = 1,
             });
 
-        await origin.SaveGraphHostChangesAsync(origin.SaveChangesAsync, token);
-        await seed.CommitAsync(token);
+        await origin.SaveGraphHostChangesAsync(origin.SaveChangesAsync, cancellationToken);
+        await seed.CommitAsync(cancellationToken);
 
         return database;
     }
@@ -182,15 +190,13 @@ public sealed class ProviderOnlineContextFilterTests
     private static FilterContext Context(
         ProviderDatabase database,
         int visibility
-    ) =>
-        database.CreateContext<FilterContext>(options => new FilterContext(options) { Visibility = visibility });
+    ) => database.CreateContext<FilterContext>(options => new FilterContext(options) { Visibility = visibility });
 
     private static GraphScope<long, long, long> Adjacency(
         FilterContext host
-    ) =>
-        host
-            .Graph<FilteredGraph>()
-            .InGraph(1L);
+    ) => host
+        .Graph<FilteredGraph>()
+        .InGraph(1L);
 
     private sealed class FilterContext : DbContext
     {

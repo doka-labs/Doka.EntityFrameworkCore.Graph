@@ -32,10 +32,10 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
 
         ValueTask<IGraphPrefetchEdgeCursor<TNodeKey, TEdgeKey>> Create(
             TNodeKey node,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
-            execution.Checkpoint(operationToken);
+            execution.Checkpoint(operationCancellationToken);
 
             return ValueTask.FromResult<IGraphPrefetchEdgeCursor<TNodeKey, TEdgeKey>>(
                 new MySqlGraphEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>(_request, this, session, node, direction));

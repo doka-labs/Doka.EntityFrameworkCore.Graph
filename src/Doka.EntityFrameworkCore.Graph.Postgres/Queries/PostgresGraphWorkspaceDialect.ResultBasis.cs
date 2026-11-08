@@ -7,6 +7,5 @@ internal sealed partial class PostgresGraphWorkspaceDialect
     internal override string CreateCopiedResultBasisSql(
         string quotedName,
         string emptySelect
-    ) =>
-        "CREATE TEMPORARY TABLE " + quotedName + " ON COMMIT PRESERVE ROWS AS " + emptySelect;
+    ) => $$"""CREATE TEMPORARY TABLE {{quotedName}} ON COMMIT PRESERVE ROWS AS {{emptySelect}}""";
 }

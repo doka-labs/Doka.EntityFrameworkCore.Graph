@@ -50,7 +50,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphTemporal
         where TEdgeKey : notnull
         => RunAsync(
             request.Binding,
-            async (store, token) =>
+            async (store, callbackCancellationToken) =>
             {
                 var key = request.Edge is { } edge
                     ? (object)edge.Key
@@ -62,18 +62,21 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphTemporal
 
                 using var owner = request.Edge is not null
                     ? await GraphRelationalMutationRows
-                        .FindAsync(store, store.GraphKey, GraphSourceKind.Edge, key, token)
+                        .FindAsync(store, store.GraphKey, GraphSourceKind.Edge, key, callbackCancellationToken)
                         .ConfigureAwait(false)
                     ?? throw new GraphReferenceException(GraphReferenceRole.Edge, "The addressed edge is absent.")
-                    : await RequiredNodeAsync(store, store.GraphKey, key, token)
+                    : await RequiredNodeAsync(store, store.GraphKey, key, callbackCancellationToken)
                         .ConfigureAwait(false);
 
                 var ownerKey = await GraphRelationalConfiguredValues
-                    .OwnerKeyAsync(store, owner, token)
+                    .OwnerKeyAsync(store, owner, callbackCancellationToken)
                     .ConfigureAwait(false);
 
                 await store
-                    .RequireVersionsAsync(request.Binding.VersionPreconditions, role, ownerKey, token)
+                    .RequireVersionsAsync(request.Binding.VersionPreconditions,
+                        role,
+                        ownerKey,
+                        callbackCancellationToken)
                     .ConfigureAwait(false);
 
                 using var plan = await GraphRelationalTemporalWritePlan
@@ -85,13 +88,13 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphTemporal
                         request.DurationName,
                         request.Profile,
                         request.Constant,
-                        token)
+                        callbackCancellationToken)
                     .ConfigureAwait(false);
 
                 if (!plan.Changed)
                 {
                     await GraphRelationalConfiguredValues
-                        .ValidateOwnerAsync(store, owner, token)
+                        .ValidateOwnerAsync(store, owner, callbackCancellationToken)
                         .ConfigureAwait(false);
 
                     return new GraphChangeReceipt(GraphChangeOutcome.Unchanged);
@@ -103,7 +106,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphTemporal
                             store,
                             request.Binding,
                             owner,
-                            token)
+                            callbackCancellationToken)
                         .ConfigureAwait(false)
                     : null;
 
@@ -112,30 +115,32 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphTemporal
                 if (plan.RequiresDatabaseBeforeImages)
                 {
                     await store
-                        .PrepareDatabaseBeforeImagesAsync(token)
+                        .PrepareDatabaseBeforeImagesAsync(callbackCancellationToken)
                         .ConfigureAwait(false);
                 }
 
                 await plan
-                    .ApplyAsync(token)
+                    .ApplyAsync(callbackCancellationToken)
                     .ConfigureAwait(false);
 
-                using var after = await ReloadAsync(store, owner, token)
-                    .ConfigureAwait(false);
-
-                await store
-                    .FinishDerivedStateAsync(owner, after, token)
+                using var after = await ReloadAsync(store, owner, callbackCancellationToken)
                     .ConfigureAwait(false);
 
                 await store
-                    .RecordChangedAsync(owner.Source.Kind, ownerKey, token)
+                    .FinishDerivedStateAsync(owner, after, callbackCancellationToken)
+                    .ConfigureAwait(false);
+
+                await store
+                    .RecordChangedAsync(owner.Source.Kind, ownerKey, callbackCancellationToken)
                     .ConfigureAwait(false);
 
                 Changed();
 
                 if (reference is { } changedEdge)
                 {
-                    await RecordDirectAsync(GraphDirectEdgeChangeKind.DataChanged, changedEdge, token)
+                    await RecordDirectAsync(GraphDirectEdgeChangeKind.DataChanged,
+                            changedEdge,
+                            callbackCancellationToken)
                         .ConfigureAwait(false);
                 }
 

@@ -14,8 +14,7 @@ internal static partial class MySqlGraphNativeColumnFacts
         MySqlGraphSession session,
         IReadOnlyList<Address> addresses,
         CancellationToken cancellationToken
-    ) =>
-        ReadCoreAsync(new MySqlGraphNativeMetadataReader(session), addresses, cancellationToken);
+    ) => ReadCoreAsync(new MySqlGraphNativeMetadataReader(session), addresses, cancellationToken);
 
     /// <summary>Uses the same catalog reader on an existing native lease and its execution clock.</summary>
     internal static ValueTask<Column[]> ReadAsync(
@@ -23,16 +22,14 @@ internal static partial class MySqlGraphNativeColumnFacts
         GraphExecutionScope execution,
         IReadOnlyList<Address> addresses,
         CancellationToken cancellationToken
-    ) =>
-        ReadCoreAsync(new MySqlGraphNativeMetadataReader(lease, execution), addresses, cancellationToken);
+    ) => ReadCoreAsync(new MySqlGraphNativeMetadataReader(lease, execution), addresses, cancellationToken);
 
     /// <summary>Preserves the first mutation failure and records secondary disposal on its existing boundary.</summary>
     internal static ValueTask<Column[]> ReadAsync(
         MySqlGraphMutationScope scope,
         IReadOnlyList<Address> addresses,
         CancellationToken cancellationToken
-    ) =>
-        ReadCoreAsync(new MySqlGraphNativeMetadataReader(scope), addresses, cancellationToken);
+    ) => ReadCoreAsync(new MySqlGraphNativeMetadataReader(scope), addresses, cancellationToken);
 
     private static async ValueTask<Column[]> ReadCoreAsync(
         MySqlGraphNativeMetadataReader owner,
@@ -66,6 +63,8 @@ internal static partial class MySqlGraphNativeColumnFacts
 
         var tables = new HashSet<(string? Schema, string Table)>();
 
+        // WHY: ReadCoreAsync walks finite in stored order, completing each native operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < finite.Count; index++)
         {
             var address = addresses[finite[index]];
@@ -165,24 +164,19 @@ internal static partial class MySqlGraphNativeColumnFacts
                 parameters.Add(new MySqlGraphParameter("schema" + suffix, mapping, address.Schema, true));
                 parameters.Add(new MySqlGraphParameter("table" + suffix, mapping, address.Table, false));
                 parameters.Add(new MySqlGraphParameter("column" + suffix, mapping, address.Column, false));
-                requests[index] = "SELECT "
-                    + suffix
-                    + " AS positionId, COALESCE(@schema"
-                    + suffix
-                    + ", DATABASE()) AS schemaName, @table"
-                    + suffix
-                    + " AS tableName, @column"
-                    + suffix
-                    + " AS columnName";
+                requests[index] = $$"""
+                    SELECT {{suffix}} AS positionId, COALESCE(@schema{{suffix}}, DATABASE()) AS schemaName,
+                     @table{{suffix}} AS tableName, @column{{suffix}} AS columnName
+                    """;
             }
 
-            var sql = "SELECT r.positionId, c.COLUMN_TYPE, c.DATA_TYPE, c.IS_NULLABLE, c.CHARACTER_SET_NAME, "
-                + "c.COLLATION_NAME, c.CHARACTER_MAXIMUM_LENGTH, c.NUMERIC_PRECISION, c.NUMERIC_SCALE, "
-                + "c.DATETIME_PRECISION FROM ("
-                + string.Join(" UNION ALL ", requests)
-                + ") AS r "
-                + "INNER JOIN information_schema.COLUMNS AS c ON c.TABLE_SCHEMA = r.schemaName "
-                + "AND c.TABLE_NAME = r.tableName AND c.COLUMN_NAME = r.columnName ORDER BY r.positionId";
+            var sql = $$"""
+                SELECT r.positionId, c.COLUMN_TYPE, c.DATA_TYPE, c.IS_NULLABLE, c.CHARACTER_SET_NAME,
+                 c.COLLATION_NAME, c.CHARACTER_MAXIMUM_LENGTH, c.NUMERIC_PRECISION, c.NUMERIC_SCALE,
+                 c.DATETIME_PRECISION FROM ({{string.Join(" UNION ALL ", requests)}}) AS r
+                 INNER JOIN information_schema.COLUMNS AS c ON c.TABLE_SCHEMA = r.schemaName AND c.TABLE_NAME
+                 = r.tableName AND c.COLUMN_NAME = r.columnName ORDER BY r.positionId
+                """;
 
             RelationalDataReader? reader = null;
             Exception? failure = null;
@@ -291,12 +285,13 @@ internal static partial class MySqlGraphNativeColumnFacts
             // zero-limit optimization. Its retained MDL is not row participation or engine enlistment.
             var dispatched = await owner
                 .ReadAsync(
-                    (mariaDb
-                        ? "SELECT SQL_NO_CACHE"
-                        : "SELECT")
-                    + " 1 FROM "
-                    + table
-                    + " LIMIT 0",
+                    $$"""
+                    {{
+                        (mariaDb
+                            ? "SELECT SQL_NO_CACHE"
+                            : "SELECT")
+                    }} 1 FROM {{table}} LIMIT 0
+                    """,
                     [],
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -366,9 +361,11 @@ internal static partial class MySqlGraphNativeColumnFacts
                 .ConfigureAwait(false);
         }
 
-        var anchor = helper.DelimitIdentifier(address.Table, address.Schema)
-            + "."
-            + helper.DelimitIdentifier(address.Column);
+        var anchor = $$"""
+            {{
+                helper.DelimitIdentifier(address.Table, address.Schema)
+            }}.{{helper.DelimitIdentifier(address.Column)}}
+            """;
 
         var assignment = set
             ? "CAST(1 AS UNSIGNED) << (n - 1)"
@@ -380,17 +377,12 @@ internal static partial class MySqlGraphNativeColumnFacts
         // consumption avoids one round trip or another TYPELIB copy per member, including SET bit63.
         // XOR with zero selects exact native bit conversion for TYPE OF variables. Arithmetic
         // addition would expose signed SET bit63 through floating conversion and unsigned clamping.
-        var sql = "BEGIN NOT ATOMIC DECLARE v TYPE OF "
-            + anchor
-            + "; DECLARE n INT UNSIGNED DEFAULT 1; WHILE n <= "
-            + countText
-            + " DO SET v = "
-            + assignment
-            + "; SELECT n, CAST(v ^ 0 AS UNSIGNED), "
-            + "HEX(CONVERT(v USING utf8mb4)), CHARSET(v), COLLATION(v), HEX(v); SET n = n + 1; END WHILE; "
-            + "SELECT "
-            + countText
-            + ", @@in_transaction, DATABASE(), CONNECTION_ID(); END";
+        var sql = $$"""
+            BEGIN NOT ATOMIC DECLARE v TYPE OF {{anchor}}; DECLARE n INT UNSIGNED DEFAULT 1; WHILE n <=
+             {{countText}} DO SET v = {{assignment}}; SELECT n, CAST(v ^ 0 AS UNSIGNED), HEX(CONVERT(v USING
+             utf8mb4)), CHARSET(v), COLLATION(v), HEX(v); SET n = n + 1; END WHILE; SELECT {{countText}},
+             @@in_transaction, DATABASE(), CONNECTION_ID(); END
+            """;
 
         return await ReadFiniteCoreAsync(
                 owner,
@@ -631,14 +623,12 @@ internal static partial class MySqlGraphNativeColumnFacts
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     private static bool SameCopiedDomain(
         Column first,
         Column second
-    ) =>
-        SameRepresentation(first, second)
+    ) => SameRepresentation(first, second)
         && StringComparer.OrdinalIgnoreCase.Equals(first.DataType, second.DataType)
         && first.Length == second.Length
         && first.Precision == second.Precision
@@ -756,6 +746,8 @@ internal static partial class MySqlGraphNativeColumnFacts
             return false;
         }
 
+        // WHY: SameFiniteMembers keeps the existing first-match or first-failure exit while walking left.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < left.Count; index++)
         {
             if (!StringComparer.Ordinal.Equals(left[index], right[index]))
@@ -824,8 +816,7 @@ internal static partial class MySqlGraphNativeColumnFacts
 
     private static GraphQueryException Unsupported(
         string message
-    ) =>
-        new(GraphQueryFailureReason.UnsupportedCombination, message);
+    ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 
     /// <summary>Owns native domains read after an actual table capability, never logical row participation.</summary>
     internal sealed class ProtectedColumns : IDisposable

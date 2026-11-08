@@ -23,39 +23,41 @@ public sealed class ProviderFamilyTreeConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var service = new FamilyTreeService(host);
         var graph = Scope(host);
 
         // Act
         var parents = await service
             .ParentsOf(FamilyTreeConsumerScenario.FamilyId, FamilyTreeConsumerScenario.Child)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var ancestors = await service
             .AncestorPeople(
                 FamilyTreeConsumerScenario.FamilyId,
                 FamilyTreeConsumerScenario.Child)
             .OrderBy(person => person.DisplayName)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var descendants = await service
             .DescendantsOf(
                 FamilyTreeConsumerScenario.FamilyId,
                 FamilyTreeConsumerScenario.Grandparent)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var path = await graph
             .PathsBetween(FamilyTreeConsumerScenario.Grandparent, FamilyTreeConsumerScenario.Child)
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         var reverse = await graph.CanReachAsync(
             FamilyTreeConsumerScenario.Child,
             FamilyTreeConsumerScenario.Grandparent,
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -95,25 +97,27 @@ public sealed class ProviderFamilyTreeConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var service = new FamilyTreeService(host);
 
         // Act
         var exists = await Scope(host)
-            .ContainsNodeAsync(FamilyTreeConsumerScenario.Isolated, token);
+            .ContainsNodeAsync(FamilyTreeConsumerScenario.Isolated, cancellationToken);
 
         var parents = await service
             .ParentsOf(FamilyTreeConsumerScenario.FamilyId, FamilyTreeConsumerScenario.Isolated)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var children = await service
             .ChildrenOf(
                 FamilyTreeConsumerScenario.FamilyId,
                 FamilyTreeConsumerScenario.Isolated)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.True(exists);
@@ -130,10 +134,12 @@ public sealed class ProviderFamilyTreeConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var service = new FamilyTreeService(host);
 
         // Act
@@ -141,7 +147,7 @@ public sealed class ProviderFamilyTreeConsumerTests
             .AncestorsOf(
                 FamilyTreeConsumerScenario.FamilyId,
                 FamilyTreeConsumerScenario.Missing)
-            .ToListAsync(token));
+            .ToListAsync(cancellationToken));
 
         // Assert
         Assert.Equal(
@@ -160,24 +166,24 @@ public sealed class ProviderFamilyTreeConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var foreign = await host
             .Graph<FamilyTreeGraph>()
             .InGraph(FamilyTreeConsumerScenario.OtherFamilyId)
             .Nodes
             .Where(person => person.Key == FamilyTreeConsumerScenario.FirstParent)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var child = await Scope(host)
             .Nodes
             .Where(person => person.Key == FamilyTreeConsumerScenario.Child)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var service = new FamilyTreeService(host);
 
@@ -186,7 +192,7 @@ public sealed class ProviderFamilyTreeConsumerTests
             FamilyTreeConsumerScenario.FamilyId,
             foreign.Single(),
             child.Single(),
-            token));
+            cancellationToken));
 
         // Assert
         Assert.IsType<ArgumentException>(failure);
@@ -201,12 +207,12 @@ public sealed class ProviderFamilyTreeConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var service = new FamilyTreeService(host);
 
@@ -214,30 +220,33 @@ public sealed class ProviderFamilyTreeConsumerTests
             .Nodes
             .Where(person => person.Key == FamilyTreeConsumerScenario.Isolated
                 || person.Key == FamilyTreeConsumerScenario.Child)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var parent = participants.Single(person => person.Key == FamilyTreeConsumerScenario.Isolated);
         var child = participants.Single(person => person.Key == FamilyTreeConsumerScenario.Child);
 
         // Act
-        var added = await service.AddParentageAsync(FamilyTreeConsumerScenario.FamilyId, parent, child, token);
+        var added = await service.AddParentageAsync(FamilyTreeConsumerScenario.FamilyId,
+            parent,
+            child,
+            cancellationToken);
 
         var repeated = await service.AddParentageAsync(
             FamilyTreeConsumerScenario.FamilyId,
             FamilyTreeConsumerScenario.Isolated,
             FamilyTreeConsumerScenario.Child,
-            token);
+            cancellationToken);
 
         var parents = await service
             .ParentsOf(FamilyTreeConsumerScenario.FamilyId, FamilyTreeConsumerScenario.Child)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphAddOutcome.Added, added.Outcome);
         Assert.Equal(GraphAddOutcome.AlreadyPresent, repeated.Outcome);
         Assert.Equal(added.Edge.Key, repeated.Edge.Key);
         Assert.Equal(3, parents.Count);
-        Assert.Contains(parents, parent => parent.Key == FamilyTreeConsumerScenario.Isolated);
+        Assert.Contains(parents, candidateParent => candidateParent.Key == FamilyTreeConsumerScenario.Isolated);
         Assert.Empty(host.ChangeTracker.Entries());
     }
 
@@ -249,12 +258,12 @@ public sealed class ProviderFamilyTreeConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var service = new FamilyTreeService(host);
 
@@ -263,20 +272,22 @@ public sealed class ProviderFamilyTreeConsumerTests
             FamilyTreeConsumerScenario.FamilyId,
             FamilyTreeConsumerScenario.FirstParent,
             FamilyTreeConsumerScenario.Child,
-            token);
+            cancellationToken);
 
         var during = await service
             .ParentsOf(FamilyTreeConsumerScenario.FamilyId, FamilyTreeConsumerScenario.Child)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        await transaction.RollbackAsync(token);
+        await transaction.RollbackAsync(cancellationToken);
         await using var fresh = Context(database);
-        await using var read = await fresh.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var read =
+            await fresh.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var after = await new FamilyTreeService(fresh)
             .ParentsOf(
                 FamilyTreeConsumerScenario.FamilyId,
                 FamilyTreeConsumerScenario.Child)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphRemoveOutcome.Removed, receipt.Outcome);
@@ -297,26 +308,24 @@ public sealed class ProviderFamilyTreeConsumerTests
 
     private async Task<ProviderDatabase> CreateAsync(
         string target,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = Context(database);
-        await FamilyTreeConsumerScenario.SeedAsync(host, ProviderTarget.MutationIsolation, token);
+        await FamilyTreeConsumerScenario.SeedAsync(host, ProviderTarget.MutationIsolation, cancellationToken);
 
         return database;
     }
 
     private static FamilyTreeContext Context(
         ProviderDatabase database
-    ) =>
-        database.CreateContext<FamilyTreeContext>(options => new FamilyTreeContext(options));
+    ) => database.CreateContext<FamilyTreeContext>(options => new FamilyTreeContext(options));
 
     private static GraphScope<Guid, Guid, SimpleEdgeKey<Guid>> Scope(
         FamilyTreeContext host
-    ) =>
-        host
-            .Graph<FamilyTreeGraph>()
-            .InGraph(FamilyTreeConsumerScenario.FamilyId)
-            .Structural();
+    ) => host
+        .Graph<FamilyTreeGraph>()
+        .InGraph(FamilyTreeConsumerScenario.FamilyId)
+        .Structural();
 }

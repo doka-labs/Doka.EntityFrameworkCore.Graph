@@ -39,23 +39,21 @@ public sealed partial class GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>
     /// <returns>The number of actual logical originals removed.</returns>
     public Task<GraphRemoveBatchReceipt> ClearEdgesAsync(
         CancellationToken cancellationToken
-    ) =>
-        GraphOperationDiagnostics.RunAsync(
-            GraphTelemetryOperation.InstanceLifecycle,
-            Binding.Descriptor.ProviderName,
-            (Executor: Executor(cancellationToken), Request: Request(GraphInstanceMutationOperation.ClearEdges)),
-            static (state, operationToken) =>
-                state.Executor.ClearEdgesAsync(state.Request, operationToken),
-            null,
-            cancellationToken);
+    ) => GraphOperationDiagnostics.RunAsync(
+        GraphTelemetryOperation.InstanceLifecycle,
+        Binding.Descriptor.ProviderName,
+        (Executor: Executor(cancellationToken), Request: Request(GraphInstanceMutationOperation.ClearEdges)),
+        static (state, operationCancellationToken) =>
+            state.Executor.ClearEdgesAsync(state.Request, operationCancellationToken),
+        null,
+        cancellationToken);
 
     /// <summary>Explicitly ends an instance whose mapped lifecycle is owned by the graph.</summary>
     /// <param name="cancellationToken">The original Host cancellation signal.</param>
     /// <returns>The complete ended instance identity.</returns>
     public Task<GraphInstanceEndReceipt<TGraphKey>> EndAsync(
         CancellationToken cancellationToken
-    ) =>
-        ExecuteEndAsync(GraphInstanceMutationOperation.End, null, cancellationToken);
+    ) => ExecuteEndAsync(GraphInstanceMutationOperation.End, null, cancellationToken);
 
     /// <summary>Coordinates explicit Host instance end without implicitly deleting unknown Host resources.</summary>
     /// <param name="hostChange">The awaited Host callback, which explicitly performs any required save.</param>
@@ -76,11 +74,10 @@ public sealed partial class GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>
     /// <returns>The actual native route's qualification.</returns>
     public GraphSupport InspectSupport(
         GraphInstanceMutationOperation operation
-    ) =>
-        operation is GraphInstanceMutationOperation.ReadVersion
-            ? GraphVersionOperations.Inspect<TGraphKey, TNodeKey, TEdgeKey>(Binding, GraphVersionRole.Instance)
-            : Executor(default)
-                .InspectInstanceSupport<TGraphKey, TNodeKey, TEdgeKey>(Binding, operation);
+    ) => operation is GraphInstanceMutationOperation.ReadVersion
+        ? GraphVersionOperations.Inspect<TGraphKey, TNodeKey, TEdgeKey>(Binding, GraphVersionRole.Instance)
+        : Executor(CancellationToken.None)
+            .InspectInstanceSupport<TGraphKey, TNodeKey, TEdgeKey>(Binding, operation);
 
     private Task<GraphInstanceEndReceipt<TGraphKey>> ExecuteEndAsync(
         GraphInstanceMutationOperation operation,
@@ -95,8 +92,8 @@ public sealed partial class GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.InstanceLifecycle,
             Binding.Descriptor.ProviderName,
             (Executor: executor, Request: request),
-            static (state, operationToken) =>
-                state.Executor.EndInstanceAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.EndInstanceAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }

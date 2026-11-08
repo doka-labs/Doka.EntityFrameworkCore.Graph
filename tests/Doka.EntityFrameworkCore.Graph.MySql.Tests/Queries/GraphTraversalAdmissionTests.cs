@@ -17,8 +17,13 @@ public sealed class GraphTraversalAdmissionTests
         {
             var data = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 data.Add(target.Alias, "node-reference");
                 data.Add(target.Alias, "node-data");
                 data.Add(target.Alias, "edge-reference");
@@ -35,8 +40,13 @@ public sealed class GraphTraversalAdmissionTests
         {
             var data = new TheoryData<string, string, GraphReferenceRole>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 data.Add(target.Alias, "source", GraphReferenceRole.Node);
                 data.Add(target.Alias, "target", GraphReferenceRole.Node);
                 data.Add(target.Alias, "both", GraphReferenceRole.Node);
@@ -53,8 +63,13 @@ public sealed class GraphTraversalAdmissionTests
         {
             var data = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 data.Add(target.Alias, "contains");
                 data.Add(target.Alias, "reachability");
                 data.Add(target.Alias, "shortest");
@@ -70,8 +85,13 @@ public sealed class GraphTraversalAdmissionTests
         {
             var data = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 data.Add(target.Alias, "node");
                 data.Add(target.Alias, "edge");
             }

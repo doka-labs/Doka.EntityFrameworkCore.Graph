@@ -26,18 +26,20 @@ public sealed class GraphFixtureServiceOwnershipTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         var requests = new Task<IModelCacheKeyFactory>[8];
 
         // Act
         for (var index = 0; index < requests.Length; index++)
         {
             requests[index] = Task.Run(
+                // WHY: Task.WhenAll joins every context request before the database owner leaves this test.
+                // ReSharper disable once AccessToDisposedClosure
                 () => database
                     .CreateContext()
                     .GetService<IModelCacheKeyFactory>(),
-                token);
+                cancellationToken);
         }
 
         var factories = await Task.WhenAll(requests);
@@ -60,8 +62,8 @@ public sealed class GraphFixtureServiceOwnershipTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         var observer = new ProfileObserver();
         using var first = database.CreateContext(interceptor: observer);
         using var equivalent = database.CreateContext(interceptor: observer);
@@ -120,8 +122,8 @@ public sealed class GraphFixtureServiceOwnershipTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         var options = new DbContextOptionsBuilder<NativeContext>();
         database.ConfigureOptions(
             options,
@@ -168,9 +170,9 @@ public sealed class GraphFixtureServiceOwnershipTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var first = await _fixture.CreateEmptyDatabaseAsync(target, token);
-        await using var second = await _fixture.CreateEmptyDatabaseAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var first = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
+        await using var second = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         using var firstContext = first.CreateContext();
         using var secondContext = second.CreateContext();
         var firstFactory = firstContext.GetService<IModelCacheKeyFactory>();
@@ -197,8 +199,8 @@ public sealed class GraphFixtureServiceOwnershipTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         var context = database.CreateContext();
         _ = context.GetService<IModelCacheKeyFactory>();
 

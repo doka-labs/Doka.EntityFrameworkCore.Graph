@@ -95,8 +95,7 @@ internal sealed class MySqlGraphMutationGroup
 
     internal static IMySqlGraphMutationUnit<T> Compose<T>(
         IMySqlGraphMutationUnit<T> unit
-    ) =>
-        new Composition<T>(unit);
+    ) => new Composition<T>(unit);
 
     internal void RequireGraph<TGraphKey>(
         GraphMutationBinding<TGraphKey> binding
@@ -121,7 +120,7 @@ internal sealed class MySqlGraphMutationGroup
 
     internal async Task<T> ExecuteChildAsync<T>(
         IMySqlGraphMutationUnit<T> unit,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         Exception? preparationFailure = null,
         bool hostSave = false
     )
@@ -191,14 +190,14 @@ internal sealed class MySqlGraphMutationGroup
             unit.Binding.Validate();
             Scope.Lease.ValidateChildRental(unit.Binding.Rental);
             var result = await unit
-                .ExecuteAsync(Scope, token)
+                .ExecuteAsync(Scope, cancellationToken)
                 .ConfigureAwait(false);
 
             await unit
                 .QuiesceAsync(null)
                 .ConfigureAwait(false);
 
-            Scope.Validate(token);
+            Scope.Validate(cancellationToken);
             if (_compositeDepth == 0
                 && !wasBusy
                 && (!hostSave || unit is IMySqlGraphHostSaveUnit { HasSelectedWrites: true }))
@@ -237,7 +236,7 @@ internal sealed class MySqlGraphMutationGroup
     internal static async Task<TResult> RunCompositeAsync<TGraphKey, TResult>(
         GraphMutationBinding<TGraphKey> binding,
         Func<CancellationToken, Task<TResult>> work,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
     {
@@ -251,7 +250,7 @@ internal sealed class MySqlGraphMutationGroup
 
             try
             {
-                var result = await work(token)
+                var result = await work(cancellationToken)
                     .ConfigureAwait(false);
 
                 if (outermost)
@@ -275,15 +274,15 @@ internal sealed class MySqlGraphMutationGroup
 
         return await MySqlGraphMutationBoundaryRunner
             .RunAsync(
-                new CallbackUnit<TGraphKey, TResult>(binding, work, token),
-                token)
+                new CallbackUnit<TGraphKey, TResult>(binding, work, cancellationToken),
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
     internal static async Task HandAsync(
         GraphBinding binding,
         Func<CancellationToken, Task> consume,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var group = Find(binding)
@@ -294,10 +293,10 @@ internal sealed class MySqlGraphMutationGroup
 
         try
         {
-            await consume(token)
+            await consume(cancellationToken)
                 .ConfigureAwait(false);
 
-            group.Scope.Validate(token);
+            group.Scope.Validate(cancellationToken);
         }
         catch (Exception primary)
         {
@@ -330,13 +329,13 @@ internal sealed class MySqlGraphMutationGroup
     internal static ValueTask Record<TGraphKey, TNodeKey, TEdgeKey>(
         MySqlGraphMutationScope scope,
         GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey> change,
-        CancellationToken operationToken
+        CancellationToken operationCancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
     {
-        scope.Execution.Checkpoint(operationToken);
+        scope.Execution.Checkpoint(operationCancellationToken);
 
         var group = Find(scope.Binding)
             ?? throw new InvalidOperationException("A direct effect requires its actual mutation owner.");
@@ -352,7 +351,7 @@ internal sealed class MySqlGraphMutationGroup
 
         return group.CaptureDirect
             ? (group._direct ?? throw new InvalidOperationException("The requested native direct relation is absent."))
-            .RecordAsync(change with { OperationIndex = group._completed }, operationToken)
+            .RecordAsync(change with { OperationIndex = group._completed }, operationCancellationToken)
             : ValueTask.CompletedTask;
     }
 
@@ -413,7 +412,7 @@ internal sealed class MySqlGraphMutationGroup
     }
 
     internal void ValidateEffects(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (!_handing || _closed)
@@ -423,7 +422,7 @@ internal sealed class MySqlGraphMutationGroup
                 "Borrowed effect sources expire when their consume callback ends.");
         }
 
-        Scope.Validate(token);
+        Scope.Validate(cancellationToken);
     }
 
     internal void ThrowIfFailed() => _failure?.Throw();
@@ -438,7 +437,7 @@ internal sealed class MySqlGraphMutationGroup
             MySqlGraphMutationScope scope,
             MySqlGraphMutationBoundary boundary,
             MySqlGraphMutationWitness witness,
-            CancellationToken token
+            CancellationToken cancellationToken
         );
 
         void Complete(
@@ -467,9 +466,8 @@ internal sealed class MySqlGraphMutationGroup
             MySqlGraphMutationScope scope,
             MySqlGraphMutationBoundary boundary,
             MySqlGraphMutationWitness witness,
-            CancellationToken token
-        ) =>
-            _unit.ReconcileRollbackAsync(scope, boundary, witness, token);
+            CancellationToken cancellationToken
+        ) => _unit.ReconcileRollbackAsync(scope, boundary, witness, cancellationToken);
 
         public void Complete(
             MySqlGraphMutationScope scope
@@ -497,7 +495,7 @@ internal sealed class MySqlGraphMutationGroup
 
         public async ValueTask<T> ExecuteAsync(
             MySqlGraphMutationScope scope,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var executor = ((IInfrastructure<IServiceProvider>)Binding.Context)
@@ -516,9 +514,14 @@ internal sealed class MySqlGraphMutationGroup
             // WHY: An explicit child Host save can also select feature-only definitions with
             // no version proof or adjacency. Admit that finite model footprint before effects,
             // rather than widening the closed envelope when the child save discovers it.
-            foreach (var definition in GraphModelMapping.GetHostSaveIndex(Binding.Context.Model)
-                .Definitions)
+            var definitions = GraphModelMapping.GetHostSaveIndex(Binding.Context.Model)
+                .Definitions;
+
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
+            for (var definitionIndex = 0; definitionIndex < definitions.Count; definitionIndex++)
             {
+                var definition = definitions[definitionIndex];
+
                 if (!ReferenceEquals(definition, Binding.Descriptor))
                 {
                     bindings.Add(GraphBinding.Create(Binding.Context, definition.AccessType));
@@ -529,7 +532,7 @@ internal sealed class MySqlGraphMutationGroup
             _group = new MySqlGraphMutationGroup(executor, scope, _root is ICapture { CaptureDirect: true });
             executor.ActiveGroup = _group;
             var result = await _root
-                .ExecuteAsync(scope, token)
+                .ExecuteAsync(scope, cancellationToken)
                 .ConfigureAwait(false);
 
             _group.ThrowIfFailed();
@@ -568,7 +571,7 @@ internal sealed class MySqlGraphMutationGroup
             MySqlGraphMutationScope scope,
             MySqlGraphMutationBoundary boundary,
             MySqlGraphMutationWitness witness,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var result = MySqlGraphMutationReconciliation.NoTouchedState;
@@ -581,7 +584,7 @@ internal sealed class MySqlGraphMutationGroup
                     {
                         var child = await group
                             ._children[index]
-                            .ReconcileAsync(scope, boundary, witness, token)
+                            .ReconcileAsync(scope, boundary, witness, cancellationToken)
                             .ConfigureAwait(false);
 
                         result = Combine(result, child);
@@ -597,7 +600,7 @@ internal sealed class MySqlGraphMutationGroup
             return Combine(
                 result,
                 await _root
-                    .ReconcileRollbackAsync(scope, boundary, witness, token)
+                    .ReconcileRollbackAsync(scope, boundary, witness, cancellationToken)
                     .ConfigureAwait(false));
         }
 
@@ -609,6 +612,8 @@ internal sealed class MySqlGraphMutationGroup
 
             if (_group is { } group)
             {
+                // WHY: Complete each captured child mutation before marking the enclosing mutation group complete.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < group._children.Count; index++)
                 {
                     group
@@ -704,21 +709,21 @@ internal sealed class MySqlGraphMutationGroup
         internal CallbackUnit(
             GraphMutationBinding<TGraphKey> binding,
             Func<CancellationToken, Task<TResult>> work,
-            CancellationToken token
-        ) : base(binding, token)
+            CancellationToken cancellationToken
+        ) : base(binding, cancellationToken)
         {
             _work = work;
         }
 
         public override async ValueTask<TResult> ExecuteAsync(
             MySqlGraphMutationScope scope,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
-            await ReadRuntimeAsync(scope, token)
+            await ReadRuntimeAsync(scope, cancellationToken)
                 .ConfigureAwait(false);
 
-            await ProtectSourceClosureAsync(scope, token)
+            await ProtectSourceClosureAsync(scope, cancellationToken)
                 .ConfigureAwait(false);
 
             _protection = await MySqlGraphWriteProtection
@@ -728,18 +733,18 @@ internal sealed class MySqlGraphMutationGroup
                     OperationBinding.Graph.Key,
                     Binding.Descriptor.Sources,
                     SourceGuard,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             Protection = _protection.Protection;
-            await RequireGroupVersionAsync(scope, token)
+            await RequireGroupVersionAsync(scope, cancellationToken)
                 .ConfigureAwait(false);
 
             SealSourceBefore();
-            await VerifyProofsAsync(null, token)
+            await VerifyProofsAsync(null, cancellationToken)
                 .ConfigureAwait(false);
 
-            return await _work(token)
+            return await _work(cancellationToken)
                 .ConfigureAwait(false);
         }
     }

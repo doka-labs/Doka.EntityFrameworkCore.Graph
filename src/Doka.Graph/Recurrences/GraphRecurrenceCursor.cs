@@ -169,7 +169,7 @@ internal sealed class GraphRecurrenceCursor : IAsyncDisposable
                 {
                     // WHY: Commit only handed-off output. Failure during later work leaves this
                     // watermark intact, and the next EOF proof requires no invented output record.
-                    _provenUntil = output[output.Count - 1].EndExclusive;
+                    _provenUntil = output[^1].EndExclusive;
 
                     return output;
                 }
@@ -298,6 +298,7 @@ internal sealed class GraphRecurrenceCursor : IAsyncDisposable
         if (_exceptionCursorReserved)
         {
             _exceptionCursorReserved = false;
+
             var beforeRelease = failure;
             failure = GraphReadCleanup.Release(_execution, 1, failure);
             CleanupFailed |= !ReferenceEquals(failure, beforeRelease);
@@ -323,6 +324,7 @@ internal sealed class GraphRecurrenceCursor : IAsyncDisposable
         {
             _segment = default;
             _hasSegment = false;
+
             var beforeRelease = failure;
             failure = GraphReadCleanup.Release(_execution, 1, failure);
             CleanupFailed |= !ReferenceEquals(failure, beforeRelease);

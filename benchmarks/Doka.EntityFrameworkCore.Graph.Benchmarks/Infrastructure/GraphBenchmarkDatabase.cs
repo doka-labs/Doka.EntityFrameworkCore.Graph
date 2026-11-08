@@ -50,9 +50,9 @@ internal sealed class GraphBenchmarkDatabase : IAsyncDisposable
                 throw new ArgumentException("At least one explicit benchmark provider must be selected.");
             }
 
-            for (var index = 0; index < targets.Length; index++)
+            foreach (var target in targets)
             {
-                ValidateEngine(targets[index]);
+                ValidateEngine(target);
             }
 
             return targets;
@@ -149,8 +149,11 @@ internal sealed class GraphBenchmarkDatabase : IAsyncDisposable
                 await using (var administration = new NpgsqlConnection(connection.ConnectionString))
                 {
                     await administration.OpenAsync(cancellationToken);
-                    await using var command =
-                        new NpgsqlCommand("CREATE DATABASE \"" + database._name + "\"", administration);
+                    await using var command = new NpgsqlCommand(
+                        $$"""
+                        CREATE DATABASE "{{database._name}}"
+                        """,
+                        administration);
 
                     command.CommandTimeout = GraphTestExecutionPolicy.CommandTimeoutSeconds;
                     await command.ExecuteNonQueryAsync(cancellationToken);
@@ -166,9 +169,9 @@ internal sealed class GraphBenchmarkDatabase : IAsyncDisposable
                 await using (var administration = await database._mysql.OpenAdministrationAsync(cancellationToken))
                 await using (var command = administration.CreateCommand())
                 {
-                    command.CommandText = "CREATE DATABASE `"
-                        + database._name
-                        + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci";
+                    command.CommandText = $$"""
+                        CREATE DATABASE `{{database._name}}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+                        """;
 
                     command.CommandTimeout = GraphTestExecutionPolicy.CommandTimeoutSeconds;
                     await command.ExecuteNonQueryAsync(cancellationToken);
@@ -355,6 +358,8 @@ internal sealed class GraphBenchmarkDatabase : IAsyncDisposable
             throw new InvalidOperationException("The owned benchmark container did not publish its native port.");
         }
 
+        // WHY: Update the existing indexed port-binding records without replacing their collection.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < bindings.Count; index++)
         {
             bindings[index].HostIP = "127.0.0.1";

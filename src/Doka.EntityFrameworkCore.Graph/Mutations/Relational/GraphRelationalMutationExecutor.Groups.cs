@@ -38,10 +38,10 @@ internal abstract partial class GraphRelationalMutationExecutor
 
         return RunAsync(
             writer.Binding,
-            async (store, token) =>
+            async (store, callbackCancellationToken) =>
             {
                 await store
-                    .PrepareDatabaseBeforeImagesAsync(token)
+                    .PrepareDatabaseBeforeImagesAsync(callbackCancellationToken)
                     .ConfigureAwait(false);
 
                 var frame = _active ?? throw GraphRelationalMutationRows.Invariant("The actual group frame is absent.");
@@ -52,7 +52,10 @@ internal abstract partial class GraphRelationalMutationExecutor
                 {
                     directEffects = await OwnAsync(
                             await GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey>
-                                .OpenAsync(writer.Binding, store.ReadSession, store.ReadPlatform, token)
+                                .OpenAsync(writer.Binding,
+                                    store.ReadSession,
+                                    store.ReadPlatform,
+                                    callbackCancellationToken)
                                 .ConfigureAwait(false))
                         .ConfigureAwait(false);
 
@@ -64,17 +67,17 @@ internal abstract partial class GraphRelationalMutationExecutor
                     // WHY: Exact deltas evaluate their own requested initial relation. Admission needs
                     // the current publication tuple, not an unrelated full population maintenance audit.
                     await GraphRelationalAdjacencyState
-                        .PrepareInsertAsync(store, token)
+                        .PrepareInsertAsync(store, callbackCancellationToken)
                         .ConfigureAwait(false);
 
                     capture = await OwnAsync(
                             await GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey>
-                                .OpenAsync(delta, writer.Binding, store, token)
+                                .OpenAsync(delta, writer.Binding, store, callbackCancellationToken)
                                 .ConfigureAwait(false))
                         .ConfigureAwait(false);
                 }
 
-                await work(writer, token)
+                await work(writer, callbackCancellationToken)
                     .ConfigureAwait(false);
 
                 GraphReadCleanup.Throw(frame.Failure);
@@ -91,9 +94,9 @@ internal abstract partial class GraphRelationalMutationExecutor
                             ? null
                             : await capture
                                 .FinishAsync(
-                                    current => ValidateEffects(frame, current),
+                                    currentCancellationToken => ValidateEffects(frame, currentCancellationToken),
                                     lifetime,
-                                    token,
+                                    callbackCancellationToken,
                                     frame.Ended)
                                 .ConfigureAwait(false);
 
@@ -101,14 +104,14 @@ internal abstract partial class GraphRelationalMutationExecutor
                             ? null
                             : await directEffects
                                 .PublishDirectAsync(
-                                    current => ValidateEffects(frame, current),
+                                    currentCancellationToken => ValidateEffects(frame, currentCancellationToken),
                                     lifetime,
-                                    token)
+                                    callbackCancellationToken)
                                 .ConfigureAwait(false);
 
                         await consume(
                                 new GraphMutationEffects<TGraphKey, TNodeKey, TEdgeKey>(receipt, reachable, changes),
-                                token)
+                                callbackCancellationToken)
                             .ConfigureAwait(false);
                     }
                     finally

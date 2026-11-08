@@ -37,7 +37,7 @@ public sealed class GraphSignedCostResult<TGraphKey, TNodeKey, TEdgeKey, TCost>
             throw new ArgumentOutOfRangeException(nameof(outcome));
         }
 
-        if (outcome is GraphSignedCostOutcome.Found != path is not null)
+        if ((outcome is GraphSignedCostOutcome.Found) != (path is not null))
         {
             throw new ArgumentException("Only a found signed result owns a finite path.", nameof(path));
         }

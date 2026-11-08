@@ -19,20 +19,10 @@ internal sealed partial class SqliteGraphMutationDialect
     internal override string ExactImageValueSql(
         string first,
         string second
-    ) =>
-        "(typeof("
-        + first
-        + ") = typeof("
-        + second
-        + ") AND CASE WHEN typeof("
-        + first
-        + ") IN ('text', 'blob') THEN CAST("
-        + first
-        + " AS BLOB) IS CAST("
-        + second
-        + " AS BLOB) ELSE "
-        + first
-        + " IS "
-        + second
-        + " END)";
+    ) => $$"""
+        (typeof({{first}}) = typeof({{second}})
+        AND CASE WHEN typeof({{first}}) IN ('text', 'blob')
+        THEN CAST({{first}} AS BLOB) IS CAST({{second}} AS BLOB)
+        ELSE {{first}} IS {{second}} END)
+        """;
 }

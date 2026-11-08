@@ -78,8 +78,10 @@ public sealed class GraphNativePhysicalNullTests
                         Assert.Equal(nulls[^1], operand.IsNull(frame));
                         await using var command = frame.Lease.NativeConnection.CreateCommand();
                         command.Transaction = Assert.IsType<MySqlTransaction>(frame.Lease.NativeTransaction);
-                        command.CommandText = "SELECT CAST(`Flag` AS SIGNED), @nativeFlag, "
-                            + "(`Flag` <=> @nativeFlag) FROM `PhysicalNulls` WHERE `Id` = @nativeRow";
+                        command.CommandText = """
+                        SELECT CAST(`Flag` AS SIGNED), @nativeFlag, (`Flag` <=> @nativeFlag)
+                        FROM `PhysicalNulls` WHERE `Id` = @nativeRow
+                        """;
 
                         command.Parameters.Add(
                             MySqlGraphCommand.BindNativeParameter(
@@ -175,13 +177,13 @@ public sealed class GraphNativePhysicalNullTests
             command =>
             {
                 Assert.Contains("__doka_advance", command.Sql, StringComparison.Ordinal);
-                Assert.DoesNotContain("`p`.`" + column + "`", command.Sql, StringComparison.Ordinal);
+                Assert.DoesNotContain($$"""`p`.`{{column}}`""", command.Sql, StringComparison.Ordinal);
             });
 
         Assert.All(
             payloadReads,
             command => Assert.Contains(
-                "`p`.`" + column + "`",
+                $$"""`p`.`{{column}}`""",
                 command.Sql,
                 StringComparison.Ordinal));
 
@@ -323,8 +325,13 @@ public sealed class GraphNativePhysicalNullTests
     {
         var cases = new TheoryData<string, string>();
 
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             foreach (var mode in modes)
             {
                 cases.Add(target.Alias, mode);
@@ -365,8 +372,10 @@ public sealed class GraphNativePhysicalNullTests
     {
         await using var context = database.CreateContext();
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `PhysicalNulls` (`Id`, `Flag`, `Time`) "
-            + "VALUES (1, NULL, NULL), (2, 2, '2026-10-31 12:34:56.123456')",
+            """
+            INSERT INTO `PhysicalNulls` (`Id`, `Flag`, `Time`)
+            VALUES (1, NULL, NULL), (2, 2, '2026-10-31 12:34:56.123456')
+            """,
             cancellationToken);
     }
 

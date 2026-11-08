@@ -22,8 +22,15 @@ public sealed class ProviderNamedEntityProjectionTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -43,8 +50,8 @@ public sealed class ProviderNamedEntityProjectionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         var observation = new HostObservation();
 
         // WHY: This one-off model owns its provider lifetime; ordinary query caching remains enabled.
@@ -55,8 +62,10 @@ public sealed class ProviderNamedEntityProjectionTests
                 .Options,
             observation));
 
-        await InitializeAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await InitializeAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var query = host
             .Graph<ProjectionGraph>()
             .InGraph(7L)
@@ -69,7 +78,7 @@ public sealed class ProviderNamedEntityProjectionTests
         // Act
         var entities = await (constantOrder
             ? query.OrderBy(_ => 0)
-            : query).ToListAsync(token);
+            : query).ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new long[] { 92, 11 }, entities.Select(entity => entity.Id));
@@ -86,8 +95,8 @@ public sealed class ProviderNamedEntityProjectionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         var observation = new HostObservation();
         await using var host = database.CreateContext<ProjectionContext>(options => new ProjectionContext(
             new DbContextOptionsBuilder<ProjectionContext>(options)
@@ -96,8 +105,10 @@ public sealed class ProviderNamedEntityProjectionTests
                 .Options,
             observation));
 
-        await InitializeAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await InitializeAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var query = host
             .Graph<CompositeProjectionGraph>()
             .InGraph(7L)
@@ -109,7 +120,7 @@ public sealed class ProviderNamedEntityProjectionTests
         observation.Enabled = true;
 
         // Act
-        var entities = await query.ToListAsync(token);
+        var entities = await query.ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new long[] { 92, 11 }, entities.Select(entity => entity.Id));
@@ -120,10 +131,10 @@ public sealed class ProviderNamedEntityProjectionTests
 
     private static async Task InitializeAsync(
         ProjectionContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         host.AddRange(new ProjectionInstance { Id = 7 }, new ProjectionInstance { Id = 8 });
         host.AddRange(
             new ProjectedHost
@@ -171,7 +182,7 @@ public sealed class ProviderNamedEntityProjectionTests
                 Source(5, 55),
                 Source(1, 66, graph: 8));
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
     }
 

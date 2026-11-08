@@ -71,15 +71,15 @@ public sealed class ProviderTimestampContractTests
     )
     {
         // Arrange
-        var token = cancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var localCancellationToken = cancellationToken;
+        await using var database = await _fixture.CreateAsync(target, localCancellationToken, initializeSchema: false);
         await using var host =
             database.CreateContext<TimestampContext<TCodec>>(options => new TimestampContext<TCodec>(options));
 
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(localCancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            localCancellationToken);
 
         var expected = s_epoch.AddTicks(1_234_560);
         var hostClock = DateTime.SpecifyKind(s_epoch.AddDays(2), DateTimeKind.Unspecified);
@@ -94,7 +94,7 @@ public sealed class ProviderTimestampContractTests
                 HostClock = hostClock,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, localCancellationToken);
         host.ChangeTracker.Clear();
         var start = unspecified
             ? DateTime.SpecifyKind(expected.AddHours(2), DateTimeKind.Unspecified)
@@ -118,29 +118,29 @@ public sealed class ProviderTimestampContractTests
             .Availability
             .ReplaceAsync(
                 GraphWindowSet.Create([new GraphTimeWindow(start, end)], s_inputPolicy),
-                token);
+                localCancellationToken);
 
         var stored = await host
             .Set<TimestampEdge>()
             .AsNoTracking()
-            .SingleAsync(cancellationToken: token);
+            .SingleAsync(cancellationToken: localCancellationToken);
 
         var included = await scope
             .AsOf(expected)
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(localCancellationToken);
 
         var rawIncluded = await scope
             .AsOf(DateTime.SpecifyKind(expected.AddHours(2), DateTimeKind.Unspecified))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(localCancellationToken);
 
         var excluded = await scope
             .AsOf(expected.AddHours(1))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(localCancellationToken);
 
-        var oracle = await ReadNativeAsync(host, token);
+        var oracle = await ReadNativeAsync(host, localCancellationToken);
         var model = host
             .GetService<IDesignTimeModel>()
             .Model
@@ -192,12 +192,11 @@ public sealed class ProviderTimestampContractTests
 
     private static DateTime InterpretInput(
         DateTime value
-    ) =>
-        DateTime.SpecifyKind(value.AddHours(-2), DateTimeKind.Utc);
+    ) => DateTime.SpecifyKind(value.AddHours(-2), DateTimeKind.Utc);
 
     private static async Task<(DateTime Start, DateTime End, DateTime Host)> ReadNativeAsync(
         DbContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = host
@@ -209,8 +208,8 @@ public sealed class ProviderTimestampContractTests
 
         // WHY: This oracle reads the stored native clock fields without applying EF or Graph converters.
         command.CommandText = "SELECT \"StartUtc\",\"EndUtc\",\"HostClock\" FROM \"TimestampEdges\" WHERE \"Id\"=10";
-        await using var reader = await command.ExecuteReaderAsync(token);
-        Assert.True(await reader.ReadAsync(token));
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        Assert.True(await reader.ReadAsync(cancellationToken));
 
         return (reader.GetDateTime(0), reader.GetDateTime(1), reader.GetDateTime(2));
     }

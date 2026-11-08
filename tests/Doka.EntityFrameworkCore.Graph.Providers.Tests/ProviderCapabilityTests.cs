@@ -20,10 +20,10 @@ public sealed class ProviderCapabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         var graph = ProviderSeed.Scope(host);
         var pageRequest = new GraphPageRequest.Offset(0, 2, true);
         var cost = graph
@@ -63,24 +63,24 @@ public sealed class ProviderCapabilityTests
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
-        var nodes = await graph.Nodes.LongCountAsync(token);
+        var nodes = await graph.Nodes.LongCountAsync(cancellationToken);
         var reached = await graph
             .ReachableFrom(1)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var page = await graph.Nodes.ToPageAsync(pageRequest, token);
+        var page = await graph.Nodes.ToPageAsync(pageRequest, cancellationToken);
         var path = await graph
             .PathsBetween(1, 4)
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
-        var minimum = await cost.MinimumAsync(token);
-        var signedMinimum = await signed.MinimumAsync(token);
-        var changed = await setter.SetAsync(2L, token);
+        var minimum = await cost.MinimumAsync(cancellationToken);
+        var signedMinimum = await signed.MinimumAsync(cancellationToken);
+        var changed = await setter.SetAsync(2L, cancellationToken);
         var report = await graph
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.All(
@@ -121,8 +121,8 @@ public sealed class ProviderCapabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         var maintenance = ProviderSeed
             .Scope(host)
@@ -130,7 +130,8 @@ public sealed class ProviderCapabilityTests
 
         // Act
         var support = maintenance.InspectSupport(GraphMaintenanceOperation.PlanOnlineRebuild);
-        var failure = await Record.ExceptionAsync(() => maintenance.PlanRebuildAsync(GraphRebuildMode.Online, token));
+        var failure =
+            await Record.ExceptionAsync(() => maintenance.PlanRebuildAsync(GraphRebuildMode.Online, cancellationToken));
 
         // Assert
         Assert.Equal(GraphSupportStatus.Unsupported, support.Status);

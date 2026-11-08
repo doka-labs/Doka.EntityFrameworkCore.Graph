@@ -50,6 +50,9 @@ internal sealed partial class MySqlGraphWriteProtection
             return;
         }
 
+        // WHY: PrepareOwnerFeaturesAsync walks Descriptor.Sources in stored order, completing each native operation
+        // before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Descriptor.Sources.Count; index++)
         {
             var source = Descriptor.Sources[index];
@@ -70,7 +73,7 @@ internal sealed partial class MySqlGraphWriteProtection
     internal async ValueTask PreparePotentialOwnerFeaturesAsync(
         GraphSourceDescriptor source,
         Func<IProperty, object?> value,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (!Descriptor.Sources.Any(child => StringComparer.Ordinal.Equals(child.OwnerPath, source.Path)))
@@ -91,7 +94,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 ?? throw Invariant("The potential simple owner's child has no declared canonical owner key.");
 
             owner = await (_features ?? throw Invariant("The bounded feature source closure is absent."))
-                .PotentialSimpleOwnerAsync(source, key.CanonicalType, value, token)
+                .PotentialSimpleOwnerAsync(source, key.CanonicalType, value, cancellationToken)
                 .ConfigureAwait(false);
         }
         else
@@ -108,13 +111,16 @@ internal sealed partial class MySqlGraphWriteProtection
                     .ToArray());
         }
 
+        // WHY: PreparePotentialOwnerFeaturesAsync walks Descriptor.Sources in stored order, completing each native
+        // operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Descriptor.Sources.Count; index++)
         {
             var child = Descriptor.Sources[index];
 
             if (StringComparer.Ordinal.Equals(child.OwnerPath, source.Path))
             {
-                await AcquireFeatureOwnerRangeAsync(child, owner, token)
+                await AcquireFeatureOwnerRangeAsync(child, owner, cancellationToken)
                     .ConfigureAwait(false);
             }
         }

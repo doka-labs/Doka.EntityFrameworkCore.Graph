@@ -3,13 +3,13 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphMutationCompilationTests
 {
     private const string Imports = """
-                                   using System;
-                                   using System.Threading;
-                                   using System.Threading.Tasks;
-                                   using Doka.Graph;
-                                   using Doka.EntityFrameworkCore.Graph;
-                                   using Doka.EntityFrameworkCore.Graph.Tests;
-                                   """;
+        using System;
+        using System.Threading;
+        using System.Threading.Tasks;
+        using Doka.Graph;
+        using Doka.EntityFrameworkCore.Graph;
+        using Doka.EntityFrameworkCore.Graph.Tests;
+        """;
 
     private const string Positive =
         """
@@ -119,66 +119,66 @@ public sealed class GraphMutationCompilationTests
     ) => variant switch
     {
         "graph-key" => """
-                       public static class WrongGraphKey
-                       {
-                           public static object Bind(MappingContext context)
-                               => context.Graph<ScimGraph>().InGraph(Guid.Empty).Mutations();
-                       }
-                       """,
+            public static class WrongGraphKey
+            {
+                public static object Bind(MappingContext context)
+                    => context.Graph<ScimGraph>().InGraph(Guid.Empty).Mutations();
+            }
+            """,
         "node-key" => """
-                      public static class WrongNodeKey
-                      {
-                          public static Task Run(GraphMutationWriter<Guid, long, SimpleEdgeKey<long>> writer,
-                              CancellationToken token)
-                              => GraphMutationExtensions.AddEdgeAsync<Guid, long>(writer,
-                                  new EdgeInput<string>("first", "second"), token);
-                      }
-                      """,
+            public static class WrongNodeKey
+            {
+                public static Task Run(GraphMutationWriter<Guid, long, SimpleEdgeKey<long>> writer,
+                    CancellationToken cancellationToken)
+                    => GraphMutationExtensions.AddEdgeAsync<Guid, long>(writer,
+                        new EdgeInput<string>("first", "second"), cancellationToken);
+            }
+            """,
         "edge-key" => """
-                      public static class WrongEdgeKey
-                      {
-                          public static object Bind(GraphMutationWriter<ScopeKey, ResourceKey, MembershipId> writer)
-                              => writer.Edge(Guid.Empty);
-                      }
-                      """,
+            public static class WrongEdgeKey
+            {
+                public static object Bind(GraphMutationWriter<ScopeKey, ResourceKey, MembershipId> writer)
+                    => writer.Edge(Guid.Empty);
+            }
+            """,
         "payload" => """
-                     public static class WrongPayload
-                     {
-                         public static Task Run(
-                             GraphEdgeDataMutation<Guid, long, SimpleEdgeKey<long>, string?> mutation,
-                             CancellationToken token)
-                             => mutation.EnsureAsync(new EdgeInput<long>(1, 2), 42, token);
-                     }
-                     """,
+            public static class WrongPayload
+            {
+                public static Task Run(
+                    GraphEdgeDataMutation<Guid, long, SimpleEdgeKey<long>, string?> mutation,
+                    CancellationToken cancellationToken)
+                    => mutation.EnsureAsync(new EdgeInput<long>(1, 2), 42, cancellationToken);
+            }
+            """,
         "anonymous-multi" =>
             """
             public static class AnonymousMultigraph
             {
                 public static Task Run(GraphMutationWriter<ScopeKey, ResourceKey, MembershipId> writer,
-                    CancellationToken token)
+                    CancellationToken cancellationToken)
                     => GraphMutationExtensions.AddEdgeAsync<ScopeKey, ResourceKey>(writer,
-                        new EdgeInput<ResourceKey>(new ResourceKey(0, 1), new ResourceKey(1, 2)), token);
+                        new EdgeInput<ResourceKey>(new ResourceKey(0, 1), new ResourceKey(1, 2)), cancellationToken);
             }
             """,
         "add-receipt" => """
-                         public static class WrongAddReceipt
-                         {
-                             public static Task<GraphEdgeAddReceipt<ScopeKey, ResourceKey, Guid>> Run(
-                                 GraphMutationWriter<ScopeKey, ResourceKey, MembershipId> writer,
-                                 CancellationToken token)
-                                 => writer.AddNamedEdgeAsync(default,
-                                     new EdgeInput<ResourceKey>(new ResourceKey(0, 1), new ResourceKey(1, 2)), token);
-                         }
-                         """,
+            public static class WrongAddReceipt
+            {
+                public static Task<GraphEdgeAddReceipt<ScopeKey, ResourceKey, Guid>> Run(
+                    GraphMutationWriter<ScopeKey, ResourceKey, MembershipId> writer,
+                    CancellationToken cancellationToken)
+                    => writer.AddNamedEdgeAsync(default,
+                        new EdgeInput<ResourceKey>(new ResourceKey(0, 1), new ResourceKey(1, 2)), cancellationToken);
+            }
+            """,
         "remove-receipt" => """
-                            public static class WrongRemoveReceipt
-                            {
-                                public static Task<GraphEdgeRemoveReceipt<ScopeKey, ResourceKey, Guid>> Run(
-                                    GraphEdgeMutation<ScopeKey, ResourceKey, MembershipId> mutation,
-                                    CancellationToken token)
-                                    => mutation.RemoveAsync(token);
-                            }
-                            """,
+            public static class WrongRemoveReceipt
+            {
+                public static Task<GraphEdgeRemoveReceipt<ScopeKey, ResourceKey, Guid>> Run(
+                    GraphEdgeMutation<ScopeKey, ResourceKey, MembershipId> mutation,
+                    CancellationToken cancellationToken)
+                    => mutation.RemoveAsync(cancellationToken);
+            }
+            """,
         _ => throw new ArgumentOutOfRangeException(nameof(variant)),
     };
 }

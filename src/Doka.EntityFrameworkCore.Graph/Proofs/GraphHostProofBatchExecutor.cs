@@ -83,9 +83,10 @@ internal sealed class GraphHostProofBatchExecutor : IBatchExecutor
     }
 
     private void RequireOrdinary(
-        IEnumerable<ModificationCommandBatch> batches
+        object batches
     )
     {
+        // WHY: Admission checks only the carrier's identity and ownership; the inner executor is its sole consumer.
         if (!GraphHostProofCommandBatchPreparer.TryBindOrdinary(batches, State))
         {
             throw GraphHostProofScopeState.MissingAttempt();
@@ -96,18 +97,18 @@ internal sealed class GraphHostProofBatchExecutor : IBatchExecutor
         GraphHostProofSaveAttempt attempt,
         IEnumerable<ModificationCommandBatch> batches,
         IRelationalConnection connection,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         try
         {
-            attempt.Execution.Checkpoint(token);
+            attempt.Execution.Checkpoint(cancellationToken);
             attempt.BeforeExecute(connection);
             var result = await Inner
-                .ExecuteAsync(batches, connection, token)
+                .ExecuteAsync(batches, connection, cancellationToken)
                 .ConfigureAwait(false);
 
-            attempt.Execution.Checkpoint(token);
+            attempt.Execution.Checkpoint(cancellationToken);
             attempt.CaptureOutputs();
             Finish(attempt);
 

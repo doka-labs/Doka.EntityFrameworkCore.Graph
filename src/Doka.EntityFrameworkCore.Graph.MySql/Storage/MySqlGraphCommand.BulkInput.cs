@@ -67,7 +67,7 @@ internal static partial class MySqlGraphCommand
                     .CreateNativeParameter());
         }
 
-        var sql = "INSERT INTO " + table.Address + " (" + names + ") " + native.CommandText;
+        var sql = $$"""INSERT INTO {{table.Address}} ({{names}}) {{native.CommandText}}""";
         var command = builder
             .Append(sql)
             .Build();
@@ -161,7 +161,7 @@ internal static partial class MySqlGraphCommand
             table.RequireColumns(frame, binding, columns);
             var actual = await ReadMappedNativeAsync(
                     frame,
-                    "SELECT COUNT(*) FROM " + table.Address,
+                    $$"""SELECT COUNT(*) FROM {{table.Address}}""",
                     [],
                     cancellationToken)
                 .ConfigureAwait(false);

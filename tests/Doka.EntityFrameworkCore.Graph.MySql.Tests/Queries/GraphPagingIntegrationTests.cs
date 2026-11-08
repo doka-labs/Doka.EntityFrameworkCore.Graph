@@ -32,8 +32,14 @@ public sealed class GraphPagingIntegrationTests
 
     public static IEnumerable<object[]> ReplacementCases()
     {
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once LoopCanBeConvertedToQuery
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             foreach (var replacement in new[]
                 {
                     0,
@@ -50,8 +56,13 @@ public sealed class GraphPagingIntegrationTests
 
     public static IEnumerable<object[]> OpaqueCompilationCases()
     {
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             yield return [target.Alias, false];
             yield return [target.Alias, true];
         }
@@ -60,8 +71,13 @@ public sealed class GraphPagingIntegrationTests
     /// <summary>Checks both genuine Host replacement forms while sharing equivalent singleton services.</summary>
     public static IEnumerable<object[]> EquivalentReplacementCases()
     {
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             yield return [target.Alias, false];
             yield return [target.Alias, true];
         }
@@ -74,19 +90,19 @@ public sealed class GraphPagingIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = context
             .Graph<NativeDirectedGraph>()
@@ -98,19 +114,23 @@ public sealed class GraphPagingIntegrationTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), token);
+        var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), cancellationToken);
         var imported = query.ImportPosition(first.After!.Export());
-        var next = await query.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true), token);
+        var next = await query.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true),
+            cancellationToken);
+
         var shortened = await query.ToPageAsync(
             new GraphPageRequest.Seek(first.PositionAt(0), SeekDirection.Forward, 2),
-            token);
+            cancellationToken);
 
         var previous = await query.ToPageAsync(
             new GraphPageRequest.Seek(next.Before, SeekDirection.Backward, 2),
-            token);
+            cancellationToken);
 
-        var end = await query.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Backward, 2), token);
-        var empty = await query.ToPageAsync(new GraphPageRequest.Offset(100, 20, true), token);
+        var end = await query.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Backward, 2),
+            cancellationToken);
+
+        var empty = await query.ToPageAsync(new GraphPageRequest.Offset(100, 20, true), cancellationToken);
 
         // Assert
         Assert.Equal(new long[] { 1, 2 }, first.Items);
@@ -137,7 +157,7 @@ public sealed class GraphPagingIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -158,13 +178,13 @@ public sealed class GraphPagingIntegrationTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = context
             .Graph<FixedPagingGraph>()
@@ -176,9 +196,10 @@ public sealed class GraphPagingIntegrationTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), token);
+        var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), cancellationToken);
         var position = query.ImportPosition(first.After!.Export());
-        var next = await query.ToPageAsync(new GraphPageRequest.Seek(position, SeekDirection.Forward, 2), token);
+        var next = await query.ToPageAsync(new GraphPageRequest.Seek(position, SeekDirection.Forward, 2),
+            cancellationToken);
 
         // Assert
         Assert.Equal(new long[] { 1, 2 }, first.Items);
@@ -195,20 +216,20 @@ public sealed class GraphPagingIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         var nodes = await context
             .Set<NativeNode>()
             .OrderBy(node => node.Id)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         string?[] names = [null, "alpha", "ALPHA", "beta", "Beta", "z"];
 
@@ -217,11 +238,11 @@ public sealed class GraphPagingIntegrationTests
             nodes[index].Payload = names[index];
         }
 
-        await context.SaveChangesAsync(token);
+        await context.SaveChangesAsync(cancellationToken);
         context.ChangeTracker.Clear();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var root = context
             .Graph<NativeDirectedGraph>()
@@ -251,13 +272,17 @@ public sealed class GraphPagingIntegrationTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 3), token);
-        var next = await query.ToPageAsync(new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 3), token);
-        var prior = await query.ToPageAsync(new GraphPageRequest.Seek(next.Before, SeekDirection.Backward, 2), token);
-        var reverse = await descending.ToPageAsync(new GraphPageRequest.Offset(0, 3), token);
+        var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 3), cancellationToken);
+        var next = await query.ToPageAsync(new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 3),
+            cancellationToken);
+
+        var prior = await query.ToPageAsync(new GraphPageRequest.Seek(next.Before, SeekDirection.Backward, 2),
+            cancellationToken);
+
+        var reverse = await descending.ToPageAsync(new GraphPageRequest.Offset(0, 3), cancellationToken);
         var reverseNext = await descending.ToPageAsync(
             new GraphPageRequest.Seek(reverse.After, SeekDirection.Forward, 3),
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(new[] { null, "alpha", "ALPHA" }, first.Items);
@@ -277,19 +302,19 @@ public sealed class GraphPagingIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<NativeDirectedGraph>()
@@ -297,11 +322,11 @@ public sealed class GraphPagingIntegrationTests
             .Structural();
 
         // Act
-        var page = await scope.Nodes.ToPageAsync(new GraphPageRequest.Offset(0, 0, true), token);
+        var page = await scope.Nodes.ToPageAsync(new GraphPageRequest.Offset(0, 0, true), cancellationToken);
         var failure = await Record.ExceptionAsync(() => scope
             .ReachableFrom(999)
             .Where(_ => false)
-            .ToPageAsync(new GraphPageRequest.Offset(0, 0), token));
+            .ToPageAsync(new GraphPageRequest.Offset(0, 0), cancellationToken));
 
         // Assert
         Assert.Empty(page.Items);
@@ -318,22 +343,22 @@ public sealed class GraphPagingIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         byte[] exported;
         IModel originalModel;
 
         await using (var context = database.CreateContext())
         await using (var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token))
+            cancellationToken))
         {
             originalModel = context.Model;
             var first = await context
@@ -343,10 +368,10 @@ public sealed class GraphPagingIntegrationTests
                 .Nodes
                 .OrderByDescending(node => node.Key)
                 .Select(node => node.Key)
-                .ToPageAsync(new GraphPageRequest.Offset(0, 1), token);
+                .ToPageAsync(new GraphPageRequest.Offset(0, 1), cancellationToken);
 
             exported = first.After!.Export();
-            await transaction.CommitAsync(token);
+            await transaction.CommitAsync(cancellationToken);
         }
 
         var options = new DbContextOptionsBuilder<NativeContext>();
@@ -357,9 +382,11 @@ public sealed class GraphPagingIntegrationTests
         await reader
             .Set<NativeNode>()
             .Where(node => node.GraphId == 7 && node.Id == 6)
-            .ExecuteDeleteAsync(token);
+            .ExecuteDeleteAsync(cancellationToken);
 
-        await using var current = await reader.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var current =
+            await reader.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var query = reader
             .Graph<NativeDirectedGraph>()
             .InGraph(7)
@@ -370,7 +397,8 @@ public sealed class GraphPagingIntegrationTests
 
         // Act
         var imported = query.ImportPosition(exported);
-        var page = await query.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true), token);
+        var page = await query.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true),
+            cancellationToken);
 
         // Assert
         Assert.Equal(new long[] { 5, 4 }, page.Items);
@@ -387,15 +415,15 @@ public sealed class GraphPagingIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = new NativeContext(ReplacementOptions(database, replacement))
         {
             EngineVersion = database.Target.ServerVersion,
@@ -404,7 +432,7 @@ public sealed class GraphPagingIntegrationTests
         database.TrackContext(context);
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = context
             .Graph<NativeDirectedGraph>()
@@ -423,7 +451,7 @@ public sealed class GraphPagingIntegrationTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var page = await query.ToPageAsync(new GraphPageRequest.Offset(long.MaxValue, 2, true), token);
+        var page = await query.ToPageAsync(new GraphPageRequest.Offset(long.MaxValue, 2, true), cancellationToken);
 
         // Assert
         Assert.Empty(page.Items);
@@ -431,7 +459,7 @@ public sealed class GraphPagingIntegrationTests
         Assert.Contains(
             database.Probe.Commands,
             command => command.Sql.Contains("OFFSET", StringComparison.Ordinal)
-                && command.Parameters.Any(parameter => parameter.Value is long value && value == long.MaxValue));
+                && command.Parameters.Any(parameter => parameter.Value is long.MaxValue));
 
         Assert.Contains(
             database.Probe.Commands,
@@ -471,13 +499,13 @@ public sealed class GraphPagingIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var before = new NativeContext(
             ReplacementOptions(
@@ -548,15 +576,15 @@ public sealed class GraphPagingIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         var options = new DbContextOptionsBuilder<NativeContext>();
         database.ConfigureAutomaticOptions(options, false, true);
         options.EnableServiceProviderCaching(false);
@@ -599,11 +627,12 @@ public sealed class GraphPagingIntegrationTests
             .Where(row => row.GraphId == 7)
             .OrderBy(row => row.Id)
             .Select(row => row.Id)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var hostCommands = database.Probe.Commands;
         using var observation = database.Probe.Observe();
-        var failure = await Record.ExceptionAsync(() => query.ToPageAsync(new GraphPageRequest.Offset(0, 2), token));
+        var failure =
+            await Record.ExceptionAsync(() => query.ToPageAsync(new GraphPageRequest.Offset(0, 2), cancellationToken));
 
         // Assert
         Assert.Equal(
@@ -644,13 +673,13 @@ public sealed class GraphPagingIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigureBinaryOrder,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         context.Add(new NativeGraphInstance { Id = 7 });
@@ -677,23 +706,23 @@ public sealed class GraphPagingIntegrationTests
                 .CurrentValue = binary[index];
         }
 
-        await context.SaveChangesAsync(token);
+        await context.SaveChangesAsync(cancellationToken);
         context.ChangeTracker.Clear();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var nativeGuidOrder = await context
             .Set<NativeJoinedNode>()
             .OrderBy(row => row.PublicId)
             .Select(row => row.PublicId)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var nativeBinaryOrder = await context
             .Set<NativeJoinedNode>()
             .OrderBy(row => EF.Property<byte[]>(row, "SortBytes"))
             .Select(row => row.PublicId)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var scope = context
             .Graph<NativeJoinedGraph>()
@@ -714,17 +743,19 @@ public sealed class GraphPagingIntegrationTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var guidFirst = await guids.ToPageAsync(new GraphPageRequest.Offset(0, 2), token);
+        var guidFirst = await guids.ToPageAsync(new GraphPageRequest.Offset(0, 2), cancellationToken);
         var guidNext = await guids.ToPageAsync(
             new GraphPageRequest.Seek(guidFirst.After, SeekDirection.Forward, 2),
-            token);
+            cancellationToken);
 
-        var binaryFirst = await bytes.ToPageAsync(new GraphPageRequest.Offset(0, 2), token);
+        var binaryFirst = await bytes.ToPageAsync(new GraphPageRequest.Offset(0, 2), cancellationToken);
         var imported = bytes.ImportPosition(binaryFirst.After!.Export());
-        var binaryNext = await bytes.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2), token);
+        var binaryNext = await bytes.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2),
+            cancellationToken);
+
         var binaryPrevious = await bytes.ToPageAsync(
             new GraphPageRequest.Seek(binaryNext.Before, SeekDirection.Backward, 2),
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(nativeGuidOrder.Take(2), guidFirst.Items);
@@ -743,19 +774,19 @@ public sealed class GraphPagingIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = context
             .Graph<NativeDirectedGraph>()
@@ -765,12 +796,12 @@ public sealed class GraphPagingIntegrationTests
             .Nodes;
 
         var request = new GraphPageRequest.Offset(0, 2, true);
-        using var canceled = CancellationTokenSource.CreateLinkedTokenSource(token);
+        using var canceled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         canceled.Cancel();
 
         // Act
-        var result = await query.ExplorePageAsync(request, token);
-        var exactFailure = await Record.ExceptionAsync(() => query.ToPageAsync(request, token));
+        var result = await query.ExplorePageAsync(request, cancellationToken);
+        var exactFailure = await Record.ExceptionAsync(() => query.ToPageAsync(request, cancellationToken));
         var cancellation = await Record.ExceptionAsync(() => query.ExplorePageAsync(request, canceled.Token));
 
         // Assert
@@ -792,13 +823,13 @@ public sealed class GraphPagingIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             NativeGraphDefinitions.ConfigureConverted,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         context.Add(new NativeGraphInstance { Id = 7 });
@@ -819,11 +850,11 @@ public sealed class GraphPagingIntegrationTests
                 Id = new NativeCode("gamma"),
             });
 
-        await context.SaveChangesAsync(token);
+        await context.SaveChangesAsync(cancellationToken);
         context.ChangeTracker.Clear();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = context
             .Graph<NativeConvertedGraph>()
@@ -834,9 +865,10 @@ public sealed class GraphPagingIntegrationTests
             .Select(node => node.Key);
 
         // Act
-        var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 1), token);
+        var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 1), cancellationToken);
         var imported = query.ImportPosition(first.After!.Export());
-        var next = await query.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true), token);
+        var next = await query.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true),
+            cancellationToken);
 
         // Assert
         Assert.Equal(new[] { new NativeCode("gamma") }, first.Items);
@@ -852,13 +884,13 @@ public sealed class GraphPagingIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             NativeGraphDefinitions.ConfigureComposite,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         context.Add(
@@ -889,11 +921,11 @@ public sealed class GraphPagingIntegrationTests
                 });
         }
 
-        await context.SaveChangesAsync(token);
+        await context.SaveChangesAsync(cancellationToken);
         context.ChangeTracker.Clear();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = context
             .Graph<NativeCompositeGraph>()
@@ -903,9 +935,10 @@ public sealed class GraphPagingIntegrationTests
             .Select(node => node.Key.Local);
 
         // Act
-        var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), token);
+        var first = await query.ToPageAsync(new GraphPageRequest.Offset(0, 2, true), cancellationToken);
         var imported = query.ImportPosition(first.After!.Export());
-        var next = await query.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true), token);
+        var next = await query.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true),
+            cancellationToken);
 
         // Assert
         Assert.Equal(s_expectedStringAB, first.Items);
@@ -923,19 +956,19 @@ public sealed class GraphPagingIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = context
             .Graph<NativeDirectedGraph>()
@@ -944,7 +977,7 @@ public sealed class GraphPagingIntegrationTests
             .Nodes
             .Select(node => node.Key);
 
-        var page = await query.ToPageAsync(new GraphPageRequest.Offset(0, 1), token);
+        var page = await query.ToPageAsync(new GraphPageRequest.Offset(0, 1), cancellationToken);
         var original = page.After!.Export();
         var missing = JsonNode.Parse(original)!.AsArray();
         missing[3]!
@@ -977,7 +1010,7 @@ public sealed class GraphPagingIntegrationTests
             .Where(key => key > 1)
             .ToPageAsync(
                 new GraphPageRequest.Seek(page.After, SeekDirection.Forward, 2),
-                token));
+                cancellationToken));
 
         // Assert
         Assert.All(
@@ -1003,22 +1036,22 @@ public sealed class GraphPagingIntegrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         byte[] exported;
         IReadOnlyList<long> firstItems;
 
         await using (var context = database.CreateContext())
         await using (var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token))
+            cancellationToken))
         {
             var first = await context
                 .Graph<NativeDirectedGraph>()
@@ -1028,11 +1061,11 @@ public sealed class GraphPagingIntegrationTests
                 .SelectConnections()
                 .OrderBy(connection => connection.IsDirect)
                 .Select(connection => connection.Node.Key)
-                .ToPageAsync(new GraphPageRequest.Offset(0, 2), token);
+                .ToPageAsync(new GraphPageRequest.Offset(0, 2), cancellationToken);
 
             firstItems = first.Items;
             exported = first.After!.Export();
-            await transaction.CommitAsync(token);
+            await transaction.CommitAsync(cancellationToken);
         }
 
         var options = new DbContextOptionsBuilder<NativeContext>();
@@ -1042,7 +1075,7 @@ public sealed class GraphPagingIntegrationTests
         database.TrackContext(reader);
         await using var current = await reader.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = reader
             .Graph<NativeDirectedGraph>()
@@ -1055,7 +1088,8 @@ public sealed class GraphPagingIntegrationTests
 
         // Act
         var imported = query.ImportPosition(exported);
-        var page = await query.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true), token);
+        var page = await query.ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2, true),
+            cancellationToken);
 
         // Assert
         Assert.Equal(new long[] { 4, 5 }, firstItems);

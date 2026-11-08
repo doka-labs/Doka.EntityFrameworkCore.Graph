@@ -8,7 +8,7 @@ internal abstract partial class GraphRelationalMutationExecutor
     )
         => RunAsync(
             request.Operation.Binding,
-            async (store, token) =>
+            async (store, callbackCancellationToken) =>
             {
                 using var row = await GraphRelationalMutationRows
                         .FindAsync(
@@ -16,7 +16,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                             request.Operation.Binding.Graph.Key,
                             GraphSourceKind.Edge,
                             request.Operation.Key,
-                            token)
+                            callbackCancellationToken)
                         .ConfigureAwait(false)
                     ?? throw new GraphReferenceException(GraphReferenceRole.Edge, "The addressed edge is absent.");
 
@@ -25,7 +25,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                         request.Operation.Binding.VersionPreconditions,
                         GraphVersionRole.Edge,
                         request.Operation.Key,
-                        token)
+                        callbackCancellationToken)
                     .ConfigureAwait(false);
 
                 var input = new GraphMutationValues.Input<TData>(request.Mapping, request.Values);
@@ -45,7 +45,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                         claims.Values,
                         request.Operation.Key,
                         GraphDirectEdgeChangeKind.DataChanged,
-                        token)
+                        callbackCancellationToken)
                     .ConfigureAwait(false);
             },
             cancellationToken);
@@ -55,67 +55,66 @@ internal abstract partial class GraphRelationalMutationExecutor
     protected override Task<GraphChangeReceipt> ExecuteCostChangeCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TCost>(
         GraphCostChangeRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request,
         CancellationToken cancellationToken
-    )
-        => RunAsync(
-            request.Operation.Binding,
-            async (store, token) =>
-            {
-                using var row = await GraphRelationalMutationRows
-                        .FindAsync(
-                            store,
-                            request.Operation.Binding.Graph.Key,
-                            GraphSourceKind.Edge,
-                            request.Operation.Key,
-                            token)
-                        .ConfigureAwait(false)
-                    ?? throw new GraphReferenceException(GraphReferenceRole.Edge, "The addressed edge is absent.");
-
-                await store
-                    .RequireVersionsAsync(
-                        request.Operation.Binding.VersionPreconditions,
-                        GraphVersionRole.Edge,
-                        request.Operation.Key,
-                        token)
-                    .ConfigureAwait(false);
-
-                if (GraphCostQualificationRules.Role(row.Source, request.Name, typeof(TCost), request.Signed) is null)
-                {
-                    throw new GraphQueryException(
-                        GraphQueryFailureReason.UnsupportedCombination,
-                        "The actual original does not declare the selected cost type and sign contract.");
-                }
-
-                var roles = row
-                    .Source
-                    .Roles
-                    .Where(role => role.Kind is GraphRoleKind.CostWrite
-                        && role.Name == request.Name
-                        && role.ValueType == typeof(TCost))
-                    .ToArray();
-
-                if (roles.Length != 1
-                    || roles[0].Properties.Count != 1)
-                {
-                    throw new GraphQueryException(
-                        GraphQueryFailureReason.UnsupportedCombination,
-                        "The actual original requires one explicitly writable typed cost destination.");
-                }
-
-                return await AssignEdgeAsync<TGraphKey, TNodeKey, TEdgeKey>(
+    ) => RunAsync(
+        request.Operation.Binding,
+        async (store, callbackCancellationToken) =>
+        {
+            using var row = await GraphRelationalMutationRows
+                    .FindAsync(
                         store,
-                        request.Operation.Binding,
-                        row,
-                        new Dictionary<IProperty, object?>
-                        {
-                            [roles[0]
-                                .Properties[0].Metadata] = request.Value,
-                        },
+                        request.Operation.Binding.Graph.Key,
+                        GraphSourceKind.Edge,
                         request.Operation.Key,
-                        GraphDirectEdgeChangeKind.CostChanged,
-                        token)
-                    .ConfigureAwait(false);
-            },
-            cancellationToken);
+                        callbackCancellationToken)
+                    .ConfigureAwait(false)
+                ?? throw new GraphReferenceException(GraphReferenceRole.Edge, "The addressed edge is absent.");
+
+            await store
+                .RequireVersionsAsync(
+                    request.Operation.Binding.VersionPreconditions,
+                    GraphVersionRole.Edge,
+                    request.Operation.Key,
+                    callbackCancellationToken)
+                .ConfigureAwait(false);
+
+            if (GraphCostQualificationRules.Role(row.Source, request.Name, typeof(TCost), request.Signed) is null)
+            {
+                throw new GraphQueryException(
+                    GraphQueryFailureReason.UnsupportedCombination,
+                    "The actual original does not declare the selected cost type and sign contract.");
+            }
+
+            var roles = row
+                .Source
+                .Roles
+                .Where(role => role.Kind is GraphRoleKind.CostWrite
+                    && role.Name == request.Name
+                    && role.ValueType == typeof(TCost))
+                .ToArray();
+
+            if (roles.Length != 1
+                || roles[0].Properties.Count != 1)
+            {
+                throw new GraphQueryException(
+                    GraphQueryFailureReason.UnsupportedCombination,
+                    "The actual original requires one explicitly writable typed cost destination.");
+            }
+
+            return await AssignEdgeAsync<TGraphKey, TNodeKey, TEdgeKey>(
+                    store,
+                    request.Operation.Binding,
+                    row,
+                    new Dictionary<IProperty, object?>
+                    {
+                        [roles[0]
+                            .Properties[0].Metadata] = request.Value,
+                    },
+                    request.Operation.Key,
+                    GraphDirectEdgeChangeKind.CostChanged,
+                    callbackCancellationToken)
+                .ConfigureAwait(false);
+        },
+        cancellationToken);
 
     private async ValueTask<GraphChangeReceipt> AssignEdgeAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphRelationalMutationStore store,
@@ -124,7 +123,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         IReadOnlyDictionary<IProperty, object?> values,
         TEdgeKey ownerKey,
         GraphDirectEdgeChangeKind kind,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
@@ -134,17 +133,17 @@ internal abstract partial class GraphRelationalMutationExecutor
 
         if (_active?.Direct is not null)
         {
-            reference = GraphValue.Specified<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>(
+            reference = GraphValue.Specified(
                 await GraphRelationalMutationRows
                     .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(
                         store,
                         binding,
                         row,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false));
         }
 
-        var receipt = await AssignAsync(store, row, values, ownerKey, token)
+        var receipt = await AssignAsync(store, row, values, ownerKey, cancellationToken)
             .ConfigureAwait(false);
 
         if (receipt.Outcome is GraphChangeOutcome.Changed
@@ -156,7 +155,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                     store.GraphKey,
                     GraphSourceKind.Edge,
                     ownerKey,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             await RecordDirectAsync(
@@ -164,7 +163,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                         ? GraphDirectEdgeChangeKind.Removed
                         : kind,
                     reference.Value,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -176,7 +175,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         GraphRelationalMutationRow row,
         IReadOnlyDictionary<IProperty, object?> values,
         object ownerKey,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var source = row.Source;
@@ -187,6 +186,8 @@ internal abstract partial class GraphRelationalMutationExecutor
             .Select(property => property.Metadata)
             .ToHashSet();
 
+        // WHY: Reject the first protected or nonwritable destination before the mapped update runs.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var property in values.Keys)
         {
             if (property.IsPrimaryKey()
@@ -200,18 +201,18 @@ internal abstract partial class GraphRelationalMutationExecutor
         }
 
         if (await store
-            .MatchAsync(row, values, token)
+            .MatchAsync(row, values, cancellationToken)
             .ConfigureAwait(false))
         {
             return new GraphChangeReceipt(GraphChangeOutcome.Unchanged);
         }
 
         await GraphRelationalMutationRows
-            .CaptureKeysAsync(store, row, token)
+            .CaptureKeysAsync(store, row, cancellationToken)
             .ConfigureAwait(false);
 
         if (await store
-                .UpdateAsync(row, values, token)
+                .UpdateAsync(row, values, cancellationToken)
                 .ConfigureAwait(false)
             != 1)
         {
@@ -219,21 +220,21 @@ internal abstract partial class GraphRelationalMutationExecutor
         }
 
         if (!await store
-            .MatchAsync(row, values, token)
+            .MatchAsync(row, values, cancellationToken)
             .ConfigureAwait(false))
         {
             throw GraphRelationalMutationRows.Invariant("The updated owner does not contain the requested values.");
         }
 
-        using var after = await ReloadOptionalAsync(store, row, token)
+        using var after = await ReloadOptionalAsync(store, row, cancellationToken)
             .ConfigureAwait(false);
 
         await store
-            .FinishDerivedStateAsync(row, after, token)
+            .FinishDerivedStateAsync(row, after, cancellationToken)
             .ConfigureAwait(false);
 
         await store
-            .RecordChangedAsync(source.Kind, ownerKey, token)
+            .RecordChangedAsync(source.Kind, ownerKey, cancellationToken)
             .ConfigureAwait(false);
 
         Changed();
@@ -244,16 +245,15 @@ internal abstract partial class GraphRelationalMutationExecutor
     internal static async ValueTask<GraphRelationalMutationRow> ReloadAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow before,
-        CancellationToken token
-    ) =>
-        await ReloadOptionalAsync(store, before, token)
+        CancellationToken cancellationToken
+    ) => await ReloadOptionalAsync(store, before, cancellationToken)
             .ConfigureAwait(false)
         ?? throw GraphRelationalMutationRows.Invariant("The updated owner left its graph source.");
 
     internal static async ValueTask<GraphRelationalMutationRow?> ReloadOptionalAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow before,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var locator = before.Source.Metadata.FindPrimaryKey()
@@ -272,8 +272,12 @@ internal abstract partial class GraphRelationalMutationExecutor
                     null,
                     null,
                     predicates,
-                    token,
+                    cancellationToken,
                     maximumRows: 2)
+                // WHY: ReadRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 if (result is not null)
@@ -300,16 +304,18 @@ internal abstract partial class GraphRelationalMutationExecutor
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow owner,
         object ownerKey,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (store.Binding.Descriptor.Sources.Any(source => source.OwnerPath == owner.Source.Path))
         {
             await store
-                .PrepareDatabaseBeforeImagesAsync(token)
+                .PrepareDatabaseBeforeImagesAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
 
+        // WHY: Keep ordered index access to delete owned feature populations in their frozen source order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < store.Binding.Descriptor.Sources.Count; index++)
         {
             var source = store.Binding.Descriptor.Sources[index];
@@ -319,21 +325,17 @@ internal abstract partial class GraphRelationalMutationExecutor
                 continue;
             }
 
-            var relation = source.Roles.SingleOrDefault(role => role.Kind is GraphRoleKind.WindowNodeOwner
-                    or GraphRoleKind.WindowEdgeOwner
-                    or GraphRoleKind.WindowRuleOwner
-                    or GraphRoleKind.RecurrenceNodeOwner
-                    or GraphRoleKind.RecurrenceEdgeOwner
-                    or GraphRoleKind.DurationEdgeOwner)
-                ?.KeyBinding;
-
-            if (relation is null)
-            {
-                throw GraphRelationalMutationRows.Invariant("A selected feature lost its complete owner binding.");
-            }
+            var relation = (source.Roles.SingleOrDefault(role => role.Kind is GraphRoleKind.WindowNodeOwner
+                        or GraphRoleKind.WindowEdgeOwner
+                        or GraphRoleKind.WindowRuleOwner
+                        or GraphRoleKind.RecurrenceNodeOwner
+                        or GraphRoleKind.RecurrenceEdgeOwner
+                        or GraphRoleKind.DurationEdgeOwner)
+                    ?.KeyBinding)
+                ?? throw GraphRelationalMutationRows.Invariant("A selected feature lost its complete owner binding.");
 
             var ownerAddress = await store
-                .BindKeyAsync(source, relation, ownerKey, token)
+                .BindKeyAsync(source, relation, ownerKey, cancellationToken)
                 .ConfigureAwait(false);
 
             if (ownerAddress is null)
@@ -342,7 +344,11 @@ internal abstract partial class GraphRelationalMutationExecutor
             }
 
             await foreach (var row in store
-                .ReadScanRowsAsync(source, store.GraphKey, ownerAddress, token)
+                .ReadScanRowsAsync(source, store.GraphKey, ownerAddress, cancellationToken)
+                // WHY: ReadScanRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 using (row)
@@ -360,15 +366,15 @@ internal abstract partial class GraphRelationalMutationExecutor
                             .KeyBinding!;
 
                         var ruleKey = await store
-                            .ReadKeyAsync(row, key, token)
+                            .ReadKeyAsync(row, key, cancellationToken)
                             .ConfigureAwait(false);
 
-                        await DeleteOwnerFeaturesAsync(store, row, ruleKey, token)
+                        await DeleteOwnerFeaturesAsync(store, row, ruleKey, cancellationToken)
                             .ConfigureAwait(false);
                     }
 
                     if (await store
-                            .DeleteAsync(row, token)
+                            .DeleteAsync(row, cancellationToken)
                             .ConfigureAwait(false)
                         != 1)
                     {

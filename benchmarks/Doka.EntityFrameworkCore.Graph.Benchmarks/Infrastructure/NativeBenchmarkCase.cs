@@ -113,8 +113,7 @@ public abstract class NativeBenchmarkCase
     private protected Task<long> InFrameAsync(
         Func<GraphBenchmarkContext, CancellationToken, Task<long>> operation,
         CancellationToken cancellationToken
-    ) =>
-        InFrameAsync<long>(operation, cancellationToken);
+    ) => InFrameAsync<long>(operation, cancellationToken);
 
     /// <summary>Includes native context, Host transaction, actual operation and rollback cleanup.</summary>
     private protected async Task<TResult> InFrameAsync<TResult>(
@@ -171,13 +170,10 @@ internal static class BenchmarkSeed
 
         // WHY: Identifier quoting and actual native parameters have separate owners; no seed
         // value enters executable SQL, including values containing quote or delimiter characters.
-        command.CommandText = "INSERT INTO "
-            + helper.DelimitIdentifier(table)
-            + " ("
-            + string.Join(",", columns)
-            + ") VALUES ("
-            + string.Join(",", parameters)
-            + ")";
+        command.CommandText = $$"""
+            INSERT INTO {{helper.DelimitIdentifier(table)}} ({{string.Join(",", columns)}})
+            VALUES ({{string.Join(",", parameters)}})
+            """;
 
         await command.ExecuteNonQueryAsync(cancellationToken);
     }

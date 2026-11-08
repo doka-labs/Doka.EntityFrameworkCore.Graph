@@ -954,7 +954,7 @@ public sealed class GraphWindowSetTests
         for (var offset = 0; offset < result.Length; offset++)
         {
             var tick = offset - 3;
-            result[offset] = tick >= 0 && tick < 4 && (mask & (1 << tick)) is not 0;
+            result[offset] = tick is >= 0 and < 4 && (mask & (1 << tick)) is not 0;
         }
 
         return result;

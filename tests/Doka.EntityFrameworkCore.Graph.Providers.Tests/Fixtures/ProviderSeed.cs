@@ -14,11 +14,10 @@ internal static class ProviderSeed
 
     internal static GraphScope<long, long, long> Scope(
         ProviderContext host
-    ) =>
-        host
-            .Graph<ProviderGraph>()
-            .InGraph(1L)
-            .Structural();
+    ) => host
+        .Graph<ProviderGraph>()
+        .InGraph(1L)
+        .Structural();
 
     internal static GraphMutationWriter<long, long, long> Writer(
         ProviderContext host
@@ -48,28 +47,27 @@ internal static class ProviderSeed
     internal static GraphWindowSet Windows(
         DateTime? start,
         DateTime? end
-    ) =>
-        GraphWindowSet.Create([new GraphTimeWindow(start, end)]);
+    ) => GraphWindowSet.Create([new GraphTimeWindow(start, end)]);
 
     internal static async Task InitializeAsync(
         ProviderDatabase database,
         ProviderContext host,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         params ProviderEdge[] edges
     )
     {
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         await Scope(host)
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         // WHY: Ordinary Host saves preserve proof authority; explicit maintenance establishes the empty root first.
         await Scope(host)
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         host.Nodes.AddRange(
             Enumerable
@@ -114,8 +112,8 @@ internal static class ProviderSeed
                 Correlation = "second",
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
-        await transaction.CommitAsync(token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         host.ChangeTracker.Clear();
     }
 
@@ -123,12 +121,11 @@ internal static class ProviderSeed
         ProviderContext host,
         JourneyWaiting? waiting = null,
         GraphDurations? durations = null
-    ) =>
-        Scope(host)
-            .JourneysBetween(
-                1,
-                4,
-                durations ?? ProviderGraph.Fixed,
-                GraphEdgeAvailabilityRule.AtDeparture,
-                waiting ?? JourneyWaiting.Forbidden);
+    ) => Scope(host)
+        .JourneysBetween(
+            1,
+            4,
+            durations ?? ProviderGraph.Fixed,
+            GraphEdgeAvailabilityRule.AtDeparture,
+            waiting ?? JourneyWaiting.Forbidden);
 }

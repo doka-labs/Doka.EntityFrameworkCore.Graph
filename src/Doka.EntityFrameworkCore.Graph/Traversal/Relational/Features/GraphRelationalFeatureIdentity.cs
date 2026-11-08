@@ -25,20 +25,19 @@ internal static partial class GraphRelationalCanonicalIdentity
         GraphRoleDescriptor ownerRole,
         Expression featureRow,
         Func<GraphSourceDescriptor, IQueryable> currentRoot
-    ) =>
-        FeatureOwnerCore(
+    ) => FeatureOwnerCore(
+        descriptor,
+        owner,
+        ownerRow,
+        ownerRole,
+        featureRow,
+        key => GraphRelationalOriginalIdentity.FeatureOwner(
             descriptor,
             owner,
             ownerRow,
-            ownerRole,
+            key,
             featureRow,
-            key => GraphRelationalOriginalIdentity.FeatureOwner(
-                descriptor,
-                owner,
-                ownerRow,
-                key,
-                featureRow,
-                currentRoot));
+            currentRoot));
 
     private static Expression FeatureOwnerCore(
         GraphModelDescriptor descriptor,
@@ -67,6 +66,9 @@ internal static partial class GraphRelationalCanonicalIdentity
 
         Expression match = Expression.Constant(true);
 
+        // WHY: Build a left-associated owner predicate by canonical component index.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < identity.Components.Count; index++)
         {
             var component = identity.Components[index];
@@ -137,6 +139,8 @@ internal static partial class GraphRelationalCanonicalIdentity
     {
         GraphKeyComponentDescriptor? found = null;
 
+        // WHY: Keep ordered index access to resolve the first canonical component matching the requested path.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < key.Components.Count; index++)
         {
             var candidate = key.Components[index];
@@ -179,9 +183,8 @@ internal static partial class GraphRelationalCanonicalIdentity
         object first,
         object second,
         EdgeKind kind
-    ) =>
-        Factory(key)
-            .Create(first, second, kind);
+    ) => Factory(key)
+        .Create(first, second, kind);
 
     /// <summary>Reads only the known immutable Core key fields after its existing validity check.</summary>
     internal static SimpleParts ReadSimpleKey(
@@ -218,8 +221,7 @@ internal static partial class GraphRelationalCanonicalIdentity
 
     private static GraphQueryException Unqualified(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     /// <summary>Retains typed complete endpoint inputs, never an identity hash or serialized representation.</summary>
     /// <param name="First">The supplied first endpoint.</param>

@@ -28,13 +28,11 @@ internal sealed partial class PostgresGraphReadPlatform : GraphRelationalReadPla
         GraphSourceDescriptor source,
         IReadOnlyList<IProperty> locator,
         IReadOnlyList<object?> last
-    ) =>
-        GraphRelationalSeek.After(root, source, locator, last, context);
+    ) => GraphRelationalSeek.After(root, source, locator, last, context);
 
     internal override IEqualityComparer<T> CanonicalComparer<T>(
         GraphKeyDescriptor key
-    ) =>
-        GraphRelationalCanonicalComparer<T>.Get(key);
+    ) => GraphRelationalCanonicalComparer<T>.Get(key);
 
     internal override async ValueTask<GraphRelationalReadSession> OpenSessionAsync(
         GraphBinding binding,
@@ -116,10 +114,12 @@ internal sealed partial class PostgresGraphReadPlatform : GraphRelationalReadPla
         )
         {
             await using var command = Lease.CreateCommand(
-                "SELECT pg_backend_pid(), current_database(), current_setting('server_version_num'), "
-                + "current_setting('block_size')::integer, current_setting('max_index_keys')::integer, "
-                + "pg_catalog.pg_encoding_max_length(pg_catalog.pg_char_to_encoding("
-                + "current_setting('server_encoding')))",
+                """
+                SELECT pg_backend_pid(), current_database(), current_setting('server_version_num'),
+                current_setting('block_size')::integer, current_setting('max_index_keys')::integer,
+                pg_catalog.pg_encoding_max_length(pg_catalog.pg_char_to_encoding(current_setting(
+                'server_encoding')))
+                """,
                 cancellationToken);
 
             await using var reader = await command

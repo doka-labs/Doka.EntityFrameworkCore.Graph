@@ -47,7 +47,11 @@ public sealed class GraphHostProofModelIndexTests
 
         // Act
         var failure = Record.Exception(() => GraphHostProofSavePlan.Create(
-            GraphContextRental.Capture(second, second.Model),
+            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
+            GraphContextRental.Capture(second,
+                // ReSharper disable once AccessToDisposedClosure
+                second.Model),
             capture,
             [],
             []));
@@ -270,13 +274,13 @@ public sealed class GraphHostProofModelIndexTests
             " AND ",
             global
                 .GetCheckConstraints()
-                .Select(check => "(" + check.Sql + ")"));
+                .Select(check => $$"""({{check.Sql}})"""));
 
         var localSql = string.Join(
             " AND ",
             local
                 .GetCheckConstraints()
-                .Select(check => "(" + check.Sql + ")"));
+                .Select(check => $$"""({{check.Sql}})"""));
 
         // Assert
         Assert.Equal(2, control.Sources.Count(source => source.Kind is GraphSourceKind.Instance));
@@ -455,7 +459,7 @@ public sealed class GraphHostProofModelIndexTests
         Assert.Equal("utf8mb4_unicode_ci", property.GetCollation());
         Assert.Equal(
             expected.StartsWith("char", StringComparison.Ordinal),
-            property.GetColumnType()!.StartsWith("char", StringComparison.Ordinal));
+            property.GetColumnType().StartsWith("char", StringComparison.Ordinal));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
@@ -478,19 +482,19 @@ public sealed class GraphHostProofModelIndexTests
 
         using var context = fixture.Create(model => ConfigureRepresentation<decimal>(
             model,
-            "decimal(10,2)" + suffix,
-            "decimal(10,4)" + suffix,
-            "decimal(12,4)" + suffix,
+            $$"""decimal(10,2){{suffix}}""",
+            $$"""decimal(10,4){{suffix}}""",
+            $$"""decimal(12,4){{suffix}}""",
             reverse));
 
         // Act
         var property = FamilyAddress(context, 1);
 
         // Assert
-        Assert.Equal("decimal(12,4)" + suffix, property.GetColumnType());
+        Assert.Equal($$"""decimal(12,4){{suffix}}""", property.GetColumnType());
         Assert.Equal(12, property.GetPrecision());
         Assert.Equal(4, property.GetScale());
-        Assert.DoesNotContain("unsigned(", property.GetColumnType()!, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("unsigned(", property.GetColumnType(), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
@@ -507,6 +511,8 @@ public sealed class GraphHostProofModelIndexTests
             false));
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => context.Model);
 
         // Assert
@@ -740,6 +746,8 @@ public sealed class GraphHostProofModelIndexTests
 
         // Act
         var ordinary = GraphModelMapping.Get(baseline.Model, typeof(RangeGraph<string>));
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => requested.Model);
 
         // Assert
@@ -896,9 +904,9 @@ public sealed class GraphHostProofModelIndexTests
         const string domain = " CHARACTER SET latin1 COLLATE latin1_bin";
         using var context = fixture.Create(model => ConfigureRepresentation<string>(
             model,
-            "enum('a')" + domain,
-            "enum('A')" + domain,
-            "enum('a')" + domain,
+            $$"""enum('a'){{domain}}""",
+            $$"""enum('A'){{domain}}""",
+            $$"""enum('a'){{domain}}""",
             reverse));
 
         // Act
@@ -946,6 +954,8 @@ public sealed class GraphHostProofModelIndexTests
             false));
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => context.Model);
 
         // Assert
@@ -1016,7 +1026,7 @@ public sealed class GraphHostProofModelIndexTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        var first = "enum('" + new string('a', count) + "')";
+        var first = $$"""enum('{{new string('a', count)}}')""";
         using var context = fixture.Create(model => ConfigureRepresentation<string>(
             model,
             first,
@@ -1028,7 +1038,7 @@ public sealed class GraphHostProofModelIndexTests
         var property = FamilyAddress(context, 1);
 
         // Assert
-        Assert.Equal("varchar(" + count.ToString(CultureInfo.InvariantCulture) + ")", property.GetColumnType());
+        Assert.Equal($$"""varchar({{count.ToString(CultureInfo.InvariantCulture)}})""", property.GetColumnType());
         Assert.Equal(count, property.GetMaxLength());
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
@@ -1038,7 +1048,7 @@ public sealed class GraphHostProofModelIndexTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        var first = "enum('" + new string('a', 768) + "')";
+        var first = $$"""enum('{{new string('a', 768)}}')""";
         ProofBoundaryFact? captured = null;
         using var baseline = fixture.Create(model => ConfigureRepresentation<string>(
             model,
@@ -1082,6 +1092,8 @@ public sealed class GraphHostProofModelIndexTests
 
         // Act
         var accepted = GraphModelMapping.Get(baseline.Model, typeof(RangeGraph<string>));
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => requested.Model);
 
         // Assert
@@ -1410,7 +1422,7 @@ public sealed class GraphHostProofModelIndexTests
         var alias = index.Find(model.FindEntityType(typeof(ProofDetails))!)!;
         var original = node.Properties.Single(property => property.Metadata.Name == nameof(ProofNode.Version));
         var shared = alias.Properties.Single(property => property.Metadata.Name == nameof(ProofDetails.SharedVersion));
-        var snapshot = (byte[])shared.SnapshotComparer.Snapshot(value)!;
+        var snapshot = (byte[])shared.SnapshotComparer.Snapshot(value);
         value[0] = 99;
 
         // Assert
@@ -1466,6 +1478,8 @@ public sealed class GraphHostProofModelIndexTests
         });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => GraphModelMapping.GetHostProofIndex(context.Model));
 
         // Assert
@@ -1612,6 +1626,8 @@ public sealed class GraphHostProofModelIndexTests
         using var context = fixture.Create(model: ReadModel(result.Load()));
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => GraphModelMapping.GetHostProofIndex(context.Model));
 
         // Assert
@@ -1734,11 +1750,12 @@ public sealed class GraphHostProofModelIndexTests
                 ? "\"Doka:Graph:KnownAccessTypes"
                 : "\"Doka:Graph:KnownAccessTypes:1\"";
 
-            var to = fault is "ordinal-alias"
-                ? "\"Doka:Graph:KnownAccessTypes:01\""
-                : fault is "missing-entry"
-                    ? "\"Doka:Graph:IgnoredInventory:1\""
-                    : "\"Doka:Graph:IgnoredInventory";
+            var to = fault switch
+            {
+                "ordinal-alias" => "\"Doka:Graph:KnownAccessTypes:01\"",
+                "missing-entry" => "\"Doka:Graph:IgnoredInventory:1\"",
+                _ => "\"Doka:Graph:IgnoredInventory",
+            };
 
             return sources.ToDictionary(
                 pair => pair.Key,

@@ -87,8 +87,7 @@ internal sealed class MySqlGraphRows<TRow> : IDisposable
     /// <summary>Owns only the genuine native page's exact model view and its existing reservations.</summary>
     internal static MySqlGraphRows<object?[]> FromNativePage(
         MySqlGraphOrdinarySourceRead.Page nativePage
-    ) =>
-        new(nativePage, nativePage.ClaimModelRows());
+    ) => new(nativePage, nativePage.ClaimModelRows());
 
     /// <summary>Reserves before EF can materialize; zero capacity performs only a nonmaterializing EOF proof.</summary>
     internal static ValueTask<MySqlGraphRows<TRow>?> ReadAsync(

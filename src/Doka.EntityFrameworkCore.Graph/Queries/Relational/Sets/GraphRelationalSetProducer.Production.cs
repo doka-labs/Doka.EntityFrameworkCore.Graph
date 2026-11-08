@@ -45,7 +45,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             return;
         }
 
-        // WHY: Required references are resolved before result predicates or an empty page can hide them.
+        // WHY: Resolve indexed required anchors before result predicates or an empty page can hide them.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Request.Anchors.Count; index++)
         {
             var inspected = await InspectNodeAsync(
@@ -152,6 +153,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         CancellationToken cancellationToken
     )
     {
+        // WHY: Compose each indexed node population into the requested native result relation.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < Identity.Nodes.Count; sourceIndex++)
         {
             var source = Identity.Nodes[sourceIndex];
@@ -203,10 +206,13 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                     root,
                     projection,
                     false,
-                    async (rows, operationToken) =>
+                    async (rows, operationCancellationToken) =>
                     {
                         var accepted = new List<object?[]>(rows.Count);
 
+                        // WHY: Validate indexed native rows in arrival order before accepting their identity
+                        // coordinates.
+                        // ReSharper disable once ForCanBeConvertedToForeach
                         for (var index = 0; index < rows.Count; index++)
                         {
                             var value = rows[index];
@@ -225,7 +231,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                         }
 
                         await Tables
-                            .AppendAsync(_next, columns, accepted, operationToken)
+                            .AppendAsync(_next, columns, accepted, operationCancellationToken)
                             .ConfigureAwait(false);
 
                         _nextCount = checked(_nextCount + accepted.Count);
@@ -243,6 +249,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     {
         Expression selected = Expression.Constant(false);
 
+        // WHY: Fold indexed request anchors into the native predicate in request order.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < Request.Anchors.Count; index++)
         {
             selected = Expression.OrElse(
@@ -276,6 +284,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         var adjacency = await AdjacencyAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        // WHY: Compose indexed edge populations sequentially with their original identity and admission rules.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < EdgeSources.Count; sourceIndex++)
         {
             var source = EdgeSources[sourceIndex];
@@ -347,6 +357,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
 
                 var locators = GraphRelationalSourceQuery.Locator(source);
 
+                // WHY: Extend the native query ordering with each indexed physical locator term.
+                // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
                 for (var locatorIndex = 0; locatorIndex < locators.Count; locatorIndex++)
                 {
                     root = Order(root, row, GraphRelationalProjection.Property(edge, locators[locatorIndex]), true);
@@ -448,10 +460,12 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                     root,
                     projection,
                     true,
-                    async (values, operationToken) =>
+                    async (values, operationCancellationToken) =>
                     {
                         var accepted = new List<object?[]>(values.Count);
 
+                        // WHY: Validate indexed native edge rows before consuming their endpoint admission flags.
+                        // ReSharper disable once ForCanBeConvertedToForeach
                         for (var index = 0; index < values.Count; index++)
                         {
                             var value = values[index];
@@ -474,7 +488,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
                         }
 
                         await Tables
-                            .AppendAsync(_next, columns, accepted, operationToken)
+                            .AppendAsync(_next, columns, accepted, operationCancellationToken)
                             .ConfigureAwait(false);
 
                         _nextCount = checked(_nextCount + accepted.Count);

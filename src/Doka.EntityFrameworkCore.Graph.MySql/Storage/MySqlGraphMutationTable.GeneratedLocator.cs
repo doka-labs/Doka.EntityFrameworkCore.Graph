@@ -27,7 +27,7 @@ internal sealed partial class MySqlGraphMutationTable
 
                 var name = "output" + index.ToString(CultureInfo.InvariantCulture);
                 parameters.Add(new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), supplied, false));
-                predicate[index] = Column(property) + " = @" + name;
+                predicate[index] = $$"""{{Column(property)}} = @{{name}}""";
 
                 continue;
             }
@@ -42,19 +42,15 @@ internal sealed partial class MySqlGraphMutationTable
                     "MySQL output correlation requires supplied key components and one native AUTO_INCREMENT key.");
             }
 
-            predicate[index] = Column(property) + " = LAST_INSERT_ID()";
+            predicate[index] = $$"""{{Column(property)}} = LAST_INSERT_ID()""";
         }
 
         // WHY: LAST_INSERT_ID is connection-local and restores trigger-local changes. Both statements
         // execute in one protected native batch, so no Host callback can issue another insert between them.
         // A multirow INSERT cannot attribute every key from this value; this route inserts exactly one row.
-        return insert
-            + "; SELECT "
-            + selection
-            + " FROM "
-            + Address
-            + " WHERE "
-            + string.Join(" AND ", predicate)
-            + " AND ROW_COUNT() = 1";
+        return $$"""
+            {{insert}}; SELECT {{selection}} FROM {{Address}} WHERE {{string.Join(" AND ", predicate)}} AND
+             ROW_COUNT() = 1
+            """;
     }
 }

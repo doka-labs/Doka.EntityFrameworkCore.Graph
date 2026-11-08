@@ -65,16 +65,15 @@ public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
     /// <returns>An owned instance proof without transferring Host transaction ownership.</returns>
     public async Task<GraphInstanceVersion<TGraphKey>> ReadVersionAsync(
         CancellationToken cancellationToken
-    ) =>
-        GraphVersionOperations.Instance<TGraphKey, TNodeKey, TEdgeKey>(
-            Binding,
-            await GraphVersionOperations
-                .ReadAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                    Binding,
-                    GraphVersionRole.Instance,
-                    null,
-                    cancellationToken)
-                .ConfigureAwait(false));
+    ) => GraphVersionOperations.Instance<TGraphKey, TNodeKey, TEdgeKey>(
+        Binding,
+        await GraphVersionOperations
+            .ReadAsync<TGraphKey, TNodeKey, TEdgeKey>(
+                Binding,
+                GraphVersionRole.Instance,
+                null,
+                cancellationToken)
+            .ConfigureAwait(false));
 }
 
 public sealed partial class GraphEdgeMutation<TGraphKey, TNodeKey, TEdgeKey>
@@ -183,14 +182,13 @@ public sealed partial class GraphInstanceMutation<TGraphKey, TNodeKey, TEdgeKey>
     /// <returns>An owned instance proof without an outer-commit claim.</returns>
     public async Task<GraphInstanceVersion<TGraphKey>> ReadVersionAsync(
         CancellationToken cancellationToken
-    ) =>
-        GraphVersionOperations.Instance<TGraphKey, TNodeKey, TEdgeKey>(
-            Binding,
-            await GraphVersionOperations
-                .ReadAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                    Binding,
-                    GraphVersionRole.Instance,
-                    null,
-                    cancellationToken)
-                .ConfigureAwait(false));
+    ) => GraphVersionOperations.Instance<TGraphKey, TNodeKey, TEdgeKey>(
+        Binding,
+        await GraphVersionOperations
+            .ReadAsync<TGraphKey, TNodeKey, TEdgeKey>(
+                Binding,
+                GraphVersionRole.Instance,
+                null,
+                cancellationToken)
+            .ConfigureAwait(false));
 }

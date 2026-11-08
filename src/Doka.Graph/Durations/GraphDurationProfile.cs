@@ -59,13 +59,9 @@ public sealed class GraphDurationProfile
             throw new GraphDurationException(GraphDurationFailureReason.NonFifo);
         }
 
-        if (prepared.Length == 0
-            && ReferenceEquals(effectivePolicy, GraphTimePolicy.Ticks))
-        {
-            return Empty;
-        }
-
-        return new GraphDurationProfile(prepared, effectivePolicy, isFifo);
+        return prepared.Length == 0 && ReferenceEquals(effectivePolicy, GraphTimePolicy.Ticks)
+            ? Empty
+            : new GraphDurationProfile(prepared, effectivePolicy, isFifo);
     }
 
     /// <summary>Gets a normalized canonical domain while preserving its retained true infinity bounds.</summary>
@@ -92,15 +88,9 @@ public sealed class GraphDurationProfile
     /// <summary>Requires a stronger FIFO guarantee without changing or copying this immutable profile.</summary>
     /// <returns>This profile after its already-computed proof is checked.</returns>
     /// <exception cref="GraphDurationException">Effective arrival decreases between defined departures.</exception>
-    public GraphDurationProfile RequireFifo()
-    {
-        if (!IsFifo)
-        {
-            throw new GraphDurationException(GraphDurationFailureReason.NonFifo);
-        }
-
-        return this;
-    }
+    public GraphDurationProfile RequireFifo() => IsFifo
+        ? this
+        : throw new GraphDurationException(GraphDurationFailureReason.NonFifo);
 
     /// <summary>Requires a defined duration at every available representable departure.</summary>
     /// <param name="availability">The canonical availability belonging to the same qualified edge state.</param>
@@ -113,12 +103,9 @@ public sealed class GraphDurationProfile
     {
         ArgumentNullException.ThrowIfNull(availability);
 
-        if (!GraphDurationCoverage.IsCovered(_sections, availability))
-        {
-            throw new GraphDurationException(GraphDurationFailureReason.MissingDuration);
-        }
-
-        return this;
+        return GraphDurationCoverage.IsCovered(_sections, availability)
+            ? this
+            : throw new GraphDurationException(GraphDurationFailureReason.MissingDuration);
     }
 
     /// <summary>Gets an exact once-ceiled value for journey arithmetic without premature native projection.</summary>

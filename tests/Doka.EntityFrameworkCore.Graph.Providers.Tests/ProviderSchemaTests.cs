@@ -22,8 +22,15 @@ public sealed class ProviderSchemaTests
         {
             var data = new TheoryData<string>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 data.Add(target.Alias);
             }
 
@@ -39,11 +46,11 @@ public sealed class ProviderSchemaTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
 
         // Act
-        var facts = await database.ObserveAsync(token);
+        var facts = await database.ObserveAsync(cancellationToken);
         _output.WriteLine(
             "Target={0}; ActualVersion={1}; SourceId={2}; DatabaseLevel={3}; EfLevel={4}",
             target,
@@ -74,8 +81,8 @@ public sealed class ProviderSchemaTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         var required = host
             .Model
@@ -85,24 +92,25 @@ public sealed class ProviderSchemaTests
             .Where(name => name is not null)
             .ToHashSet(StringComparer.Ordinal);
 
-        await host.Database.OpenConnectionAsync(token);
+        await host.Database.OpenConnectionAsync(cancellationToken);
         await using var command = host
             .Database
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = database.Target.IsSqlite
-            ? "SELECT name FROM sqlite_master WHERE type = 'index'"
-            : database.Target.IsPostgres
-                ? "SELECT indexname FROM pg_indexes WHERE schemaname = current_schema()"
-                : "SELECT name FROM sys.indexes WHERE name IS NOT NULL";
+        command.CommandText = true switch
+        {
+            _ when database.Target.IsSqlite => "SELECT name FROM sqlite_master WHERE type = 'index'",
+            _ when database.Target.IsPostgres => "SELECT indexname FROM pg_indexes WHERE schemaname = current_schema()",
+            _ => "SELECT name FROM sys.indexes WHERE name IS NOT NULL",
+        };
 
         var installed = new HashSet<string>(StringComparer.Ordinal);
 
         // Act
-        await using (var reader = await command.ExecuteReaderAsync(token))
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {
-            while (await reader.ReadAsync(token))
+            while (await reader.ReadAsync(cancellationToken))
             {
                 installed.Add(reader.GetString(0));
             }

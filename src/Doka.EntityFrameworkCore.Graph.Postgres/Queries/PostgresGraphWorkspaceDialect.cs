@@ -14,12 +14,11 @@ internal sealed partial class PostgresGraphWorkspaceDialect : GraphRelationalWor
     internal override string InputOrdinalSql(
         string ordinal,
         string storeType
-    ) =>
-        ordinal + " " + storeType + " GENERATED ALWAYS AS IDENTITY PRIMARY KEY";
+    ) => $$"""{{ordinal}} {{storeType}} GENERATED ALWAYS AS IDENTITY PRIMARY KEY""";
 
     internal override string CountInputSql(
         string table
-    ) => "SELECT COUNT(*) FROM " + table;
+    ) => $$"""SELECT COUNT(*) FROM {{table}}""";
 
     internal override string ReadInputPageSql(
         string table,
@@ -27,20 +26,13 @@ internal sealed partial class PostgresGraphWorkspaceDialect : GraphRelationalWor
         string ordinal,
         string afterParameter,
         string takeParameter
-    ) => "SELECT "
-        + ordinal
-        + ", "
-        + columns
-        + " FROM "
-        + table
-        + " WHERE "
-        + ordinal
-        + " > "
-        + afterParameter
-        + " ORDER BY "
-        + ordinal
-        + " LIMIT "
-        + takeParameter;
+    ) => $$"""
+        SELECT {{ordinal}}, {{columns}}
+        FROM {{table}}
+        WHERE {{ordinal}} > {{afterParameter}}
+        ORDER BY {{ordinal}}
+        LIMIT {{takeParameter}}
+        """;
 
     internal override string TemporaryName(
         string suffix
@@ -49,19 +41,17 @@ internal sealed partial class PostgresGraphWorkspaceDialect : GraphRelationalWor
     internal override string CreateTemporaryTableSql(
         string quotedName,
         string columns
-    ) =>
-        "CREATE TEMPORARY TABLE " + quotedName + " (" + columns + ") ON COMMIT PRESERVE ROWS";
+    ) => $$"""CREATE TEMPORARY TABLE {{quotedName}} ({{columns}}) ON COMMIT PRESERVE ROWS""";
 
     internal override string DropTemporaryTableSql(
         string quotedName
-    ) => "DROP TABLE " + quotedName;
+    ) => $$"""DROP TABLE {{quotedName}}""";
 
     // WHY: Offline schema declaration uses PostgreSQL's standard build profile, not a native
     // observation. Every actual session independently qualifies its own capacity before use.
     internal override bool CanIndexLookup(
         IReadOnlyList<GraphNativeValueFacts> coordinates
-    ) =>
-        CompleteTupleBytes(coordinates, 32, 4) is { } bytes && bytes <= MaximumTupleBytes(8192);
+    ) => CompleteTupleBytes(coordinates, 32, 4) is { } bytes && bytes <= MaximumTupleBytes(8192);
 
     internal override bool CanIndexLookup(
         IReadOnlyList<GraphNativeValueFacts> coordinates,
@@ -92,8 +82,11 @@ internal sealed partial class PostgresGraphWorkspaceDialect : GraphRelationalWor
         // align each complete uncompressed datum. Compression is never required for correctness.
         var bytes = Align(8L + (maximumKeys + 7L) / 8);
 
-        foreach (var coordinate in coordinates)
+        // WHY: Accumulate aligned tuple widths directly from the ordered coordinate list.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < coordinates.Count; index++)
         {
+            var coordinate = coordinates[index];
             var width = coordinate.Mapping?.StoreTypeNameBase.ToLowerInvariant() switch
             {
                 "boolean" => 1,
@@ -121,8 +114,7 @@ internal sealed partial class PostgresGraphWorkspaceDialect : GraphRelationalWor
     // and a heap TID tiebreaker before its one-third-page limit. MAXALIGN eight is conservative.
     private static int MaximumTupleBytes(
         int blockSize
-    ) =>
-        Math.Min(0x1fff, (blockSize - 40 - 16) / 3 / 8 * 8 - 8);
+    ) => Math.Min(0x1fff, (blockSize - 40 - 16) / 3 / 8 * 8 - 8);
 
     private static long Align(
         long bytes
@@ -132,15 +124,14 @@ internal sealed partial class PostgresGraphWorkspaceDialect : GraphRelationalWor
         string quotedTable,
         string quotedIndex,
         string quotedColumns
-    ) => "CREATE INDEX " + quotedIndex + " ON " + quotedTable + " USING btree (" + quotedColumns + ")";
+    ) => $$"""CREATE INDEX {{quotedIndex}} ON {{quotedTable}} USING btree ({{quotedColumns}})""";
 
     internal override string CollationSql(
         GraphNativeValueFacts value,
         ISqlGenerationHelper sql
-    ) =>
-        value.Collation is { } collation
-            ? " COLLATE " + sql.DelimitIdentifier(collation, value.CollationSchema)
-            : string.Empty;
+    ) => value.Collation is { } collation
+        ? $$""" COLLATE {{sql.DelimitIdentifier(collation, value.CollationSchema)}}"""
+        : string.Empty;
 
     internal override int MaximumParameters(
         GraphRelationalReadSession session
@@ -153,7 +144,6 @@ internal sealed partial class PostgresGraphWorkspaceDialect : GraphRelationalWor
 
     internal override bool SupportsLongOffsets(
         DbContext context
-    ) =>
-        context.GetService<IQueryCompilationContextFactory>()
-            is GraphRelationalPagingCompilationContextFactory { IsQualified: true };
+    ) => context.GetService<IQueryCompilationContextFactory>()
+        is GraphRelationalPagingCompilationContextFactory { IsQualified: true };
 }

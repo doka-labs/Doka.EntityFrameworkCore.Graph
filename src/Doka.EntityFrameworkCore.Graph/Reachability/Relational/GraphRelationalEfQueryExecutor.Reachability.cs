@@ -44,36 +44,34 @@ internal abstract partial class GraphRelationalEfQueryExecutor
         var source = new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, ReadPlatform);
 
         ValueTask<GraphWorkset<TNodeKey>> Create(
-            CancellationToken factoryToken
-        ) =>
-            GraphRelationalNodeWorkset<TNodeKey>.CreateAsync(
-                request.Binding.HostBinding,
-                request.Binding.Graph.Key,
-                source.GetInitializedSession(execution, factoryToken),
-                ReadPlatform.WorkspaceDialect,
-                factoryToken,
-                request.Binding.Options.Algorithms?.DiscoveryRoundWorkset ?? false);
+            CancellationToken factoryCancellationToken
+        ) => GraphRelationalNodeWorkset<TNodeKey>.CreateAsync(
+            request.Binding.HostBinding,
+            request.Binding.Graph.Key,
+            source.GetInitializedSession(execution, factoryCancellationToken),
+            ReadPlatform.WorkspaceDialect,
+            factoryCancellationToken,
+            request.Binding.Options.Algorithms?.DiscoveryRoundWorkset ?? false);
 
         IGraphEdgeCursor<TNodeKey, TEdgeKey> Open(
             GraphWorkset<TNodeKey> _,
             GraphWorksetPortion<TNodeKey> portion
-        ) =>
-            new GraphRelationalPortionCursor<TGraphKey, TNodeKey, TEdgeKey>(
-                source,
-                portion,
-                request.Direction,
-                execution);
+        ) => new GraphRelationalPortionCursor<TGraphKey, TNodeKey, TEdgeKey>(
+            source,
+            portion,
+            request.Direction,
+            execution);
 
         return RunAsync<TGraphKey, TNodeKey, TEdgeKey, GraphReachabilityExploration>(
             source,
             request,
-            (_, operation, token) => GraphRelationalReachability.RunAsync(
+            (_, operation, callbackCancellationToken) => GraphRelationalReachability.RunAsync(
                 operation,
                 source,
                 execution,
                 Create,
                 Open,
-                token),
+                callbackCancellationToken),
             cancellationToken);
     }
 }

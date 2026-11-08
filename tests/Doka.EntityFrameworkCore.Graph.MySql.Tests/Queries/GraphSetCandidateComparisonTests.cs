@@ -19,8 +19,13 @@ public sealed class GraphSetCandidateComparisonTests
 
     public static IEnumerable<object[]> Cases()
     {
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             foreach (var shape in new[] { "cycle", "converging" })
             {
                 yield return [target.Alias, shape, false, false];
@@ -40,13 +45,13 @@ public sealed class GraphSetCandidateComparisonTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         host.Add(new NativeGraphInstance { Id = 7 });
@@ -97,9 +102,11 @@ public sealed class GraphSetCandidateComparisonTests
             }
         }
 
-        await host.SaveChangesAsync(token);
+        await host.SaveChangesAsync(cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var options = new GraphQueryOptions
         {
             MaxRetainedSearchStates = 1_000_000,
@@ -109,11 +116,12 @@ public sealed class GraphSetCandidateComparisonTests
                 ExistentialStrategy = candidate
                     ? GraphExistentialStrategy.CommonReverse
                     : GraphExistentialStrategy.PairRelation,
-                ResultBasisStrategy = indexed
-                    ? GraphResultBasisStrategy.SharedIndexed
-                    : candidate
-                        ? GraphResultBasisStrategy.Shared
-                        : GraphResultBasisStrategy.Direct,
+                ResultBasisStrategy = indexed switch
+                {
+                    true => GraphResultBasisStrategy.SharedIndexed,
+                    _ when candidate => GraphResultBasisStrategy.Shared,
+                    _ => GraphResultBasisStrategy.Direct,
+                },
             },
         };
 
@@ -167,72 +175,75 @@ public sealed class GraphSetCandidateComparisonTests
             host,
             database,
             measurements,
-            operationToken => origins.ToListAsync(operationToken),
-            operationToken: token);
+            operationCancellationToken => origins.ToListAsync(operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var warm = await NativeOperationComparison.MeasureAsync(
             "V16-warm",
             host,
             database,
             measurements,
-            operationToken => origins.ToListAsync(operationToken),
-            operationToken: token);
+            operationCancellationToken => origins.ToListAsync(operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var owned = await NativeOperationComparison.MeasureAsync(
             "V17-private-projection",
             host,
             database,
             measurements,
-            operationToken => privatePage.ToPageAsync(new GraphPageRequest.Offset(0, 4, true), operationToken),
-            operationToken: token);
+            operationCancellationToken =>
+                privatePage.ToPageAsync(new GraphPageRequest.Offset(0, 4, true), operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var composed = await NativeOperationComparison.MeasureAsync(
             "V17-Host-composition",
             host,
             database,
             measurements,
-            operationToken => hostPage.ToPageAsync(new GraphPageRequest.Offset(0, 4, true), operationToken),
-            operationToken: token);
+            operationCancellationToken =>
+                hostPage.ToPageAsync(new GraphPageRequest.Offset(0, 4, true), operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var next = await NativeOperationComparison.MeasureAsync(
             "V17-private-forward-seek",
             host,
             database,
             measurements,
-            operationToken => privatePage.ToPageAsync(
+            operationCancellationToken => privatePage.ToPageAsync(
                 new GraphPageRequest.Seek(
                     owned.After,
                     SeekDirection.Forward,
                     4,
                     true),
-                operationToken),
-            operationToken: token);
+                operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var previous = await NativeOperationComparison.MeasureAsync(
             "V17-private-backward-seek",
             host,
             database,
             measurements,
-            operationToken => privatePage.ToPageAsync(
+            operationCancellationToken => privatePage.ToPageAsync(
                 new GraphPageRequest.Seek(
                     next.Before,
                     SeekDirection.Backward,
                     4,
                     true),
-                operationToken),
-            operationToken: token);
+                operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var empty = await NativeOperationComparison.MeasureAsync(
             "V17-private-empty",
             host,
             database,
             measurements,
-            operationToken => privatePage.ToPageAsync(new GraphPageRequest.Offset(1000, 4, true), operationToken),
-            operationToken: token);
+            operationCancellationToken =>
+                privatePage.ToPageAsync(new GraphPageRequest.Offset(1000, 4, true), operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
-        var firstOwners = await ReadListAsync(origins, token);
-        var privateOwners = await ReadPageAsync(privatePage, candidate, token);
-        var hostOwners = await ReadPageAsync(hostPage, candidate, token);
+        var firstOwners = await ReadListAsync(origins, cancellationToken);
+        var privateOwners = await ReadPageAsync(privatePage, candidate, cancellationToken);
+        var hostOwners = await ReadPageAsync(hostPage, candidate, cancellationToken);
         _output.WriteLine(
             "SET_CANDIDATE_COMPARISON "
             + JsonSerializer.Serialize(
@@ -305,10 +316,10 @@ public sealed class GraphSetCandidateComparisonTests
 
     private static async Task<ReadFacts<long>> ReadListAsync(
         GraphQuery<long> query,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        var context = new GraphQueryReadContext(query.Plan.Options, token);
+        var context = new GraphQueryReadContext(query.Plan.Options, cancellationToken);
         var values = new List<long>();
         long retained = 0;
         Exception? failure = null;
@@ -316,12 +327,12 @@ public sealed class GraphSetCandidateComparisonTests
         try
         {
             GraphQueryQualification.EnsureExecutable(query.Plan.InspectSupport(SetQueryOperation.List));
-            var relation = await query.OpenAsync(context, token);
+            var relation = await query.OpenAsync(context, cancellationToken);
 
             await foreach (var value in relation
                 .Query
                 .AsAsyncEnumerable()
-                .WithCancellation(token))
+                .WithCancellation(cancellationToken))
             {
                 context.Execution.Retain(1);
                 retained++;
@@ -349,10 +360,10 @@ public sealed class GraphSetCandidateComparisonTests
     private static async Task<ReadFacts<T>> ReadPageAsync<T>(
         GraphQuery<T> query,
         bool candidate,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        var context = new GraphQueryReadContext(query.Plan.Options, token, SetQueryOperation.Page);
+        var context = new GraphQueryReadContext(query.Plan.Options, cancellationToken, SetQueryOperation.Page);
         var values = new List<T>();
         var request = new GraphPageRequest.Offset(0, 4, true);
         long retained = 0;
@@ -365,9 +376,9 @@ public sealed class GraphSetCandidateComparisonTests
         try
         {
             GraphQueryQualification.EnsureExecutable(query.Plan.InspectSupport(SetQueryOperation.Page));
-            var relation = await query.OpenAsync(context, token);
+            var relation = await query.OpenAsync(context, cancellationToken);
             var basis = candidate
-                ? await GraphQueryPageBasis<T>.TryOpenAsync(relation, context, token)
+                ? await GraphQueryPageBasis<T>.TryOpenAsync(relation, context, cancellationToken)
                 : null;
 
             copied = basis is not null;
@@ -378,7 +389,7 @@ public sealed class GraphSetCandidateComparisonTests
                 qualification = DescribeBasisShape(relation, context);
             }
 
-            count = basis?.Count ?? await relation.Query.LongCountAsync(token);
+            count = basis?.Count ?? await relation.Query.LongCountAsync(cancellationToken);
             var selected = GraphPagingQuery.Apply(
                 relation.Raw,
                 relation.RawOrder,
@@ -387,10 +398,10 @@ public sealed class GraphSetCandidateComparisonTests
                 context.SupportsLongPageOffsets);
 
             var rows = basis is not null
-                ? basis.ReadAsync(request, null, token)
-                : relation.ReadPageRowsAsync(selected, relation.RawOrder, token);
+                ? basis.ReadAsync(request, null, cancellationToken)
+                : relation.ReadPageRowsAsync(selected, relation.RawOrder, cancellationToken);
 
-            await foreach (var row in rows.WithCancellation(token))
+            await foreach (var row in rows.WithCancellation(cancellationToken))
             {
                 context.Execution.Retain(1);
                 retained++;

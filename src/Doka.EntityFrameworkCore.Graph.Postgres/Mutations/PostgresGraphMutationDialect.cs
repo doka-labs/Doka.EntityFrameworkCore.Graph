@@ -75,7 +75,7 @@ internal sealed partial class PostgresGraphMutationDialect : GraphRelationalMuta
         // WHY: Local writers share the lifecycle anchor and lock their actual owners separately.
         // Relation protection preserves the bootstrap/DDL boundary without scanning every graph row.
         await using var command = lease.CreateCommand(
-            "LOCK TABLE " + table.Address + " IN ROW SHARE MODE",
+            $$"""LOCK TABLE {{table.Address}} IN ROW SHARE MODE""",
             cancellationToken);
 
         await command
@@ -87,46 +87,42 @@ internal sealed partial class PostgresGraphMutationDialect : GraphRelationalMuta
 
     internal override string SavepointSql(
         string marker
-    ) => "SAVEPOINT " + marker;
+    ) => $$"""SAVEPOINT {{marker}}""";
 
     internal override string RollbackSql(
         string marker
-    ) => "ROLLBACK TO SAVEPOINT " + marker;
+    ) => $$"""ROLLBACK TO SAVEPOINT {{marker}}""";
 
     internal override string ReleaseSql(
         string marker
-    ) => "RELEASE SAVEPOINT " + marker;
+    ) => $$"""RELEASE SAVEPOINT {{marker}}""";
 
     internal override string InsertReturningSql(
         string table,
         IReadOnlyList<string> columns,
         IReadOnlyList<string> slots,
         IReadOnlyList<(string Column, string StoreType)> returning
-    ) =>
-        (columns.Count == 0
-            ? "INSERT INTO " + table + " DEFAULT VALUES"
-            : "INSERT INTO "
-            + table
-            + " ("
-            + string.Join(", ", columns)
-            + ") VALUES ("
-            + string.Join(", ", slots)
-            + ")")
-        + " RETURNING "
-        + string.Join(", ", returning.Select(value => value.Column));
+    ) => $$"""
+        {{
+            (columns.Count == 0
+                ? $$"""INSERT INTO {{table}} DEFAULT VALUES"""
+                : $$"""
+                INSERT INTO {{table}} ({{string.Join(", ", columns)}})
+                VALUES ({{string.Join(", ", slots)}})
+                """)
+        }} RETURNING {{string.Join(", ", returning.Select(value => value.Column))}}
+        """;
 
     internal override string UpdateCountSql(
         string table,
         string assignments,
         string predicate
-    ) =>
-        "UPDATE " + table + " SET " + assignments + " WHERE " + predicate + " RETURNING 1";
+    ) => $$"""UPDATE {{table}} SET {{assignments}} WHERE {{predicate}} RETURNING 1""";
 
     internal override string DeleteCountSql(
         string table,
         string predicate
-    ) =>
-        "DELETE FROM " + table + " WHERE " + predicate + " RETURNING 1";
+    ) => $$"""DELETE FROM {{table}} WHERE {{predicate}} RETURNING 1""";
 
     internal override async ValueTask<bool> IsTransactionActiveAsync(
         GraphRelationalSessionLease lease,

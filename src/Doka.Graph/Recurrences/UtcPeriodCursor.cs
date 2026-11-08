@@ -42,7 +42,7 @@ internal sealed class UtcPeriodCursor : IGraphRecurrenceRangeSource
                 effectiveCoverage);
 
             _occurrences = new UtcPeriodOccurrenceCursor(rule, indices, execution);
-            _hasNext = _occurrences.HasNextFor(default);
+            _hasNext = _occurrences.HasNextFor(CancellationToken.None);
         }
     }
 
@@ -64,8 +64,8 @@ internal sealed class UtcPeriodCursor : IGraphRecurrenceRangeSource
             return UtcPeriodOccurrenceCursor.ConnectedUnion(_rule);
         }
 
-        var occurrence = _occurrences.ReadNextFor(default);
-        _hasNext = _occurrences.HasNextFor(default);
+        var occurrence = _occurrences.ReadNextFor(CancellationToken.None);
+        _hasNext = _occurrences.HasNextFor(CancellationToken.None);
 
         return new GraphRecurrenceSegment(occurrence.OriginalStart, occurrence.OriginalEnd);
     }
@@ -79,7 +79,7 @@ internal sealed class UtcPeriodCursor : IGraphRecurrenceRangeSource
         if (!_connected && _hasNext)
         {
             _occurrences.SkipBefore(endExclusive);
-            _hasNext = _occurrences.HasNextFor(default);
+            _hasNext = _occurrences.HasNextFor(CancellationToken.None);
         }
     }
 

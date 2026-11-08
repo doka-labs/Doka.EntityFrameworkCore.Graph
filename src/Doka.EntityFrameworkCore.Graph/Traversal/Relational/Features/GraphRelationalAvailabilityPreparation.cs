@@ -91,6 +91,8 @@ internal sealed class GraphRelationalAvailabilityPreparation<TNodeKey> : IDispos
                 }
             }
 
+            // WHY: Keep ordered index access to prepare frozen source bindings in their existing order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _descriptor.Sources.Count; index++)
             {
                 var child = _descriptor.Sources[index];
@@ -128,7 +130,7 @@ internal sealed class GraphRelationalAvailabilityPreparation<TNodeKey> : IDispos
         GraphSourceDescriptor source,
         IGraphFeaturePage<TNodeKey> parents,
         AvailabilityPage result,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool skipCleared = false
     )
     {
@@ -140,7 +142,7 @@ internal sealed class GraphRelationalAvailabilityPreparation<TNodeKey> : IDispos
         while (true)
         {
             using var page = await cursor
-                .ReadAsync(128, token)
+                .ReadAsync(128, cancellationToken)
                 .ConfigureAwait(false);
 
             if (page is null)
@@ -150,7 +152,7 @@ internal sealed class GraphRelationalAvailabilityPreparation<TNodeKey> : IDispos
 
             for (var index = 0; index < page.Count; index++)
             {
-                _execution.Checkpoint(token);
+                _execution.Checkpoint(cancellationToken);
                 var value = page.Rows[index];
 
                 if (skipCleared
@@ -173,7 +175,7 @@ internal sealed class GraphRelationalAvailabilityPreparation<TNodeKey> : IDispos
         GraphSourceDescriptor source,
         IGraphFeaturePage<TNodeKey> parents,
         AvailabilityPage result,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         using var cursor = _features.OpenOwnedRecurrences(source, parents);
@@ -181,7 +183,7 @@ internal sealed class GraphRelationalAvailabilityPreparation<TNodeKey> : IDispos
         while (true)
         {
             using var rules = await cursor
-                .ReadAsync(128, token)
+                .ReadAsync(128, cancellationToken)
                 .ConfigureAwait(false);
 
             if (rules is null)
@@ -191,6 +193,8 @@ internal sealed class GraphRelationalAvailabilityPreparation<TNodeKey> : IDispos
 
             using var exceptions = new AvailabilityPage(_execution, rules.Count);
 
+            // WHY: Keep ordered index access to select recurrence children in their stored source order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _descriptor.Sources.Count; index++)
             {
                 var child = _descriptor.Sources[index];
@@ -198,14 +202,14 @@ internal sealed class GraphRelationalAvailabilityPreparation<TNodeKey> : IDispos
                 if (child.Kind is GraphSourceKind.Window
                     && StringComparer.Ordinal.Equals(child.OwnerPath, source.Path))
                 {
-                    await ReadWindowsAsync(child, rules, exceptions, token, skipCleared: true)
+                    await ReadWindowsAsync(child, rules, exceptions, cancellationToken, skipCleared: true)
                         .ConfigureAwait(false);
                 }
             }
 
             for (var index = 0; index < rules.Count; index++)
             {
-                _execution.Checkpoint(token);
+                _execution.Checkpoint(cancellationToken);
                 var row = rules.Rows[index];
 
                 if (row.Values[1] is true)

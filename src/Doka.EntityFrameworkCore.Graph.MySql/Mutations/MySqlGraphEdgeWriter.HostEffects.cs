@@ -101,7 +101,7 @@ internal static partial class MySqlGraphEdgeWriter
                 await PublishAsync(
                         GraphDirectEdgeChangeKind.Removed,
                         previous.Reference,
-                        operationToken: cancellationToken)
+                        operationCancellationToken: cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -122,7 +122,9 @@ internal static partial class MySqlGraphEdgeWriter
 
         if (previous is null)
         {
-            await PublishAsync(GraphDirectEdgeChangeKind.Added, reference, operationToken: cancellationToken)
+            await PublishAsync(GraphDirectEdgeChangeKind.Added,
+                    reference,
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
             return;
@@ -131,10 +133,14 @@ internal static partial class MySqlGraphEdgeWriter
         if (!await HostStructureMatchesAsync(binding, protection, previous, current, reference, cancellationToken)
             .ConfigureAwait(false))
         {
-            await PublishAsync(GraphDirectEdgeChangeKind.Removed, previous.Reference, operationToken: cancellationToken)
+            await PublishAsync(GraphDirectEdgeChangeKind.Removed,
+                    previous.Reference,
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
-            await PublishAsync(GraphDirectEdgeChangeKind.Added, reference, operationToken: cancellationToken)
+            await PublishAsync(GraphDirectEdgeChangeKind.Added,
+                    reference,
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
             return;
@@ -152,7 +158,9 @@ internal static partial class MySqlGraphEdgeWriter
         if (!await HostPropertiesMatchAsync(protection, previous.Row, current, data, cancellationToken)
             .ConfigureAwait(false))
         {
-            await PublishAsync(GraphDirectEdgeChangeKind.DataChanged, reference, operationToken: cancellationToken)
+            await PublishAsync(GraphDirectEdgeChangeKind.DataChanged,
+                    reference,
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -161,12 +169,11 @@ internal static partial class MySqlGraphEdgeWriter
         ValueTask PublishAsync(
             GraphDirectEdgeChangeKind kind,
             EdgeReference<TGraphKey, TNodeKey, TEdgeKey> edge,
-            CancellationToken operationToken
-        ) =>
-            MySqlGraphMutationGroup.Record(
-                protection.Frame,
-                new GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>(0, kind, edge),
-                operationToken: operationToken);
+            CancellationToken operationCancellationToken
+        ) => MySqlGraphMutationGroup.Record(
+            protection.Frame,
+            new GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>(0, kind, edge),
+            operationCancellationToken: operationCancellationToken);
     }
 
     private static async ValueTask<bool> HostStructureMatchesAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -203,30 +210,37 @@ internal static partial class MySqlGraphEdgeWriter
         }
 
         var nodes = MySqlGraphWorksetModelPolicy.NodeKey(binding.Descriptor);
-        var forward = await EqualAsync(before.Reference.Source, reference.Source, operationToken: cancellationToken)
+        var forward = await EqualAsync(before.Reference.Source,
+                    reference.Source,
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false)
-            && await EqualAsync(before.Reference.Target, reference.Target, operationToken: cancellationToken)
+            && await EqualAsync(before.Reference.Target,
+                    reference.Target,
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
         return forward
             || (reference.Kind is EdgeKind.Undirected
-                && await EqualAsync(before.Reference.Source, reference.Target, operationToken: cancellationToken)
+                && await EqualAsync(before.Reference.Source,
+                        reference.Target,
+                        operationCancellationToken: cancellationToken)
                     .ConfigureAwait(false)
-                && await EqualAsync(before.Reference.Target, reference.Source, operationToken: cancellationToken)
+                && await EqualAsync(before.Reference.Target,
+                        reference.Source,
+                        operationCancellationToken: cancellationToken)
                     .ConfigureAwait(false));
 
         async ValueTask<bool> EqualAsync(
             TNodeKey left,
             TNodeKey right,
-            CancellationToken operationToken
-        ) =>
-            await MySqlGraphNativeLiteralEquality
+            CancellationToken operationCancellationToken
+        ) => await MySqlGraphNativeLiteralEquality
                 .CompareKeysAsync(
                     protection.Frame,
                     nodes,
                     MySqlGraphProjection.Split(nodes, left),
                     MySqlGraphProjection.Split(nodes, right),
-                    operationToken)
+                    operationCancellationToken)
                 .ConfigureAwait(false)
             == 0;
     }
@@ -239,10 +253,8 @@ internal static partial class MySqlGraphEdgeWriter
         CancellationToken cancellationToken
     )
     {
-        for (var index = 0; index < properties.Length; index++)
+        foreach (var property in properties)
         {
-            var property = properties[index];
-
             if (!await MySqlGraphVersions
                 .SameMappedAsync(
                     protection,

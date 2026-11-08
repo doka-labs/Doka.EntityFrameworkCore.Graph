@@ -12,12 +12,11 @@ internal sealed partial class SqlServerGraphWorkspaceDialect : GraphRelationalWo
     internal override string InputOrdinalSql(
         string ordinal,
         string storeType
-    ) =>
-        ordinal + " " + storeType + " IDENTITY(1,1) PRIMARY KEY";
+    ) => $$"""{{ordinal}} {{storeType}} IDENTITY(1,1) PRIMARY KEY""";
 
     internal override string CountInputSql(
         string table
-    ) => "SELECT COUNT_BIG(*) FROM " + table;
+    ) => $$"""SELECT COUNT_BIG(*) FROM {{table}}""";
 
     internal override string ReadInputPageSql(
         string table,
@@ -25,34 +24,25 @@ internal sealed partial class SqlServerGraphWorkspaceDialect : GraphRelationalWo
         string ordinal,
         string afterParameter,
         string takeParameter
-    ) => "SELECT TOP ("
-        + takeParameter
-        + ") "
-        + ordinal
-        + ", "
-        + columns
-        + " FROM "
-        + table
-        + " WHERE "
-        + ordinal
-        + " > "
-        + afterParameter
-        + " ORDER BY "
-        + ordinal;
+    ) => $$"""
+        SELECT TOP ({{takeParameter}}) {{ordinal}}, {{columns}}
+        FROM {{table}}
+        WHERE {{ordinal}} > {{afterParameter}}
+        ORDER BY {{ordinal}}
+        """;
 
     internal override string TemporaryName(
         string suffix
-    ) => "#" + suffix;
+    ) => $$"""#{{suffix}}""";
 
     internal override string CreateTemporaryTableSql(
         string quotedName,
         string columns
-    ) =>
-        "CREATE TABLE " + quotedName + " (" + columns + ")";
+    ) => $$"""CREATE TABLE {{quotedName}} ({{columns}})""";
 
     internal override string DropTemporaryTableSql(
         string quotedName
-    ) => "DROP TABLE " + quotedName;
+    ) => $$"""DROP TABLE {{quotedName}}""";
 
     internal override bool CanIndexLookup(
         IReadOnlyList<GraphNativeValueFacts> coordinates
@@ -60,8 +50,11 @@ internal sealed partial class SqlServerGraphWorkspaceDialect : GraphRelationalWo
     {
         var bytes = 0;
 
-        foreach (var coordinate in coordinates)
+        // WHY: Check the complete key width directly in the existing coordinate order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < coordinates.Count; index++)
         {
+            var coordinate = coordinates[index];
             var width = coordinate.Mapping?.StoreTypeNameBase.ToLowerInvariant() switch
             {
                 "bit" or "tinyint" => 1,
@@ -95,15 +88,14 @@ internal sealed partial class SqlServerGraphWorkspaceDialect : GraphRelationalWo
         string quotedTable,
         string quotedIndex,
         string quotedColumns
-    ) => "CREATE NONCLUSTERED INDEX " + quotedIndex + " ON " + quotedTable + " (" + quotedColumns + ")";
+    ) => $$"""CREATE NONCLUSTERED INDEX {{quotedIndex}} ON {{quotedTable}} ({{quotedColumns}})""";
 
     internal override string CollationSql(
         GraphNativeValueFacts value,
         ISqlGenerationHelper sql
-    ) =>
-        value.Collation is { } collation
-            ? " COLLATE " + sql.DelimitIdentifier(collation)
-            : string.Empty;
+    ) => value.Collation is { } collation
+        ? $$""" COLLATE {{sql.DelimitIdentifier(collation)}}"""
+        : string.Empty;
 
     internal override int MaximumParameters(
         GraphRelationalReadSession session
@@ -116,7 +108,6 @@ internal sealed partial class SqlServerGraphWorkspaceDialect : GraphRelationalWo
 
     internal override bool SupportsLongOffsets(
         DbContext context
-    ) =>
-        context.GetService<IQueryCompilationContextFactory>()
-            is GraphRelationalPagingCompilationContextFactory { IsQualified: true };
+    ) => context.GetService<IQueryCompilationContextFactory>()
+        is GraphRelationalPagingCompilationContextFactory { IsQualified: true };
 }

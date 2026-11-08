@@ -33,6 +33,7 @@ internal sealed class CalendarClockMap
 
             // WHY: Every native result is one raw coefficient. Direct inversion avoids constructing
             // partition records for the overwhelmingly common unique clock value.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < offsets.Length; index++)
             {
                 _execution.Checkpoint(cancellationToken);
@@ -126,7 +127,7 @@ internal sealed class CalendarClockMap
         // their images lie within x+/-W, W=maxOffset-minOffset. If uL<0, every existing left
         // image lies >=minOffset>x-W; if uR>M every right image lies <=M+maxOffset<x+W.
         // If uL>M no right image exists; if uR<0 no left image exists, so a two-sided gap is
-        // impossible. Thus both ends of a real two-sided gap lie in [x-W,x+W+1). The +1
+        // impossible. Thus, both ends of a real two-sided gap lie in [x-W,x+W+1). The +1
         // preserves discrete exclusive ends. Artificial working-slab starts have images <=x-W
         // and artificial slab ends have images >=x+W+1, so they cannot fabricate relevant ends.
         // Actual UTC0/M+1 endpoints remain genuine boundaries; missing sides are range failures.
@@ -177,6 +178,8 @@ internal sealed class CalendarClockMap
 
                 var offsets = _snapshot.Offsets;
 
+                // WHY: Probe each exact coefficient image before deciding whether this cell's fault is relevant.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var offsetIndex = 0; offsetIndex < offsets.Length; offsetIndex++)
                 {
                     _execution.Checkpoint(cancellationToken);

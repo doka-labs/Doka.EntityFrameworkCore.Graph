@@ -21,9 +21,8 @@ public sealed class FamilyTreeService
     public GraphReachableQuery<Guid, Guid> AncestorsOf(
         Guid family,
         Guid person
-    ) =>
-        Scope(family)
-            .ReachableTo(person);
+    ) => Scope(family)
+        .ReachableTo(person);
 
     /// <summary>Describes distinct descendants, deduplicating shared descendants in a family diamond.</summary>
     /// <param name="family">The complete family instance.</param>
@@ -32,9 +31,8 @@ public sealed class FamilyTreeService
     public GraphReachableQuery<Guid, Guid> DescendantsOf(
         Guid family,
         Guid person
-    ) =>
-        Scope(family)
-            .ReachableFrom(person);
+    ) => Scope(family)
+        .ReachableFrom(person);
 
     /// <summary>Describes only the directly stored parents of one person.</summary>
     /// <param name="family">The complete family instance.</param>
@@ -43,9 +41,8 @@ public sealed class FamilyTreeService
     public GraphNodeQuery<Guid, Guid> ParentsOf(
         Guid family,
         Guid person
-    ) =>
-        Scope(family)
-            .IncomingNeighborsOf(person);
+    ) => Scope(family)
+        .IncomingNeighborsOf(person);
 
     /// <summary>Describes only the directly stored children of one person.</summary>
     /// <param name="family">The complete family instance.</param>
@@ -54,9 +51,8 @@ public sealed class FamilyTreeService
     public GraphNodeQuery<Guid, Guid> ChildrenOf(
         Guid family,
         Guid person
-    ) =>
-        Scope(family)
-            .OutgoingNeighborsOf(person);
+    ) => Scope(family)
+        .OutgoingNeighborsOf(person);
 
     /// <summary>Explicitly requests ordinary Person objects as no-tracking ancestor output.</summary>
     /// <param name="family">The complete family instance.</param>
@@ -65,9 +61,8 @@ public sealed class FamilyTreeService
     public GraphQuery<Person> AncestorPeople(
         Guid family,
         Guid person
-    ) =>
-        AncestorsOf(family, person)
-            .SelectEntities<Person>();
+    ) => AncestorsOf(family, person)
+        .SelectEntities<Person>();
 
     /// <summary>Ensures one direct parent-to-child relation without changing other parents.</summary>
     /// <param name="family">The complete family instance.</param>
@@ -80,10 +75,9 @@ public sealed class FamilyTreeService
         Guid parent,
         Guid child,
         CancellationToken cancellationToken
-    ) =>
-        Scope(family)
-            .Mutations()
-            .AddEdgeAsync(parent, child, cancellationToken);
+    ) => Scope(family)
+        .Mutations()
+        .AddEdgeAsync(parent, child, cancellationToken);
 
     /// <summary>Ensures a relation while preserving and checking both bound references' family provenance.</summary>
     /// <param name="family">The complete destination family instance.</param>
@@ -119,17 +113,15 @@ public sealed class FamilyTreeService
         Guid parent,
         Guid child,
         CancellationToken cancellationToken
-    ) =>
-        Scope(family)
-            .Mutations()
-            .Edge(parent, child)
-            .RemoveAsync(cancellationToken);
+    ) => Scope(family)
+        .Mutations()
+        .Edge(parent, child)
+        .RemoveAsync(cancellationToken);
 
     private GraphScope<Guid, Guid, SimpleEdgeKey<Guid>> Scope(
         Guid family
-    ) =>
-        _context
-            .Graph<FamilyTreeGraph>()
-            .InGraph(family)
-            .Structural();
+    ) => _context
+        .Graph<FamilyTreeGraph>()
+        .InGraph(family)
+        .Structural();
 }

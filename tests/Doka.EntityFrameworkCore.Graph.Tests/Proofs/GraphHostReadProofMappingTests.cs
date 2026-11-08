@@ -136,6 +136,8 @@ public sealed class GraphHostReadProofMappingTests
         using var context = fixture.Create(model => Configure(model, mode));
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => context.Model);
 
         // Assert
@@ -622,6 +624,8 @@ public sealed class GraphHostReadProofMappingTests
         using var context = fixture.Create(model => ConfigureShared(model, named));
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => GraphModelMapping.GetHostProofIndex(context.Model));
 
         // Assert
@@ -758,6 +762,8 @@ public sealed class GraphHostReadProofMappingTests
         });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => GraphModelMapping.GetHostProofIndex(context.Model));
 
         // Assert
@@ -2599,7 +2605,7 @@ public sealed class GraphHostReadProofMappingTests
 
         // Assert
         Assert.Equal(GraphCreationValueSource.Data, property.ValueSource);
-        Assert.Equal(serverDefault, property.NativeCreation!.HasServerDefault);
+        Assert.Equal(serverDefault, property.NativeCreation.HasServerDefault);
         Assert.False(property.NativeCreation.IsComputed);
         Assert.False(property.NativeCreation.IsServerIdentity);
         Assert.Equal(PropertySaveBehavior.Save, property.NativeCreation.BeforeSaveBehavior);
@@ -2650,7 +2656,7 @@ public sealed class GraphHostReadProofMappingTests
         using var document = JsonDocument.Parse(manifest);
 
         // Assert
-        Assert.False(property.NativeCreation!.HasServerDefault);
+        Assert.False(property.NativeCreation.HasServerDefault);
         Assert.Equal(computed, property.NativeCreation.IsComputed);
         Assert.Equal(identity, property.NativeCreation.IsServerIdentity);
         Assert.Equal(canOmit, property.CanOmitForNativeInsert);

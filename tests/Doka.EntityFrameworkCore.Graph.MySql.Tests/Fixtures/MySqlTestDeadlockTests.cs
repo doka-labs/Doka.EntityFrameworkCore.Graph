@@ -25,26 +25,32 @@ public sealed class MySqlTestDeadlockTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await MySqlTestDeadlock.CreateRowsAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await MySqlTestDeadlock.CreateRowsAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var preparation = new FullScanPreparation();
         await using var writer = database.CreateContext(interceptor: preparation);
-        await writer.Database.OpenConnectionAsync(token);
+        await writer.Database.OpenConnectionAsync(cancellationToken);
         var writerThread = Assert.IsType<MySqlConnection>(writer.Database.GetDbConnection())
             .ServerThread;
 
         await using var observer = database.CreateContext();
-        await observer.Database.OpenConnectionAsync(token);
-        using var execution = CancellationTokenSource.CreateLinkedTokenSource(token);
+        await observer.Database.OpenConnectionAsync(cancellationToken);
+        using var execution = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         // Act
         var abort = MySqlTestDeadlock.AbortHostAsync(
             host,
             writer,
-            async (sql, current) => _ = await host.Database.ExecuteSqlRawAsync(sql, current),
+
+            // WHY: The deadlock operation awaits this Host dispatch before its result and the Host scope complete.
+            // ReSharper disable once AccessToDisposedClosure
+            async (sql, currentCancellationToken) =>
+                _ = await host.Database.ExecuteSqlRawAsync(sql, currentCancellationToken),
             execution.Token);
 
         var prematureWait = ObservePreparationWaitAsync(
@@ -53,7 +59,7 @@ public sealed class MySqlTestDeadlockTests
             writerThread,
             preparation,
             abort,
-            token);
+            cancellationToken);
 
         await Task.WhenAny(abort, prematureWait);
 
@@ -76,7 +82,7 @@ public sealed class MySqlTestDeadlockTests
             Assert.IsType<MySqlException>(actualAbort)
                 .Number);
 
-        Assert.False(await MySqlTestSessionFacts.ReadTransactionActiveAsync(host, token));
+        Assert.False(await MySqlTestSessionFacts.ReadTransactionActiveAsync(host, cancellationToken));
     }
 
     /// <summary>Detects a real premature wait made by the current ballast command, independently of its text.</summary>
@@ -88,33 +94,41 @@ public sealed class MySqlTestDeadlockTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await MySqlTestDeadlock.CreateRowsAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await MySqlTestDeadlock.CreateRowsAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         await using var blocker = database.CreateContext();
-        await using var blocking = await blocker.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var blocking =
+            await blocker.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         await blocker.Database.ExecuteSqlRawAsync(
             "UPDATE `GraphTestDeadlockWeightRows` SET `Value`=4 WHERE `Id`=2",
-            token);
+            cancellationToken);
 
         var preparation = new FullScanPreparation();
         await using var writer = database.CreateContext(interceptor: preparation);
-        await writer.Database.OpenConnectionAsync(token);
+        await writer.Database.OpenConnectionAsync(cancellationToken);
         var writerThread = Assert.IsType<MySqlConnection>(writer.Database.GetDbConnection())
             .ServerThread;
 
         await using var observer = database.CreateContext();
-        await observer.Database.OpenConnectionAsync(token);
-        using var execution = CancellationTokenSource.CreateLinkedTokenSource(token);
+        await observer.Database.OpenConnectionAsync(cancellationToken);
+        using var execution = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var detected = false;
 
         // Act
         var abort = MySqlTestDeadlock.AbortHostAsync(
             host,
             writer,
-            async (sql, current) => _ = await host.Database.ExecuteSqlRawAsync(sql, current),
+
+            // WHY: The deadlock operation awaits this Host dispatch before its result and the Host scope complete.
+            // ReSharper disable once AccessToDisposedClosure
+            async (sql, currentCancellationToken) =>
+                _ = await host.Database.ExecuteSqlRawAsync(sql, currentCancellationToken),
             execution.Token);
 
         var observationFailure = await Record.ExceptionAsync(async () =>
@@ -124,7 +138,7 @@ public sealed class MySqlTestDeadlockTests
                 writerThread,
                 preparation,
                 abort,
-                token));
+                cancellationToken));
 
         var conflictDispatched = preparation.ConflictDispatched;
         await execution.CancelAsync();
@@ -149,16 +163,21 @@ public sealed class MySqlTestDeadlockTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await MySqlTestDeadlock.CreateRowsAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await MySqlTestDeadlock.CreateRowsAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         await using var writer = database.CreateContext();
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
-            await MySqlTestDeadlock.AbortHostAsync(host, writer, static (_, _) => Task.CompletedTask, token));
+            await MySqlTestDeadlock.AbortHostAsync(host,
+                writer,
+                static (_, _) => Task.CompletedTask,
+                cancellationToken));
 
         // Assert
         Assert.IsAssignableFrom<XunitException>(failure);
@@ -172,7 +191,7 @@ public sealed class MySqlTestDeadlockTests
         int writerThread,
         FullScanPreparation preparation,
         Task execution,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = observer
@@ -180,20 +199,25 @@ public sealed class MySqlTestDeadlockTests
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "SELECT 1 FROM information_schema.INNODB_TRX "
-            + "WHERE trx_mysql_thread_id = @thread AND trx_state = 'LOCK WAIT'";
+        command.CommandText = """
+        SELECT 1 FROM information_schema.INNODB_TRX
+        WHERE trx_mysql_thread_id = @thread AND trx_state = 'LOCK WAIT'
+        """;
 
         var thread = command.CreateParameter();
         thread.ParameterName = "@thread";
         thread.Value = writerThread;
         command.Parameters.Add(thread);
 
-        Func<CancellationToken, Task<object?>> read = current => command.ExecuteScalarAsync(current);
+        // WHY: ReadLockObservationAsync awaits this command read before the command owner can be disposed.
+        // ReSharper disable once AccessToDisposedClosure
+        Func<CancellationToken, Task<object?>> read = currentCancellationToken =>
+            command.ExecuteScalarAsync(currentCancellationToken);
 
         while (!execution.IsCompleted
             && !preparation.ConflictDispatched)
         {
-            var waiting = await MySqlTestSessionFacts.ReadLockObservationAsync(gate, read, token);
+            var waiting = await MySqlTestSessionFacts.ReadLockObservationAsync(gate, read, cancellationToken);
 
             // WHY: The conflict update is expected to wait. Only preparation waits prove a broken fixture.
             if (waiting is not null and not DBNull

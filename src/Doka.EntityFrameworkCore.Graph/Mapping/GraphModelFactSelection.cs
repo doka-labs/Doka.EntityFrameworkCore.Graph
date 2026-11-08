@@ -11,6 +11,8 @@ internal static class GraphModelFactSelection
     {
         var properties = new HashSet<IReadOnlyProperty>();
 
+        // WHY: Keep ordered index access to collect the frozen source footprint in its existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < definition.Sources.Count; sourceIndex++)
         {
             var source = definition.Sources[sourceIndex];
@@ -92,6 +94,8 @@ internal static class GraphModelFactSelection
     {
         var properties = new HashSet<IReadOnlyProperty>();
 
+        // WHY: Keep ordered index access to collect the frozen source footprint in its existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < descriptor.Sources.Count; sourceIndex++)
         {
             var source = descriptor.Sources[sourceIndex];
@@ -253,6 +257,8 @@ internal static class GraphModelFactSelection
             properties.UnionWith(key.Properties.Select(property => property.Metadata));
         }
 
+        // WHY: Keep ordered index access to collect selected filter properties in their stored role order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < source.Roles.Count; index++)
         {
             var role = source.Roles[index];

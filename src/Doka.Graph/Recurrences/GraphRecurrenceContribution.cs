@@ -84,25 +84,37 @@ internal static class GraphRecurrenceContribution
     internal static int CompareStarts(
         BigInteger? left,
         BigInteger? right
-    ) => left is { } first
-        ? right is { } second
-            ? first.CompareTo(second)
-            : 1
-        : right is null
-            ? 0
-            : -1;
+    ) => left switch
+    {
+        { } first => right switch
+        {
+            { } second => first.CompareTo(second),
+            _ => 1,
+        },
+        _ => right switch
+        {
+            null => 0,
+            _ => -1,
+        },
+    };
 
     /// <summary>Orders true ends with positive infinity after any finite extended tick.</summary>
     internal static int CompareEnds(
         BigInteger? left,
         BigInteger? right
-    ) => left is { } first
-        ? right is { } second
-            ? first.CompareTo(second)
-            : -1
-        : right is null
-            ? 0
-            : 1;
+    ) => left switch
+    {
+        { } first => right switch
+        {
+            { } second => first.CompareTo(second),
+            _ => -1,
+        },
+        _ => right switch
+        {
+            null => 0,
+            _ => 1,
+        },
+    };
 
     /// <summary>Intersects true domains without substituting operational demand endpoints.</summary>
     internal static GraphJourneyTemporalRange? Intersect(

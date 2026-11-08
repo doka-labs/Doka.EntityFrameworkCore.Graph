@@ -37,7 +37,7 @@ internal static class GraphSetResultKey
             values.Select(value =>
                 Expression.Convert(value, typeof(object))));
 
-        return new Values().Visit(GraphRelationalProjection.Apply(key.Compose, boxed))!;
+        return new Values().Visit(GraphRelationalProjection.Apply(key.Compose, boxed));
     }
 
     /// <summary>Retains bound reference provenance while exposing actual native graph-instance coordinates.</summary>

@@ -10,22 +10,19 @@ internal abstract partial class GraphRelationalEfQueryExecutor : GraphRelational
     protected override IGraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>
         CreateSource<TGraphKey, TNodeKey, TEdgeKey>(
             GraphStructuralRequest<TGraphKey, TNodeKey, TEdgeKey> request
-        ) =>
-        new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, ReadPlatform);
+        ) => new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, ReadPlatform);
 
     /// <inheritdoc />
     protected override IGraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>
         CreateCostSource<TGraphKey, TNodeKey, TEdgeKey, TCost>(
             GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request
-        ) =>
-        new GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>(request, ReadPlatform);
+        ) => new GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKey, TCost>(request, ReadPlatform);
 
     /// <inheritdoc />
     protected override IGraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey>
         CreateJourneySource<TGraphKey, TNodeKey, TEdgeKey>(
             GraphJourneyReadRequest<TGraphKey, TNodeKey, TEdgeKey> request
-        ) =>
-        new GraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, ReadPlatform);
+        ) => new GraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, ReadPlatform);
 
     /// <inheritdoc />
     protected override GraphSupport QualifyCore<TGraphKey, TNodeKey, TEdgeKey>(

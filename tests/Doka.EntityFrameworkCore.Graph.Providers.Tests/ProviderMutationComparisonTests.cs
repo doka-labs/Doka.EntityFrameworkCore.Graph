@@ -27,8 +27,15 @@ public sealed class ProviderMutationComparisonTests
         {
             var data = new TheoryData<string, int, bool>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 for (var source = 0; source < 3; source++)
                 {
                     data.Add(target.Alias, source, false);
@@ -47,8 +54,15 @@ public sealed class ProviderMutationComparisonTests
         {
             var data = new TheoryData<string, int, bool, bool>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 for (var source = 0; source < 3; source++)
                 {
                     data.Add(target.Alias, source, false, false);
@@ -69,8 +83,15 @@ public sealed class ProviderMutationComparisonTests
         {
             var data = new TheoryData<string, bool>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 data.Add(target.Alias, false);
                 data.Add(target.Alias, true);
             }
@@ -90,13 +111,13 @@ public sealed class ProviderMutationComparisonTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token);
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = ProviderSeed
             .Scope(host)
@@ -115,11 +136,11 @@ public sealed class ProviderMutationComparisonTests
                             ? 2L
                             : 3L)));
 
-        var rows = await query.ToListAsync(token);
+        var rows = await query.ToListAsync(cancellationToken);
         var operation = source switch
         {
             0 => writer.CreateCorrelatedEdges(rows),
-            1 => writer.CreateCorrelatedEdges(Stream(rows, token)),
+            1 => writer.CreateCorrelatedEdges(Stream(rows, cancellationToken)),
             _ => writer.CreateCorrelatedEdgesFrom(query),
         };
 
@@ -128,17 +149,17 @@ public sealed class ProviderMutationComparisonTests
 
         // Act
         var receipt = await operation.ExecuteWithReferencesAsync(
-            async (references, cancellation) =>
+            async (references, callbackCancellationToken) =>
             {
-                created = await references.ToListAsync(cancellation);
-                inputTables = await InputTablesAsync(host, database.Target, cancellation);
+                created = await references.ToListAsync(callbackCancellationToken);
+                inputTables = await InputTablesAsync(host, database.Target, callbackCancellationToken);
             },
-            token);
+            cancellationToken);
 
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToDictionaryAsync(row => row.Id, token);
+            .ToDictionaryAsync(row => row.Id, cancellationToken);
 
         // Assert
         Assert.Equal(new GraphCreateBatchReceipt(2), receipt);
@@ -188,13 +209,13 @@ public sealed class ProviderMutationComparisonTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token);
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = ProviderSeed
             .Scope(host)
@@ -213,12 +234,12 @@ public sealed class ProviderMutationComparisonTests
                         new EdgeInput<long>(row.Source, row.Target),
                         GraphValue.Specified<ProviderEdgeData>(new ProviderEdgeData(row.Correlation))));
 
-            var rows = await query.ToListAsync(token);
+            var rows = await query.ToListAsync(cancellationToken);
             var dataWriter = writer.WithData(ProviderGraph.EdgeData);
             operation = source switch
             {
                 0 => dataWriter.CreateEdges(rows),
-                1 => dataWriter.CreateEdges(Stream(rows, token)),
+                1 => dataWriter.CreateEdges(Stream(rows, cancellationToken)),
                 _ => dataWriter.CreateEdgesFrom(query),
             };
         }
@@ -229,11 +250,11 @@ public sealed class ProviderMutationComparisonTests
                 .OrderBy(row => row.Id)
                 .Select(row => new EdgeInput<long>(row.Source, row.Target));
 
-            var rows = await query.ToListAsync(token);
+            var rows = await query.ToListAsync(cancellationToken);
             operation = source switch
             {
                 0 => writer.CreateEdges(rows),
-                1 => writer.CreateEdges(Stream(rows, token)),
+                1 => writer.CreateEdges(Stream(rows, cancellationToken)),
                 _ => writer.CreateEdgesFrom(query),
             };
         }
@@ -245,20 +266,20 @@ public sealed class ProviderMutationComparisonTests
         await writer
             .WithDirectChanges()
             .ExecuteAsync(
-                async (_, cancellation) =>
+                async (_, callbackCancellationToken) =>
                 {
-                    receipt = await operation.ExecuteAsync(cancellation);
+                    receipt = await operation.ExecuteAsync(callbackCancellationToken);
                 },
-                async (_, cancellation) =>
+                async (_, callbackCancellationToken) =>
                 {
-                    inputTables = await InputTablesAsync(host, database.Target, cancellation);
+                    inputTables = await InputTablesAsync(host, database.Target, callbackCancellationToken);
                 },
-                token);
+                cancellationToken);
 
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new GraphCreateBatchReceipt(2), receipt);
@@ -299,13 +320,13 @@ public sealed class ProviderMutationComparisonTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token);
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var expected = new InvalidOperationException("The finite source failed while releasing its final owner.");
         var source = new FailingDisposalSource(expected);
@@ -316,11 +337,11 @@ public sealed class ProviderMutationComparisonTests
             .CreateEdges(source);
 
         // Act
-        var failure = await Record.ExceptionAsync(() => operation.ExecuteAsync(token));
+        var failure = await Record.ExceptionAsync(() => operation.ExecuteAsync(cancellationToken));
         var stored = await host
             .Edges
             .AsNoTracking()
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Same(expected, failure);
@@ -339,13 +360,13 @@ public sealed class ProviderMutationComparisonTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
             ProviderSeed.Edge(12, 2, 4),
             ProviderSeed.Edge(13, 1, 3),
@@ -355,7 +376,7 @@ public sealed class ProviderMutationComparisonTests
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var options = new GraphQueryOptions
         {
@@ -386,39 +407,39 @@ public sealed class ProviderMutationComparisonTests
         await writer
             .WithReachabilityDelta(selected)
             .ExecuteAsync(
-                async (group, cancellation) =>
+                async (group, callbackCancellationToken) =>
                 {
                     await group
                         .Edge(12L)
-                        .RemoveAsync(cancellation);
+                        .RemoveAsync(callbackCancellationToken);
 
-                    await group.AddNamedEdgeAsync(17L, new EdgeInput<long>(2, 5), cancellation);
+                    await group.AddNamedEdgeAsync(17L, new EdgeInput<long>(2, 5), callbackCancellationToken);
                     await group
                         .Node(3L)
-                        .DetachAsync(cancellation);
+                        .DetachAsync(callbackCancellationToken);
                 },
-                async (effects, cancellation) =>
+                async (effects, callbackCancellationToken) =>
                 {
                     added = await effects.Reachability!
                         .Added
                         .Where(pair => pair.Source.Key == 1L)
                         .Select(pair => pair.Target.Key)
-                        .ToListAsync(cancellation);
+                        .ToListAsync(callbackCancellationToken);
 
                     removed = await effects
                         .Reachability
                         .Removed
                         .Where(pair => pair.Source.Key == 1L)
                         .Select(pair => pair.Target.Key)
-                        .ToListAsync(cancellation);
+                        .ToListAsync(callbackCancellationToken);
                 },
-                token);
+                cancellationToken);
 
         var reached = await ProviderSeed
             .Scope(host)
             .ReachableFrom(1L)
             .Select(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new long[] { 5 }, added.Order());
@@ -467,13 +488,13 @@ public sealed class ProviderMutationComparisonTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 2));
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 2));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var options = new GraphQueryOptions
         {
@@ -499,17 +520,17 @@ public sealed class ProviderMutationComparisonTests
         await writer
             .WithReachabilityDelta(writer.ReachabilityDelta())
             .ExecuteAsync(
-                async (group, cancellation) =>
+                async (group, callbackCancellationToken) =>
                 {
                     await group
                         .Node(1L)
-                        .DetachAsync(cancellation);
+                        .DetachAsync(callbackCancellationToken);
                 },
-                async (effects, cancellation) =>
+                async (effects, callbackCancellationToken) =>
                 {
-                    removed = await effects.Reachability!.Removed.ToListAsync(cancellation);
+                    removed = await effects.Reachability!.Removed.ToListAsync(callbackCancellationToken);
                 },
-                token);
+                cancellationToken);
 
         // Assert
         var lost = Assert.Single(removed);
@@ -527,13 +548,13 @@ public sealed class ProviderMutationComparisonTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 2));
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 2));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         await host
             .Inputs
@@ -541,7 +562,7 @@ public sealed class ProviderMutationComparisonTests
             .ExecuteUpdateAsync(
                 update => update
                     .SetProperty(row => row.Source, 1L),
-                token);
+                cancellationToken);
 
         var options = new GraphQueryOptions
         {
@@ -563,6 +584,8 @@ public sealed class ProviderMutationComparisonTests
 
         var selection = writer
             .ReachabilityDelta()
+            // WHY: The awaited mutation group consumes this captured Host query before the Host scope is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             .Sources(node => host.Inputs.Any(row => row.Source == node.Key));
 
         List<long> added = [];
@@ -572,31 +595,31 @@ public sealed class ProviderMutationComparisonTests
         await writer
             .WithReachabilityDelta(selection)
             .ExecuteAsync(
-                async (group, cancellation) =>
+                async (group, callbackCancellationToken) =>
                 {
-                    await group.AddNamedEdgeAsync(12L, new EdgeInput<long>(1, 3), cancellation);
+                    await group.AddNamedEdgeAsync(12L, new EdgeInput<long>(1, 3), callbackCancellationToken);
                     await host
                         .Inputs
                         .Where(row => row.Id == 1)
                         .ExecuteUpdateAsync(
                             update => update
                                 .SetProperty(row => row.Source, 99L),
-                            cancellation);
+                            callbackCancellationToken);
                 },
-                async (effects, cancellation) =>
+                async (effects, callbackCancellationToken) =>
                 {
                     added = await effects.Reachability!
                         .Added
                         .Select(pair => pair.Target.Key)
-                        .ToListAsync(cancellation);
+                        .ToListAsync(callbackCancellationToken);
 
                     removed = await effects
                         .Reachability
                         .Removed
                         .Select(pair => pair.Target.Key)
-                        .ToListAsync(cancellation);
+                        .ToListAsync(callbackCancellationToken);
                 },
-                token);
+                cancellationToken);
 
         // Assert
         Assert.Empty(added);
@@ -613,13 +636,13 @@ public sealed class ProviderMutationComparisonTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 2));
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 2));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         await host
             .Inputs
@@ -627,7 +650,7 @@ public sealed class ProviderMutationComparisonTests
             .ExecuteUpdateAsync(
                 update => update
                     .SetProperty(row => row.Correlation, "outer-prefix"),
-                token);
+                cancellationToken);
 
         var options = new GraphQueryOptions
         {
@@ -654,31 +677,31 @@ public sealed class ProviderMutationComparisonTests
         var failure = await Record.ExceptionAsync(() => writer
             .WithReachabilityDelta(writer.ReachabilityDelta())
             .ExecuteAsync(
-                async (group, cancellation) =>
+                async (group, callbackCancellationToken) =>
                 {
                     await group
                         .Edge(11L)
-                        .RemoveAsync(cancellation);
+                        .RemoveAsync(callbackCancellationToken);
                 },
-                async (effects, cancellation) =>
+                async (effects, callbackCancellationToken) =>
                 {
-                    observed = await effects.Reachability!.Removed.LongCountAsync(cancellation);
+                    observed = await effects.Reachability!.Removed.LongCountAsync(callbackCancellationToken);
 
                     throw expected;
                 },
-                token));
+                cancellationToken));
 
         var stored = await host
             .Edges
             .AsNoTracking()
             .Select(row => row.Id)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var prefix = await host
             .Inputs
             .Where(row => row.Id == 1)
             .Select(row => row.Correlation)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Same(expected, failure);
@@ -692,7 +715,7 @@ public sealed class ProviderMutationComparisonTests
     private static async Task<long> InputTablesAsync(
         DbContext host,
         ProviderTarget target,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = host
@@ -701,17 +724,26 @@ public sealed class ProviderMutationComparisonTests
             .CreateCommand();
 
         command.Transaction = host.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = target.IsSqlite
-            ? "SELECT COUNT(*) FROM sqlite_temp_master WHERE type = 'table' AND name LIKE 'dg_input_%'"
-            : target.IsPostgres
-                ? "SELECT COUNT(*) FROM pg_catalog.pg_class WHERE relnamespace = pg_my_temp_schema() "
-                + "AND relname LIKE 'dg_input_%'"
-                : "SELECT COUNT_BIG(*) FROM tempdb.sys.tables AS t WHERE t.name LIKE '#dg_input_%' "
-                + "AND EXISTS (SELECT 1 FROM sys.dm_tran_locks AS l WHERE l.request_session_id = @@SPID "
-                + "AND l.resource_database_id = DB_ID('tempdb') "
-                + "AND l.resource_associated_entity_id = t.object_id)";
+        command.CommandText = true switch
+        {
+            _ when target.IsSqlite =>
+                "SELECT COUNT(*) FROM sqlite_temp_master WHERE type = 'table' AND name LIKE 'dg_input_%'",
+            _ when target.IsPostgres => """
+            SELECT COUNT(*)
+            FROM pg_catalog.pg_class
+            WHERE relnamespace = pg_my_temp_schema() AND relname LIKE 'dg_input_%'
+            """,
+            _ => """
+                SELECT COUNT_BIG(*)
+                FROM tempdb.sys.tables AS t
+                WHERE t.name LIKE '#dg_input_%' AND EXISTS (SELECT 1
+                FROM sys.dm_tran_locks AS l
+                WHERE l.request_session_id = @@SPID AND l.resource_database_id = DB_ID('tempdb')
+                AND l.resource_associated_entity_id = t.object_id)
+                """,
+        };
 
-        var count = await command.ExecuteScalarAsync(token);
+        var count = await command.ExecuteScalarAsync(cancellationToken);
 
         return Convert.ToInt64(count, CultureInfo.InvariantCulture);
     }
@@ -723,6 +755,8 @@ public sealed class ProviderMutationComparisonTests
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        // WHY: Read the caller-owned indexed rows in order, retaining cancellation checks at each yield.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < rows.Count; index++)
         {
             await Task.CompletedTask;

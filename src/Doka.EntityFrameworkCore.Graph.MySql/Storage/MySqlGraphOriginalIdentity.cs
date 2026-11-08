@@ -7,8 +7,7 @@ internal static class MySqlGraphOriginalIdentity
     internal static GraphConstantValue KindConstant(
         GraphSourceDescriptor source,
         EdgeKind kind
-    ) =>
-        source.Roles.Single(role => role.Kind is GraphRoleKind.EdgeKind
+    ) => source.Roles.Single(role => role.Kind is GraphRoleKind.EdgeKind
                 && role.Name == kind.ToString())
             .Constant
         ?? throw Unqualified("A mapped structural kind has no declared native constant.");
@@ -99,8 +98,7 @@ internal static class MySqlGraphOriginalIdentity
         GraphKeyDescriptor childKey,
         Expression featureRow,
         Func<GraphSourceDescriptor, IQueryable> currentRoot
-    ) =>
-        FeatureOwnerCore(descriptor, owner, ownerRow, childKey, featureRow, OrdinaryPrincipal(currentRoot));
+    ) => FeatureOwnerCore(descriptor, owner, ownerRow, childKey, featureRow, OrdinaryPrincipal(currentRoot));
 
     /// <summary>Matches complete simple-owner coordinates through actual observed endpoint relations.</summary>
     internal static Expression FeatureOwnerObserved(
@@ -110,8 +108,7 @@ internal static class MySqlGraphOriginalIdentity
         GraphKeyDescriptor childKey,
         Expression featureRow,
         Func<GraphSourceDescriptor, GraphKeyDescriptor, MySqlGraphObservedRelation> observed
-    ) =>
-        FeatureOwnerCore(descriptor, owner, ownerRow, childKey, featureRow, ObservedPrincipal(descriptor, observed));
+    ) => FeatureOwnerCore(descriptor, owner, ownerRow, childKey, featureRow, ObservedPrincipal(descriptor, observed));
 
     private static BinaryExpression FeatureOwnerCore(
         GraphModelDescriptor descriptor,
@@ -234,6 +231,9 @@ internal static class MySqlGraphOriginalIdentity
     {
         Expression conflict = Expression.Constant(false);
 
+        // WHY: DifferentClaim folds descriptor.Sources operands into the native expression tree in their current
+        // order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < descriptor.Sources.Count; index++)
         {
             var source = descriptor.Sources[index];
@@ -259,39 +259,37 @@ internal static class MySqlGraphOriginalIdentity
 
     private static PrincipalJoin OrdinaryPrincipal(
         Func<GraphSourceDescriptor, IQueryable> currentRoot
-    ) =>
-        (_, _, principal, name, body) =>
-        {
-            var root = currentRoot(principal);
-            var row = Expression.Parameter(root.ElementType, name);
+    ) => (_, _, principal, name, body) =>
+    {
+        var root = currentRoot(principal);
+        var row = Expression.Parameter(root.ElementType, name);
 
-            return MySqlGraphSourceQuery.Any(root, Expression.Lambda(body(row), row));
-        };
+        return MySqlGraphSourceQuery.Any(root, Expression.Lambda(body(row), row));
+    };
 
     private static PrincipalJoin ObservedPrincipal(
         GraphModelDescriptor descriptor,
         Func<GraphSourceDescriptor, GraphKeyDescriptor, MySqlGraphObservedRelation> observed
-    ) =>
-        (dependent, endpoint, principal, name, body) =>
+    ) => (dependent, endpoint, principal, name, body) =>
+    {
+        var actual = dependent ?? throw Unqualified("An observed join requires its actual dependent occurrence.");
+        var relation = observed(actual, endpoint);
+        relation.RequireCurrent(relation.Frame, descriptor);
+
+        if (!ReferenceEquals(relation.Layout.DependentSource, actual)
+            || !ReferenceEquals(relation.Layout.Endpoint, endpoint)
+            || !ReferenceEquals(relation.Layout.Source, principal))
         {
-            var actual = dependent ?? throw Unqualified("An observed join requires its actual dependent occurrence.");
-            var relation = observed(actual, endpoint);
-            relation.RequireCurrent(relation.Frame, descriptor);
+            throw Unqualified("An observed join differs from its actual dependent, endpoint or principal.");
+        }
 
-            if (!ReferenceEquals(relation.Layout.DependentSource, actual)
-                || !ReferenceEquals(relation.Layout.Endpoint, endpoint)
-                || !ReferenceEquals(relation.Layout.Source, principal))
-            {
-                throw Unqualified("An observed join differs from its actual dependent, endpoint or principal.");
-            }
+        var root = relation.Query;
+        var original = Expression.Parameter(principal.Metadata.ClrType, name);
+        var carrier = Expression.Parameter(root.ElementType, name + "Carrier");
+        var predicate = MySqlGraphSourceQuery.RemapObserved(relation.Layout, original, carrier, body(original));
 
-            var root = relation.Query;
-            var original = Expression.Parameter(principal.Metadata.ClrType, name);
-            var carrier = Expression.Parameter(root.ElementType, name + "Carrier");
-            var predicate = MySqlGraphSourceQuery.RemapObserved(relation.Layout, original, carrier, body(original));
-
-            return MySqlGraphSourceQuery.Any(root, Expression.Lambda(predicate, carrier));
-        };
+        return MySqlGraphSourceQuery.Any(root, Expression.Lambda(predicate, carrier));
+    };
 
     /// <summary>Shares complete native endpoint equality, including principal joins and literal families.</summary>
     internal static Expression EqualEndpoint(
@@ -301,16 +299,15 @@ internal static class MySqlGraphOriginalIdentity
         GraphKeyDescriptor second,
         Expression right,
         Func<GraphSourceDescriptor, IQueryable> currentRoot
-    ) =>
-        EqualEndpointCore(
-            descriptor,
-            null,
-            first,
-            left,
-            null,
-            second,
-            right,
-            OrdinaryPrincipal(currentRoot));
+    ) => EqualEndpointCore(
+        descriptor,
+        null,
+        first,
+        left,
+        null,
+        second,
+        right,
+        OrdinaryPrincipal(currentRoot));
 
     /// <summary>Uses genuine observed relations for exact endpoint occurrences in the same equality core.</summary>
     internal static Expression EqualEndpointObserved(
@@ -429,6 +426,9 @@ internal static class MySqlGraphOriginalIdentity
 
         Expression predicate = Expression.Constant(true);
 
+        // WHY: EqualEndpointFeature folds endpoint.Components operands into the native expression tree in their
+        // current order.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < endpoint.Components.Count; index++)
         {
             var component = endpoint.Components[index];
@@ -475,8 +475,7 @@ internal static class MySqlGraphOriginalIdentity
 
     private static GraphQueryException Unqualified(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     private delegate Expression PrincipalJoin(
         GraphSourceDescriptor? dependent,

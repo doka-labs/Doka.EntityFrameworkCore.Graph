@@ -37,8 +37,9 @@ public sealed class GraphCheckInventoryTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, cancellationToken);
 
         // Act
         bool matched;
@@ -50,7 +51,7 @@ public sealed class GraphCheckInventoryTests
             ansiQuotes,
             new Dictionary<string, IProperty>(),
             execution,
-            token))
+            cancellationToken))
         {
             matched = inventory.Observe(actual);
             complete = inventory.Complete;
@@ -67,15 +68,17 @@ public sealed class GraphCheckInventoryTests
     public void CatalogPredicatesConsumeDistinctDeclarations()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, cancellationToken);
+
         using var inventory = new MySqlGraphCheckGrammar.Inventory(
             ["`First` > 0", "`Second` > 0"],
             false,
             false,
             new Dictionary<string, IProperty>(),
             execution,
-            token);
+            cancellationToken);
 
         // Act
         var secondAccepted = inventory.Observe("((`Second` > 0))");
@@ -97,15 +100,17 @@ public sealed class GraphCheckInventoryTests
     public void IdenticalDeclarationsStillRequireDistinctCatalogEntries()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, cancellationToken);
+
         using var inventory = new MySqlGraphCheckGrammar.Inventory(
             ["`Owner` > 0", "`Owner` > 0"],
             false,
             false,
             new Dictionary<string, IProperty>(),
             execution,
-            token);
+            cancellationToken);
 
         // Act
         var firstAccepted = inventory.Observe("`Owner` > 0");
@@ -125,8 +130,9 @@ public sealed class GraphCheckInventoryTests
     public void GeneratedFallbackReusesUnconsumedDeclarationsAcrossCatalogRows()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 1000 }, cancellationToken);
 
         // Act
         bool secondAccepted;
@@ -142,7 +148,7 @@ public sealed class GraphCheckInventoryTests
             false,
             new Dictionary<string, IProperty>(),
             execution,
-            token))
+            cancellationToken))
         {
             secondAccepted = inventory.Observe(
                 "`Owner` = CONVERT(0x6163 USING utf8mb4) COLLATE utf8mb4_unicode_ci");
@@ -165,8 +171,9 @@ public sealed class GraphCheckInventoryTests
     public void FailedInventoryConstructionReleasesPartialState()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 30 }, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 30 }, cancellationToken);
 
         // Act
         var failure = Record.Exception(() =>
@@ -177,7 +184,7 @@ public sealed class GraphCheckInventoryTests
                 false,
                 new Dictionary<string, IProperty>(),
                 execution,
-                token);
+                cancellationToken);
         });
 
         // Assert
@@ -194,15 +201,17 @@ public sealed class GraphCheckInventoryTests
     public void FailedCatalogPreparationReleasesBothOwners()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 20 }, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 20 }, cancellationToken);
+
         var inventory = new MySqlGraphCheckGrammar.Inventory(
             ["`Owner` > 0"],
             false,
             false,
             new Dictionary<string, IProperty>(),
             execution,
-            token);
+            cancellationToken);
 
         // Act
         var failure = Record.Exception(() =>

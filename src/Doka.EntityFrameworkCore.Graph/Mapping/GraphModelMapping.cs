@@ -27,9 +27,9 @@ internal static class GraphModelMapping
             .Select(annotation => annotation.Name)
             .ToArray();
 
-        for (var index = 0; index < previous.Length; index++)
+        foreach (var name in previous)
         {
-            mutable.RemoveAnnotation(previous[index]);
+            mutable.RemoveAnnotation(name);
         }
 
         mutable.SetAnnotation(GraphCompiledModelBindings.AccessTypesAnnotationName, pending.Descriptors.Count);

@@ -37,6 +37,7 @@ internal static class GraphPathReconstruction
             steps = new GraphStep<TGraphKey, TNodeKey, TEdgeKey>[length];
             index = targetIndex;
 
+            // WHY: Walking predecessors backward fills the destination backward to preserve forward path order.
             for (var offset = length - 1; offset >= 0; offset--)
             {
                 execution.Checkpoint();
@@ -106,6 +107,7 @@ internal static class GraphPathReconstruction
             steps = new GraphStep<TGraphKey, TNodeKey, TEdgeKey>[length];
             index = targetIndex;
 
+            // WHY: Walking predecessors backward fills the destination backward to preserve forward path order.
             for (var offset = length - 1; offset >= 0; offset--)
             {
                 execution.Checkpoint();

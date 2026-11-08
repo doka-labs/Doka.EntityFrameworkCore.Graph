@@ -22,8 +22,13 @@ public sealed class GraphWorksetReaderCleanupTests
         {
             var cases = new TheoryData<string, string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var stage in new[]
                     {
                         "indexes",
@@ -55,8 +60,13 @@ public sealed class GraphWorksetReaderCleanupTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "read");
                 cases.Add(target.Alias, "cancel");
                 cases.Add(target.Alias, "cleanup");
@@ -263,7 +273,7 @@ public sealed class GraphWorksetReaderCleanupTests
 
         var rowsBeforeCleanup = await ScalarAsync(
             context,
-            "SELECT COUNT(*) FROM " + native.VisitedTable,
+            $$"""SELECT COUNT(*) FROM {{native.VisitedTable}}""",
             cancellationToken);
 
         interceptor.FailDrops = true;
@@ -278,7 +288,7 @@ public sealed class GraphWorksetReaderCleanupTests
         await context.Database.OpenConnectionAsync(cancellationToken);
         var replacementThread = ((MySqlConnection)context.Database.GetDbConnection()).ServerThread;
         var gone = await Record.ExceptionAsync(async () =>
-            await ScalarAsync(context, "SELECT COUNT(*) FROM " + native.VisitedTable, cancellationToken));
+            await ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{native.VisitedTable}}""", cancellationToken));
 
         // Assert
         AssertObservation(error, primary, cleanup, "warnings", schedule);
@@ -544,8 +554,7 @@ public sealed class GraphWorksetReaderCleanupTests
             byte[]? buffer,
             int start,
             int length
-        ) =>
-            Inner.GetBytes(ordinal, offset, buffer, start, length);
+        ) => Inner.GetBytes(ordinal, offset, buffer, start, length);
 
         /// <inheritdoc />
         public override char GetChar(
@@ -559,8 +568,7 @@ public sealed class GraphWorksetReaderCleanupTests
             char[]? buffer,
             int start,
             int length
-        ) =>
-            Inner.GetChars(ordinal, offset, buffer, start, length);
+        ) => Inner.GetChars(ordinal, offset, buffer, start, length);
 
         /// <inheritdoc />
         public override string GetDataTypeName(
@@ -583,8 +591,7 @@ public sealed class GraphWorksetReaderCleanupTests
         ) => Inner.GetDouble(ordinal);
 
         /// <inheritdoc />
-        public override IEnumerator GetEnumerator() =>
-            ((IEnumerable)Inner).GetEnumerator();
+        public override IEnumerator GetEnumerator() => ((IEnumerable)Inner).GetEnumerator();
 
         /// <inheritdoc />
         public override Type GetFieldType(
@@ -652,8 +659,7 @@ public sealed class GraphWorksetReaderCleanupTests
         /// <inheritdoc />
         public override Task<bool> NextResultAsync(
             CancellationToken cancellationToken
-        ) =>
-            Inner.NextResultAsync(cancellationToken);
+        ) => Inner.NextResultAsync(cancellationToken);
 
         /// <inheritdoc />
         public override DataTable? GetSchemaTable() => Inner.GetSchemaTable();
@@ -665,8 +671,8 @@ public sealed class GraphWorksetReaderCleanupTests
         protected override Task CloseReaderAsync() => Inner.CloseAsync();
 
         /// <inheritdoc />
-        public override bool Read() =>
-            throw new InvalidOperationException("The native workset must read asynchronously.");
+        public override bool Read() => throw new InvalidOperationException(
+            "The native workset must read asynchronously.");
 
         /// <inheritdoc />
         public override async Task<bool> ReadAsync(

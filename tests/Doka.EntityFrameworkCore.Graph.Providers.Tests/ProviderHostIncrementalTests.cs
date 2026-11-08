@@ -20,10 +20,16 @@ public sealed class ProviderHostIncrementalTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
-                if (!target.IsSqlite
-                    && !target.IsPostgres)
+                var target = targets[index];
+
+                if (target is { IsSqlite: false, IsPostgres: false })
                 {
                     continue;
                 }
@@ -55,20 +61,20 @@ public sealed class ProviderHostIncrementalTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var small = await ArrangeAsync(target, operation, 8, token);
-        await using var large = await ArrangeAsync(target, operation, 40, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var small = await ArrangeAsync(target, operation, 8, cancellationToken);
+        await using var large = await ArrangeAsync(target, operation, 40, cancellationToken);
         var smallBefore = small.Probe.Capture();
         var largeBefore = large.Probe.Capture();
 
         // Act
-        var smallSaved = await small.Host.SaveGraphHostChangesAsync(small.Host.SaveChangesAsync, token);
+        var smallSaved = await small.Host.SaveGraphHostChangesAsync(small.Host.SaveChangesAsync, cancellationToken);
         var smallWork = small
             .Probe
             .Capture()
             .Since(smallBefore);
 
-        var largeSaved = await large.Host.SaveGraphHostChangesAsync(large.Host.SaveChangesAsync, token);
+        var largeSaved = await large.Host.SaveGraphHostChangesAsync(large.Host.SaveChangesAsync, cancellationToken);
         var largeWork = large
             .Probe
             .Capture()
@@ -76,11 +82,11 @@ public sealed class ProviderHostIncrementalTests
 
         var smallReport = await Scope(small.Host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         var largeReport = await Scope(large.Host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, smallSaved);
@@ -104,23 +110,23 @@ public sealed class ProviderHostIncrementalTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var state = await ArrangeAsync(target, "isolated-node-delete", 8, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var state = await ArrangeAsync(target, "isolated-node-delete", 8, cancellationToken);
         var removed = await state.Host.Database.ExecuteSqlRawAsync(
             "DELETE FROM \"IncrementalAdjacencyMultiArc\"",
-            token);
+            cancellationToken);
 
         // Act
-        var saved = await state.Host.SaveGraphHostChangesAsync(state.Host.SaveChangesAsync, token);
+        var saved = await state.Host.SaveGraphHostChangesAsync(state.Host.SaveChangesAsync, cancellationToken);
         var report = await Scope(state.Host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         var isolatedPresent = await state
             .Host
             .Set<Node>()
             .AsNoTracking()
-            .AnyAsync(row => row.Id == 8, token);
+            .AnyAsync(row => row.Id == 8, cancellationToken);
 
         // Assert
         Assert.Equal(1, removed);
@@ -138,34 +144,36 @@ public sealed class ProviderHostIncrementalTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var state = await ArrangeAsync(target, "edge-update", 8, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var state = await ArrangeAsync(target, "edge-update", 8, cancellationToken);
         var removed = await state.Host.Database.ExecuteSqlRawAsync(
             "DELETE FROM \"IncrementalAdjacencyMultiArc\"",
-            token);
+            cancellationToken);
 
         var callbacks = 0;
 
         // Act
         var failure = await Record.ExceptionAsync(() => state.Host.SaveGraphHostChangesAsync(
-            async cancellation =>
+            async callbackCancellationToken =>
             {
                 callbacks++;
 
-                return await state.Host.SaveChangesAsync(cancellation);
+                // WHY: SaveGraphHostChangesAsync awaits this save callback before the captured Host scope is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                return await state.Host.SaveChangesAsync(callbackCancellationToken);
             },
-            token));
+            cancellationToken));
 
         state.Host.ChangeTracker.Clear();
         var stored = await state
             .Host
             .Set<Edge>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var report = await Scope(state.Host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, removed);
@@ -188,8 +196,8 @@ public sealed class ProviderHostIncrementalTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var state = await ArrangeAsync(target, "node-data", 8, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var state = await ArrangeAsync(target, "node-data", 8, cancellationToken);
         var marker = new InvalidOperationException("Failure after the second distinct Host owner was saved.");
         var callbacks = 0;
 
@@ -197,35 +205,51 @@ public sealed class ProviderHostIncrementalTests
         var failure = await Record.ExceptionAsync(() => Scope(state.Host)
             .Mutations()
             .ExecuteAsync(
-                async (_, cancellation) =>
+                async (_, callbackCancellationToken) =>
                 {
+                    // WHY: The awaited mutation group joins this callback and any nested save before disposing the
+                    // captured Host.
+                    // ReSharper disable once AccessToDisposedClosure
                     await state.Host.SaveGraphHostChangesAsync(
-                        async current =>
+                        async currentCancellationToken =>
                         {
                             callbacks++;
 
-                            return await state.Host.SaveChangesAsync(current);
+                            // WHY: The awaited mutation group joins this callback and any nested save before disposing
+                            // the captured Host.
+                            // ReSharper disable once AccessToDisposedClosure
+                            return await state.Host.SaveChangesAsync(currentCancellationToken);
                         },
-                        cancellation);
+                        callbackCancellationToken);
 
+                    // WHY: The awaited mutation group joins this callback and any nested save before disposing the
+                    // captured Host.
+                    // ReSharper disable once AccessToDisposedClosure
                     var second = await state
                         .Host
                         .Set<Node>()
-                        .SingleAsync(row => row.Id == 2, cancellation);
+                        .SingleAsync(row => row.Id == 2, callbackCancellationToken);
 
                     second.Label = "second-owner";
+
+                    // WHY: The awaited mutation group joins this callback and any nested save before disposing the
+                    // captured Host.
+                    // ReSharper disable once AccessToDisposedClosure
                     await state.Host.SaveGraphHostChangesAsync(
-                        async current =>
+                        async currentCancellationToken =>
                         {
                             callbacks++;
 
-                            return await state.Host.SaveChangesAsync(current);
+                            // WHY: The awaited mutation group joins this callback and any nested save before disposing
+                            // the captured Host.
+                            // ReSharper disable once AccessToDisposedClosure
+                            return await state.Host.SaveChangesAsync(currentCancellationToken);
                         },
-                        cancellation);
+                        callbackCancellationToken);
 
                     throw marker;
                 },
-                token));
+                cancellationToken));
 
         state.Host.ChangeTracker.Clear();
         var labels = await state
@@ -235,11 +259,11 @@ public sealed class ProviderHostIncrementalTests
             .Where(row => row.Id <= 2)
             .OrderBy(row => row.Id)
             .Select(row => row.Label)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var report = await Scope(state.Host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Same(marker, failure);
@@ -253,22 +277,23 @@ public sealed class ProviderHostIncrementalTests
         string target,
         string operation,
         int nodes,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         ProviderNativeCommandProbe? probe = null;
         IncrementalContext? host = null;
 
         try
         {
-            probe = await ProviderNativeCommandProbe.OpenAsync(database, token);
+            probe = await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken);
             host = database.CreateContext<IncrementalContext>(
                 options => new IncrementalContext(options),
                 sharedConnection: probe.Connection);
 
-            await host.Database.EnsureCreatedAsync(token);
-            var transaction = await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, token);
+            await host.Database.EnsureCreatedAsync(cancellationToken);
+            var transaction =
+                await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken);
 
             for (var index = 1; index <= nodes; index++)
             {
@@ -283,7 +308,7 @@ public sealed class ProviderHostIncrementalTests
                     Target = 2,
                 });
 
-            await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+            await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
             host.ChangeTracker.Clear();
 
             switch (operation)
@@ -301,20 +326,20 @@ public sealed class ProviderHostIncrementalTests
                 case "edge-update":
                     (await host
                         .Set<Edge>()
-                        .SingleAsync(token)).Label = "changed";
+                        .SingleAsync(cancellationToken)).Label = "changed";
 
                     break;
                 case "edge-delete":
                     host.Remove(
                         await host
                             .Set<Edge>()
-                            .SingleAsync(token));
+                            .SingleAsync(cancellationToken));
 
                     break;
                 case "node-data":
                     (await host
                         .Set<Node>()
-                        .SingleAsync(row => row.Id == 1, token)).Label = "changed";
+                        .SingleAsync(row => row.Id == 1, cancellationToken)).Label = "changed";
 
                     break;
                 case "node-add":
@@ -325,7 +350,7 @@ public sealed class ProviderHostIncrementalTests
                     host.Remove(
                         await host
                             .Set<Node>()
-                            .SingleAsync(row => row.Id == nodes, token));
+                            .SingleAsync(row => row.Id == nodes, cancellationToken));
 
                     break;
                 default:
@@ -354,10 +379,9 @@ public sealed class ProviderHostIncrementalTests
 
     private static GraphScope<long, long, long> Scope(
         IncrementalContext host
-    ) =>
-        host
-            .Graph<IncrementalGraph>()
-            .InGraph(1L);
+    ) => host
+        .Graph<IncrementalGraph>()
+        .InGraph(1L);
 
     private sealed class IncrementalContext : DbContext
     {

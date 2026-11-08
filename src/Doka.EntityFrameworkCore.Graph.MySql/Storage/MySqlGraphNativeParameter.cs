@@ -233,8 +233,8 @@ internal readonly struct MySqlGraphNativeParameter
     {
         0 or 1 => 0,
         2 or 3 => -1,
-        >= 4 and <= 15 or >= 20 and <= 22 => 8,
-        >= 16 and <= 19 => 16,
+        <= 15 or >= 20 and <= 22 => 8,
+        <= 19 => 16,
         _ => throw InvalidInputPayload(),
     };
 
@@ -406,32 +406,27 @@ internal readonly struct MySqlGraphNativeParameter
         Span<byte> bytes,
         int offset,
         int value
-    ) =>
-        BinaryPrimitives.WriteInt32LittleEndian(bytes[offset..], value);
+    ) => BinaryPrimitives.WriteInt32LittleEndian(bytes[offset..], value);
 
     private static int ReadPayloadInt32(
         ReadOnlySpan<byte> bytes,
         int offset
-    ) =>
-        BinaryPrimitives.ReadInt32LittleEndian(bytes[offset..]);
+    ) => BinaryPrimitives.ReadInt32LittleEndian(bytes[offset..]);
 
     private static void WritePayloadWord(
         Span<byte> bytes,
         int offset,
         long value
-    ) =>
-        BinaryPrimitives.WriteInt64LittleEndian(bytes[offset..], value);
+    ) => BinaryPrimitives.WriteInt64LittleEndian(bytes[offset..], value);
 
     private static long ReadPayloadWord(
         ReadOnlySpan<byte> bytes,
         int offset
-    ) =>
-        BinaryPrimitives.ReadInt64LittleEndian(bytes[offset..]);
+    ) => BinaryPrimitives.ReadInt64LittleEndian(bytes[offset..]);
 
-    private static GraphMutationRejectedException InvalidInputPayload() =>
-        new(
-            GraphMutationRejectionReason.StateInvariantViolation,
-            "The bounded native input payload has no valid exact data-only representation.");
+    private static GraphMutationRejectedException InvalidInputPayload() => new(
+        GraphMutationRejectionReason.StateInvariantViolation,
+        "The bounded native input payload has no valid exact data-only representation.");
 
     /// <summary>Detaches mutable native bytes; immutable driver scalar values retain their representation.</summary>
     internal static object? SnapshotNative(
@@ -444,10 +439,9 @@ internal readonly struct MySqlGraphNativeParameter
     internal static object? SnapshotMappedValue(
         IProperty property,
         object? value
-    ) =>
-        TrySnapshotReplay(value, property.GetRelationalTypeMapping(), out var replay)
-            ? replay
-            : MySqlGraphProjection.Snapshot(property, value);
+    ) => TrySnapshotReplay(value, property.GetRelationalTypeMapping(), out var replay)
+        ? replay
+        : MySqlGraphProjection.Snapshot(property, value);
 
     /// <summary>Compares exact native scalar representation, including binary, floating-point and date
     /// facets.</summary>

@@ -11,14 +11,14 @@ public sealed partial class GraphOnlineRebuildTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, "both", named, false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, "both", named, false, cancellationToken);
         var interrupted = new InvalidOperationException("Leave the first committed activation pending cleanup.");
 
         // Act
         var result = named
-            ? await PendingCleanupAsync(database, NamedScope, interrupted, token)
-            : await PendingCleanupAsync(database, SimpleScope, interrupted, token);
+            ? await PendingCleanupAsync(database, NamedScope, interrupted, cancellationToken)
+            : await PendingCleanupAsync(database, SimpleScope, interrupted, cancellationToken);
 
         // Assert
         Assert.Same(interrupted, result.FirstFailure);
@@ -52,61 +52,61 @@ public sealed partial class GraphOnlineRebuildTests
         NativeDatabase database,
         Func<NativeContext, long, GraphScope<long, string, TEdgeKey>> scope,
         Exception interruption,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TEdgeKey : notnull
     {
         await using var caller = database.CreateContext();
-        await caller.Database.OpenConnectionAsync(token);
+        await caller.Database.OpenConnectionAsync(cancellationToken);
         var firstFailure = await Record.ExceptionAsync(() => scope(caller, 7L)
             .Maintenance()
             .RebuildOnlineAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
                     if (phase.Kind is GraphRebuildPhaseKind.Cleanup)
                     {
                         throw interruption;
                     }
 
-                    await ExecuteAsync(database, scope, phase, cancellation);
+                    await ExecuteAsync(database, scope, phase, callbackCancellationToken);
                 },
-                token));
+                cancellationToken));
 
-        var firstHeader = await ReadOnlineHeaderAsync(caller, token);
-        var firstToken = await ReadOnlineOwnerTokenAsync(caller, token);
+        var firstHeader = await ReadOnlineHeaderAsync(caller, cancellationToken);
+        var firstToken = await ReadOnlineOwnerTokenAsync(caller, cancellationToken);
         var phases = new List<GraphRebuildPhaseKind>();
         var secondFailure = await Record.ExceptionAsync(() => scope(caller, 7L)
             .Maintenance()
             .RebuildOnlineAsync(
-                (phase, cancellation) =>
+                (phase, callbackCancellationToken) =>
                 {
                     phases.Add(phase.Kind);
 
-                    return ExecuteAsync(database, scope, phase, cancellation);
+                    return ExecuteAsync(database, scope, phase, callbackCancellationToken);
                 },
-                token));
+                cancellationToken));
 
-        var preservedHeader = await ReadOnlineHeaderAsync(caller, token);
-        var preservedToken = await ReadOnlineOwnerTokenAsync(caller, token);
+        var preservedHeader = await ReadOnlineHeaderAsync(caller, cancellationToken);
+        var preservedToken = await ReadOnlineOwnerTokenAsync(caller, cancellationToken);
         var before = await scope(caller, 7L)
             .Maintenance()
-            .InspectOnlineRebuildAsync(token);
+            .InspectOnlineRebuildAsync(cancellationToken);
 
-        var activeRead = await ReadPairAsync(database, scope, "first", "second", token);
-        var valid = await ValidateLifecycleAsync(database, scope, token);
+        var activeRead = await ReadPairAsync(database, scope, "first", "second", cancellationToken);
+        var valid = await ValidateLifecycleAsync(database, scope, cancellationToken);
         var recovered = await scope(caller, 7L)
             .Maintenance()
             .RecoverOnlineRebuildAsync(
-                (phase, cancellation) => ExecuteAsync(database, scope, phase, cancellation),
-                token);
+                (phase, callbackCancellationToken) => ExecuteAsync(database, scope, phase, callbackCancellationToken),
+                cancellationToken);
 
         var next = await scope(caller, 7L)
             .Maintenance()
             .RebuildOnlineAsync(
-                (phase, cancellation) => ExecuteAsync(database, scope, phase, cancellation),
-                token);
+                (phase, callbackCancellationToken) => ExecuteAsync(database, scope, phase, callbackCancellationToken),
+                cancellationToken);
 
-        var nextHeader = await ReadOnlineHeaderAsync(caller, token);
+        var nextHeader = await ReadOnlineHeaderAsync(caller, cancellationToken);
 
         return new PendingCleanupResult(
             firstFailure,
@@ -126,7 +126,7 @@ public sealed partial class GraphOnlineRebuildTests
 
     private static async Task<byte[]> ReadOnlineOwnerTokenAsync(
         NativeContext caller,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = caller
@@ -135,7 +135,7 @@ public sealed partial class GraphOnlineRebuildTests
             .CreateCommand();
 
         command.CommandText = "SELECT `OnlineToken` FROM `Maint_Scope` WHERE `S0` = 7";
-        var result = await command.ExecuteScalarAsync(token);
+        var result = await command.ExecuteScalarAsync(cancellationToken);
 
         return result is byte[] { Length: 32 } ownership
             ? ownership

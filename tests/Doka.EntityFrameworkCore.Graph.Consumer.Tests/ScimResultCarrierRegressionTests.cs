@@ -20,13 +20,13 @@ public sealed class ScimResultCarrierRegressionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await ScimMembershipConsumerTests.SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await ScimMembershipConsumerTests.SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var directory = ScimMembershipConsumerTests.DirectoryId;
         var graph = context
@@ -50,13 +50,13 @@ public sealed class ScimResultCarrierRegressionTests
             .Nodes
             .Where(node => node.Graph.Key == directory
                 && node.Key.Kind == ScimResourceKinds.User)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var targets = await graph
             .Edges
             .Where(edge => edge.Target.Kind == ScimResourceKinds.Group)
             .Select(edge => edge.Target)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(selected.GetType(), copied.GetType());

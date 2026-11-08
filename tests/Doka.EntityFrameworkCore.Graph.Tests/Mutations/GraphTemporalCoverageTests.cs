@@ -263,12 +263,11 @@ public sealed class GraphTemporalCoverageTests
     )
         => GraphDurationProfile.Create([new GraphDurationSection.Constant(window, TimeSpan.FromSeconds(seconds))]);
 
-    private static GraphExecutionScope Execution() =>
-        new(
-            new GraphQueryOptions
-            {
-                MaxRetainedSearchStates = 512,
-                MaxExaminedTransitions = 10000,
-            },
-            TestContext.Current.CancellationToken);
+    private static GraphExecutionScope Execution() => new(
+        new GraphQueryOptions
+        {
+            MaxRetainedSearchStates = 512,
+            MaxExaminedTransitions = 10000,
+        },
+        TestContext.Current.CancellationToken);
 }

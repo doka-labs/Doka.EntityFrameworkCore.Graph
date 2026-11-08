@@ -26,8 +26,13 @@ public sealed class GraphTypedPointReaderOwnershipTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var schedule in new[]
                     {
                         "original",
@@ -57,8 +62,13 @@ public sealed class GraphTypedPointReaderOwnershipTests
         {
             var result = new TheoryData<string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias);
             }
 
@@ -73,8 +83,13 @@ public sealed class GraphTypedPointReaderOwnershipTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var schedule in new[]
                     {
                         "current",
@@ -444,8 +459,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
         var hostDisposals = fault.Reader?.DisposeCount;
         var registrations = database.Probe.OpenReaders;
 
-        if (fault.NativeReader is { IsClosed: false }
-            && fault.Reader is { } abandoned)
+        if (fault is { NativeReader.IsClosed: false, Reader: { } abandoned })
         {
             // WHY: Preserve the failed control's real leak observation before isolated fixture cleanup.
             await abandoned.DisposeAsync();
@@ -576,12 +590,25 @@ public sealed class GraphTypedPointReaderOwnershipTests
         inputs.RequireSameSourcePage(next);
         inputs.Dependency.RequireCurrent(frame, binding.Descriptor);
         var wrongRow = Record.Exception(() =>
-            MySqlGraphNativeReadDependency.ObserveSourceRow(frame, binding, page.NativePage, 2));
+            // WHY: Record.Exception completes this dependency check before the captured frame and any captured page are
+            // disposed.
+            // ReSharper disable once AccessToDisposedClosure
+            MySqlGraphNativeReadDependency.ObserveSourceRow(frame, binding,
+                // ReSharper disable once AccessToDisposedClosure
+                page.NativePage, 2));
 
         var wrongPage = Record.Exception(() => inputs.RequireSameSourcePage(foreignPage));
+        // WHY: Record.Exception completes this dependency check before the captured frame and any captured page are
+        // disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var wrongFrame = Record.Exception(() => inputs.Dependency.RequireCurrent(otherFrame, otherBinding.Descriptor));
         var unadmittedBinding = Record.Exception(() =>
-            MySqlGraphNativeReadDependency.ObserveSourceRow(frame, equivalentBinding, page.NativePage, 0));
+            // WHY: Record.Exception completes this dependency check before the captured frame and any captured page are
+            // disposed.
+            // ReSharper disable once AccessToDisposedClosure
+            MySqlGraphNativeReadDependency.ObserveSourceRow(frame, equivalentBinding,
+                // ReSharper disable once AccessToDisposedClosure
+                page.NativePage, 0));
 
         using (var processing = frame.BeginNativeScalarObservation(cancellationToken))
         using (var rows = await MySqlGraphRows<long>.ReadDependencyAsync(
@@ -608,6 +635,9 @@ public sealed class GraphTypedPointReaderOwnershipTests
                 cancellationToken: cancellationToken);
         });
 
+        // WHY: Record.Exception completes this dependency check before the captured frame and any captured page are
+        // disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var released = Record.Exception(() => inputs.Dependency.RequireCurrent(frame, binding.Descriptor));
         otherPage.Dispose();
         otherCurrent.Dispose();
@@ -677,9 +707,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
         await context.Database.OpenConnectionAsync(cancellationToken);
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "CREATE TEMPORARY TABLE `"
-            + name
-            + "` (`Value` bigint NOT NULL) ENGINE=InnoDB",
+            $$"""CREATE TEMPORARY TABLE `{{name}}` (`Value` bigint NOT NULL) ENGINE=InnoDB""",
             cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -726,7 +754,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
         var failure = await Record.ExceptionAsync(async () =>
             await MySqlGraphCommand.ExecuteWorkspaceAsync(
                 frame,
-                "INSERT INTO `" + name + "` (`Value`) VALUES (@value)",
+                $$"""INSERT INTO `{{name}}` (`Value`) VALUES (@value)""",
                 [parameter],
                 dependency,
                 count =>
@@ -744,7 +772,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
         var stored = await ReadWorkspaceInputsAsync(context, name, cancellationToken);
         var dropped = await MySqlGraphCommand.ExecuteCleanupAsync(
             frame.Lease,
-            "DROP TEMPORARY TABLE `" + name + "`",
+            $$"""DROP TEMPORARY TABLE `{{name}}`""",
             null,
             cleanupClock.Token);
 
@@ -874,12 +902,18 @@ public sealed class GraphTypedPointReaderOwnershipTests
 
         // Act
         view.RequireCurrent(frame, binding.Descriptor, source);
+        // WHY: Record.Exception completes this revoked-view check while the captured frame remains owned.
+        // ReSharper disable once AccessToDisposedClosure
         var wrongSource = Record.Exception(() => view.RequireCurrent(frame, binding.Descriptor, otherSource));
         page.Dispose();
         detached.RequireCurrent(frame);
         var retained = MySqlGraphCommand.BindNativeParameter(bindingCommand, detached.Parameter(property, "retained"));
         root.Dispose();
+        // WHY: Record.Exception completes this revoked-view check while the captured frame remains owned.
+        // ReSharper disable once AccessToDisposedClosure
         var releasedView = Record.Exception(() => view.RequireCurrent(frame, binding.Descriptor, source));
+        // WHY: Record.Exception completes this revoked-view check while the captured frame remains owned.
+        // ReSharper disable once AccessToDisposedClosure
         var releasedOperand = Record.Exception(() => detached.RequireCurrent(frame));
         current.Dispose();
         features.Dispose();
@@ -925,7 +959,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
         Exception? failure,
         ReaderFault fault,
         MySqlGraphMutationBoundary boundary,
-        CancellationToken operationToken
+        CancellationToken operationCancellationToken
     )
     {
         switch (schedule)
@@ -941,7 +975,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
                 break;
             case "cancel":
                 Assert.Equal(
-                    operationToken,
+                    operationCancellationToken,
                     Assert.IsAssignableFrom<OperationCanceledException>(failure)
                         .CancellationToken);
 
@@ -1007,17 +1041,18 @@ public sealed class GraphTypedPointReaderOwnershipTests
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO `TypedReaderNodes` (`Id`, `GraphId`)"
-                + " VALUES (1, 7), (2, 7), (3, 7)",
+                """INSERT INTO `TypedReaderNodes` (`Id`, `GraphId`) VALUES (1, 7), (2, 7), (3, 7)""",
                 cancellationToken);
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO `TypedReaderEdges`"
-                + " (`Storage`, `GraphId`, `Id`, `From`, `To`, `Cost`) VALUES"
-                + (longLocator
-                    ? " (1, 7, 11, 1, 2, 0), (2, 7, 12, 2, 3, 0)"
-                    : " (X'01', 7, 11, 1, 2, 0), (X'02', 7, 12, 2, 3, 0)"),
+                $$"""
+                INSERT INTO `TypedReaderEdges` (`Storage`, `GraphId`, `Id`, `From`, `To`, `Cost`) VALUES{{
+                    (longLocator
+                        ? " (1, 7, 11, 1, 2, 0), (2, 7, 12, 2, 3, 0)"
+                        : " (X'01', 7, 11, 1, 2, 0), (X'02', 7, 12, 2, 3, 0)")
+                }}
+                """,
                 cancellationToken);
 
             return database;
@@ -1166,7 +1201,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = "SELECT COUNT(*), COALESCE(SUM(`Value`), 0) FROM `" + name + "`";
+        command.CommandText = $$"""SELECT COUNT(*), COALESCE(SUM(`Value`), 0) FROM `{{name}}`""";
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         Assert.True(await reader.ReadAsync(cancellationToken));
         var result = (Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
@@ -1276,7 +1311,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
         private bool Matches(
             DbCommand command
         ) => Armed
-            && command.CommandText.StartsWith("INSERT INTO `" + _name + "`", StringComparison.Ordinal);
+            && command.CommandText.StartsWith($$"""INSERT INTO `{{_name}}`""", StringComparison.Ordinal);
     }
 
     private sealed class ReaderFault : DbCommandInterceptor
@@ -1326,8 +1361,10 @@ public sealed class GraphTypedPointReaderOwnershipTests
 
             if (_schedule is "redirect" or "binary-in-place")
             {
-                foreach (DbParameter parameter in command.Parameters)
+                // WHY: Inspect the existing native parameters without changing collection membership.
+                for (var parameterIndex = 0; parameterIndex < command.Parameters.Count; parameterIndex++)
                 {
+                    var parameter = command.Parameters[parameterIndex];
                     if (!parameter
                         .ParameterName
                         .TrimStart('@')

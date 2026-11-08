@@ -18,8 +18,13 @@ public sealed class GraphNativePrefixPointTests
         get
         {
             var cases = new TheoryData<string, bool>();
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -34,8 +39,13 @@ public sealed class GraphNativePrefixPointTests
         get
         {
             var cases = new TheoryData<string, string>();
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var mode in new[]
                     {
                         "property",
@@ -128,14 +138,11 @@ public sealed class GraphNativePrefixPointTests
         Assert.Contains(
             point.Parameters,
             parameter => parameter.Name.StartsWith("@point", StringComparison.Ordinal)
-                && parameter.Value is long value
-                && value == 7);
+                && parameter.Value is 7L);
 
         Assert.Contains(
             point.Parameters,
-            parameter => parameter.Name == "@guard0"
-                && parameter.Value is long value
-                && value == 7);
+            parameter => parameter is { Name: "@guard0", Value: 7L });
 
         Assert.All(database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
         Assert.Equal(0L, execution.RetainedRecords);
@@ -216,11 +223,19 @@ public sealed class GraphNativePrefixPointTests
             }
             else if (mode is "uncaptured")
             {
-                failure = Record.Exception(() => range.PrefixPoint(frame, other));
+                // WHY: These rejection checks run inline before the range and either frame are disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                failure = Record.Exception(() => range.PrefixPoint(
+                    // ReSharper disable once AccessToDisposedClosure
+                    frame, other));
             }
             else if (mode is "frame")
             {
-                failure = Record.Exception(() => range.PrefixPoint(otherFrame, scope));
+                // WHY: These rejection checks run inline before the range and either frame are disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                failure = Record.Exception(() => range.PrefixPoint(
+                    // ReSharper disable once AccessToDisposedClosure
+                    otherFrame, scope));
             }
             else if (mode is "dispose")
             {
@@ -316,7 +331,11 @@ public sealed class GraphNativePrefixPointTests
             new Dictionary<IProperty, object?> { [scope] = new PrefixKey(7) },
             cancellationToken))
         {
-            failure = Record.Exception(() => range.PrefixPoint(frame, scope));
+            // WHY: Record.Exception completes this native-prefix check inside the live range and frame scopes.
+            // ReSharper disable once AccessToDisposedClosure
+            failure = Record.Exception(() => range.PrefixPoint(
+                // ReSharper disable once AccessToDisposedClosure
+                frame, scope));
         }
 
         await frame.CompensateAsync(
@@ -407,15 +426,13 @@ public sealed class GraphNativePrefixPointTests
     {
         await using var seed = database.CreateContext();
         await seed.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `PrefixPointRows` (`Scope`, `Id`, `Other`, `Payload`) "
-            + "VALUES (8, 1, 0, 'outside')",
+            """INSERT INTO `PrefixPointRows` (`Scope`, `Id`, `Other`, `Payload`) VALUES (8, 1, 0, 'outside')""",
             cancellationToken);
 
         if (!empty)
         {
             await seed.Database.ExecuteSqlRawAsync(
-                "INSERT INTO `PrefixPointRows` (`Scope`, `Id`, `Other`, `Payload`) "
-                + "VALUES (7, 1, 0, 'inside')",
+                """INSERT INTO `PrefixPointRows` (`Scope`, `Id`, `Other`, `Payload`) VALUES (7, 1, 0, 'inside')""",
                 cancellationToken);
         }
     }

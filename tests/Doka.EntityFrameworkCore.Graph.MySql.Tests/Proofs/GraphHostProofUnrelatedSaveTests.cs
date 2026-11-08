@@ -22,12 +22,14 @@ public sealed class GraphHostProofUnrelatedSaveTests
             var targets = MariaDbTarget.Selected();
             string[] operations = ["add", "update", "delete"];
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
-                for (var operation = 0; operation < operations.Length; operation++)
+                foreach (var operationValue in operations)
                 {
-                    cases.Add(targets[index].Alias, operations[operation], false);
-                    cases.Add(targets[index].Alias, operations[operation], true);
+                    cases.Add(targets[index].Alias, operationValue, false);
+                    cases.Add(targets[index].Alias, operationValue, true);
                 }
             }
 
@@ -42,6 +44,8 @@ public sealed class GraphHostProofUnrelatedSaveTests
             var cases = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, false);
@@ -61,20 +65,20 @@ public sealed class GraphHostProofUnrelatedSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigureSelected,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         if (operation is not "add")
         {
             await using var seed = database.CreateContext();
             await seed.Database.ExecuteSqlRawAsync(
                 "INSERT INTO `RpOrdinaryRows` (`Id`, `Payload`) VALUES (11, 'before')",
-                token);
+                cancellationToken);
         }
 
         await using var context = database.CreateContext();
@@ -109,7 +113,7 @@ public sealed class GraphHostProofUnrelatedSaveTests
 
         // Act
         var written = asynchronous
-            ? await context.SaveChangesAsync(token)
+            ? await context.SaveChangesAsync(cancellationToken)
             : context.SaveChanges();
 
         var saveCommands = database.Probe.Commands;
@@ -117,7 +121,7 @@ public sealed class GraphHostProofUnrelatedSaveTests
         var persisted = await verify
             .Set<OrdinaryRow>()
             .AsNoTracking()
-            .SingleOrDefaultAsync(token);
+            .SingleOrDefaultAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, written);
@@ -149,30 +153,30 @@ public sealed class GraphHostProofUnrelatedSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigureSelected,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedNode(database, token);
+        await SeedNode(database, cancellationToken);
         await using var context = database.CreateContext();
         var node = await context
             .Set<NativeNode>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         node.Payload = "after";
         var state = context.GetService<GraphHostProofScopeState>();
 
         // Act
-        var written = await context.SaveChangesAsync(token);
+        var written = await context.SaveChangesAsync(cancellationToken);
         await using var verify = database.CreateContext();
         var persisted = await verify
             .Set<NativeNode>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, written);
@@ -192,17 +196,17 @@ public sealed class GraphHostProofUnrelatedSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigureSelected,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var seed = database.CreateContext())
         {
-            await seed.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (101)", token);
+            await seed.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (101)", cancellationToken);
         }
 
         await using var context = database.CreateContext();
@@ -218,12 +222,12 @@ public sealed class GraphHostProofUnrelatedSaveTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var error = await Record.ExceptionAsync(() => context.SaveChangesAsync(token));
+        var error = await Record.ExceptionAsync(() => context.SaveChangesAsync(cancellationToken));
         var commands = database.Probe.Commands;
         await using var verify = database.CreateContext();
         var count = await verify
             .Set<NativeNode>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -247,38 +251,38 @@ public sealed class GraphHostProofUnrelatedSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigureGenerated,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var seed = database.CreateContext())
         {
-            await seed.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (101)", token);
+            await seed.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (101)", cancellationToken);
             await seed.Database.ExecuteSqlRawAsync(
                 "INSERT INTO `NativeNodes` (`GraphId`, `Id`, `Enabled`, `Payload`) VALUES (101, 11, TRUE, 'before')",
-                token);
+                cancellationToken);
         }
 
         await using var context = database.CreateContext();
         var node = await context
             .Set<NativeNode>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         node.Payload = "after";
         using var observation = database.Probe.Observe();
 
         // Act
-        var error = await Record.ExceptionAsync(() => context.SaveChangesAsync(token));
+        var error = await Record.ExceptionAsync(() => context.SaveChangesAsync(cancellationToken));
         var commands = database.Probe.Commands;
         await using var verify = database.CreateContext();
         var persisted = await verify
             .Set<NativeNode>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -303,25 +307,27 @@ public sealed class GraphHostProofUnrelatedSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigureCascade,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var seed = database.CreateContext())
         {
-            await seed.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (101)", token);
+            await seed.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (101)", cancellationToken);
             await seed.Database.ExecuteSqlRawAsync(
                 "INSERT INTO `RpOrdinaryRows` (`Id`, `Payload`) VALUES (22, 'parent')",
-                token);
+                cancellationToken);
 
             await seed.Database.ExecuteSqlRawAsync(
-                "INSERT INTO `NativeNodes` (`GraphId`, `Id`, `TenantId`, `Enabled`, `OrdinaryParentId`) "
-                + "VALUES (101, 11, 1, TRUE, 22)",
-                token);
+                """
+                INSERT INTO `NativeNodes` (`GraphId`, `Id`, `TenantId`, `Enabled`, `OrdinaryParentId`)
+                VALUES (101, 11, 1, TRUE, 22)
+                """,
+                cancellationToken);
         }
 
         await using var context = database.CreateContext();
@@ -330,11 +336,11 @@ public sealed class GraphHostProofUnrelatedSaveTests
 
         var parent = await context
             .Set<OrdinaryRow>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var node = await context
             .Set<NativeNode>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         context.Remove(parent);
         var before = context.Entry(node)
@@ -350,7 +356,7 @@ public sealed class GraphHostProofUnrelatedSaveTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var error = await Record.ExceptionAsync(() => context.SaveChangesAsync(token));
+        var error = await Record.ExceptionAsync(() => context.SaveChangesAsync(cancellationToken));
         var commands = database.Probe.Commands;
         var expanded = context.Entry(node)
             .State;
@@ -358,11 +364,11 @@ public sealed class GraphHostProofUnrelatedSaveTests
         await using var verify = database.CreateContext();
         var parentCount = await verify
             .Set<OrdinaryRow>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var nodeCount = await verify
             .Set<NativeNode>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Null(parentSelection);
@@ -391,19 +397,19 @@ public sealed class GraphHostProofUnrelatedSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigureSelected,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var seed = database.CreateContext())
         {
             await seed.Database.ExecuteSqlRawAsync(
                 "INSERT INTO `RpOrdinaryRows` (`Id`, `Payload`) VALUES (11, 'original')",
-                token);
+                cancellationToken);
         }
 
         await using var context = database.CreateContext();
@@ -418,7 +424,9 @@ public sealed class GraphHostProofUnrelatedSaveTests
 
         // Act
         var error = asynchronous
-            ? await Record.ExceptionAsync(() => context.SaveChangesAsync(token))
+            ? await Record.ExceptionAsync(() => context.SaveChangesAsync(cancellationToken))
+            // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             : Record.Exception(() => context.SaveChanges());
 
         var commands = database.Probe.Commands;
@@ -426,7 +434,7 @@ public sealed class GraphHostProofUnrelatedSaveTests
         var persisted = await verify
             .Set<OrdinaryRow>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         var native = Assert.IsType<DbUpdateException>(error);
@@ -452,15 +460,17 @@ public sealed class GraphHostProofUnrelatedSaveTests
 
     private static async Task SeedNode(
         NativeDatabase database,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var context = database.CreateContext();
-        await context.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (101)", token);
+        await context.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (101)", cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeNodes` (`GraphId`, `Id`, `TenantId`, `Enabled`, `Payload`) "
-            + "VALUES (101, 11, 1, TRUE, 'before')",
-            token);
+            """
+            INSERT INTO `NativeNodes` (`GraphId`, `Id`, `TenantId`, `Enabled`, `Payload`)
+            VALUES (101, 11, 1, TRUE, 'before')
+            """,
+            cancellationToken);
     }
 
     private static void ConfigureSelected(

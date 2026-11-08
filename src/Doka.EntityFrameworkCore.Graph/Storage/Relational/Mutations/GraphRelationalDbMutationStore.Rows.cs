@@ -10,32 +10,30 @@ internal sealed partial class GraphRelationalDbMutationStore
         IReadOnlyDictionary<IProperty, object?>? predicates,
         CancellationToken cancellationToken,
         int? maximumRows = null
-    ) =>
-        ReadRowsCoreAsync(
-            source,
-            graphKey,
-            key,
-            keyValue,
-            predicates,
-            chargeWork: false,
-            maximumRows: maximumRows,
-            cancellationToken: cancellationToken);
+    ) => ReadRowsCoreAsync(
+        source,
+        graphKey,
+        key,
+        keyValue,
+        predicates,
+        chargeWork: false,
+        maximumRows: maximumRows,
+        cancellationToken: cancellationToken);
 
     internal override IAsyncEnumerable<GraphRelationalMutationRow> ReadScanRowsAsync(
         GraphSourceDescriptor source,
         object graphKey,
         IReadOnlyDictionary<IProperty, object?>? predicates,
         CancellationToken cancellationToken
-    ) =>
-        ReadRowsCoreAsync(
-            source,
-            graphKey,
-            null,
-            null,
-            predicates,
-            chargeWork: true,
-            maximumRows: null,
-            cancellationToken: cancellationToken);
+    ) => ReadRowsCoreAsync(
+        source,
+        graphKey,
+        null,
+        null,
+        predicates,
+        chargeWork: true,
+        maximumRows: null,
+        cancellationToken: cancellationToken);
 
     private async IAsyncEnumerable<GraphRelationalMutationRow> ReadRowsCoreAsync(
         GraphSourceDescriptor source,
@@ -70,6 +68,11 @@ internal sealed partial class GraphRelationalDbMutationStore
                     chargeWork,
                     maximumRows,
                     cancellationToken)
+
+                // WHY: ReadOpaqueOwnedAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 yield return owned;
@@ -109,6 +112,11 @@ internal sealed partial class GraphRelationalDbMutationStore
                 cancellationToken,
                 chargeWork: chargeWork,
                 maximumRows: maximumRows)
+
+            // WHY: ReadRootAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             yield return row;
@@ -316,6 +324,11 @@ internal sealed partial class GraphRelationalDbMutationStore
                 chargeWork,
                 maximumRows: null,
                 cancellationToken: cancellationToken)
+
+            // WHY: ReadRowsCoreAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             using var original = parentRow;
@@ -363,6 +376,11 @@ internal sealed partial class GraphRelationalDbMutationStore
                     maximumRows: maximumRows is { } maximum
                         ? maximum - returned
                         : null)
+
+                // WHY: ReadRootAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 yield return child;
@@ -476,6 +494,8 @@ internal sealed partial class GraphRelationalDbMutationStore
     {
         Expression predicate = Expression.Constant(true);
 
+        // WHY: Fold dictionary claims into one native predicate without changing their evaluation order.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var pair in values)
         {
             predicate = Expression.AndAlso(
@@ -537,6 +557,5 @@ internal sealed partial class GraphRelationalDbMutationStore
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

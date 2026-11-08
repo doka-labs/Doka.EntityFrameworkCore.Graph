@@ -4,21 +4,22 @@ internal sealed partial class GraphRelationalHostSaveWork
 {
     private async ValueTask CaptureNonlocalSourcesAsync(
         View view,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sources = NonlocalSources(view);
 
-        for (var index = 0; index < sources.Length; index++)
+        foreach (var source in sources)
         {
-            var source = sources[index];
             Reserve(1);
             var before = await GraphRelationalHostSourceBefore
-                .CaptureAsync(view.Store, source, token)
+                .CaptureAsync(view.Store, source, cancellationToken)
                 .ConfigureAwait(false);
 
             view.BeforeSources.Add(before);
 
+            // WHY: Keep ordered index access to capture nonlocal source images in their retained effect order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var effectIndex = 0; effectIndex < _effects.Count; effectIndex++)
             {
                 var effect = _effects[effectIndex];
@@ -28,6 +29,8 @@ internal sealed partial class GraphRelationalHostSaveWork
                     continue;
                 }
 
+                // WHY: Keep ordered index access to capture nonlocal source images in their retained effect order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var selected = 0; selected < effect.Sources.Count; selected++)
                 {
                     var tracked = effect.Sources[selected];
@@ -38,7 +41,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                         // WHY: The tracked owner retains its genuine pre-delete proof producer.
                         // A restored OLD row must not manufacture or duplicate that authority.
                         await before
-                            .MarkHandledAsync(original, token)
+                            .MarkHandledAsync(original, cancellationToken)
                             .ConfigureAwait(false);
                     }
                 }
@@ -53,6 +56,8 @@ internal sealed partial class GraphRelationalHostSaveWork
         var definition = view.Store.Binding.Descriptor;
         var selected = new HashSet<GraphSourceDescriptor>(ReferenceEqualityComparer.Instance);
 
+        // WHY: Keep ordered index access to select nonlocal dependency sources in their existing indexed order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _effects.Count; index++)
         {
             var effect = _effects[index];
@@ -64,6 +69,8 @@ internal sealed partial class GraphRelationalHostSaveWork
 
             var domains = Domains(effect.Entry);
 
+            // WHY: Keep ordered index access to select nonlocal dependency sources in their existing indexed order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var domainIndex = 0; domainIndex < domains.Count; domainIndex++)
             {
                 var domain = domains[domainIndex];
@@ -76,6 +83,8 @@ internal sealed partial class GraphRelationalHostSaveWork
 
                 var paths = domain.Binding.Proof.SourcePaths;
 
+                // WHY: Keep ordered index access to select nonlocal dependency sources in their existing indexed order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var path = 0; path < paths.Count; path++)
                 {
                     var source = definition.Sources.Single(candidate => candidate.Path == paths[path]);
@@ -92,6 +101,8 @@ internal sealed partial class GraphRelationalHostSaveWork
         {
             // WHY: Node participation/canonical coordinates are endpoint dependencies even when
             // an unchanged original stores only a local principal FK or direct endpoint values.
+            // WHY: Keep ordered index access to select nonlocal dependency sources in their existing indexed order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < definition.Sources.Count; index++)
             {
                 if (definition.Sources[index].Kind is GraphSourceKind.Edge)
@@ -111,9 +122,11 @@ internal sealed partial class GraphRelationalHostSaveWork
     private async ValueTask FinishNonlocalSourcesAsync(
         View view,
         int order,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
+        // WHY: Keep ordered index access to finish captured nonlocal sources in their retained order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < view.BeforeSources.Count; index++)
         {
             var captured = view.BeforeSources[index];
@@ -129,12 +142,16 @@ internal sealed partial class GraphRelationalHostSaveWork
             var store = view.Store;
 
             await foreach (var before in captured
-                .ReadAsync(token)
+                .ReadAsync(cancellationToken)
+                // WHY: ReadAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 using (before)
                 using (var after = await GraphRelationalMutationExecutor
-                    .ReloadOptionalAsync(store, before, token)
+                    .ReloadOptionalAsync(store, before, cancellationToken)
                     .ConfigureAwait(false))
                 {
                     if (after is not null
@@ -143,15 +160,15 @@ internal sealed partial class GraphRelationalHostSaveWork
                                 store,
                                 before,
                                 after,
-                                token)
+                                cancellationToken)
                             .ConfigureAwait(false)
-                        && !await AuxiliaryChangedAsync(view, after, token)
+                        && !await AuxiliaryChangedAsync(view, after, cancellationToken)
                             .ConfigureAwait(false))
                     {
                         // WHY: A declared dependency may change a joined duration/cost expression
                         // while local row/key values survive. Validate its actual final feature values.
                         await GraphRelationalConfiguredValues
-                            .ValidateOwnerAsync(store, after, token)
+                            .ValidateOwnerAsync(store, after, cancellationToken)
                             .ConfigureAwait(false);
 
                         continue;
@@ -164,12 +181,12 @@ internal sealed partial class GraphRelationalHostSaveWork
                     {
                         previous = await GraphRelationalHostEdgeEffects
                             .For(store.Binding.Descriptor)
-                            .CaptureAsync(store, before, token)
+                            .CaptureAsync(store, before, cancellationToken)
                             .ConfigureAwait(false);
                     }
 
                     await store
-                        .FinishDerivedStateAsync(before, after, token)
+                        .FinishDerivedStateAsync(before, after, cancellationToken)
                         .ConfigureAwait(false);
 
                     view.Changed = true;
@@ -185,29 +202,33 @@ internal sealed partial class GraphRelationalHostSaveWork
                                 previous,
                                 before,
                                 after,
-                                token)
+                                cancellationToken)
                             .ConfigureAwait(false);
                     }
                 }
             }
 
             await foreach (var after in store
-                .ReadScanRowsAsync(captured.Source, store.GraphKey, null, token)
+                .ReadScanRowsAsync(captured.Source, store.GraphKey, null, cancellationToken)
+                // WHY: ReadScanRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 using (after)
                 {
                     if (await captured
-                            .ContainsAsync(after, token)
+                            .ContainsAsync(after, cancellationToken)
                             .ConfigureAwait(false)
-                        || await HasStructuralEffectAsync(view, after, token)
+                        || await HasStructuralEffectAsync(view, after, cancellationToken)
                             .ConfigureAwait(false))
                     {
                         continue;
                     }
 
                     await store
-                        .FinishDerivedStateAsync(null, after, token)
+                        .FinishDerivedStateAsync(null, after, cancellationToken)
                         .ConfigureAwait(false);
 
                     view.Changed = true;
@@ -223,7 +244,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                                 null,
                                 null,
                                 after,
-                                token)
+                                cancellationToken)
                             .ConfigureAwait(false);
                     }
                 }
@@ -236,6 +257,9 @@ internal sealed partial class GraphRelationalHostSaveWork
         GraphSourceDescriptor source
     )
     {
+        // WHY: Keep ordered index access to find the exact retained source before deciding nonlocal coverage.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < view.BeforeSources.Count; index++)
         {
             if (ReferenceEquals(view.BeforeSources[index].Source, source))
@@ -250,9 +274,11 @@ internal sealed partial class GraphRelationalHostSaveWork
     private static async ValueTask<bool> AuxiliaryChangedAsync(
         View view,
         GraphRelationalMutationRow after,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
+        // WHY: Keep ordered index access to stop at the first changed retained auxiliary parent.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < view.AuxiliaryParents.Count; index++)
         {
             var parent = view.AuxiliaryParents[index];
@@ -263,7 +289,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                         view.Store,
                         parent.Before,
                         after,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false))
             {
                 return true;

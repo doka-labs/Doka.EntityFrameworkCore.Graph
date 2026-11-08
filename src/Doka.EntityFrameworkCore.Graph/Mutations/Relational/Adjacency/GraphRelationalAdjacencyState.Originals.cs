@@ -7,11 +7,11 @@ internal static partial class GraphRelationalAdjacencyState
         GraphRelationalMutationStore store,
         ulong generation,
         GraphRelationalMutationRow original,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool createMissingNodes = false
     )
     {
-        using var endpoints = await EndpointsAsync(store, original, token)
+        using var endpoints = await EndpointsAsync(store, original, cancellationToken)
             .ConfigureAwait(false);
 
         return await GraphAdjacencyMaintenance
@@ -25,7 +25,7 @@ internal static partial class GraphRelationalAdjacencyState
                 createMissingNodes
                     ? GraphAdjacencyGenerationParticipation.Partial
                     : GraphAdjacencyGenerationParticipation.Complete,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -34,23 +34,23 @@ internal static partial class GraphRelationalAdjacencyState
         GraphRelationalMutationStore store,
         ulong generation,
         GraphRelationalMutationRow original,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        using var endpoints = await EndpointsAsync(store, original, token)
+        using var endpoints = await EndpointsAsync(store, original, cancellationToken)
             .ConfigureAwait(false);
 
         var references = await GraphAdjacencyMaintenance
             .ResolveReferencesAsync(
                 new RelationalPublicationRows(store, generation, original, endpoints, false, false),
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         _ = await GraphAdjacencyMaintenance
             .ReadContributionAsync(
                 new RelationalContributionRows(store, generation, original, endpoints),
                 references,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -58,16 +58,15 @@ internal static partial class GraphRelationalAdjacencyState
         GraphRelationalMutationStore store,
         ulong generation,
         GraphRelationalMutationRow original,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         GraphAdjacencyGenerationParticipation participation = GraphAdjacencyGenerationParticipation.Complete
-    ) =>
-        GraphAdjacencyMaintenance.WithdrawOriginalAsync<RelationalWithdrawalRows, ulong?>(
-            new RelationalWithdrawalRows(store, generation, original),
-            participation,
-            participation is GraphAdjacencyGenerationParticipation.Retiring
-                ? GraphAdjacencyWithdrawalIntent.Retiring
-                : GraphAdjacencyWithdrawalIntent.PreparedAfterHost,
-            token);
+    ) => GraphAdjacencyMaintenance.WithdrawOriginalAsync<RelationalWithdrawalRows, ulong?>(
+        new RelationalWithdrawalRows(store, generation, original),
+        participation,
+        participation is GraphAdjacencyGenerationParticipation.Retiring
+            ? GraphAdjacencyWithdrawalIntent.Retiring
+            : GraphAdjacencyWithdrawalIntent.PreparedAfterHost,
+        cancellationToken);
 
     private static Dictionary<IProperty, object?> ArcValues(
         GraphRelationalMutationStore store,
@@ -181,20 +180,20 @@ internal static partial class GraphRelationalAdjacencyState
     private static async ValueTask<Endpoints> EndpointsAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow original,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await GraphRelationalMutationRows
-            .CaptureKeysAsync(store, original, token)
+            .CaptureKeysAsync(store, original, cancellationToken)
             .ConfigureAwait(false);
 
         var source = original.Source;
         var first = await store
-            .ReadKeyAsync(original, source.SourceKey!, token)
+            .ReadKeyAsync(original, source.SourceKey!, cancellationToken)
             .ConfigureAwait(false);
 
         var second = await store
-            .ReadKeyAsync(original, source.TargetKey!, token)
+            .ReadKeyAsync(original, source.TargetKey!, cancellationToken)
             .ConfigureAwait(false);
 
         GraphRelationalMutationRow? from = null;
@@ -202,32 +201,32 @@ internal static partial class GraphRelationalAdjacencyState
 
         try
         {
-            from = await FindNodeAsync(store, first, token)
+            from = await FindNodeAsync(store, first, cancellationToken)
                     .ConfigureAwait(false)
                 ?? throw Invalid("An original endpoint is outside the participating node population.");
 
-            to = await FindNodeAsync(store, second, token)
+            to = await FindNodeAsync(store, second, cancellationToken)
                     .ConfigureAwait(false)
                 ?? throw Invalid("An original endpoint is outside the participating node population.");
 
             await GraphRelationalMutationRows
-                .CaptureKeysAsync(store, from, token)
+                .CaptureKeysAsync(store, from, cancellationToken)
                 .ConfigureAwait(false);
 
             await GraphRelationalMutationRows
-                .CaptureKeysAsync(store, to, token)
+                .CaptureKeysAsync(store, to, cancellationToken)
                 .ConfigureAwait(false);
 
             var kind = await GraphRelationalMutationRows
-                .KindAsync(store, original, token)
+                .KindAsync(store, original, cancellationToken)
                 .ConfigureAwait(false);
 
             var self = await GraphRelationalMutationRows
-                .KeyMatchesAsync(store, to, to.Source.Key!, first, token)
+                .KeyMatchesAsync(store, to, to.Source.Key!, first, cancellationToken)
                 .ConfigureAwait(false);
 
             var arcs = GraphArcSet.Create(store.Binding.Descriptor.Rules, kind, self);
-            await RequireLogicalOwnerAsync(store, original, first, second, kind, token)
+            await RequireLogicalOwnerAsync(store, original, first, second, kind, cancellationToken)
                 .ConfigureAwait(false);
 
             return new Endpoints(from, to, kind, arcs);
@@ -244,13 +243,13 @@ internal static partial class GraphRelationalAdjacencyState
     internal static ValueTask<GraphRelationalMutationRow?> FindParticipatingNodeAsync(
         GraphRelationalMutationStore store,
         object key,
-        CancellationToken token
-    ) => FindNodeAsync(store, key, token);
+        CancellationToken cancellationToken
+    ) => FindNodeAsync(store, key, cancellationToken);
 
     private static async ValueTask<GraphRelationalMutationRow?> FindNodeAsync(
         GraphRelationalMutationStore store,
         object key,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         GraphRelationalMutationRow? found = null;
@@ -259,6 +258,8 @@ internal static partial class GraphRelationalAdjacencyState
         {
             var sources = store.Binding.Descriptor.Sources;
 
+            // WHY: Keep ordered index access to resolve a canonical node in the existing node-source order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < sources.Count; index++)
             {
                 var source = sources[index];
@@ -275,8 +276,12 @@ internal static partial class GraphRelationalAdjacencyState
                         source.Key,
                         key,
                         null,
-                        token,
+                        cancellationToken,
                         maximumRows: 2)
+                    // WHY: ReadRowsAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(cancellationToken)
                     .ConfigureAwait(false))
                 {
                     if (found is null)
@@ -289,7 +294,7 @@ internal static partial class GraphRelationalAdjacencyState
                     using (row)
                     {
                         if (!await GraphRelationalMutationRows
-                            .SamePhysicalAsync(store, found, row, token)
+                            .SamePhysicalAsync(store, found, row, cancellationToken)
                             .ConfigureAwait(false))
                         {
                             throw Invalid("A canonical node resolves to multiple physical population owners.");
@@ -314,19 +319,21 @@ internal static partial class GraphRelationalAdjacencyState
         object first,
         object second,
         EdgeKind kind,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var named = store.Binding.Descriptor.IsMultigraph;
         var key = named
             ? await store
-                .ReadKeyAsync(original, original.Source.Key!, token)
+                .ReadKeyAsync(original, original.Source.Key!, cancellationToken)
                 .ConfigureAwait(false)
             : null;
 
         var sources = store.Binding.Descriptor.Sources;
         var claim = new LogicalClaim(first, second, key, kind);
 
+        // WHY: Keep ordered index access to resolve logical owners in the existing edge-source order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < sources.Count; index++)
         {
             var source = sources[index];
@@ -336,7 +343,7 @@ internal static partial class GraphRelationalAdjacencyState
                 continue;
             }
 
-            await RequireSourceClaimAsync(store, original, source, claim, token)
+            await RequireSourceClaimAsync(store, original, source, claim, cancellationToken)
                 .ConfigureAwait(false);
 
             if (!named
@@ -351,7 +358,7 @@ internal static partial class GraphRelationalAdjacencyState
                             First = second,
                             Second = first,
                         },
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -362,7 +369,7 @@ internal static partial class GraphRelationalAdjacencyState
         GraphRelationalMutationRow original,
         GraphSourceDescriptor source,
         LogicalClaim claim,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var named = store.Binding.Descriptor.IsMultigraph;
@@ -377,7 +384,7 @@ internal static partial class GraphRelationalAdjacencyState
                     claim.First,
                     claim.Second,
                     claim.Kind,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
         if (!named
@@ -395,14 +402,18 @@ internal static partial class GraphRelationalAdjacencyState
                     : null,
                 claim.Key,
                 values,
-                token,
+                cancellationToken,
                 maximumRows: 2)
+            // WHY: ReadRowsAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             using (row)
             {
                 if (!await GraphRelationalMutationRows
-                    .SamePhysicalAsync(store, original, row, token)
+                    .SamePhysicalAsync(store, original, row, cancellationToken)
                     .ConfigureAwait(false))
                 {
                     throw Invalid("One logical edge resolves to multiple independent physical originals.");
@@ -435,7 +446,7 @@ internal static partial class GraphRelationalAdjacencyState
 
         public async ValueTask<bool> ReadOwnerAsync(
             GraphAdjacencyOriginalReferences references,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             if (!_store.Binding.Descriptor.IsMultigraph)
@@ -450,18 +461,18 @@ internal static partial class GraphRelationalAdjacencyState
                     _store,
                     owner,
                     OwnerIdentity(_store, owner, _generation, _original, references.Original),
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             return row is not null
                 && await _store
-                    .MatchAsync(row, values, token)
+                    .MatchAsync(row, values, cancellationToken)
                     .ConfigureAwait(false);
         }
 
         public async ValueTask<GraphAdjacencyContributionEvidence> ReadOrientationsAsync(
             GraphAdjacencyOriginalReferences references,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var arc = Table(
@@ -474,7 +485,11 @@ internal static partial class GraphRelationalAdjacencyState
             var evidence = new GraphAdjacencyContributionEvidence(true, 0, 0);
 
             await foreach (var stored in _store
-                .ReadRowsAsync(arc, _store.GraphKey, null, null, identity, token)
+                .ReadRowsAsync(arc, _store.GraphKey, null, null, identity, cancellationToken)
+                // WHY: ReadRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 using (stored)
@@ -498,7 +513,7 @@ internal static partial class GraphRelationalAdjacencyState
                                 references.FromNode,
                                 references.ToNode,
                                 orientation),
-                            token)
+                            cancellationToken)
                         .ConfigureAwait(false);
 
                     evidence = GraphAdjacencyMaintenance.ObserveOrientation(

@@ -22,14 +22,16 @@ public sealed class RoutingSingleIntervalConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<SingleRoutingContext>(options => new SingleRoutingContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = host
             .Graph<SingleRoutingGraph>()
             .InGraph(1L)
@@ -39,41 +41,41 @@ public sealed class RoutingSingleIntervalConsumerTests
             .Mutations()
             .Edge(11);
 
-        await edge.Availability.ReplaceAsync(RoutingConsumerSeed.Windows(epoch, epoch.AddHours(3)), token);
-        var before = await edge.ReadVersionAsync(token);
+        await edge.Availability.ReplaceAsync(RoutingConsumerSeed.Windows(epoch, epoch.AddHours(3)), cancellationToken);
+        var before = await edge.ReadVersionAsync(cancellationToken);
 
         // Act
         var split = await Record.ExceptionAsync(() => edge.Availability.WithdrawAsync(
             RoutingConsumerSeed.Windows(epoch.AddHours(1), epoch.AddHours(2)),
-            token));
+            cancellationToken));
 
-        var same = await edge.ReadVersionAsync(token);
+        var same = await edge.ReadVersionAsync(cancellationToken);
         var intact = await host
             .Links
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
-        await edge.Availability.ReplaceAsync(GraphWindowSet.Empty, token);
+        await edge.Availability.ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
         var empty = await host
             .Links
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var temporalCount = await scope
             .AsOf(epoch)
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
-        await edge.Availability.ReplaceAsync(GraphWindowSet.Unbounded, token);
+        await edge.Availability.ReplaceAsync(GraphWindowSet.Unbounded, cancellationToken);
         var unbounded = await host
             .Links
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var available = await scope
             .AsOf(epoch.AddYears(20))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -105,14 +107,16 @@ public sealed class RoutingSingleIntervalConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<SingleRoutingContext>(options => new SingleRoutingContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var edge = host
             .Graph<SingleRoutingGraph>()
             .InGraph(1L)
@@ -120,7 +124,7 @@ public sealed class RoutingSingleIntervalConsumerTests
             .Mutations()
             .Edge(11);
 
-        var before = await edge.ReadVersionAsync(token);
+        var before = await edge.ReadVersionAsync(cancellationToken);
         var nonFifo = GraphDurationProfile.Create(
         [
             new GraphDurationSection.Constant(new GraphTimeWindow(null, epoch), TimeSpan.FromSeconds(100)),
@@ -133,17 +137,17 @@ public sealed class RoutingSingleIntervalConsumerTests
         // Act
         var fifoFailure = await Record.ExceptionAsync(() => edge
             .WithDurations(SingleRoutingGraph.Profile)
-            .ReplaceProfileAsync(nonFifo, token));
+            .ReplaceProfileAsync(nonFifo, cancellationToken));
 
         var coverageFailure = await Record.ExceptionAsync(() => edge
             .WithDurations(SingleRoutingGraph.Profile)
-            .ReplaceProfileAsync(gap, token));
+            .ReplaceProfileAsync(gap, cancellationToken));
 
-        var after = await edge.ReadVersionAsync(token);
+        var after = await edge.ReadVersionAsync(cancellationToken);
         var section = await host
             .Sections
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var result = await host
             .Graph<SingleRoutingGraph>()
@@ -155,7 +159,7 @@ public sealed class RoutingSingleIntervalConsumerTests
                 GraphEdgeAvailabilityRule.AtDeparture,
                 JourneyWaiting.Forbidden)
             .DepartAt(epoch)
-            .EarliestArrivalAsync(token);
+            .EarliestArrivalAsync(cancellationToken);
 
         // Assert
         Assert.False(nonFifo.IsFifo);
@@ -183,11 +187,13 @@ public sealed class RoutingSingleIntervalConsumerTests
 
     private static async Task SeedAsync(
         SingleRoutingContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await host.Database.EnsureCreatedAsync(token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = host
             .Graph<SingleRoutingGraph>()
             .InGraph(1L)
@@ -195,7 +201,7 @@ public sealed class RoutingSingleIntervalConsumerTests
 
         await scope
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         host.Stops.AddRange(new SingleRoutingStop { Id = 1 }, new SingleRoutingStop { Id = 4 });
         host.Links.Add(
@@ -218,12 +224,12 @@ public sealed class RoutingSingleIntervalConsumerTests
                 ElapsedTicks = 1,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         await scope
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
-        await transaction.CommitAsync(token);
+        await transaction.CommitAsync(cancellationToken);
         host.ChangeTracker.Clear();
     }
 }

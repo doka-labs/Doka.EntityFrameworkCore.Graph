@@ -8,8 +8,11 @@ internal sealed class MySqlGraphPrivateProofInitializationScope : IDisposable
 
     private static readonly MethodInfo s_tagMethod = typeof(EntityFrameworkQueryableExtensions)
         .GetMethods()
-        .Single(method => method.Name == nameof(EntityFrameworkQueryableExtensions.TagWith)
-            && method.IsGenericMethodDefinition
+        .Single(method => method is
+            {
+                Name: nameof(EntityFrameworkQueryableExtensions.TagWith),
+                IsGenericMethodDefinition: true,
+            }
             && method.GetParameters()
                 .Length
             == 2);
@@ -73,8 +76,13 @@ internal sealed class MySqlGraphPrivateProofInitializationScope : IDisposable
         {
             metadata.Add(request.Storage.Version.Range.Table.Metadata);
             metadata.Add(request.Storage.Incarnation.Range.Table.Metadata);
-            foreach (var range in request.Storage.Ranges)
+
+            // WHY: Collect metadata from every declared proof storage range before reserving initialization resources.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var rangeIndex = 0; rangeIndex < request.Storage.Ranges.Count; rangeIndex++)
             {
+                var range = request.Storage.Ranges[rangeIndex];
+
                 metadata.Add(range.Table.Metadata);
             }
         }
@@ -208,6 +216,9 @@ internal sealed class MySqlGraphPrivateProofInitializationScope : IDisposable
             return;
         }
 
+        // WHY: Keep the List enumerator checks across native read awaits; disposing this initialization clears
+        // _before.
+        // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
         foreach (var before in _before)
         {
             if (before.Version is not null
@@ -275,8 +286,7 @@ internal sealed class MySqlGraphPrivateProofInitializationScope : IDisposable
 
     private static GraphQueryException Invalid(
         string message
-    ) =>
-        new(GraphQueryFailureReason.IncompatibleReadView, message);
+    ) => new(GraphQueryFailureReason.IncompatibleReadView, message);
 
     private sealed record OwnerBefore(
         MySqlGraphHostDomainProtection.DomainRequest Request,
@@ -349,8 +359,7 @@ internal sealed class MySqlGraphPrivateProofInitializationScope : IDisposable
                 return currentSelect;
             }
 
-            if (node is ProjectionBindingExpression binding
-                && binding.QueryExpression is SelectExpression original
+            if (node is ProjectionBindingExpression { QueryExpression: SelectExpression original } binding
                 && _selects.TryGetValue(original, out var updated))
             {
                 return binding.ProjectionMember is { } member
@@ -370,11 +379,11 @@ internal sealed class MySqlGraphPrivateProofInitializationScope : IDisposable
             }
 
             var columns = table.Table.Columns.Select(column => _helper.DelimitIdentifier(column.Name));
-            var sql = "SELECT "
-                + string.Join(", ", columns)
-                + " FROM "
-                + _helper.DelimitIdentifier(table.Table.Name, table.Table.Schema)
-                + " LOCK IN SHARE MODE";
+            var sql = $$"""
+                SELECT {{string.Join(", ", columns)}} FROM {{
+                    _helper.DelimitIdentifier(table.Table.Name, table.Table.Schema)
+                }} LOCK IN SHARE MODE
+                """;
 
             TableExpressionBase current = new FromSqlExpression(
                 table.Alias,
@@ -382,6 +391,8 @@ internal sealed class MySqlGraphPrivateProofInitializationScope : IDisposable
                 sql,
                 Expression.Constant(Array.Empty<object>()));
 
+            // WHY: Reapply table-root annotations one at a time while replacing its SQL expression.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var annotation in table.GetAnnotations())
             {
                 current = current.AddAnnotation(annotation.Name, annotation.Value);

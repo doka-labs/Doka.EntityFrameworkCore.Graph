@@ -100,23 +100,23 @@ internal sealed class MySqlGraphDirectEffects<TGraphKey, TNodeKey, TEdgeKey>
         var target = MySqlGraphProjection.Split(_nodes, change.Edge.Target);
         var offset = 3;
 
-        for (var index = 0; index < source.Length; index++)
+        foreach (var component in source)
         {
-            values[offset++] = source[index];
+            values[offset++] = component;
         }
 
-        for (var index = 0; index < target.Length; index++)
+        foreach (var component in target)
         {
-            values[offset++] = target[index];
+            values[offset++] = component;
         }
 
         if (_edges is { } edges)
         {
             var key = MySqlGraphProjection.Split(edges, change.Edge.Key);
 
-            for (var index = 0; index < key.Length; index++)
+            foreach (var component in key)
             {
-                values[offset++] = key[index];
+                values[offset++] = component;
             }
         }
 

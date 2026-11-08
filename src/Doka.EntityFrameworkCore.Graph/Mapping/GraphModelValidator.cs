@@ -23,6 +23,9 @@ internal static class GraphModelValidator
             return CanonicalKeyIssue.Shape;
         }
 
+        // WHY: Inspect native coordinates by index and report the first nullable coordinate before accepting the key.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < native.Count; index++)
         {
             if (isNullable(native[index]))
@@ -46,8 +49,13 @@ internal static class GraphModelValidator
             .Select(source => source.GraphKey)
             .FirstOrDefault(key => key is not null);
 
-        foreach (var proof in definition.HostReadProofs)
+        // WHY: Use indexed traversal of the proof list to validate frozen proof sources and dependencies in their
+        // stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var proofIndex = 0; proofIndex < definition.HostReadProofs.Count; proofIndex++)
         {
+            var proof = definition.HostReadProofs[proofIndex];
+
             if (string.IsNullOrWhiteSpace(proof.Name)
                 || !names.Add(proof.Name)
                 || proof.DomainKeyType != definition.GraphKeyType
@@ -98,8 +106,13 @@ internal static class GraphModelValidator
                     "Host-read coverage requires exactly one existing version and incarnation component owner.");
             }
 
-            foreach (var path in proof.SourcePaths)
+            // WHY: Use indexed traversal of the path list to validate frozen proof sources and dependencies in their
+            // stored order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var pathIndex = 0; pathIndex < proof.SourcePaths.Count; pathIndex++)
             {
+                var path = proof.SourcePaths[pathIndex];
+
                 var source = definition.Sources.SingleOrDefault(candidate => candidate.Path == path);
 
                 if (source?.Kind is not (GraphSourceKind.Node
@@ -124,8 +137,13 @@ internal static class GraphModelValidator
 
             var bindings = new List<GraphHostReadDependencyDescriptor>(proof.Dependencies.Count);
 
-            foreach (var dependency in proof.Dependencies)
+            // WHY: Use indexed traversal of the dependency list to validate frozen proof sources and dependencies in
+            // their stored order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var dependencyIndex = 0; dependencyIndex < proof.Dependencies.Count; dependencyIndex++)
             {
+                var dependency = proof.Dependencies[dependencyIndex];
+
                 var entity = dependency.Metadata;
                 var key = dependency.DomainKey;
                 var properties = entity
@@ -247,6 +265,8 @@ internal static class GraphModelValidator
                 "A graph must select a mapped instance population or an explicit fixed instance.");
         }
 
+        // WHY: Keep ordered index access to validate selected coordinates in their existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < definition.Sources.Count; sourceIndex++)
         {
             var source = definition.Sources[sourceIndex];
@@ -264,6 +284,9 @@ internal static class GraphModelValidator
 
             switch (source.Kind)
             {
+                case GraphSourceKind.Instance:
+                    // WHY: The graph-key role already checked instance identity; shared role validation must still run.
+                    break;
                 case GraphSourceKind.Node:
                 case GraphSourceKind.HostNode:
                     Key(source.Key, definition.NodeKeyType, "node identity");
@@ -305,10 +328,15 @@ internal static class GraphModelValidator
                 case GraphSourceKind.DurationSection:
                     ValidateSection(definition, source);
                     break;
+                default:
+                    // WHY: Every source kind must select its declared identity or feature validation.
+                    throw new GraphMappingException("A graph source declares an unknown source kind.");
             }
 
             var controlled = ControlledProperties(source);
 
+            // WHY: Keep ordered index access to validate selected coordinates in their existing order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var roleIndex = 0; roleIndex < source.Roles.Count; roleIndex++)
             {
                 var role = source.Roles[roleIndex];
@@ -320,6 +348,8 @@ internal static class GraphModelValidator
                     or GraphRoleKind.DurationWrite
                     or GraphRoleKind.RecurrenceClear)
                 {
+                    // WHY: Keep ordered index access to validate selected coordinates in their existing order.
+                    // ReSharper disable once ForCanBeConvertedToForeach
                     for (var propertyIndex = 0; propertyIndex < role.Properties.Count; propertyIndex++)
                     {
                         var property = role.Properties[propertyIndex];
@@ -350,8 +380,7 @@ internal static class GraphModelValidator
                 }
             }
 
-            if (source.GraphOwned
-                && source.Kind is GraphSourceKind.Window or GraphSourceKind.DurationSection)
+            if (source is { GraphOwned: true, Kind: GraphSourceKind.Window or GraphSourceKind.DurationSection })
             {
                 ValidateOwnedRow(source);
             }
@@ -389,7 +418,7 @@ internal static class GraphModelValidator
         }
 
         if (proof.TableName is null
-            || (!proof.Version && !proof.Incarnation))
+            || proof is { Version: false, Incarnation: false })
         {
             throw new GraphMappingException(
                 GraphMappingFailureReason.PrivateProofIncomplete,
@@ -424,21 +453,20 @@ internal static class GraphModelValidator
             throw new GraphMappingException("The canonical owner component layout is incomplete.");
         }
 
-        if (key.CanonicalPaths.Count == 1
-            && key.CanonicalPaths[0].Count == 0)
+        if (key.CanonicalPaths is [{ Count: 0 }])
         {
             return;
         }
 
-        var first = nameof(SimpleEdgeKey<int>.First);
-        var second = nameof(SimpleEdgeKey<int>.Second);
-        var kind = nameof(SimpleEdgeKey<int>.Kind);
+        const string first = nameof(SimpleEdgeKey<>.First);
+        const string second = nameof(SimpleEdgeKey<>.Second);
+        const string kind = nameof(SimpleEdgeKey<>.Kind);
 
-        if (key.CanonicalPaths.Count(path => path.Count == 1 && path[0] == kind) != 1
+        if (key.CanonicalPaths.Count(path => path is [kind]) != 1
             || !key.CanonicalPaths.Any(path => path.Count > 0 && path[0] == first)
             || !key.CanonicalPaths.Any(path => path.Count > 0 && path[0] == second)
             || key.CanonicalPaths.Any(path => path.Count == 0
-                || (path[0] != first && path[0] != second && (path.Count != 1 || path[0] != kind))))
+                || (path[0] != first && path[0] != second && path is not [kind])))
         {
             throw new GraphMappingException(
                 "A simple edge owner requires declared First, Second, and one root Kind component.");
@@ -467,12 +495,18 @@ internal static class GraphModelValidator
             native,
             static property => property.IsNullable))
         {
+            case CanonicalKeyIssue.None:
+                // WHY: A valid canonical tuple still needs the selection-coercion check below.
+                break;
             case CanonicalKeyIssue.Shape:
                 Canonical($"The {role} role differs from its canonical access-key type.");
                 break;
             case CanonicalKeyIssue.NullableNativeComponent:
                 Canonical($"The {role} role cannot contain a nullable native component.");
                 break;
+            default:
+                // WHY: InspectCanonicalKey owns this closed outcome set; new outcomes need an explicit mapping rule.
+                throw new InvalidOperationException("Canonical key inspection returned an unknown outcome.");
         }
 
         if (key.Selection is GraphPropertySelection selection
@@ -738,8 +772,7 @@ internal static class GraphModelValidator
                 "A host projection must select the source entity or an existing reference navigation.");
         }
 
-        if (!navigation.IsOnDependent
-            && !navigation.ForeignKey.IsUnique)
+        if (navigation is { IsOnDependent: false, ForeignKey.IsUnique: false })
         {
             throw new GraphMappingException("An entity projection cannot select a collection relationship.");
         }
@@ -798,8 +831,7 @@ internal static class GraphModelValidator
 
         foreach (var property in source.EntityType.GetProperties())
         {
-            if (!property.IsNullable
-                && property.ValueGenerated is ValueGenerated.Never
+            if (property is { IsNullable: false, ValueGenerated: ValueGenerated.Never }
                 && !HasDefault(property)
                 && !supplied.Contains(property))
             {

@@ -8,6 +8,9 @@ internal static partial class MySqlGraphVersions
     )
     {
         var result = new List<GraphPrivateProofSchema.Binding>();
+
+        // WHY: PrivateStorage appends definition.Sources entries directly in their existing traversal order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < definition.Sources.Count; index++)
         {
             if (definition.Sources[index].PrivateProofs is not null)
@@ -44,7 +47,7 @@ internal static partial class MySqlGraphVersions
             await UsePrivateAsync(
                     protection,
                     row,
-                    async (binding, table, point, existing, operationToken) =>
+                    async (binding, table, point, existing, operationCancellationToken) =>
                     {
                         if ((inserted && existing is not null)
                             || (!inserted && existing is null))
@@ -60,7 +63,7 @@ internal static partial class MySqlGraphVersions
                                 point,
                                 existing,
                                 initialize: inserted,
-                                operationToken)
+                                operationCancellationToken)
                             .ConfigureAwait(false);
                     },
                     cancellationToken)
@@ -112,7 +115,7 @@ internal static partial class MySqlGraphVersions
             await UsePrivateAsync(
                     protection,
                     row,
-                    async (binding, table, point, existing, operationToken) =>
+                    async (binding, table, point, existing, operationCancellationToken) =>
                     {
                         if (existing is null)
                         {
@@ -125,7 +128,7 @@ internal static partial class MySqlGraphVersions
                                 .Select(property => (object?)existing.ProviderOperand(0, property))
                                 .ToArray());
 
-                        await DeletePrivateAsync(protection, binding, table, actual, operationToken)
+                        await DeletePrivateAsync(protection, binding, table, actual, operationCancellationToken)
                             .ConfigureAwait(false);
                     },
                     cancellationToken)
@@ -149,14 +152,14 @@ internal static partial class MySqlGraphVersions
         await UsePrivateAsync(
                 protection,
                 null,
-                async (binding, table, point, existing, operationToken) =>
+                async (binding, table, point, existing, operationCancellationToken) =>
                 {
                     if (existing is null)
                     {
                         throw Invalid("The ending instance has no initialized private owner.");
                     }
 
-                    await DeletePrivateAsync(protection, binding, table, point, operationToken)
+                    await DeletePrivateAsync(protection, binding, table, point, operationCancellationToken)
                         .ConfigureAwait(false);
                 },
                 cancellationToken)
@@ -169,14 +172,13 @@ internal static partial class MySqlGraphVersions
         CancellationToken cancellationToken
     )
     {
-        if (protection.PrivateInstanceBefore is { } owner
-            && owner.Source.PrivateProofs?.Version is true
+        if (protection.PrivateInstanceBefore is { Source.PrivateProofs.Version: true } owner
             && !ReferenceEquals(owner.Source, alreadyAdvanced))
         {
             await UsePrivateAsync(
                     protection,
                     owner,
-                    (binding, table, point, existing, operationToken) =>
+                    (binding, table, point, existing, operationCancellationToken) =>
                         WritePrivateAsync(
                             protection,
                             binding,
@@ -185,7 +187,7 @@ internal static partial class MySqlGraphVersions
                             existing
                             ?? throw Invalid("The actual instance source has no initialized private version owner."),
                             initialize: false,
-                            operationToken),
+                            operationCancellationToken),
                     cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -195,7 +197,7 @@ internal static partial class MySqlGraphVersions
             await UsePrivateAsync(
                     protection,
                     null,
-                    (binding, table, point, existing, operationToken) =>
+                    (binding, table, point, existing, operationCancellationToken) =>
                         WritePrivateAsync(
                             protection,
                             binding,
@@ -204,7 +206,7 @@ internal static partial class MySqlGraphVersions
                             existing
                             ?? throw Invalid("Initialize the existing instance proofs before ordinary writes."),
                             initialize: false,
-                            operationToken),
+                            operationCancellationToken),
                     cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -262,8 +264,12 @@ internal static partial class MySqlGraphVersions
                 ?.Properties
             ?? throw Invalid("An optimistic proof requires the actual owner's complete physical locator.");
 
-        foreach (var property in locator)
+        // WHY: Bind private owner locator equalities in actual primary-key order before composing the scoped query.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
+        for (var propertyIndex = 0; propertyIndex < locator.Count; propertyIndex++)
         {
+            var property = locator[propertyIndex];
+
             match = Expression.AndAlso(
                 match,
                 MySqlGraphProjection.Equal(
@@ -335,8 +341,7 @@ internal static partial class MySqlGraphVersions
         MySqlGraphObservedRelation Principal(
             GraphSourceDescriptor owner,
             GraphKeyDescriptor key
-        ) =>
-            populations.Require(scope.CanonicalPrincipal(owner, key));
+        ) => populations.Require(scope.CanonicalPrincipal(owner, key));
 
         var projection = MySqlGraphPrivateProofAddressAgreement.CreateObserved(
             protection.Descriptor,
@@ -483,7 +488,7 @@ internal static partial class MySqlGraphVersions
             stamps.Add(property, stamp);
             parameters.Add(new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), stamp, false));
             columns.Add(table.Column(property));
-            values.Add("@" + name);
+            values.Add($$"""@{{name}}""");
         }
 
         if (!initialize
@@ -492,36 +497,34 @@ internal static partial class MySqlGraphVersions
             return;
         }
 
-        var predicates = binding.Address.Select((property, index) => table.Column(property)
-            + " = @proofAddress"
-            + index.ToString(CultureInfo.InvariantCulture));
+        var predicates = binding.Address.Select((property, index) => $$"""
+            {{table.Column(property)}} = @proofAddress{{
+                index.ToString(CultureInfo.InvariantCulture)
+            }}
+            """);
 
         var sql = initialize
-            ? "INSERT INTO "
-            + table.Address
-            + " ("
-            + string.Join(", ", binding.Address.Select(property => table.Column(property)))
-            + ", "
-            + string.Join(", ", columns)
-            + ") VALUES ("
-            + string.Join(
-                ", ",
-                parameters
-                    .Take(binding.Address.Count)
-                    .Select(parameter => "@" + parameter.Name))
-            + ", "
-            + string.Join(", ", values)
-            + ")"
-            : "UPDATE "
-            + table.Address
-            + " SET "
-            + string.Join(
-                ", ",
-                columns.Zip(
-                    values,
-                    (column, value) => column + " = " + value))
-            + " WHERE "
-            + string.Join(" AND ", predicates);
+            ? $$"""
+            INSERT INTO {{table.Address}} ({{
+                string.Join(", ", binding.Address.Select(property => table.Column(property)))
+            }}, {{string.Join(", ", columns)}}) VALUES ({{
+                string.Join(
+                    ", ",
+                    parameters
+                        .Take(binding.Address.Count)
+                        .Select(parameter => $$"""@{{parameter.Name}}"""))
+            }},
+             {{string.Join(", ", values)}})
+            """
+            : $$"""
+            UPDATE {{table.Address}} SET {{
+                string.Join(
+                    ", ",
+                    columns.Zip(
+                        values,
+                        (column, value) => $$"""{{column}} = {{value}}"""))
+            }} WHERE {{string.Join(" AND ", predicates)}}
+            """;
 
         protection.BeforePrivateProofEffect();
         var affected = await MySqlGraphCommand
@@ -572,16 +575,18 @@ internal static partial class MySqlGraphVersions
         var parameters = PointParameters(protection, binding, point.Forward);
         var match = string.Join(
             " AND ",
-            binding.Address.Select((property, index) => table.Column(property)
-                + " = @proofAddress"
-                + index.ToString(CultureInfo.InvariantCulture)));
+            binding.Address.Select((property, index) => $$"""
+                {{table.Column(property)}} = @proofAddress{{
+                    index.ToString(CultureInfo.InvariantCulture)
+                }}
+                """));
 
         protection.BeforePrivateProofEffect();
         var affected = await MySqlGraphCommand
             .ExecuteAsync(
                 protection.Frame.Lease,
                 protection.Frame.Execution,
-                "DELETE FROM " + table.Address + " WHERE " + match,
+                $$"""DELETE FROM {{table.Address}} WHERE {{match}}""",
                 parameters,
                 cancellationToken)
             .ConfigureAwait(false);
@@ -605,6 +610,5 @@ internal static partial class MySqlGraphVersions
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

@@ -30,15 +30,15 @@ public sealed class ProviderTemporalContributionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<ContributionContext>(options => new ContributionContext(options));
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
-        await SeedAsync(host, token);
+        await SeedAsync(host, cancellationToken);
         var replacement = GraphDurationProfile.Create(
         [
             new GraphDurationSection.Constant(new GraphTimeWindow(null, null), TimeSpan.FromSeconds(5)),
@@ -53,16 +53,16 @@ public sealed class ProviderTemporalContributionTests
             .WithDurations(s_profile);
 
         // Act
-        var receipt = await writer.ReplaceProfileAsync(replacement, token);
+        var receipt = await writer.ReplaceProfileAsync(replacement, cancellationToken);
         var owned = await host
             .Set<ContributionSection<Owned>>()
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var independent = await host
             .Set<ContributionSection<Independent>>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, receipt.Outcome);
@@ -85,15 +85,15 @@ public sealed class ProviderTemporalContributionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<ContributionContext>(options => new ContributionContext(options));
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
-        await SeedAsync(host, token);
+        await SeedAsync(host, cancellationToken);
         var replacement = GraphDurationProfile.Create(
         [
             new GraphDurationSection.Constant(new GraphTimeWindow(null, null), TimeSpan.FromSeconds(6)),
@@ -108,16 +108,16 @@ public sealed class ProviderTemporalContributionTests
             .WithDurations(s_profile);
 
         // Act
-        var failure = await Record.ExceptionAsync(() => writer.ReplaceProfileAsync(replacement, token));
+        var failure = await Record.ExceptionAsync(() => writer.ReplaceProfileAsync(replacement, cancellationToken));
         var owned = await host
             .Set<ContributionSection<Owned>>()
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var independent = await host
             .Set<ContributionSection<Independent>>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         var rejected = Assert.IsType<GraphMutationRejectedException>(failure);
@@ -137,19 +137,19 @@ public sealed class ProviderTemporalContributionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var edge = ProviderSeed
             .Writer(host)
             .Edge(11);
 
-        await edge.Availability.ReplaceAsync(GraphWindowSet.Empty, token);
+        await edge.Availability.ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
         host.UtcRules.Add(
             new ProviderUtcRule
             {
@@ -161,20 +161,22 @@ public sealed class ProviderTemporalContributionTests
                 Count = 1,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
 
         // Act
-        var receipt = await edge.Availability.ReplaceAsync(ProviderSeed.Windows(s_epoch, s_epoch.AddHours(1)), token);
+        var receipt =
+            await edge.Availability.ReplaceAsync(ProviderSeed.Windows(s_epoch, s_epoch.AddHours(1)), cancellationToken);
+
         var rules = await host
             .UtcRules
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var windows = await host
             .EdgeWindows
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, receipt.Outcome);
@@ -186,7 +188,7 @@ public sealed class ProviderTemporalContributionTests
 
     private static async Task SeedAsync(
         ContributionContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         host.AddRange(
@@ -223,7 +225,7 @@ public sealed class ProviderTemporalContributionTests
                 Duration = TimeSpan.FromSeconds(5),
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
     }
 

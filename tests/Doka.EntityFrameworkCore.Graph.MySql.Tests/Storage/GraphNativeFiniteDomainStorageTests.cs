@@ -19,8 +19,13 @@ public sealed class GraphNativeFiniteDomainStorageTests
         get
         {
             var cases = new TheoryData<string, string, string>();
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var charset in new[] { "latin1", "utf8mb4" })
                 {
                     cases.Add(target.Alias, charset, "success");
@@ -170,7 +175,7 @@ public sealed class GraphNativeFiniteDomainStorageTests
     {
         model
             .HasCharSet(charset)
-            .UseCollation(charset + "_bin");
+            .UseCollation($$"""{{charset}}_bin""");
 
         model
             .Entity<FiniteRow>()

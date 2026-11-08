@@ -148,7 +148,7 @@ internal sealed class GraphWeightedState<TNodeKey, TEdgeKey, TCost, TExact, TAri
     ) => Borrow(index)
         .Edge!;
 
-    /// <summary>Gets the original edge kind of a non-source label.</summary>
+    /// <summary>Gets the original edge kind of non-source label.</summary>
     internal EdgeKind Kind(
         int index
     ) => Borrow(index)
@@ -256,6 +256,8 @@ internal sealed class GraphWeightedState<TNodeKey, TEdgeKey, TCost, TExact, TAri
             yield break;
         }
 
+        // WHY: Yield only current queued labels while retaining the native queue view's mutation checks.
+        // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
         foreach (var queued in _frontier.UnorderedItems)
         {
             if (IsCurrent(queued.Element))
@@ -400,6 +402,7 @@ internal sealed class GraphWeightedState<TNodeKey, TEdgeKey, TCost, TExact, TAri
 
         var index = _active;
         _active = -1;
+
         var failure = GraphReadCleanup.Release(_execution, 1, null);
         failure = _arena.CaptureRelease(index, failure);
         _cleanupFailed |= failure is not null;
@@ -428,6 +431,7 @@ internal sealed class GraphWeightedState<TNodeKey, TEdgeKey, TCost, TExact, TAri
     {
         var next = _next ?? throw new InvalidOperationException("No weighted round is open.");
         _next = null;
+
         var old = _current;
         _current = next;
         GraphReadCleanup.Throw(ClearMap(old, null));
@@ -698,11 +702,10 @@ internal sealed class GraphWeightedState<TNodeKey, TEdgeKey, TCost, TExact, TAri
         public int Compare(
             Priority left,
             Priority right
-        )
-            => GraphWeightedState<TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>.Compare(
-                left.Cost,
-                left.Hops,
-                right.Cost,
-                right.Hops);
+        ) => GraphWeightedState<TNodeKey, TEdgeKey, TCost, TExact, TArithmetic>.Compare(
+            left.Cost,
+            left.Hops,
+            right.Cost,
+            right.Hops);
     }
 }

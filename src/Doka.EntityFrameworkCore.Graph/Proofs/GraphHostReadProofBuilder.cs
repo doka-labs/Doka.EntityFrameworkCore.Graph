@@ -57,8 +57,7 @@ public sealed class GraphHostReadProofBuilder<TDomainKey>
     public GraphHostReadProofBuilder<TDomainKey> Nodes<TEntity>(
         string? entityTypeName = null
     )
-        where TEntity : class =>
-        Source<TEntity>(GraphSourceKind.Node, entityTypeName);
+        where TEntity : class => Source<TEntity>(GraphSourceKind.Node, entityTypeName);
 
     /// <summary>Covers an exact existing host-population source.</summary>
     /// <typeparam name="TEntity">The mapped host-node CLR type.</typeparam>
@@ -67,8 +66,7 @@ public sealed class GraphHostReadProofBuilder<TDomainKey>
     public GraphHostReadProofBuilder<TDomainKey> HostNodes<TEntity>(
         string? entityTypeName = null
     )
-        where TEntity : class =>
-        Source<TEntity>(GraphSourceKind.HostNode, entityTypeName);
+        where TEntity : class => Source<TEntity>(GraphSourceKind.HostNode, entityTypeName);
 
     /// <summary>Covers an exact existing edge source.</summary>
     /// <typeparam name="TEntity">The mapped edge CLR type.</typeparam>
@@ -77,8 +75,7 @@ public sealed class GraphHostReadProofBuilder<TDomainKey>
     public GraphHostReadProofBuilder<TDomainKey> Edges<TEntity>(
         string? entityTypeName = null
     )
-        where TEntity : class =>
-        Source<TEntity>(GraphSourceKind.Edge, entityTypeName);
+        where TEntity : class => Source<TEntity>(GraphSourceKind.Edge, entityTypeName);
 
     /// <summary>Covers one exact existing interval source without inheriting its parent's coverage.</summary>
     /// <typeparam name="TEntity">The mapped interval CLR type.</typeparam>
@@ -116,8 +113,7 @@ public sealed class GraphHostReadProofBuilder<TDomainKey>
     public GraphHostReadProofBuilder<TDomainKey> FixedDependency<TEntity>(
         string? entityTypeName = null
     )
-        where TEntity : class =>
-        Dependency(typeof(TEntity), entityTypeName, null);
+        where TEntity : class => Dependency(typeof(TEntity), entityTypeName, null);
 
     /// <summary>Maps every write of an exact dependency root to its complete canonical domain key.</summary>
     /// <typeparam name="TEntity">The mapped dependency CLR type.</typeparam>
@@ -128,8 +124,7 @@ public sealed class GraphHostReadProofBuilder<TDomainKey>
         Expression<Func<TEntity, TDomainKey>> domainKey,
         string? entityTypeName = null
     )
-        where TEntity : class =>
-        Dependency(typeof(TEntity), entityTypeName, GraphPropertySelection.Create(domainKey));
+        where TEntity : class => Dependency(typeof(TEntity), entityTypeName, GraphPropertySelection.Create(domainKey));
 
     /// <summary>Maps an explicit complete component domain using the ordinary canonical key shape.</summary>
     /// <typeparam name="TEntity">The mapped dependency CLR type.</typeparam>
@@ -143,8 +138,10 @@ public sealed class GraphHostReadProofBuilder<TDomainKey>
         Expression<Func<TEntity, TParts>> domainKey,
         string? entityTypeName = null
     )
-        where TEntity : class =>
-        Dependency(typeof(TEntity), entityTypeName, GraphComponentSelection.Create(shape, domainKey));
+        where TEntity : class => Dependency(
+        typeof(TEntity),
+        entityTypeName,
+        GraphComponentSelection.Create(shape, domainKey));
 
     private GraphHostReadProofBuilder<TDomainKey> Source<TEntity>(
         GraphSourceKind kind,

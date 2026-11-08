@@ -16,8 +16,8 @@ internal abstract partial class GraphMutationExecutor
             GraphTelemetryOperation.EdgeCreate,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationToken) =>
-                state.Executor.ExecuteCreateCoreAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.ExecuteCreateCoreAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -39,12 +39,12 @@ internal abstract partial class GraphMutationExecutor
             GraphTelemetryOperation.EdgeCreate,
             ProviderName,
             (Executor: this, Request: request, Mapping: mapping, Values: values),
-            static (state, operationToken) =>
+            static (state, operationCancellationToken) =>
                 state.Executor.ExecuteCreateCoreAsync(
                     state.Request,
                     state.Mapping,
                     state.Values,
-                    operationToken),
+                    operationCancellationToken),
             null,
             cancellationToken);
     }

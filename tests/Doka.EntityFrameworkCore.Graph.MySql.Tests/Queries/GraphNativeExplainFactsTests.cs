@@ -44,25 +44,25 @@ public sealed class GraphNativeExplainFactsTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var connection = context.Database.GetDbConnection();
         var before = await GraphSetLookupTests.RowsAsync(
             context,
             "SHOW SESSION VARIABLES LIKE 'explain_json_format_version'",
             [],
-            token);
+            cancellationToken);
 
         await using var command = connection.CreateCommand();
         command.Transaction = transaction.GetDbTransaction();
@@ -70,13 +70,13 @@ public sealed class GraphNativeExplainFactsTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
-            await MySqlExplainFacts.ReadLinearJsonAsync(command, token));
+            await MySqlExplainFacts.ReadLinearJsonAsync(command, cancellationToken));
 
         var after = await GraphSetLookupTests.RowsAsync(
             context,
             "SHOW SESSION VARIABLES LIKE 'explain_json_format_version'",
             [],
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -87,7 +87,7 @@ public sealed class GraphNativeExplainFactsTests
         Assert.Equal(JsonSerializer.Serialize(before), JsonSerializer.Serialize(after));
         Assert.Same(connection, command.Connection);
         Assert.Same(transaction, context.Database.CurrentTransaction);
-        Assert.True(await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, token));
+        Assert.True(await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken));
         Assert.Equal(ConnectionState.Open, connection.State);
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Empty(context.ChangeTracker.Entries());

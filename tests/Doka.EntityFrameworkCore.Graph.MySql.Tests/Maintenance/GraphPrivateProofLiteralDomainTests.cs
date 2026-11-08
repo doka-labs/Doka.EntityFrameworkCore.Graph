@@ -13,8 +13,8 @@ public sealed class GraphPrivateProofLiteralDomainTests
     }
 
     /// <summary>Retains the same actual declared charset, collation and mode matrix as the Graph regression.</summary>
-    public static TheoryData<string, string, string, string> Domains =>
-        GraphPrivateProofStorageTests.GraphLiteralDomains;
+    public static TheoryData<string, string, string, string> Domains => GraphPrivateProofStorageTests
+        .GraphLiteralDomains;
 
     /// <summary>Uses native column equality as the oracle for accepted and rejected spelling classes.</summary>
     [Theory]
@@ -24,8 +24,12 @@ public sealed class GraphPrivateProofLiteralDomainTests
         string charset,
         string collation,
         string sqlMode
-    ) =>
-        InspectAsync(target, charset, collation, sqlMode, false, operationToken: TestContext.Current.CancellationToken);
+    ) => InspectAsync(target,
+        charset,
+        collation,
+        sqlMode,
+        false,
+        operationCancellationToken: TestContext.Current.CancellationToken);
 
     /// <summary>Preserves MariaDB's CHAR behavior and proves MySQL's persisted charset-loss counterexample.</summary>
     [Theory]
@@ -35,8 +39,12 @@ public sealed class GraphPrivateProofLiteralDomainTests
         string charset,
         string collation,
         string sqlMode
-    ) =>
-        InspectAsync(target, charset, collation, sqlMode, true, operationToken: TestContext.Current.CancellationToken);
+    ) => InspectAsync(target,
+        charset,
+        collation,
+        sqlMode,
+        true,
+        operationCancellationToken: TestContext.Current.CancellationToken);
 
     private async Task InspectAsync(
         string target,
@@ -44,11 +52,11 @@ public sealed class GraphPrivateProofLiteralDomainTests
         string collation,
         string sqlMode,
         bool character,
-        CancellationToken operationToken
+        CancellationToken operationCancellationToken
     )
     {
         // Arrange
-        var cancellationToken = operationToken;
+        var cancellationToken = operationCancellationToken;
         await using var database = await _servers.CreateDatabaseAsync(
             target,
             model => Configure(
@@ -103,17 +111,14 @@ public sealed class GraphPrivateProofLiteralDomainTests
         // Act
         for (var index = 0; index < values.Length; index++)
         {
-            var expectedTable = helper.DelimitIdentifier("ExpectedDomain" + index);
-            var checkedTable = helper.DelimitIdentifier("CheckedDomain" + index);
-            var selectedTable = helper.DelimitIdentifier("SelectedDomain" + index);
-            var checkName = "CandidateCheck" + index;
-            var definition = " (`Id` int NOT NULL PRIMARY KEY, `Value` "
-                + mapping.StoreType
-                + " CHARACTER SET "
-                + facts.CharacterSet!.Value
-                + " COLLATE "
-                + facts.Collation
-                + " NOT NULL";
+            var expectedTable = helper.DelimitIdentifier($$"""ExpectedDomain{{index}}""");
+            var checkedTable = helper.DelimitIdentifier($$"""CheckedDomain{{index}}""");
+            var selectedTable = helper.DelimitIdentifier($$"""SelectedDomain{{index}}""");
+            var checkName = $$"""CandidateCheck{{index}}""";
+            var definition = $$"""
+                 (`Id` int NOT NULL PRIMARY KEY, `Value` {{mapping.StoreType}} CHARACTER SET
+                {{facts.CharacterSet!.Value}} COLLATE {{facts.Collation}} NOT NULL
+                """;
 
             var literal = mapping.GenerateSqlLiteral(values[index]);
             var selected = policy.ComponentLiteralCheckSql(
@@ -128,44 +133,32 @@ public sealed class GraphPrivateProofLiteralDomainTests
 
             var candidateCheck = candidate is null
                 ? selected
-                : "`Value` IS NOT NULL AND `Value` = " + candidate;
+                : $$"""`Value` IS NOT NULL AND `Value` = {{candidate}}""";
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "CREATE TABLE "
-                + expectedTable
-                + definition
-                + ") ENGINE=InnoDB",
+                $$"""CREATE TABLE {{expectedTable}}{{definition}}) ENGINE=InnoDB""",
                 cancellationToken);
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "CREATE TABLE "
-                + checkedTable
-                + definition
-                + ", CONSTRAINT "
-                + helper.DelimitIdentifier(checkName)
-                + " CHECK ("
-                + candidateCheck
-                + ")) ENGINE=InnoDB",
+                $$"""
+                CREATE TABLE {{checkedTable}}{{definition}}, CONSTRAINT
+                {{helper.DelimitIdentifier(checkName)}} CHECK ({{candidateCheck}})) ENGINE=InnoDB
+                """,
                 cancellationToken);
 
             if (selectedCharacter)
             {
                 await MaintenanceFixture.ExecuteAsync(
                     context,
-                    "CREATE TABLE "
-                    + selectedTable
-                    + definition
-                    + ", CHECK ("
-                    + selected
-                    + ")) ENGINE=InnoDB",
+                    $$"""CREATE TABLE {{selectedTable}}{{definition}}, CHECK ({{selected}})) ENGINE=InnoDB""",
                     cancellationToken);
             }
 
             var catalog = await GraphPrivateProofStorageTests.ReadCheckClauseAsync(
                 context,
-                "CheckedDomain" + index,
+                $$"""CheckedDomain{{index}}""",
                 checkName,
                 false,
                 cancellationToken);
@@ -222,6 +215,8 @@ public sealed class GraphPrivateProofLiteralDomainTests
         }
 
         // Assert
+        // WHY: Inspect the captured native observations in their recorded order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < observations.Count; index++)
         {
             var observed = observations[index];
@@ -283,11 +278,14 @@ public sealed class GraphPrivateProofLiteralDomainTests
                 observations,
                 observed => observed.Value == "\u0001caf\u00e9"
                     && observed.Spelling == observed.Value
-                    && observed.Character
-                    && observed.Expected
-                    && !observed.NativeCandidate
-                    && observed.Failure is MySqlException { Number: 3819 }
-                    && observed.ProductFailure is null);
+                    && observed is
+                    {
+                        Character: true,
+                        Expected: true,
+                        NativeCandidate: false,
+                        Failure: MySqlException { Number: 3819 },
+                        ProductFailure: null,
+                    });
         }
 
         Assert.Empty(context.ChangeTracker.Entries());
@@ -314,12 +312,11 @@ public sealed class GraphPrivateProofLiteralDomainTests
             ? "NULL"
             : string.Join(',', bytes.Select(value => value.ToString(CultureInfo.InvariantCulture)));
 
-        return "CHAR("
-            + arguments
-            + (charset
+        return $$"""
+            CHAR({{arguments}}{{(charset
                 ? string.Concat(" USING ".AsSpan(), literal.AsSpan(1, separator - 1))
-                : string.Empty)
-            + ")";
+                : string.Empty)}})
+            """;
     }
 
     private static async Task<bool> EvaluateAsync(
@@ -332,7 +329,7 @@ public sealed class GraphPrivateProofLiteralDomainTests
     {
         await using var command = Command(
             context,
-            "SELECT `Value`=" + candidate + " FROM " + quotedTable + " WHERE `Id`=@id",
+            $$"""SELECT `Value`={{candidate}} FROM {{quotedTable}} WHERE `Id`=@id""",
             id,
             null);
 
@@ -354,7 +351,7 @@ public sealed class GraphPrivateProofLiteralDomainTests
     {
         await using var command = Command(
             context,
-            "INSERT INTO " + quotedTable + " (`Id`,`Value`) VALUES (@id,@value)",
+            $$"""INSERT INTO {{quotedTable}} (`Id`,`Value`) VALUES (@id,@value)""",
             id,
             value);
 
@@ -373,7 +370,7 @@ public sealed class GraphPrivateProofLiteralDomainTests
     {
         await using var command = Command(
             context,
-            "SELECT `Value`=@value FROM " + quotedTable + " WHERE `Id`=@id",
+            $$"""SELECT `Value`=@value FROM {{quotedTable}} WHERE `Id`=@id""",
             id,
             literal);
 

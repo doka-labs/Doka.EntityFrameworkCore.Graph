@@ -6,11 +6,11 @@ internal static partial class GraphRelationalVersions
     internal static async ValueTask<GraphRelationalMutationRow?> PrivateAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow? owner,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var binding = GraphPrivateProofSchema.Bind(store.Binding.Descriptor, owner?.Source);
-        var address = await AddressAsync(store, binding, owner, token)
+        var address = await AddressAsync(store, binding, owner, cancellationToken)
             .ConfigureAwait(false);
 
         var source = GraphRelationalMutationPhysicalSources.Get(store.Binding.Descriptor, binding.Source.Metadata);
@@ -25,8 +25,13 @@ internal static partial class GraphRelationalVersions
                     null,
                     null,
                     address,
-                    token,
+                    cancellationToken,
                     maximumRows: 2)
+
+                // WHY: ReadRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 if (selected is not null)
@@ -52,11 +57,11 @@ internal static partial class GraphRelationalVersions
     internal static async ValueTask<bool> InitializeAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow? owner,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var binding = GraphPrivateProofSchema.Bind(store.Binding.Descriptor, owner?.Source);
-        using var existing = await PrivateAsync(store, owner, token)
+        using var existing = await PrivateAsync(store, owner, cancellationToken)
             .ConfigureAwait(false);
 
         if (existing is not null)
@@ -66,11 +71,13 @@ internal static partial class GraphRelationalVersions
             return false;
         }
 
-        var address = await AddressAsync(store, binding, owner, token)
+        var address = await AddressAsync(store, binding, owner, cancellationToken)
             .ConfigureAwait(false);
 
         var values = new Dictionary<IProperty, object?>(address);
 
+        // WHY: Keep ordered index access to initialize private proof components in their stored coordinate order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < binding.Components.Count; index++)
         {
             values.Add(binding.Components[index], Guid.NewGuid());
@@ -78,31 +85,28 @@ internal static partial class GraphRelationalVersions
 
         var source = GraphRelationalMutationPhysicalSources.Get(store.Binding.Descriptor, binding.Source.Metadata);
         _ = await store
-            .InsertAsync(source, values, binding.Address, token)
+            .InsertAsync(source, values, binding.Address, cancellationToken)
             .ConfigureAwait(false);
 
-        using var inserted = await PrivateAsync(store, owner, token)
+        using var inserted = await PrivateAsync(store, owner, cancellationToken)
                 .ConfigureAwait(false)
             ?? throw Invalid("The actual private proof insertion produced no owner.");
 
-        if (!await store
-            .MatchAsync(inserted, values, token)
-            .ConfigureAwait(false))
-        {
-            throw Invalid("The inserted private proof differs from the actual supplied stamps.");
-        }
-
-        return true;
+        return await store
+            .MatchAsync(inserted, values, cancellationToken)
+            .ConfigureAwait(false)
+            ? true
+            : throw Invalid("The inserted private proof differs from the actual supplied stamps.");
     }
 
     internal static async ValueTask RequirePrivateInitializedAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow? owner,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var binding = GraphPrivateProofSchema.Bind(store.Binding.Descriptor, owner?.Source);
-        using var existing = await PrivateAsync(store, owner, token)
+        using var existing = await PrivateAsync(store, owner, cancellationToken)
                 .ConfigureAwait(false)
             ?? throw Invalid("Initialize the complete existing private proof state before ordinary operations.");
 
@@ -113,7 +117,7 @@ internal static partial class GraphRelationalVersions
     internal static async ValueTask PrepareDeleteAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow owner,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (owner.Source.PrivateProofs is null
@@ -123,10 +127,10 @@ internal static partial class GraphRelationalVersions
         }
 
         await GraphRelationalMutationRows
-            .CaptureKeysAsync(store, owner, token)
+            .CaptureKeysAsync(store, owner, cancellationToken)
             .ConfigureAwait(false);
 
-        using var proof = await PrivateAsync(store, owner, token)
+        using var proof = await PrivateAsync(store, owner, cancellationToken)
             .ConfigureAwait(false);
 
         if (proof is null)
@@ -140,14 +144,14 @@ internal static partial class GraphRelationalVersions
         }
 
         if (await store
-                .DeleteAsync(proof, token)
+                .DeleteAsync(proof, cancellationToken)
                 .ConfigureAwait(false)
             != 1)
         {
             throw Invalid("Private lifetime retirement lost its actual protected native owner.");
         }
 
-        using var remaining = await PrivateAsync(store, owner, token)
+        using var remaining = await PrivateAsync(store, owner, cancellationToken)
             .ConfigureAwait(false);
 
         if (remaining is not null)
@@ -163,7 +167,7 @@ internal static partial class GraphRelationalVersions
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow? before,
         GraphRelationalMutationRow? after,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (before is not null
@@ -190,7 +194,7 @@ internal static partial class GraphRelationalVersions
                     .MatchAsync(
                         after,
                         new Dictionary<IProperty, object?> { [version] = before.Value(version) },
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false))
             {
                 throw Invalid("The affected Host-owned version did not advance; Graph cannot guess its generator.");
@@ -205,7 +209,7 @@ internal static partial class GraphRelationalVersions
                         {
                             [incarnation] = before.Value(incarnation),
                         },
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false))
             {
                 throw Invalid("An ordinary data mutation changed its surviving owner's stable incarnation.");
@@ -215,19 +219,19 @@ internal static partial class GraphRelationalVersions
         if (before is not null
             && after is not null
             && before.Source.PrivateProofs is not null
-            && await IdentityMovedAsync(store, before, after, token)
+            && await IdentityMovedAsync(store, before, after, cancellationToken)
                 .ConfigureAwait(false))
         {
             // WHY: A changed canonical owner address withdraws one logical lifetime and admits another.
             // Its old proof must not remain orphaned or be reused at the new identity.
             if (!before.PrivateRetired)
             {
-                using var oldProof = await PrivateAsync(store, before, token)
+                using var oldProof = await PrivateAsync(store, before, cancellationToken)
                         .ConfigureAwait(false)
                     ?? throw Invalid("A moved logical owner lost its original initialized private proof.");
 
                 if (await store
-                        .DeleteAsync(oldProof, token)
+                        .DeleteAsync(oldProof, cancellationToken)
                         .ConfigureAwait(false)
                     != 1)
                 {
@@ -235,7 +239,7 @@ internal static partial class GraphRelationalVersions
                 }
             }
 
-            if (!await InitializeAsync(store, after, token)
+            if (!await InitializeAsync(store, after, cancellationToken)
                 .ConfigureAwait(false))
             {
                 throw Invalid("A moved logical owner cannot inherit an existing destination lifetime proof.");
@@ -252,7 +256,7 @@ internal static partial class GraphRelationalVersions
             if (before is null
                 && after is not null)
             {
-                if (!await InitializeAsync(store, null, token)
+                if (!await InitializeAsync(store, null, cancellationToken)
                     .ConfigureAwait(false))
                 {
                     throw Invalid("A new graph instance cannot inherit an earlier lifetime's private proof.");
@@ -260,7 +264,7 @@ internal static partial class GraphRelationalVersions
             }
             else if (after is null)
             {
-                await RetireInstanceAsync(store, token)
+                await RetireInstanceAsync(store, cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -274,7 +278,7 @@ internal static partial class GraphRelationalVersions
             && after is not null)
         {
             // WHY: Every new lifetime gets a new private incarnation, even when its public key is reused.
-            if (!await InitializeAsync(store, after, token)
+            if (!await InitializeAsync(store, after, cancellationToken)
                 .ConfigureAwait(false))
             {
                 throw Invalid("A newly inserted owner cannot inherit an earlier lifetime's private proof.");
@@ -289,14 +293,14 @@ internal static partial class GraphRelationalVersions
             return;
         }
 
-        using var proof = await PrivateAsync(store, before, token)
+        using var proof = await PrivateAsync(store, before, cancellationToken)
                 .ConfigureAwait(false)
             ?? throw Invalid("An existing private owner lost its initialized proof.");
 
         if (after is null)
         {
             if (await store
-                    .DeleteAsync(proof, token)
+                    .DeleteAsync(proof, cancellationToken)
                     .ConfigureAwait(false)
                 != 1)
             {
@@ -306,7 +310,7 @@ internal static partial class GraphRelationalVersions
             return;
         }
 
-        await AdvanceAsync(store, proof, token)
+        await AdvanceAsync(store, proof, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -315,7 +319,7 @@ internal static partial class GraphRelationalVersions
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow before,
         GraphRelationalMutationRow after,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var source = before.Source;
@@ -353,7 +357,7 @@ internal static partial class GraphRelationalVersions
             }
 
             if (!await GraphRelationalMutationRows
-                .KeyMatchesAsync(store, after, key, original, token)
+                .KeyMatchesAsync(store, after, key, original, cancellationToken)
                 .ConfigureAwait(false))
             {
                 return true;
@@ -367,13 +371,13 @@ internal static partial class GraphRelationalVersions
                 .MatchAsync(
                     after,
                     new Dictionary<IProperty, object?> { [kind.Metadata] = before.Value(kind.Metadata) },
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
     }
 
     internal static async ValueTask AdvanceInstanceAsync(
         GraphRelationalMutationStore store,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (store.Binding.Descriptor.PrivateInstanceProofs is null
@@ -385,12 +389,12 @@ internal static partial class GraphRelationalVersions
 
         if (store.Binding.Descriptor.PrivateInstanceProofs is not null)
         {
-            using var proof = await PrivateAsync(store, null, token)
+            using var proof = await PrivateAsync(store, null, cancellationToken)
                 .ConfigureAwait(false);
 
             if (proof is null)
             {
-                using var current = await InstanceAsync(store, token)
+                using var current = await InstanceAsync(store, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (current is not null
@@ -402,38 +406,38 @@ internal static partial class GraphRelationalVersions
             }
             else
             {
-                await AdvanceAsync(store, proof, token)
+                await AdvanceAsync(store, proof, cancellationToken)
                     .ConfigureAwait(false);
             }
         }
 
-        using var instance = await InstanceAsync(store, token)
+        using var instance = await InstanceAsync(store, cancellationToken)
             .ConfigureAwait(false);
 
         if (instance?.Source.PrivateProofs is not null)
         {
-            using var proof = await PrivateAsync(store, instance, token)
+            using var proof = await PrivateAsync(store, instance, cancellationToken)
                     .ConfigureAwait(false)
                 ?? throw Invalid("An existing instance lost its private proof owner.");
 
-            await AdvanceAsync(store, proof, token)
+            await AdvanceAsync(store, proof, cancellationToken)
                 .ConfigureAwait(false);
         }
     }
 
     internal static async ValueTask RetireInstanceAsync(
         GraphRelationalMutationStore store,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (store.Binding.Descriptor.PrivateInstanceProofs is not null)
         {
-            using var proof = await PrivateAsync(store, null, token)
+            using var proof = await PrivateAsync(store, null, cancellationToken)
                 .ConfigureAwait(false);
 
             if (proof is not null
                 && await store
-                    .DeleteAsync(proof, token)
+                    .DeleteAsync(proof, cancellationToken)
                     .ConfigureAwait(false)
                 != 1)
             {
@@ -445,7 +449,7 @@ internal static partial class GraphRelationalVersions
     private static async ValueTask AdvanceAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow proof,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var version = proof.Source.Metadata.FindProperty("PrivateVersion");
@@ -458,11 +462,11 @@ internal static partial class GraphRelationalVersions
         var values = new Dictionary<IProperty, object?> { [version] = Guid.NewGuid() };
 
         if (await store
-                .UpdateAsync(proof, values, token)
+                .UpdateAsync(proof, values, cancellationToken)
                 .ConfigureAwait(false)
             != 1
             || !await store
-                .MatchAsync(proof, values, token)
+                .MatchAsync(proof, values, cancellationToken)
                 .ConfigureAwait(false))
         {
             throw Invalid("The private version update did not produce its actual requested successor.");
@@ -474,6 +478,9 @@ internal static partial class GraphRelationalVersions
         GraphRelationalMutationRow row
     )
     {
+        // WHY: Keep ordered index access to stop at the first private proof coordinate lacking an initialized GUID.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < binding.Components.Count; index++)
         {
             if (row.Value(binding.Components[index]) is not Guid)
@@ -487,11 +494,13 @@ internal static partial class GraphRelationalVersions
         GraphRelationalMutationStore store,
         GraphPrivateProofSchema.Binding binding,
         GraphRelationalMutationRow? owner,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var address = new Dictionary<IProperty, object?>(binding.Address.Count);
 
+        // WHY: Keep ordered index access to bind private address origins in their stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < binding.Origins.Count; index++)
         {
             var coordinate = binding.Origins[index];
@@ -503,7 +512,7 @@ internal static partial class GraphRelationalVersions
                 case GraphPrivateProofSchema.GraphOrigin graph:
                     var graphValue = owner?.Source.GraphKey is { } actual
                         ? await store
-                            .ReadKeyAsync(owner, actual, token)
+                            .ReadKeyAsync(owner, actual, cancellationToken)
                             .ConfigureAwait(false)
                         : store.GraphKey;
 
@@ -533,7 +542,7 @@ internal static partial class GraphRelationalVersions
                             owner
                             ?? throw Invalid("A private endpoint coordinate has no protected owner."),
                             endpoint.Key,
-                            token)
+                            cancellationToken)
                         .ConfigureAwait(false);
 
                     value = GraphRelationalProjection
@@ -557,9 +566,11 @@ internal static partial class GraphRelationalVersions
 
     internal static async ValueTask<GraphRelationalMutationRow?> InstanceAsync(
         GraphRelationalMutationStore store,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
+        // WHY: Keep ordered index access to resolve configured instance proofs in their frozen source order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < store.Binding.Descriptor.Sources.Count; index++)
         {
             var source = store.Binding.Descriptor.Sources[index];
@@ -576,8 +587,13 @@ internal static partial class GraphRelationalVersions
                     null,
                     null,
                     null,
-                    token,
+                    cancellationToken,
                     maximumRows: 1)
+
+                // WHY: ReadRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 return row;
@@ -589,6 +605,5 @@ internal static partial class GraphRelationalVersions
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

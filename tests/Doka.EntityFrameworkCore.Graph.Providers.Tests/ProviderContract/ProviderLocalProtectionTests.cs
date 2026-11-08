@@ -22,30 +22,30 @@ public sealed class ProviderLocalProtectionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
-        await SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+        await SeedAsync(database, cancellationToken);
         await using var first = Create(database);
         await using var second = Create(database);
         await using var observer = Create(database);
-        using var waiterCancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
+        using var waiterCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         await using var firstTransaction = await first.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         // Act
-        var firstChange = await ChangeAsync(first, 1, "first", token);
+        var firstChange = await ChangeAsync(first, 1, "first", cancellationToken);
 
         // WHY: SQLite's qualified single-writer profile deliberately serializes writers. Only the
         // selected PostgreSQL profile promises independent local progress before the first commit.
         if (!database.Target.IsPostgres)
         {
-            await firstTransaction.CommitAsync(token);
+            await firstTransaction.CommitAsync(cancellationToken);
         }
 
         await using var secondTransaction = await second.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var secondChange = ChangeAsync(second, 2, "second", waiterCancellation.Token);
         var blocked = false;
@@ -59,7 +59,7 @@ public sealed class ProviderLocalProtectionTests
                 firstTransaction,
                 secondChange,
                 waiterCancellation,
-                token);
+                cancellationToken);
         }
 
         var secondReceipt = await secondChange;
@@ -68,7 +68,7 @@ public sealed class ProviderLocalProtectionTests
             .AsNoTracking()
             .Where(row => row.GraphId == 2)
             .Select(row => row.Label)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, firstChange.Outcome);
@@ -87,27 +87,27 @@ public sealed class ProviderLocalProtectionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
-        await SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+        await SeedAsync(database, cancellationToken);
         await using var first = Create(database);
         await using var second = Create(database);
         await using var observer = Create(database);
-        using var waiterCancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
+        using var waiterCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         await using var firstTransaction = await first.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
-        await ChangeAsync(first, 1, "first", token);
+        await ChangeAsync(first, 1, "first", cancellationToken);
 
         if (!database.Target.IsPostgres)
         {
-            await firstTransaction.CommitAsync(token);
+            await firstTransaction.CommitAsync(cancellationToken);
         }
 
         await using var secondTransaction = await second.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         // Act
         var rebuild = Scope(second, 1)
@@ -125,13 +125,13 @@ public sealed class ProviderLocalProtectionTests
                 firstTransaction,
                 rebuild,
                 waiterCancellation,
-                token);
+                cancellationToken);
         }
 
         var receipt = await rebuild;
         var report = await Scope(second, 1)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Equal(database.Target.IsPostgres, blocked);
@@ -174,10 +174,10 @@ public sealed class ProviderLocalProtectionTests
             .InnerExceptions;
 
         Assert.Equal(4, failures.Count);
-        Assert.Contains(failures, failure => ReferenceEquals(primary, failure));
-        Assert.Contains(failures, failure => ReferenceEquals(rollbackFailure, failure));
-        Assert.Contains(failures, failure => ReferenceEquals(callbackFailure, failure));
-        Assert.Contains(failures, failure => ReferenceEquals(operationFailure, failure));
+        Assert.Contains(failures, candidateFailure => ReferenceEquals(primary, candidateFailure));
+        Assert.Contains(failures, candidateFailure => ReferenceEquals(rollbackFailure, candidateFailure));
+        Assert.Contains(failures, candidateFailure => ReferenceEquals(callbackFailure, candidateFailure));
+        Assert.Contains(failures, candidateFailure => ReferenceEquals(operationFailure, candidateFailure));
     }
 
     /// <summary>Ordinary blocker release joins its operation without canceling its owned waiter.</summary>
@@ -210,38 +210,36 @@ public sealed class ProviderLocalProtectionTests
 
     private static LocalContext Create(
         ProviderDatabase database
-    ) =>
-        database.CreateContext<LocalContext>(options => new LocalContext(options));
+    ) => database.CreateContext<LocalContext>(options => new LocalContext(options));
 
     private static GraphScope<long, long, long> Scope(
         LocalContext host,
         long graph
-    ) =>
-        host
-            .Graph<LocalGraph>()
-            .InGraph(graph);
+    ) => host
+        .Graph<LocalGraph>()
+        .InGraph(graph);
 
     private static Task<GraphChangeReceipt> ChangeAsync(
         LocalContext host,
         long graph,
         string value,
-        CancellationToken token
+        CancellationToken cancellationToken
     ) => Scope(host, graph)
         .Mutations()
         .Edge(graph)
         .WithData(LocalGraph.Data)
-        .ReplaceAsync(new LocalData(value), token);
+        .ReplaceAsync(new LocalData(value), cancellationToken);
 
     private static async Task SeedAsync(
         ProviderDatabase database,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var host = Create(database);
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         host.AddRange(new LocalInstance { Id = 1 }, new LocalInstance { Id = 2 });
         host.AddRange(
@@ -284,20 +282,20 @@ public sealed class ProviderLocalProtectionTests
                 Label = "two",
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
 
         // WHY: The actual Host coordinator publishes new instances and their initial population.
         // Explicit rebuild then establishes the maintenance baseline before concurrent ordinary work.
         await Scope(host, 1)
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         await Scope(host, 2)
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
-        await transaction.CommitAsync(token);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private static async Task<bool> ObserveUntilCompleteAsync(
@@ -305,10 +303,10 @@ public sealed class ProviderLocalProtectionTests
         LocalContext blocker,
         LocalContext waiter,
         Task operation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await observer.Database.OpenConnectionAsync(token);
+        await observer.Database.OpenConnectionAsync(cancellationToken);
         var blockerId = ((NpgsqlConnection)blocker.Database.GetDbConnection()).ProcessID;
         var waiterId = ((NpgsqlConnection)waiter.Database.GetDbConnection()).ProcessID;
         await using var command = observer
@@ -322,15 +320,15 @@ public sealed class ProviderLocalProtectionTests
 
         while (!operation.IsCompleted)
         {
-            if (await command.ExecuteScalarAsync(token) is true)
+            if (await command.ExecuteScalarAsync(cancellationToken) is true)
             {
                 return true;
             }
 
             // WHY: This yields the observer connection between native lock observations. The
             // verdict comes from PostgreSQL's blocker relation, never an elapsed-time threshold.
-            await Task.WhenAny(operation, Task.Delay(10, token));
-            token.ThrowIfCancellationRequested();
+            await Task.WhenAny(operation, Task.Delay(10, cancellationToken));
+            cancellationToken.ThrowIfCancellationRequested();
         }
 
         return false;
@@ -343,7 +341,7 @@ public sealed class ProviderLocalProtectionTests
         IDbContextTransaction transaction,
         Task operation,
         CancellationTokenSource waiterCancellation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         Exception? failure = null;
@@ -351,7 +349,7 @@ public sealed class ProviderLocalProtectionTests
 
         try
         {
-            observed = await ObserveUntilCompleteAsync(observer, blocker, waiter, operation, token);
+            observed = await ObserveUntilCompleteAsync(observer, blocker, waiter, operation, cancellationToken);
         }
         catch (Exception primary)
         {

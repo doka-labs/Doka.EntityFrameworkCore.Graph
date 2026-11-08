@@ -383,11 +383,12 @@ internal static class GraphJourneyFootprintFixtures
         }
 
         return new Scene(
-            variant == 0
-                ? Family.WideRaw
-                : variant == 1
-                    ? Family.CertifiedNativeEnd
-                    : Family.UnknownTail,
+            variant switch
+            {
+                0 => Family.WideRaw,
+                1 => Family.CertifiedNativeEnd,
+                _ => Family.UnknownTail,
+            },
             [Node("S"), target],
             [
                 new JourneyTestEdge<string>(
@@ -530,7 +531,7 @@ internal static class GraphJourneyFootprintFixtures
         GraphJourneyResult<string, string, int>? result = null;
         GraphJourneyExploration<string, string, int>? exploration = null;
         Exception? error = null;
-        var operationToken = scene.Failure?.OperationToken ?? cancellationToken;
+        var operationCancellationToken = scene.Failure?.OperationToken ?? cancellationToken;
 
         try
         {
@@ -542,7 +543,7 @@ internal static class GraphJourneyFootprintFixtures
                     scene.Request,
                     options: scene.Options,
                     direction: GraphTraversalDirection.Forward,
-                    cancellationToken: operationToken);
+                    cancellationToken: operationCancellationToken);
             }
             else
             {
@@ -552,7 +553,7 @@ internal static class GraphJourneyFootprintFixtures
                     scene.Request,
                     options: scene.Options,
                     direction: GraphTraversalDirection.Forward,
-                    cancellationToken: operationToken);
+                    cancellationToken: operationCancellationToken);
             }
         }
         catch (Exception failure)
@@ -901,7 +902,13 @@ internal static class GraphJourneyFootprintFixtures
                 }
 
                 break;
+            case Family.DiamondHistory:
+            case Family.NoWaitAntichain:
+            case Family.CertifiedNativeEnd:
+            case Family.UnknownTail:
+            case Family.Failure:
             default:
+                // WHY: These outcomes use owner-specific assertions or return before terminal-witness checks.
                 throw new InvalidOperationException("This family is an owner protocol rather than a terminal proof.");
         }
     }
@@ -1092,6 +1099,8 @@ internal static class GraphJourneyFootprintFixtures
         var previousNode = start;
         long? previousArrival = null;
 
+        // WHY: Validate each indexed journey step against the previous canonical node and arrival.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < journey.Count; index++)
         {
             var step = journey[index];
@@ -1297,9 +1306,8 @@ internal static class GraphJourneyFootprintFixtures
             Failure = failure;
             Originals = new Dictionary<int, Original>(edges.Length);
 
-            for (var index = 0; index < edges.Length; index++)
+            foreach (var edge in edges)
             {
-                var edge = edges[index];
                 Originals.Add(edge.Key, new Original(edge.Key, edge.Source, edge.Target));
             }
 
@@ -1598,11 +1606,12 @@ internal static class GraphJourneyFootprintFixtures
             {
                 Add(
                     ref _counts[offset
-                        + (stage is CallStage.Open
-                            ? 6
-                            : stage is CallStage.Read
-                                ? 7
-                                : 8)],
+                        + (stage switch
+                        {
+                            CallStage.Open => 6,
+                            CallStage.Read => 7,
+                            _ => 8,
+                        })],
                     1);
             }
 
@@ -1654,6 +1663,8 @@ internal static class GraphJourneyFootprintFixtures
             var groups = new Dictionary<Address, List<GraphTickRange>>();
             var temporal = 0;
 
+            // WHY: Scan the indexed recorder calls in order while updating the source-specific demand ledger.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _calls.Count; index++)
             {
                 var call = _calls[index];
@@ -1687,6 +1698,8 @@ internal static class GraphJourneyFootprintFixtures
                 var seen = new HashSet<GraphTickRange>();
                 var ends = new PriorityQueue<long, long>();
 
+                // WHY: Process the sorted indexed demands while maintaining duplicate and active-end state.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < ranges.Count; index++)
                 {
                     var range = ranges[index];

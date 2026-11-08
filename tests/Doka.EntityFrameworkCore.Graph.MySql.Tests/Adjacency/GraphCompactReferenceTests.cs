@@ -34,8 +34,13 @@ public sealed class GraphCompactReferenceTests
         {
             var cases = new TheoryData<string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var original in new[] { false, true })
                 {
                     cases.Add(target.Alias, original, false);
@@ -56,8 +61,13 @@ public sealed class GraphCompactReferenceTests
         {
             var cases = new TheoryData<string, bool, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var original in new[] { false, true })
                 {
                     foreach (var named in new[] { false, true })
@@ -79,8 +89,13 @@ public sealed class GraphCompactReferenceTests
         {
             var cases = new TheoryData<string, bool, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var original in new[] { false, true })
                 {
                     foreach (var named in new[] { false, true })
@@ -102,8 +117,13 @@ public sealed class GraphCompactReferenceTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -119,8 +139,13 @@ public sealed class GraphCompactReferenceTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "originals");
                 cases.Add(target.Alias, "both");
             }
@@ -135,8 +160,13 @@ public sealed class GraphCompactReferenceTests
     {
         var result = new TheoryData<string, string, bool>();
 
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             foreach (var layout in layouts)
             {
                 result.Add(target.Alias, layout, false);
@@ -225,8 +255,11 @@ public sealed class GraphCompactReferenceTests
 
         var coverage = await ScalarAsync(
             host,
-            "SELECT SUM(`CoverageValidated`) FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation),
+            $$"""
+            SELECT SUM(`CoverageValidated`) FROM {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation)
+            }}
+            """,
             cancellationToken);
 
         var rowCount = batch.Count;
@@ -390,9 +423,8 @@ public sealed class GraphCompactReferenceTests
         using var observation = database.Probe.Observe();
 
         // Act
-        for (var index = 0; index < sources.Length; index++)
+        foreach (var source in sources)
         {
-            var source = sources[index];
             using var root = MySqlGraphWriterSourceQuery.BindScope(
                 frame,
                 source,
@@ -719,14 +751,14 @@ public sealed class GraphCompactReferenceTests
         // allowing the local factory to reach B2's explicit covered-isolate read contract.
         await ExecuteAsync(
             host,
-            "DELETE FROM "
-            + Table(
-                host,
-                operation.Binding.Descriptor,
-                GraphAdjacencyTableRole.CompactNode)
-            + " WHERE `Generation` = 1 AND "
-            + column
-            + " = @name",
+            $$"""
+            DELETE FROM {{
+                Table(
+                    host,
+                    operation.Binding.Descriptor,
+                    GraphAdjacencyTableRole.CompactNode)
+            }} WHERE `Generation` = 1 AND {{column}} = @name
+            """,
             [new MySqlGraphParameter("name", nameProperty.GetRelationalTypeMapping(), IsolateName, false)],
             cancellationToken);
 
@@ -929,7 +961,7 @@ public sealed class GraphCompactReferenceTests
 
         var originals = await host
             .Set<OriginalB>()
-            .Where(row => row.Graph == 7)
+            .Where(storedRow => storedRow.Graph == 7)
             .CountAsync(cancellationToken);
 
         // Assert
@@ -938,7 +970,7 @@ public sealed class GraphCompactReferenceTests
             Assert.IsType<GraphMutationRejectedException>(failure)
                 .Reason);
 
-        Assert.Contains("held native identity", failure!.Message, StringComparison.Ordinal);
+        Assert.Contains("held native identity", failure.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(commands, command => command.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal));
         Assert.Equal(0L, maps);
         Assert.Equal(0, originals);
@@ -969,9 +1001,7 @@ public sealed class GraphCompactReferenceTests
         // reseed/DDL, and a native-generated value is read back rather than fabricated in the test.
         await ExecuteAsync(
             host,
-            "ALTER TABLE "
-            + Table(host, binding.Descriptor, role)
-            + " AUTO_INCREMENT = 9223372036854775808",
+            $$"""ALTER TABLE {{Table(host, binding.Descriptor, role)}} AUTO_INCREMENT = 9223372036854775808""",
             [],
             cancellationToken);
 
@@ -1004,10 +1034,7 @@ public sealed class GraphCompactReferenceTests
 
         var native = await UnsignedAsync(
             host,
-            "SELECT `"
-            + generated
-            + "` FROM "
-            + Table(host, binding.Descriptor, role),
+            $$"""SELECT `{{generated}}` FROM {{Table(host, binding.Descriptor, role)}}""",
             cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
@@ -1038,9 +1065,7 @@ public sealed class GraphCompactReferenceTests
         var role = Role(original);
         await ExecuteAsync(
             host,
-            "ALTER TABLE "
-            + Table(host, binding.Descriptor, role)
-            + " AUTO_INCREMENT = 18446744073709551615",
+            $$"""ALTER TABLE {{Table(host, binding.Descriptor, role)}} AUTO_INCREMENT = 18446744073709551615""",
             [],
             cancellationToken);
 
@@ -1299,11 +1324,7 @@ public sealed class GraphCompactReferenceTests
             await NativeInsertAsync(host, map, values, cancellationToken);
             actualZero = await ScalarAsync(
                 host,
-                "SELECT COUNT(*) FROM "
-                + Table(host, binding.Descriptor, role)
-                + " WHERE `"
-                + generated
-                + "` = 0",
+                $$"""SELECT COUNT(*) FROM {{Table(host, binding.Descriptor, role)}} WHERE `{{generated}}` = 0""",
                 cancellationToken);
 
             using var observation = database.Probe.Observe();
@@ -1352,7 +1373,7 @@ public sealed class GraphCompactReferenceTests
             Assert.IsType<GraphMutationRejectedException>(rejected)
                 .Reason);
 
-        Assert.Contains("positive", rejected!.Message, StringComparison.Ordinal);
+        Assert.Contains("positive", rejected.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(commands, command => command.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal));
         Assert.Equal(mode, restored);
         Assert.Same(rejected, facts.PrimaryFailure);
@@ -1400,12 +1421,10 @@ public sealed class GraphCompactReferenceTests
         var row = Assert
             .IsType<MySqlGraphRows<object?[]>>(rows)[0];
 
-        fault.ReadPrefix = "SELECT `"
-            + (original
-                ? "Original"
-                : "Node")
-            + "` FROM "
-            + Table(host, binding.Descriptor, Role(original));
+        fault.ReadPrefix = $$"""
+            SELECT `{{(original ? "Original" : "Node")}}`
+            FROM {{Table(host, binding.Descriptor, Role(original))}}
+            """;
 
         fault.Enabled = true;
 
@@ -1574,9 +1593,10 @@ public sealed class GraphCompactReferenceTests
         // Fixture-only DDL precedes the Host transaction and is never a product schema adjustment.
         await ExecuteAsync(
             host,
-            "ALTER TABLE "
-            + Table(host, binding.Descriptor, role)
-            + " ADD UNIQUE KEY `FaultGeneration` (`Generation`)",
+            $$"""
+            ALTER TABLE {{Table(host, binding.Descriptor, role)}} ADD UNIQUE KEY `FaultGeneration`
+            (`Generation`)
+            """,
             [],
             cancellationToken);
 
@@ -1604,14 +1624,11 @@ public sealed class GraphCompactReferenceTests
         var parent = await OtherMapValuesAsync(host, protection, source, root, batch, cancellationToken);
         await NativeInsertAsync(host, table, parent, cancellationToken);
 
-        fault.ReadPrefix = "SELECT `"
-            + (original
-                ? "Original"
-                : "Node")
-            + "` FROM "
-            + Table(host, binding.Descriptor, role);
+        fault.ReadPrefix = $$"""
+            SELECT `{{(original ? "Original" : "Node")}}` FROM {{Table(host, binding.Descriptor, role)}}
+            """;
 
-        fault.InsertPrefix = "INSERT INTO " + Table(host, binding.Descriptor, role);
+        fault.InsertPrefix = $$"""INSERT INTO {{Table(host, binding.Descriptor, role)}}""";
         fault.Enabled = failReread;
 
         var retainedBefore = execution.RetainedRecords;
@@ -1720,17 +1737,20 @@ public sealed class GraphCompactReferenceTests
             root,
             row);
 
-        fault.InsertPrefix = "INSERT INTO " + Table(host, binding.Descriptor, role);
-        fault.ReadPrefix = "SELECT `"
-            + (original
-                ? "Original"
-                : "Node")
-            + "` FROM "
-            + Table(host, binding.Descriptor, role);
+        fault.InsertPrefix = $$"""INSERT INTO {{Table(host, binding.Descriptor, role)}}""";
+        fault.ReadPrefix = $$"""
+            SELECT `{{(original ? "Original" : "Node")}}` FROM {{Table(host, binding.Descriptor, role)}}
+            """;
 
         // WHY: Real native interference inserts the same full tuple immediately before the
         // product INSERT. This creates an actual1062; no synthetic vendor exception is manufactured.
-        fault.BeforeInsert = async operationToken => { await NativeInsertAsync(host, table, values, operationToken); };
+        // WHY: EF awaits this one-shot interceptor callback before the resolve operation and Host scope finish.
+        // ReSharper disable once AccessToDisposedClosure
+        fault.BeforeInsert = async operationCancellationToken =>
+        {
+            await NativeInsertAsync(host, table, values, operationCancellationToken);
+        };
+
         var retainedBefore = execution.RetainedRecords;
         ulong id = 0;
 
@@ -1755,12 +1775,9 @@ public sealed class GraphCompactReferenceTests
 
         var actual = await UnsignedAsync(
             host,
-            "SELECT `"
-            + (original
-                ? "Original"
-                : "Node")
-            + "` FROM "
-            + Table(host, binding.Descriptor, role),
+            $$"""
+            SELECT `{{(original ? "Original" : "Node")}}` FROM {{Table(host, binding.Descriptor, role)}}
+            """,
             cancellationToken);
 
         if (cleanupFault)
@@ -1881,11 +1898,7 @@ public sealed class GraphCompactReferenceTests
         // Act
         var failure = await Record.ExceptionAsync(() => ExecuteAsync(
             host,
-            "UPDATE "
-            + Table(host, binding.Descriptor, Role(original))
-            + " SET "
-            + column
-            + " = @missing",
+            $$"""UPDATE {{Table(host, binding.Descriptor, Role(original))}} SET {{column}} = @missing""",
             [
                 new MySqlGraphParameter(
                     "missing",
@@ -1897,12 +1910,10 @@ public sealed class GraphCompactReferenceTests
 
         var native = await UnsignedAsync(
             host,
-            "SELECT `"
-            + (original
-                ? "Original"
-                : "Node")
-            + "` FROM "
-            + Table(host, binding.Descriptor, Role(original)),
+            $$"""
+            SELECT `{{(original ? "Original" : "Node")}}`
+            FROM {{Table(host, binding.Descriptor, Role(original))}}
+            """,
             cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
@@ -1971,16 +1982,17 @@ public sealed class GraphCompactReferenceTests
         // Act
         var failure = await Record.ExceptionAsync(() => ExecuteAsync(
             host,
-            "UPDATE "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactOriginal)
-            + " SET `Source` = @other",
+            $$"""
+            UPDATE {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactOriginal)
+            }} SET `Source` = @other
+            """,
             [new MySqlGraphParameter("other", mapping, other.Slot, false)],
             cancellationToken));
 
         var native = await UnsignedAsync(
             host,
-            "SELECT `Original` FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactOriginal),
+            $$"""SELECT `Original` FROM {{Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactOriginal)}}""",
             cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
@@ -2107,7 +2119,7 @@ public sealed class GraphCompactReferenceTests
         await firstFrame.CompensateAsync(primary, cancellationToken);
         var reconciliation = old.ReconcileRollback();
         await firstFrame.DisposeAsync();
-        firstRows!.Dispose();
+        firstRows.Dispose();
         firstRoot.Dispose();
         old.Dispose();
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
@@ -2433,8 +2445,7 @@ public sealed class GraphCompactReferenceTests
 
         var slot = await ScalarAsync(
             host,
-            "SELECT `ScopeSlot` FROM "
-            + Table(host, binding.Descriptor, Role(original)),
+            $$"""SELECT `ScopeSlot` FROM {{Table(host, binding.Descriptor, Role(original))}}""",
             cancellationToken);
 
         var instances = await host
@@ -2509,11 +2520,11 @@ public sealed class GraphCompactReferenceTests
 
         await ExecuteAsync(
             host,
-            "UPDATE "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactNode)
-            + " SET "
-            + column
-            + " = @alias",
+            $$"""
+            UPDATE {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactNode)
+            }} SET {{column}} = @alias
+            """,
             [new MySqlGraphParameter("alias", property.GetRelationalTypeMapping(), "RESUME", false)],
             cancellationToken);
 
@@ -2531,16 +2542,15 @@ public sealed class GraphCompactReferenceTests
         var commands = database.Probe.Commands;
         var alias = await StringAsync(
             host,
-            "SELECT "
-            + column
-            + " FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactNode),
+            $$"""SELECT {{column}} FROM {{Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactNode)}}""",
             cancellationToken);
 
         var collation = await StringAsync(
             host,
-            "SELECT COLLATION_NAME FROM information_schema.COLUMNS "
-            + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'MapNodes' AND COLUMN_NAME = 'Name'",
+            """
+            SELECT COLLATION_NAME FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'MapNodes' AND COLUMN_NAME = 'Name'
+            """,
             cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
@@ -2587,9 +2597,8 @@ public sealed class GraphCompactReferenceTests
         var physical = new List<object?>();
 
         // Act
-        for (var index = 0; index < sources.Length; index++)
+        foreach (var source in sources)
         {
-            var source = sources[index];
             using var root = MySqlGraphWriterSourceQuery.BindScope(
                 frame,
                 source,
@@ -2883,11 +2892,11 @@ public sealed class GraphCompactReferenceTests
 
         await ExecuteAsync(
             host,
-            "UPDATE "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactOriginal)
-            + " SET "
-            + column
-            + " = @alias",
+            $$"""
+            UPDATE {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactOriginal)
+            }} SET {{column}} = @alias
+            """,
             [new MySqlGraphParameter("alias", property.GetRelationalTypeMapping(), "EDGE", false)],
             cancellationToken);
 
@@ -2905,10 +2914,7 @@ public sealed class GraphCompactReferenceTests
         var commands = database.Probe.Commands;
         var actual = await StringAsync(
             host,
-            "SELECT "
-            + column
-            + " FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactOriginal),
+            $$"""SELECT {{column}} FROM {{Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactOriginal)}}""",
             cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
@@ -2966,10 +2972,12 @@ public sealed class GraphCompactReferenceTests
             root,
             row);
 
-        interference.InsertPrefix = "INSERT INTO " + Table(host, binding.Descriptor, role);
-        interference.BeforeInsert = async operationToken =>
+        interference.InsertPrefix = $$"""INSERT INTO {{Table(host, binding.Descriptor, role)}}""";
+        interference.BeforeInsert = async operationCancellationToken =>
         {
-            await NativeInsertAsync(host, table, otherValues, operationToken);
+            // WHY: EF awaits this one-shot interceptor callback before the resolve operation and Host scope finish.
+            // ReSharper disable once AccessToDisposedClosure
+            await NativeInsertAsync(host, table, otherValues, operationCancellationToken);
         };
 
         // Act
@@ -3242,7 +3250,7 @@ public sealed class GraphCompactReferenceTests
 
             return new PlannedOperation(
                 binding.HostBinding,
-                (frame, token) => MySqlGraphWriteProtection.LocalAsync(frame, request, token));
+                (frame, cancellationToken) => MySqlGraphWriteProtection.LocalAsync(frame, request, cancellationToken));
         }
 
         var simple = host
@@ -3259,7 +3267,7 @@ public sealed class GraphCompactReferenceTests
 
         return new PlannedOperation(
             simple.HostBinding,
-            (frame, token) => MySqlGraphWriteProtection.LocalAsync(frame, operation, token));
+            (frame, cancellationToken) => MySqlGraphWriteProtection.LocalAsync(frame, operation, cancellationToken));
     }
 
     /// <summary>
@@ -3304,8 +3312,13 @@ public sealed class GraphCompactReferenceTests
                     var row = ScopeValues(descriptor);
                     row.Add("Generation", generation);
 
-                    foreach (var component in source.Key!.Components)
+                    var indexedComponents = source.Key!.Components;
+
+                    // WHY: Populate native key columns in the declared component order.
+                    // ReSharper disable once ForCanBeConvertedToForeach
+                    for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
                     {
+                        var component = indexedComponents[componentIndex];
                         row.Add(
                             "N" + component.Index.ToString(CultureInfo.InvariantCulture),
                             component.Path[^1] is nameof(NodeKey.Kind)
@@ -3360,9 +3373,7 @@ public sealed class GraphCompactReferenceTests
         // is activated only after its complete source and private-row counts have been checked.
         await ExecuteAsync(
             host,
-            "UPDATE "
-            + Table(host, descriptor, GraphAdjacencyTableRole.Generation)
-            + " SET `CoverageValidated` = 1",
+            $$"""UPDATE {{Table(host, descriptor, GraphAdjacencyTableRole.Generation)}} SET `CoverageValidated` = 1""",
             [],
             cancellationToken);
 
@@ -3371,9 +3382,10 @@ public sealed class GraphCompactReferenceTests
 
         await ExecuteAsync(
             host,
-            "UPDATE "
-            + Table(host, descriptor, GraphAdjacencyTableRole.Scope)
-            + " SET `ActiveGeneration` = 2, `ActiveShape` = @shape, `ActiveProof` = 1",
+            $$"""
+            UPDATE {{Table(host, descriptor, GraphAdjacencyTableRole.Scope)}}
+            SET `ActiveGeneration` = 2, `ActiveShape` = @shape, `ActiveProof` = 1
+            """,
             [new MySqlGraphParameter("shape", mapping, Convert.FromHexString(shape.DigestHex), false)],
             cancellationToken);
     }
@@ -3386,8 +3398,13 @@ public sealed class GraphCompactReferenceTests
         var key = descriptor.Sources.First(source => source.GraphKey is not null)
             .GraphKey!;
 
-        foreach (var component in key.Components)
+        var indexedComponents = key.Components;
+
+        // WHY: Populate native scope columns in the declared component order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
         {
+            var component = indexedComponents[componentIndex];
             values.Add(
                 "S" + component.Index.ToString(CultureInfo.InvariantCulture),
                 component.Path[^1] switch
@@ -3418,6 +3435,8 @@ public sealed class GraphCompactReferenceTests
         command.Transaction = host.Database.CurrentTransaction?.GetDbTransaction();
         command.CommandText = sql;
 
+        // WHY: Bind native setup parameters in the supplied list order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < parameters.Count; index++)
         {
             var value = parameters[index];
@@ -3440,8 +3459,10 @@ public sealed class GraphCompactReferenceTests
 
         return ExecuteAsync(
             host,
-            "INSERT INTO `MapOriginalB` (`Graph`,`Tenant`,`Physical`,`Name`,`From`,`To`,`Enabled`) "
-            + "VALUES (7,11,@physical,@name,@from,@to,1)",
+            """
+            INSERT INTO `MapOriginalB` (`Graph`,`Tenant`,`Physical`,`Name`,`From`,`To`,`Enabled`)
+            VALUES (7,11,@physical,@name,@from,@to,1)
+            """,
             [
                 new MySqlGraphParameter("physical", guid, s_original, false),
                 new MySqlGraphParameter("name", text, name, false),
@@ -3465,10 +3486,9 @@ public sealed class GraphCompactReferenceTests
     private static GraphSourceDescriptor Source(
         GraphModelDescriptor descriptor,
         bool original
-    ) =>
-        descriptor.Sources.Single(source => original
-            ? source.Metadata.ClrType == typeof(OriginalB)
-            : source.Kind is GraphSourceKind.HostNode);
+    ) => descriptor.Sources.Single(source => original
+        ? source.Metadata.ClrType == typeof(OriginalB)
+        : source.Kind is GraphSourceKind.HostNode);
 
     private static GraphAdjacencyTableRole Role(
         bool original
@@ -3619,18 +3639,15 @@ public sealed class GraphCompactReferenceTests
                     value is null || property.IsNullable));
 
             columns.Add(sql.DelimitIdentifier(property.GetColumnName(store)!));
-            slots.Add("@" + name);
+            slots.Add($$"""@{{name}}""");
         }
 
         return ExecuteAsync(
             host,
-            "INSERT INTO "
-            + sql.DelimitIdentifier(table.TableName, table.Schema)
-            + " ("
-            + string.Join(", ", columns)
-            + ") VALUES ("
-            + string.Join(", ", slots)
-            + ")",
+            $$"""
+            INSERT INTO {{sql.DelimitIdentifier(table.TableName, table.Schema)}}
+            ({{string.Join(", ", columns)}}) VALUES ({{string.Join(", ", slots)}})
+            """,
             parameters,
             cancellationToken);
     }
@@ -3662,9 +3679,10 @@ public sealed class GraphCompactReferenceTests
         var mapping = metadata.FindProperty(nameof(OriginalA.Physical))!.GetRelationalTypeMapping();
         await ExecuteAsync(
             host,
-            "INSERT INTO `MapOriginalA` "
-            + "(`Graph`,`Tenant`,`Physical`,`Name`,`From`,`To`,`Enabled`) "
-            + "VALUES (7,11,@id,'other','isolate','isolate',1)",
+            """
+            INSERT INTO `MapOriginalA` (`Graph`,`Tenant`,`Physical`,`Name`,`From`,`To`,`Enabled`)
+            VALUES (7,11,@id,'other','isolate','isolate',1)
+            """,
             [new MySqlGraphParameter("id", mapping, new Guid("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), false)],
             cancellationToken);
 
@@ -3724,15 +3742,15 @@ public sealed class GraphCompactReferenceTests
                         value,
                         value is null || property.IsNullable));
 
-            predicates.Add(sql.DelimitIdentifier(property.GetColumnName(store)!) + " = @" + name);
+            predicates.Add($$"""{{sql.DelimitIdentifier(property.GetColumnName(store)!)}} = @{{name}}""");
         }
 
-        command.CommandText = "SELECT "
-            + sql.DelimitIdentifier(metadata.FindProperty(generated)!.GetColumnName(store)!)
-            + " FROM "
-            + sql.DelimitIdentifier(table.TableName, table.Schema)
-            + " WHERE "
-            + string.Join(" AND ", predicates);
+        command.CommandText = $$"""
+            SELECT {{
+                sql.DelimitIdentifier(metadata.FindProperty(generated)!.GetColumnName(store)!)
+            }} FROM {{sql.DelimitIdentifier(table.TableName, table.Schema)}}
+            WHERE {{string.Join(" AND ", predicates)}}
+            """;
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         await reader.ReadAsync(cancellationToken);
@@ -3793,7 +3811,7 @@ public sealed class GraphCompactReferenceTests
         CancellationToken cancellationToken
     ) => ScalarAsync(
         context,
-        "SELECT COUNT(*) FROM " + Table(context, descriptor, role),
+        $$"""SELECT COUNT(*) FROM {{Table(context, descriptor, role)}}""",
         cancellationToken);
 
     private static async Task<long> ScalarAsync(
@@ -4317,8 +4335,7 @@ public sealed class GraphCompactReferenceTests
             byte[]? buffer,
             int start,
             int length
-        ) =>
-            Inner.GetBytes(ordinal, offset, buffer, start, length);
+        ) => Inner.GetBytes(ordinal, offset, buffer, start, length);
 
         public override char GetChar(
             int ordinal
@@ -4330,8 +4347,7 @@ public sealed class GraphCompactReferenceTests
             char[]? buffer,
             int start,
             int length
-        ) =>
-            Inner.GetChars(ordinal, offset, buffer, start, length);
+        ) => Inner.GetChars(ordinal, offset, buffer, start, length);
 
         public override string GetDataTypeName(
             int ordinal
@@ -4349,8 +4365,7 @@ public sealed class GraphCompactReferenceTests
             int ordinal
         ) => Inner.GetDouble(ordinal);
 
-        public override IEnumerator GetEnumerator() =>
-            ((IEnumerable)Inner).GetEnumerator();
+        public override IEnumerator GetEnumerator() => ((IEnumerable)Inner).GetEnumerator();
 
         public override Type GetFieldType(
             int ordinal
@@ -4404,8 +4419,7 @@ public sealed class GraphCompactReferenceTests
 
         public override Task<bool> NextResultAsync(
             CancellationToken cancellationToken
-        ) =>
-            Inner.NextResultAsync(cancellationToken);
+        ) => Inner.NextResultAsync(cancellationToken);
 
         public override DataTable? GetSchemaTable() => Inner.GetSchemaTable();
         protected override void CloseReader() => Inner.Close();

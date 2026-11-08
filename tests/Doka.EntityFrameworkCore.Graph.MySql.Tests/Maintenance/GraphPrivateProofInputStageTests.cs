@@ -76,23 +76,21 @@ public sealed class GraphPrivateProofInputStageTests
 
         var native = MySqlGraphWorksetModelPolicy.Native(source.SourceKey.Components.Single());
         var domainSql = text
-            ? "LONGTEXT COLLATE "
-            + helper.DelimitIdentifier(
-                native.Collation
-                ?? throw new InvalidOperationException("The actual string fixture has no declared collation."))
+            ? $$"""
+            LONGTEXT COLLATE {{
+                helper.DelimitIdentifier(
+                    native.Collation
+                    ?? throw new InvalidOperationException("The actual string fixture has no declared collation."))
+            }}
+            """
             : "DECIMAL(65,30)";
 
         await ExecuteAsync(
             context,
-            "INSERT INTO "
-            + table.Address
-            + " ("
-            + table.Column(locator)
-            + ","
-            + table.Column(from)
-            + ","
-            + table.Column(to)
-            + ") VALUES (1,@value,@value)",
+            $$"""
+            INSERT INTO {{table.Address}} ({{table.Column(locator)}},{{table.Column(from)}},
+            {{table.Column(to)}}) VALUES (1,@value,@value)
+            """,
             [new MySqlGraphParameter("value", from.GetRelationalTypeMapping(), control, false)],
             cancellationToken);
 
@@ -102,75 +100,51 @@ public sealed class GraphPrivateProofInputStageTests
         {
             await ExecuteAsync(
                 context,
-                "CREATE TEMPORARY TABLE "
-                + address
-                + " ("
-                + sequence
-                + " BIGINT NOT NULL PRIMARY KEY,"
-                + input
-                + " "
-                + domainSql
-                + " NOT NULL) ENGINE=InnoDB",
+                $$"""
+                CREATE TEMPORARY TABLE {{address}} ({{sequence}} BIGINT NOT NULL PRIMARY KEY,{{input}}
+                {{domainSql}} NOT NULL) ENGINE=InnoDB
+                """,
                 null,
                 cancellationToken);
 
             created = true;
-            await InsertInputAsync(0, wide, operationToken: cancellationToken);
-            await InsertInputAsync(1, control, operationToken: cancellationToken);
-            await InsertInputAsync(2, control, operationToken: cancellationToken);
+            await InsertInputAsync(0, wide, operationCancellationToken: cancellationToken);
+            await InsertInputAsync(1, control, operationCancellationToken: cancellationToken);
+            await InsertInputAsync(2, control, operationCancellationToken: cancellationToken);
             var warnings = await MaintenanceFixture.ScalarAsync(context, "SHOW COUNT(*) WARNINGS", cancellationToken);
             Assert.Equal(0L, warnings);
-            var join = address
-                + " AS i STRAIGHT_JOIN "
-                + table.Address
-                + " AS c FORCE INDEX ("
-                + helper.DelimitIdentifier(index.GetDatabaseName()!)
-                + ") ON c."
-                + table.Column(from)
-                + "=i."
-                + input;
+            var join = $$"""
+                {{address}} AS i STRAIGHT_JOIN {{table.Address}} AS c FORCE INDEX
+                ({{helper.DelimitIdentifier(index.GetDatabaseName()!)}}) ON c.{{table.Column(from)}}=i.{{input}}
+                """;
 
-            var identity = "c." + table.Column(locator);
+            var identity = $$"""c.{{table.Column(locator)}}""";
 
             // Act
             var matchingInputs = await ReadPairsAsync(
                 context,
-                "SELECT i."
-                + sequence
-                + ","
-                + identity
-                + " FROM "
-                + join
-                + " ORDER BY i."
-                + sequence,
+                $$"""SELECT i.{{sequence}},{{identity}} FROM {{join}} ORDER BY i.{{sequence}}""",
                 cancellationToken);
 
             var childCount = await MaintenanceFixture.ScalarAsync(
                 context,
-                "SELECT COUNT(*) FROM (SELECT DISTINCT " + identity + " FROM " + join + ") AS admitted",
+                $$"""SELECT COUNT(*) FROM (SELECT DISTINCT {{identity}} FROM {{join}}) AS admitted""",
                 cancellationToken);
 
             var echo = await ReadInputsAsync(
                 context,
-                "SELECT "
-                + sequence
-                + ","
-                + (text
-                    ? "HEX(" + input + ")"
-                    : "CAST(" + input + " AS CHAR)")
-                + " FROM "
-                + address
-                + " ORDER BY "
-                + sequence,
+                $$"""
+                SELECT {{sequence}},{{
+                    (text
+                        ? $$"""HEX({{input}})"""
+                        : $$"""CAST({{input}} AS CHAR)""")
+                }} FROM {{address}} ORDER BY {{sequence}}
+                """,
                 cancellationToken);
 
             var plan = await ReadPlanAsync(
                 context,
-                MySqlExplainFacts.TraditionalPrefix(context)
-                + "SELECT DISTINCT "
-                + identity
-                + " FROM "
-                + join,
+                $$"""{{MySqlExplainFacts.TraditionalPrefix(context)}}SELECT DISTINCT {{identity}} FROM {{join}}""",
                 cancellationToken);
 
             // Assert
@@ -212,16 +186,18 @@ public sealed class GraphPrivateProofInputStageTests
         {
             if (created)
             {
-                await ExecuteAsync(context, "DROP TEMPORARY TABLE " + address, null, CancellationToken.None);
+                await ExecuteAsync(context, $$"""DROP TEMPORARY TABLE {{address}}""", null, CancellationToken.None);
             }
         }
 
         async Task InsertInputAsync(
             long ordinal,
             object value,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
+            // WHY: Each local input insertion is awaited before the captured context leaves its using scope.
+            // ReSharper disable once AccessToDisposedClosure
             await using var bindingCommand = context
                 .Database
                 .GetDbConnection()
@@ -238,14 +214,10 @@ public sealed class GraphPrivateProofInputStageTests
                 .RetainInputValue();
 
             await ExecuteAsync(
+                // WHY: Each local input insertion is awaited before the captured context leaves its using scope.
+                // ReSharper disable once AccessToDisposedClosure
                 context,
-                "INSERT INTO "
-                + address
-                + " ("
-                + sequence
-                + ","
-                + input
-                + ") VALUES (@sequence,@input)",
+                $$"""INSERT INTO {{address}} ({{sequence}},{{input}}) VALUES (@sequence,@input)""",
                 [
                     new MySqlGraphParameter(
                         "sequence",
@@ -254,7 +226,7 @@ public sealed class GraphPrivateProofInputStageTests
                         false),
                     new MySqlGraphParameter("input", mapping, recipe, false),
                 ],
-                operationToken);
+                operationCancellationToken);
         }
     }
 
@@ -274,8 +246,11 @@ public sealed class GraphPrivateProofInputStageTests
 
         if (inputs is not null)
         {
-            foreach (var parameter in inputs)
+            // WHY: Bind each supplied staged-input parameter in its original order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var parameterIndex = 0; parameterIndex < inputs.Count; parameterIndex++)
             {
+                var parameter = inputs[parameterIndex];
                 command.Parameters.Add(MySqlGraphCommand.BindNativeParameter(command, parameter));
             }
         }

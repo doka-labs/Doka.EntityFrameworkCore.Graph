@@ -29,6 +29,8 @@ public static class Program
                     ? BenchmarkSmokeSelection.Configuration()
                     : null);
 
+        // WHY: BenchmarkSwitcher returns completed summary arrays; this pass validates the existing results.
+        // ReSharper disable once PossibleMultipleEnumeration
         if (summaries.Any(summary => summary.HasCriticalValidationErrors
             || summary.Reports.Any(report => !report.Success
                 || report.ResultStatistics is null
@@ -42,6 +44,8 @@ public static class Program
         var discovery = suppliedArguments.Length == 0
             || suppliedArguments.Any(argument => argument is "--list" or "--help" or "-h" or "--info");
 
+        // WHY: The same completed summary arrays can be inspected again to distinguish an empty measurement run.
+        // ReSharper disable once PossibleMultipleEnumeration
         return discovery || summaries.Any(summary => summary.Reports.Length > 0)
             ? 0
             : 2;

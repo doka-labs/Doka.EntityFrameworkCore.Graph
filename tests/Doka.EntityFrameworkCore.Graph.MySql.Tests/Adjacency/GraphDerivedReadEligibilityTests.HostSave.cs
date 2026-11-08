@@ -9,8 +9,13 @@ public sealed partial class GraphDerivedReadEligibilityTests
         {
             var cases = new TheoryData<string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false, false);
                 cases.Add(target.Alias, true, false);
                 cases.Add(target.Alias, false, true);
@@ -31,14 +36,16 @@ public sealed partial class GraphDerivedReadEligibilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         await using var host = Context(database, "static", 0);
-        await host.Database.EnsureCreatedAsync(token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         await Scope(host)
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         host.AddRange(new Node { Id = 1 }, new Node { Id = 2 });
         host.Add(
@@ -55,12 +62,12 @@ public sealed partial class GraphDerivedReadEligibilityTests
         var saved = 0;
 
         async Task SaveAsync(
-            CancellationToken cancellation
+            CancellationToken operationCancellationToken
         ) => saved = await host.SaveGraphHostChangesAsync(
-            async save =>
+            async saveCancellationToken =>
             {
                 calls++;
-                var count = await host.SaveChangesAsync(save);
+                var count = await host.SaveChangesAsync(saveCancellationToken);
 
                 if (rollback)
                 {
@@ -69,7 +76,7 @@ public sealed partial class GraphDerivedReadEligibilityTests
 
                 return count;
             },
-            cancellation);
+            operationCancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
@@ -78,31 +85,32 @@ public sealed partial class GraphDerivedReadEligibilityTests
             {
                 await Scope(host)
                     .Mutations()
-                    .ExecuteAsync((_, cancellation) => SaveAsync(cancellation), token);
+                    .ExecuteAsync((_, callbackCancellationToken) => SaveAsync(callbackCancellationToken),
+                        cancellationToken);
             }
             else
             {
-                await SaveAsync(token);
+                await SaveAsync(cancellationToken);
             }
         });
 
         var nativeNodes = await host
             .Set<Node>()
             .AsNoTracking()
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var nativeEdges = await host
             .Set<Edge>()
             .AsNoTracking()
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var graphNodes = await Scope(host)
             .Nodes
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var valid = (await Scope(host)
             .Maintenance()
-            .ValidateAsync(token)).IsValid;
+            .ValidateAsync(cancellationToken)).IsValid;
 
         var referenceReachable = failure is null
             && !rollback
@@ -110,12 +118,12 @@ public sealed partial class GraphDerivedReadEligibilityTests
                 .Graph<Reference>()
                 .InGraph(1L)
                 .Structural()
-                .CanReachAsync(1, 2, token);
+                .CanReachAsync(1, 2, cancellationToken);
 
         var derivedReachable = failure is null
             && !rollback
             && await Scope(host)
-                .CanReachAsync(1, 2, token);
+                .CanReachAsync(1, 2, cancellationToken);
 
         // Assert
         if (rollback)

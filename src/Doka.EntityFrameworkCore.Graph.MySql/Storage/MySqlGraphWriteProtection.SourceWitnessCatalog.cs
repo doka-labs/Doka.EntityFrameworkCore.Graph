@@ -236,7 +236,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
             columns.RequireCurrent(Frame);
 
-            // WHY: This reused model selection is indexable; per-row validation needs no interface enumerator.
+            // WHY: Validate the reused indexed source selection against its current captured native column owner.
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < selected.Count; index++)
             {
@@ -306,6 +306,7 @@ internal sealed partial class MySqlGraphWriteProtection
             var witnesses = _witnesses ??= new Dictionary<GraphSourceDescriptor, SourceWitness>(
                 ReferenceEqualityComparer.Instance);
 
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _owner.Descriptor.Sources.Count; index++)
             {
                 var source = _owner.Descriptor.Sources[index];
@@ -408,6 +409,9 @@ internal sealed partial class MySqlGraphWriteProtection
                 return failure;
             }
 
+            // WHY: Release witnesses.Values entries in traversal order and merge each cleanup failure before
+            // advancing.
+            // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
             foreach (var witness in witnesses.Values)
             {
                 var cleanup = GraphReadCleanup.Capture(witness.Columns, null);

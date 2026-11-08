@@ -20,8 +20,13 @@ public sealed class GraphRawSourceLineageTests
         {
             var result = new TheoryData<string, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, 1);
                 result.Add(target.Alias, 2);
             }
@@ -37,8 +42,13 @@ public sealed class GraphRawSourceLineageTests
         {
             var result = new TheoryData<string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias);
             }
 
@@ -53,8 +63,13 @@ public sealed class GraphRawSourceLineageTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, "optional");
                 result.Add(target.Alias, "tph");
             }
@@ -368,7 +383,7 @@ public sealed class GraphRawSourceLineageTests
         // Act
         // WHY: EXPLAIN owns no Graph evidence and runs after its producer frame has completed.
         // The Host transaction still owns the exact prepared connection, parameters and snapshot.
-        command.CommandText = "EXPLAIN FORMAT=JSON " + command.CommandText;
+        command.CommandText = $$"""EXPLAIN FORMAT=JSON {{command.CommandText}}""";
         var json = await MySqlExplainFacts.ReadLinearJsonAsync(command, cancellationToken);
         using var plan = JsonDocument.Parse(json);
         var tables = PlanTables(plan.RootElement)
@@ -858,8 +873,14 @@ public sealed class GraphRawSourceLineageTests
             using var rows = await current.ReadAsync(execution, 8, cancellationToken)
                 ?? throw new InvalidOperationException("The genuine masked model source rows are missing.");
 
-            foreach (var row in rows.Rows)
+            var sourceRows = rows.Rows;
+
+            // WHY: Read the protected source row list while its owning result remains alive.
+            // ReSharper disable once LoopCanBeConvertedToQuery
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var rowIndex = 0; rowIndex < sourceRows.Count; rowIndex++)
             {
+                var row = sourceRows[rowIndex];
                 actual.Add(
                     fields
                         .Select(field => current.Value(row, field))
@@ -913,6 +934,8 @@ public sealed class GraphRawSourceLineageTests
                 yield return value;
             }
 
+            // WHY: Walk the JSON element enumerator directly while recursively yielding tables from the same document.
+            // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
             foreach (var property in value.EnumerateObject())
             {
                 foreach (var table in PlanTables(property.Value))
@@ -923,6 +946,8 @@ public sealed class GraphRawSourceLineageTests
         }
         else if (value.ValueKind is JsonValueKind.Array)
         {
+            // WHY: Walk the JSON element enumerator directly while recursively yielding tables from the same document.
+            // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
             foreach (var item in value.EnumerateArray())
             {
                 foreach (var table in PlanTables(item))
@@ -946,13 +971,13 @@ public sealed class GraphRawSourceLineageTests
         {
             "optional" => ConfigureOptionalModel,
             "tph" => ConfigureTphModel,
-            _ => braceIdentifiers
-                ? ConfigureBraceIdentifiers
-                : textLocator
-                    ? ConfigureTextLocator
-                    : nullableModel
-                        ? ConfigureNullableModel
-                        : Configure,
+            _ => braceIdentifiers switch
+            {
+                true => ConfigureBraceIdentifiers,
+                _ when textLocator => ConfigureTextLocator,
+                _ when nullableModel => ConfigureNullableModel,
+                _ => Configure,
+            },
         };
 
         var database = await _servers.CreateDatabaseAsync(
@@ -973,8 +998,7 @@ public sealed class GraphRawSourceLineageTests
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO `RawLineageNodes` (`Id`, `GraphId`)"
-                + " VALUES (1, 7), (2, 7), (3, 8), (4, 8)",
+                """INSERT INTO `RawLineageNodes` (`Id`, `GraphId`) VALUES (1, 7), (2, 7), (3, 8), (4, 8)""",
                 cancellationToken);
 
             var edgeTable = braceIdentifiers
@@ -995,37 +1019,35 @@ public sealed class GraphRawSourceLineageTests
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO "
-                + edgeTable
-                + " ("
-                + storageColumn
-                + ", "
-                + graphColumn
-                + ", "
-                + idColumn
-                + ", `From`, `To`, `Cost`, `Visible`, `Enabled`) VALUES"
-                + " (100, 7, 90, 1, 2, 0, 0, 1), (101, 7, 11, 1, 2, 0, 1, 1),"
-                + " (102, 7, 12, 1, 2, 0, 1, 1), (103, 7, 13, 1, 2, 0, 1, 1),"
-                + " (104, 7, 91, 1, 2, 0, 1, 0), (105, 7, 92, 1, 2, 0, 0, 1),"
-                + " (106, 8, 93, 3, 4, 0, 1, 1)",
+                $$"""
+                INSERT INTO {{edgeTable}} ({{storageColumn}}, {{graphColumn}}, {{idColumn}}, `From`, `To`,
+                `Cost`, `Visible`, `Enabled`)
+                VALUES (100, 7, 90, 1, 2, 0, 0, 1), (101, 7, 11, 1, 2, 0, 1, 1), (102, 7, 12, 1, 2, 0, 1,
+                1), (103, 7, 13, 1, 2, 0, 1, 1), (104, 7, 91, 1, 2, 0, 1, 0), (105, 7, 92, 1, 2, 0, 0, 1),
+                (106, 8, 93, 3, 4, 0, 1, 1)
+                """,
                 cancellationToken);
 
             if (modelShape is "optional")
             {
                 await MaintenanceFixture.ExecuteAsync(
                     context,
-                    "INSERT INTO `RawLineageEdges`"
-                    + " (`Storage`, `GraphId`, `Id`, `From`, `To`, `Cost`, `Visible`, `Enabled`, `NullableNumber`)"
-                    + " VALUES (107, 7, 94, 1, 2, NULL, 1, 1, 99)",
+                    """
+                    INSERT INTO `RawLineageEdges` (`Storage`, `GraphId`, `Id`, `From`, `To`, `Cost`,
+                    `Visible`, `Enabled`, `NullableNumber`)
+                    VALUES (107, 7, 94, 1, 2, NULL, 1, 1, 99)
+                    """,
                     cancellationToken);
             }
             else if (modelShape is "tph")
             {
                 await MaintenanceFixture.ExecuteAsync(
                     context,
-                    "INSERT INTO `RawLineageEdges`"
-                    + " (`Storage`, `GraphId`, `Id`, `From`, `To`, `Cost`, `Visible`, `Enabled`, `EntryKind`)"
-                    + " VALUES (107, 7, 95, 1, 2, 0, 1, 1, 'BASE')",
+                    """
+                    INSERT INTO `RawLineageEdges` (`Storage`, `GraphId`, `Id`, `From`, `To`, `Cost`,
+                    `Visible`, `Enabled`, `EntryKind`)
+                    VALUES (107, 7, 95, 1, 2, 0, 1, 1, 'BASE')
+                    """,
                     cancellationToken);
             }
 

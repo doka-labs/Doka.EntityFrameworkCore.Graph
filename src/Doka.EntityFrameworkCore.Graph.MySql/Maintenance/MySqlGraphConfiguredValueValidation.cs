@@ -160,6 +160,8 @@ internal static class MySqlGraphConfiguredValueValidation
         {
             var sources = _scope.Protection.Descriptor.Sources;
 
+            // WHY: InspectAsync walks sources in stored order, completing each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var sourceIndex = 0; sourceIndex < sources.Count; sourceIndex++)
             {
                 var source = sources[sourceIndex];
@@ -228,7 +230,7 @@ internal static class MySqlGraphConfiguredValueValidation
             MySqlGraphWriteProtection.CurrentPage owner,
             GraphWindowSet input,
             bool covers,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var roles = owner
@@ -238,12 +240,12 @@ internal static class MySqlGraphConfiguredValueValidation
                 .ToArray();
 
             using var values = await _features
-                .ProjectAsync(owner, roles, token)
+                .ProjectAsync(owner, roles, cancellationToken)
                 .ConfigureAwait(false);
 
             using var availability = new Availability(_execution);
             ReadSingleAvailability(owner, 0, roles, values[0], availability);
-            await ReadAvailabilityAsync(owner, 0, availability, token)
+            await ReadAvailabilityAsync(owner, 0, availability, cancellationToken)
                 .ConfigureAwait(false);
 
             return await GraphTemporalCoverage
@@ -253,7 +255,7 @@ internal static class MySqlGraphConfiguredValueValidation
                     input,
                     covers,
                     _execution,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -365,6 +367,9 @@ internal static class MySqlGraphConfiguredValueValidation
         {
             var sources = _scope.Protection.Descriptor.Sources;
 
+            // WHY: ReadAvailabilityAsync walks sources in stored order, completing each native operation before
+            // advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < sources.Count; index++)
             {
                 var source = sources[index];
@@ -394,6 +399,17 @@ internal static class MySqlGraphConfiguredValueValidation
                             .ConfigureAwait(false);
 
                         break;
+                    case GraphSourceKind.Instance:
+                    case GraphSourceKind.Node:
+                    case GraphSourceKind.HostNode:
+                    case GraphSourceKind.Edge:
+                    case GraphSourceKind.DurationSection:
+                        // WHY: Only window and recurrence siblings contribute to their owner's availability.
+                        break;
+                    default:
+                        throw new GraphMutationRejectedException(
+                            GraphMutationRejectionReason.StateInvariantViolation,
+                            "The availability source has an unknown graph source kind.");
                 }
             }
         }
@@ -500,6 +516,9 @@ internal static class MySqlGraphConfiguredValueValidation
                     var valid = true;
                     var sources = _scope.Protection.Descriptor.Sources;
 
+                    // WHY: ReadRecurrencesAsync walks sources in stored order, completing each native operation
+                    // before advancing.
+                    // ReSharper disable once ForCanBeConvertedToForeach
                     for (var childIndex = 0; childIndex < sources.Count; childIndex++)
                     {
                         var child = sources[childIndex];
@@ -522,8 +541,7 @@ internal static class MySqlGraphConfiguredValueValidation
 
                     var rule = values[index][0] as GraphRecurrence;
 
-                    if (rule is GraphRecurrence.Calendar calendar
-                        && calendar.TimeZoneId is { Length: > 0 })
+                    if (rule is GraphRecurrence.Calendar { TimeZoneId.Length: > 0 } calendar)
                     {
                         // WHY: Native zone lookup and capture failures remain outside data-error translation.
                         _ = Zone(calendar.TimeZoneId);
@@ -564,7 +582,7 @@ internal static class MySqlGraphConfiguredValueValidation
                 rule,
                 exceptions,
                 _policy,
-                rule is GraphRecurrence.Calendar calendar && calendar.TimeZoneId is { Length: > 0 }
+                rule is GraphRecurrence.Calendar { TimeZoneId.Length: > 0 } calendar
                     ? Zone(calendar.TimeZoneId)
                     : null);
         }
@@ -611,6 +629,9 @@ internal static class MySqlGraphConfiguredValueValidation
         {
             var roles = owner.Source.Roles;
 
+            // WHY: InspectProfilesAsync walks roles in stored order, completing each native operation before
+            // advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var roleIndex = 0; roleIndex < roles.Count; roleIndex++)
             {
                 var role = roles[roleIndex];
@@ -625,6 +646,9 @@ internal static class MySqlGraphConfiguredValueValidation
                 var valid = true;
                 var sources = _scope.Protection.Descriptor.Sources;
 
+                // WHY: InspectProfilesAsync walks sources in stored order, completing each native operation before
+                // advancing.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var sourceIndex = 0; sourceIndex < sources.Count; sourceIndex++)
                 {
                     var source = sources[sourceIndex];
@@ -763,12 +787,11 @@ internal static class MySqlGraphConfiguredValueValidation
             GraphDurationProfile profile,
             Availability availability,
             CancellationToken cancellationToken
-        ) =>
-            GraphTemporalCoverage.HasRecurringCoverageAsync(
-                profile,
-                availability.Recurrences,
-                _execution,
-                cancellationToken);
+        ) => GraphTemporalCoverage.HasRecurringCoverageAsync(
+            profile,
+            availability.Recurrences,
+            _execution,
+            cancellationToken);
 
         private void Add(
             MySqlGraphWriteProtection.CurrentPage page,
@@ -806,11 +829,10 @@ internal static class MySqlGraphConfiguredValueValidation
 
         private static bool IsStoredTimeFailure(
             GraphTimeException error
-        ) =>
-            error.Reason is GraphTimeFailureReason.EmptyWindow
-                or GraphTimeFailureReason.ReversedWindow
-                or GraphTimeFailureReason.CollapsedWindow
-                or GraphTimeFailureReason.PrecisionLoss;
+        ) => error.Reason is GraphTimeFailureReason.EmptyWindow
+            or GraphTimeFailureReason.ReversedWindow
+            or GraphTimeFailureReason.CollapsedWindow
+            or GraphTimeFailureReason.PrecisionLoss;
 
         private static bool IsRuleDataFailure(
             GraphRecurrenceException error
@@ -839,6 +861,9 @@ internal static class MySqlGraphConfiguredValueValidation
             {
                 _zones = null;
 
+                // WHY: Release zones.Values entries in traversal order and merge each cleanup failure before
+                // advancing.
+                // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
                 foreach (var zone in zones.Values)
                 {
                     failure = zone.Release(failure);
@@ -889,6 +914,8 @@ internal static class MySqlGraphConfiguredValueValidation
             Windows.Dispose();
             Recurrences.Dispose();
 
+            // WHY: Dispose each retained exception owner in its stored cleanup order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _exceptions.Count; index++)
             {
                 _exceptions[index]

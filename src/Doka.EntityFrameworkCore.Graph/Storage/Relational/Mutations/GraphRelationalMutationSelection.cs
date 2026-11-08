@@ -9,10 +9,9 @@ internal static class GraphRelationalMutationSelection
     internal static IReadOnlyList<IProperty> Snapshot(
         GraphModelDescriptor definition,
         IEntityType metadata
-    ) =>
-        s_selections
-            .GetValue(definition, static value => new Selection(value))
-            .Get(metadata);
+    ) => s_selections
+        .GetValue(definition, static value => new Selection(value))
+        .Get(metadata);
 
     private sealed class Selection
     {
@@ -43,6 +42,8 @@ internal static class GraphRelationalMutationSelection
                 var selected = new HashSet<IReadOnlyProperty>(ReferenceEqualityComparer.Instance);
                 var hostSource = false;
 
+                // WHY: Search indexed source declarations for the exact metadata object admitted by this selection.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < _definition.Sources.Count; index++)
                 {
                     var source = _definition.Sources[index];
@@ -79,10 +80,14 @@ internal static class GraphRelationalMutationSelection
                     selected.UnionWith(GraphModelFactSelection.SelectedProperties(footprint));
                 }
 
+                // WHY: Inspect indexed Host proof declarations before resolving their exact dependency object.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < _definition.HostReadProofs.Count; index++)
                 {
                     var proof = _definition.HostReadProofs[index];
 
+                    // WHY: Search indexed proof dependencies for the exact requested metadata object.
+                    // ReSharper disable once ForCanBeConvertedToForeach
                     for (var dependencyIndex = 0; dependencyIndex < proof.Dependencies.Count; dependencyIndex++)
                     {
                         var dependency = proof.Dependencies[dependencyIndex];

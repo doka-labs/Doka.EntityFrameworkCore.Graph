@@ -8,12 +8,12 @@ public sealed partial class GraphOnlineRebuildTests
         NativeDatabase database,
         Func<NativeContext, long, GraphScope<long, string, TEdgeKey>> scope,
         string scenario,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TEdgeKey : notnull
     {
         await using var caller = database.CreateContext(interceptor: ObservationFault.Shared);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var expected = new InvalidOperationException("The native online fixture deliberately interrupts this phase.");
         var observation = ObservationFault.Attach(caller, expected);
         var phases = new List<GraphRebuildPhaseKind>();
@@ -22,7 +22,7 @@ public sealed partial class GraphOnlineRebuildTests
         var failure = await Record.ExceptionAsync(() => scope(caller, 7L)
             .Maintenance()
             .RebuildOnlineAsync(
-                async (phase, phaseToken) =>
+                async (phase, phaseCancellationToken) =>
                 {
                     phases.Add(phase.Kind);
 
@@ -33,7 +33,7 @@ public sealed partial class GraphOnlineRebuildTests
 
                     if (phase.Kind is GraphRebuildPhaseKind.Abort)
                     {
-                        abortCanceled = phaseToken.IsCancellationRequested;
+                        abortCanceled = phaseCancellationToken.IsCancellationRequested;
 
                         if (scenario is "lost-invocation")
                         {
@@ -52,12 +52,14 @@ public sealed partial class GraphOnlineRebuildTests
                     await using var host = database.CreateContext();
                     await using var transaction = await host.Database.BeginTransactionAsync(
                         phase.RequiredIsolation,
-                        phaseToken);
+                        phaseCancellationToken);
 
                     if (scenario is "wrong-bind" or "swallowed-failure")
                     {
-                        caught = await Record.ExceptionAsync(() => phase.ExecuteAsync(scope(host, 99L), phaseToken));
-                        await transaction.RollbackAsync(phaseToken);
+                        caught = await Record.ExceptionAsync(() =>
+                            phase.ExecuteAsync(scope(host, 99L), phaseCancellationToken));
+
+                        await transaction.RollbackAsync(phaseCancellationToken);
 
                         if (scenario is "wrong-bind")
                         {
@@ -67,21 +69,24 @@ public sealed partial class GraphOnlineRebuildTests
                         return;
                     }
 
-                    await phase.ExecuteAsync(scope(host, 7L), phaseToken);
+                    await phase.ExecuteAsync(scope(host, 7L), phaseCancellationToken);
 
                     if (scenario is "no-commit")
                     {
-                        await transaction.RollbackAsync(phaseToken);
+                        await transaction.RollbackAsync(phaseCancellationToken);
 
                         return;
                     }
 
-                    await transaction.CommitAsync(phaseToken);
+                    await transaction.CommitAsync(phaseCancellationToken);
 
                     if (phase.Kind is GraphRebuildPhaseKind.PrepareCapture)
                     {
                         if (scenario is "cancel")
                         {
+                            // WHY: RebuildOnlineAsync awaits each phase callback before the captured test resources
+                            // leave scope.
+                            // ReSharper disable once AccessToDisposedClosure
                             await cancellation.CancelAsync();
                         }
 
@@ -105,13 +110,13 @@ public sealed partial class GraphOnlineRebuildTests
         await using var recovery = database.CreateContext();
         var before = await scope(recovery, 7L)
             .Maintenance()
-            .InspectOnlineRebuildAsync(token);
+            .InspectOnlineRebuildAsync(cancellationToken);
 
         var after = await scope(recovery, 7L)
             .Maintenance()
             .RecoverOnlineRebuildAsync(
-                (phase, phaseToken) => ExecuteAsync(database, scope, phase, phaseToken),
-                token);
+                (phase, phaseCancellationToken) => ExecuteAsync(database, scope, phase, phaseCancellationToken),
+                cancellationToken);
 
         return new FailureResult(
             failure,

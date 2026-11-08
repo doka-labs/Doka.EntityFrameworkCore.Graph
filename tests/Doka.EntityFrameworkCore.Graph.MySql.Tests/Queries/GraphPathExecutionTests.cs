@@ -519,14 +519,12 @@ public sealed class GraphPathExecutionTests
         long expected
     ) => command.Sql.Contains("@seek_l0", StringComparison.Ordinal)
         && command.Parameters.Any(parameter => parameter.Name.TrimStart('@') == "seek_l0"
-            && parameter.DbType is DbType.Int64
-            && parameter.NativeType == "Int64"
-            && parameter.Value is long actual
+            && parameter is { DbType: DbType.Int64, NativeType: "Int64", Value: long actual }
             && actual == expected);
 
     private static bool HasRootParameter(
         NativeCommandObservation command
-    ) => command.Parameters.Any(parameter => parameter.DbType == DbType.Int64 && parameter.Value is 1L);
+    ) => command.Parameters.Any(parameter => parameter is { DbType: DbType.Int64, Value: 1L });
 
     /// <summary>Reads observed pagination bounds independently of the literal graph-answer expectations.</summary>
     private static long ReadSqlBound(

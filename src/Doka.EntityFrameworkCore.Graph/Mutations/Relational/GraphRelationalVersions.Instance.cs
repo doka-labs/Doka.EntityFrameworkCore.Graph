@@ -5,7 +5,7 @@ internal static partial class GraphRelationalVersions
     /// <summary>Captures the actual mapped instance authority before a graph or coordinated Host effect.</summary>
     internal static async ValueTask PrepareInstanceAsync(
         GraphRelationalMutationStore store,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (!store.Binding.Descriptor.Sources.Any(source => source.Kind is GraphSourceKind.Instance
@@ -21,7 +21,7 @@ internal static partial class GraphRelationalVersions
             return;
         }
 
-        using var actual = await InstanceAsync(store, token)
+        using var actual = await InstanceAsync(store, cancellationToken)
             .ConfigureAwait(false);
 
         if (actual is not null)
@@ -35,7 +35,7 @@ internal static partial class GraphRelationalVersions
     /// <summary>Requires the real Host-generated successor and stable incarnation of a surviving instance.</summary>
     internal static async ValueTask VerifyInstanceAsync(
         GraphRelationalMutationStore store,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (!s_consumption.TryGetValue(store, out var state)
@@ -45,7 +45,7 @@ internal static partial class GraphRelationalVersions
             return;
         }
 
-        using var after = await InstanceAsync(store, token)
+        using var after = await InstanceAsync(store, cancellationToken)
             .ConfigureAwait(false);
 
         if (after is not null)
@@ -76,7 +76,7 @@ internal static partial class GraphRelationalVersions
                     .MatchAsync(
                         after,
                         new Dictionary<IProperty, object?> { [version] = before.Value(version) },
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false))
             {
                 throw Invalid("The affected Host-owned instance version did not advance; Graph cannot generate it.");
@@ -91,7 +91,7 @@ internal static partial class GraphRelationalVersions
                         {
                             [incarnation] = before.Value(incarnation),
                         },
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false))
             {
                 throw Invalid("An ordinary graph mutation changed its surviving instance's stable incarnation.");
@@ -114,8 +114,7 @@ internal static partial class GraphRelationalVersions
 
     internal static bool IsEnding(
         GraphRelationalMutationStore store
-    ) =>
-        s_consumption.TryGetValue(store, out var state) && state.Ending;
+    ) => s_consumption.TryGetValue(store, out var state) && state.Ending;
 
     internal sealed class InstanceEnd : IDisposable
     {
@@ -151,10 +150,10 @@ internal static partial class GraphRelationalVersions
 
         /// <summary>Requires genuine final absence before accepting retirement of the mapped owner.</summary>
         internal async ValueTask CompleteAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
-            using var remaining = await InstanceAsync(_store, token)
+            using var remaining = await InstanceAsync(_store, cancellationToken)
                 .ConfigureAwait(false);
 
             if (remaining is not null)
@@ -163,7 +162,7 @@ internal static partial class GraphRelationalVersions
             }
 
             _state.Ending = false;
-            await VerifyInstanceAsync(_store, token)
+            await VerifyInstanceAsync(_store, cancellationToken)
                 .ConfigureAwait(false);
         }
     }

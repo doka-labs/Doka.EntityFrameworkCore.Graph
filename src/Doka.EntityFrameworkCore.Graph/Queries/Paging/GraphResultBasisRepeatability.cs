@@ -31,12 +31,10 @@ internal static class GraphResultBasisRepeatability
 
         private static bool AtMostOne(
             SelectExpression select
-        ) => (select.Limit is SqlConstantExpression
-                {
-                    Value: int limit,
-                }
-                && limit is >= 0 and <= 1)
-            || (select.Limit is SqlConstantExpression { Value: long longLimit } && longLimit is >= 0 and <= 1)
+        ) => select.Limit is SqlConstantExpression
+            {
+                Value: >= 0 and <= 1 or >= 0L and <= 1L,
+            }
             || (select.GroupBy.Count == 0
                 && select.Projection.Any(projection =>
                     projection.Expression is SqlFunctionExpression { IsBuiltIn: true } function
@@ -46,8 +44,7 @@ internal static class GraphResultBasisRepeatability
             Expression node
         )
         {
-            if (node is SqlExpression scalar
-                && scalar is not (ColumnExpression
+            if (node is SqlExpression scalar and not (ColumnExpression
                     or SqlConstantExpression
                     or SqlParameterExpression
                     or CollateExpression
@@ -70,9 +67,7 @@ internal static class GraphResultBasisRepeatability
                         or ExpressionType.LessThanOrEqual
                         or ExpressionType.AndAlso
                         or ExpressionType.OrElse,
-                    SqlFunctionExpression function => function.IsBuiltIn
-                        && function.Schema is null
-                        && function.Instance is null
+                    SqlFunctionExpression function => function is { IsBuiltIn: true, Schema: null, Instance: null }
                         && function.Name.ToUpperInvariant() is "MIN"
                             or "MAX"
                             or "COUNT"

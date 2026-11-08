@@ -21,8 +21,13 @@ public sealed class GraphTemporaryWorksetTests
         {
             var cases = new TheoryData<string, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, 1);
                 cases.Add(target.Alias, 128);
                 cases.Add(target.Alias, 129);
@@ -38,8 +43,13 @@ public sealed class GraphTemporaryWorksetTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -443,8 +453,8 @@ public sealed class GraphTemporaryWorksetTests
 
         if (interceptor.Table is { } collision)
         {
-            marker = await ScalarAsync(context, "SELECT Marker FROM " + collision, cancellationToken);
-            await ExecuteHostAsync(context, "DROP TEMPORARY TABLE " + collision, cancellationToken);
+            marker = await ScalarAsync(context, $$"""SELECT Marker FROM {{collision}}""", cancellationToken);
+            await ExecuteHostAsync(context, $$"""DROP TEMPORARY TABLE {{collision}}""", cancellationToken);
         }
 
         Assert.True(interceptor.Triggered);
@@ -514,13 +524,13 @@ public sealed class GraphTemporaryWorksetTests
         var failedCommands = database.Probe.Commands;
         var table = Assert.IsType<string>(interceptor.Table);
         var gone = await Record.ExceptionAsync(async () =>
-            await ScalarAsync(context, "SELECT COUNT(*) FROM " + table, cancellationToken));
+            await ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{table}}""", cancellationToken));
 
         var next = await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, cancellationToken);
         var nextNative = (MySqlGraphWorkset<long>)next;
         var reusedRows = await ScalarAsync(
             context,
-            "SELECT COUNT(*) FROM " + nextNative.VisitedTable,
+            $$"""SELECT COUNT(*) FROM {{nextNative.VisitedTable}}""",
             cancellationToken);
 
         await next.DisposeAsync();
@@ -547,7 +557,7 @@ public sealed class GraphTemporaryWorksetTests
             Assert.IsType<MySqlException>(gone)
                 .Number);
 
-        Assert.Single(failedCommands, command => command.Sql == "DROP TEMPORARY TABLE " + table);
+        Assert.Single(failedCommands, command => command.Sql == $$"""DROP TEMPORARY TABLE {{table}}""");
         Assert.Single(
             failedCommands,
             command => command.Sql.StartsWith(
@@ -608,7 +618,7 @@ public sealed class GraphTemporaryWorksetTests
 
         var error = await Record.ExceptionAsync(async () => await ScalarAsync(
             second,
-            "SELECT COUNT(*) FROM " + table,
+            $$"""SELECT COUNT(*) FROM {{table}}""",
             cancellationToken));
 
         await second.Database.CloseConnectionAsync();
@@ -662,7 +672,7 @@ public sealed class GraphTemporaryWorksetTests
         var error = await Record.ExceptionAsync(async () => await workset.ReadCurrentAsync(1, canceled.Token));
         await workset.DisposeAsync();
         var gone = await Record.ExceptionAsync(async () =>
-            await ScalarAsync(context, "SELECT COUNT(*) FROM " + table, cancellationToken));
+            await ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{table}}""", cancellationToken));
 
         Assert.IsAssignableFrom<OperationCanceledException>(error);
         Assert.Equal(
@@ -724,7 +734,12 @@ public sealed class GraphTemporaryWorksetTests
             await workset.AddNextBatchAsync(new long[] { 2 }, cancellationToken));
 
         var commandsBeforeCleanup = database.Probe.Commands;
-        var retainedRows = await ScalarAsync(context, "SELECT COUNT(*) FROM " + native.VisitedTable, cancellationToken);
+        var retainedRows = await ScalarAsync(context,
+            $$"""
+            SELECT COUNT(*) FROM {{native.VisitedTable}}
+            """,
+            cancellationToken);
+
         await workset.DisposeAsync();
 
         Assert.Equal(0, duplicateCount);
@@ -767,9 +782,9 @@ public sealed class GraphTemporaryWorksetTests
             // WHY: The tracker merges these spellings; native parameters preserve the binary identity probe.
             await seed.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO `WorkspaceNodes` (`StorageId`,`GraphId`,`Id`)
-                 VALUES ({1},{7L},{"Case"}),({2},{7L},{"CASE"})
-                 """,
+                INSERT INTO `WorkspaceNodes` (`StorageId`,`GraphId`,`Id`)
+                VALUES ({1},{7L},{"Case"}),({2},{7L},{"CASE"})
+                """,
                 cancellationToken);
         }
 
@@ -802,7 +817,7 @@ public sealed class GraphTemporaryWorksetTests
         await workset.SeedAsync("Case", cancellationToken);
         var collation = await ScalarAsync(
             context,
-            "SELECT COLLATION(`K0`) FROM " + native.VisitedTable + " LIMIT 1",
+            $$"""SELECT COLLATION(`K0`) FROM {{native.VisitedTable}} LIMIT 1""",
             cancellationToken);
 
         using var observation = database.Probe.Observe();
@@ -811,7 +826,7 @@ public sealed class GraphTemporaryWorksetTests
             await workset.AddNextBatchAsync(s_expectedStringCaseCASE, cancellationToken));
 
         var commands = database.Probe.Commands;
-        var rows = await ScalarAsync(context, "SELECT COUNT(*) FROM " + native.VisitedTable, cancellationToken);
+        var rows = await ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{native.VisitedTable}}""", cancellationToken);
         await workset.DisposeAsync();
 
         Assert.Equal("latin1_bin", Assert.IsType<string>(collation));
@@ -869,9 +884,9 @@ public sealed class GraphTemporaryWorksetTests
             // WHY: The Host tracker folds binary-distinct spellings; native parameters preserve this control.
             await seed.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO `WorkspaceNodes` (`StorageId`,`GraphId`,`Id`)
-                 VALUES ({1},{7L},{fullKey}),({2},{7L},{suffixKey}),({3},{7L},{caseKey})
-                 """,
+                INSERT INTO `WorkspaceNodes` (`StorageId`,`GraphId`,`Id`)
+                VALUES ({1},{7L},{fullKey}),({2},{7L},{suffixKey}),({3},{7L},{caseKey})
+                """,
                 cancellationToken);
         }
 
@@ -888,30 +903,37 @@ public sealed class GraphTemporaryWorksetTests
         var stored = await scope.ContainsNodeAsync(fullKey, cancellationToken);
         var nativeLength = await ScalarAsync(
             context,
-            "SELECT CHARACTER_MAXIMUM_LENGTH FROM information_schema.COLUMNS "
-            + "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='WorkspaceNodes' AND COLUMN_NAME='Id'",
+            """
+            SELECT CHARACTER_MAXIMUM_LENGTH FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='WorkspaceNodes' AND COLUMN_NAME='Id'
+            """,
             cancellationToken);
 
         var nativeCharset = await ScalarAsync(
             context,
-            "SELECT CHARACTER_SET_NAME FROM information_schema.COLUMNS "
-            + "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='WorkspaceNodes' AND COLUMN_NAME='Id'",
+            """
+            SELECT CHARACTER_SET_NAME FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='WorkspaceNodes' AND COLUMN_NAME='Id'
+            """,
             cancellationToken);
 
         var fullIdentityIndexes = await ScalarAsync(
             context,
-            "SELECT COUNT(*) FROM (SELECT INDEX_NAME "
-            + "FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='WorkspaceNodes' "
-            + "AND NON_UNIQUE=0 GROUP BY INDEX_NAME "
-            + "HAVING GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX)='GraphId,Id' "
-            + "AND SUM(SUB_PART IS NOT NULL)=0) AS full_identity",
+            """
+            SELECT COUNT(*) FROM (SELECT INDEX_NAME FROM information_schema.STATISTICS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='WorkspaceNodes' AND NON_UNIQUE=0
+            GROUP BY INDEX_NAME HAVING GROUP_CONCAT(COLUMN_NAME
+            ORDER BY SEQ_IN_INDEX)='GraphId,Id' AND SUM(SUB_PART IS NOT NULL)=0) AS full_identity
+            """,
             cancellationToken);
 
         var nativePrefixes = await ScalarAsync(
             context,
-            "SELECT COUNT(*) FROM information_schema.STATISTICS "
-            + "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='WorkspaceNodes' AND INDEX_NAME<>'PRIMARY' "
-            + "AND COLUMN_NAME='Id' AND SUB_PART IS NOT NULL",
+            """
+            SELECT COUNT(*) FROM information_schema.STATISTICS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='WorkspaceNodes' AND INDEX_NAME<>'PRIMARY' AND
+            COLUMN_NAME='Id' AND SUB_PART IS NOT NULL
+            """,
             cancellationToken);
 
         var execution = new GraphExecutionScope(
@@ -930,7 +952,7 @@ public sealed class GraphTemporaryWorksetTests
         var native = (MySqlGraphWorkset<string>)workset;
         var indexes = await GraphSetLookupTests.RowsAsync(
             context,
-            "SHOW INDEX FROM " + native.VisitedTable,
+            $$"""SHOW INDEX FROM {{native.VisitedTable}}""",
             [],
             cancellationToken);
 
@@ -945,11 +967,10 @@ public sealed class GraphTemporaryWorksetTests
         var repeated = await workset.AddNextBatchAsync(new[] { fullKey, suffixKey, caseKey }, cancellationToken);
         var rows = await GraphSetLookupTests.RowsAsync(
             context,
-            "SELECT HEX(`K0`) AS `Key`,CHAR_LENGTH(`K0`) AS `Length` FROM "
-            + native.VisitedTable
-            + " WHERE "
-            + native.ScopePredicate()
-            + " ORDER BY `Sequence`",
+            $$"""
+            SELECT HEX(`K0`) AS `Key`,CHAR_LENGTH(`K0`) AS `Length` FROM {{native.VisitedTable}}
+            WHERE {{native.ScopePredicate()}} ORDER BY `Sequence`
+            """,
             native.ScopeParameters(),
             cancellationToken);
 
@@ -1053,7 +1074,7 @@ public sealed class GraphTemporaryWorksetTests
             .Entity<WorkspaceNode>()
             .Property(row => row.Id)
             .IsRequired()
-            .HasColumnType("varchar(" + length.ToString(CultureInfo.InvariantCulture) + ")")
+            .HasColumnType($$"""varchar({{length.ToString(CultureInfo.InvariantCulture)}})""")
             .HasMaxLength(length)
             .UseCollation(collation);
 
@@ -1073,7 +1094,7 @@ public sealed class GraphTemporaryWorksetTests
             .Entity<WorkspaceEdge>()
             .Property(row => row.From)
             .IsRequired()
-            .HasColumnType("varchar(" + length.ToString(CultureInfo.InvariantCulture) + ")")
+            .HasColumnType($$"""varchar({{length.ToString(CultureInfo.InvariantCulture)}})""")
             .HasMaxLength(length)
             .UseCollation(collation);
 
@@ -1081,7 +1102,7 @@ public sealed class GraphTemporaryWorksetTests
             .Entity<WorkspaceEdge>()
             .Property(row => row.To)
             .IsRequired()
-            .HasColumnType("varchar(" + length.ToString(CultureInfo.InvariantCulture) + ")")
+            .HasColumnType($$"""varchar({{length.ToString(CultureInfo.InvariantCulture)}})""")
             .HasMaxLength(length)
             .UseCollation(collation);
 
@@ -1240,9 +1261,9 @@ public sealed class GraphTemporaryWorksetTests
             {
                 await using var host = command.Connection!.CreateCommand();
                 host.Transaction = command.Transaction;
-                host.CommandText = "CREATE TEMPORARY TABLE " + Table + " (Marker int NOT NULL)";
+                host.CommandText = $$"""CREATE TEMPORARY TABLE {{Table}} (Marker int NOT NULL)""";
                 await host.ExecuteNonQueryAsync(cancellationToken);
-                host.CommandText = "INSERT INTO " + Table + " VALUES (777)";
+                host.CommandText = $$"""INSERT INTO {{Table}} VALUES (777)""";
                 await host.ExecuteNonQueryAsync(cancellationToken);
             }
 
@@ -1262,7 +1283,7 @@ public sealed class GraphTemporaryWorksetTests
                 NativeCount = result;
                 await using var observed = command.Connection!.CreateCommand();
                 observed.Transaction = command.Transaction;
-                observed.CommandText = "SELECT COUNT(*) FROM " + Table;
+                observed.CommandText = $$"""SELECT COUNT(*) FROM {{Table}}""";
                 RowsBeforeFailure = Convert.ToInt64(
                     await observed.ExecuteScalarAsync(cancellationToken),
                     CultureInfo.InvariantCulture);

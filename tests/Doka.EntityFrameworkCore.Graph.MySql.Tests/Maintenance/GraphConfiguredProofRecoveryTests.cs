@@ -22,8 +22,13 @@ public sealed class GraphConfiguredProofRecoveryTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var scenario in new[]
                     {
                         "complete",
@@ -151,9 +156,9 @@ public sealed class GraphConfiguredProofRecoveryTests
             database.Probe.Commands,
             command =>
                 s_expectedStringRecoveryNodesRecoveryEdgesRecoveryInstanceProofsRecoveryEdgeProof.Any(table =>
-                    command.Sql.StartsWith("INSERT INTO `" + table + "`", StringComparison.Ordinal)
-                    || command.Sql.StartsWith("UPDATE `" + table + "`", StringComparison.Ordinal)
-                    || command.Sql.StartsWith("DELETE FROM `" + table + "`", StringComparison.Ordinal)));
+                    command.Sql.StartsWith($$"""INSERT INTO `{{table}}`""", StringComparison.Ordinal)
+                    || command.Sql.StartsWith($$"""UPDATE `{{table}}`""", StringComparison.Ordinal)
+                    || command.Sql.StartsWith($$"""DELETE FROM `{{table}}`""", StringComparison.Ordinal)));
 
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -176,11 +181,12 @@ public sealed class GraphConfiguredProofRecoveryTests
                 cancellationToken));
 
         Assert.Equal(
-            scenario is "missing-edge"
-                ? 0L
-                : scenario is "orphan" or "duplicate"
-                    ? 2L
-                    : 1L,
+            scenario switch
+            {
+                "missing-edge" => 0L,
+                "orphan" or "duplicate" => 2L,
+                _ => 1L,
+            },
             await MaintenanceFixture.ScalarAsync(
                 context,
                 "SELECT COUNT(*) FROM `RecoveryEdgeProofs`",
@@ -240,20 +246,17 @@ public sealed class GraphConfiguredProofRecoveryTests
         {
             var name = "recoverySeed" + parameters.Count.ToString(CultureInfo.InvariantCulture);
             columns.Add(table.Column(property));
-            parameters.Add("@" + name);
+            parameters.Add($$"""@{{name}}""");
             command.Parameters.Add(
                 MySqlGraphCommand.BindNativeParameter(
                     command,
                     new MySqlGraphParameter(name, property.GetRelationalTypeMapping(), value, property.IsNullable)));
         }
 
-        command.CommandText = "INSERT INTO "
-            + table.Address
-            + " ("
-            + string.Join(',', columns)
-            + ") VALUES ("
-            + string.Join(',', parameters)
-            + ")";
+        command.CommandText = $$"""
+            INSERT INTO {{table.Address}} ({{string.Join(',', columns)}})
+            VALUES ({{string.Join(',', parameters)}})
+            """;
 
         Assert.Equal(1, await command.ExecuteNonQueryAsync(cancellationToken));
     }

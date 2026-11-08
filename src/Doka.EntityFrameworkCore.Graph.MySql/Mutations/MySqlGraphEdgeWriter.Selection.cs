@@ -8,67 +8,69 @@ internal static partial class MySqlGraphEdgeWriter
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphMutationGroup.RunCompositeAsync(
-            selection.Binding,
-            async token =>
+        where TEdgeKey : notnull => MySqlGraphMutationGroup.RunCompositeAsync(
+        selection.Binding,
+        async callbackCancellationToken =>
+        {
+            var owner = new SelectionUnit<TGraphKey, TNodeKey, TEdgeKey>(selection, callbackCancellationToken);
+            var relation = await MySqlGraphMutationBoundaryRunner
+                .RunAsync(owner, callbackCancellationToken)
+                .ConfigureAwait(false);
+
+            var result = relation.Result<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>();
+            var removed = 0L;
+            var offset = 0;
+
+            while (true)
             {
-                var owner = new SelectionUnit<TGraphKey, TNodeKey, TEdgeKey>(selection, token);
-                var relation = await MySqlGraphMutationBoundaryRunner
-                    .RunAsync(owner, token)
+                owner.Execution.Checkpoint(callbackCancellationToken);
+                var batch = await result
+                    .Query
+                    .Skip(offset)
+                    .Take(128)
+                    .ToListAsync(callbackCancellationToken)
                     .ConfigureAwait(false);
 
-                var result = relation.Result<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>();
-                var removed = 0L;
-                var offset = 0;
-
-                while (true)
+                if (batch.Count == 0)
                 {
-                    owner.Execution.Checkpoint(token);
-                    var batch = await result
-                        .Query
-                        .Skip(offset)
-                        .Take(128)
-                        .ToListAsync(token)
-                        .ConfigureAwait(false);
-
-                    if (batch.Count == 0)
-                    {
-                        break;
-                    }
-
-                    owner.Execution.Retain(batch.Count);
-
-                    try
-                    {
-                        for (var index = 0; index < batch.Count; index++)
-                        {
-                            var reference = batch[index];
-                            var receipt = await RemoveAsync(
-                                    new GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey>(
-                                        selection.Binding.WithoutVersion(),
-                                        reference.Key,
-                                        GraphValue.Specified<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>(reference)),
-                                    token)
-                                .ConfigureAwait(false);
-
-                            if (receipt.Outcome is GraphRemoveOutcome.Removed)
-                            {
-                                removed++;
-                            }
-                        }
-                    }
-                    finally
-                    {
-                        owner.Execution.Release(batch.Count);
-                    }
-
-                    offset = checked(offset + batch.Count);
+                    break;
                 }
 
-                return new GraphRemoveBatchReceipt(removed);
-            },
-            cancellationToken);
+                owner.Execution.Retain(batch.Count);
+
+                try
+                {
+                    // WHY: RemoveSelectionAsync walks batch in stored order, completing each native operation
+                    // before advancing.
+                    // ReSharper disable once ForCanBeConvertedToForeach
+                    for (var index = 0; index < batch.Count; index++)
+                    {
+                        var reference = batch[index];
+                        var receipt = await RemoveAsync(
+                                new GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey>(
+                                    selection.Binding.WithoutVersion(),
+                                    reference.Key,
+                                    GraphValue.Specified<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>(reference)),
+                                callbackCancellationToken)
+                            .ConfigureAwait(false);
+
+                        if (receipt.Outcome is GraphRemoveOutcome.Removed)
+                        {
+                            removed++;
+                        }
+                    }
+                }
+                finally
+                {
+                    owner.Execution.Release(batch.Count);
+                }
+
+                offset = checked(offset + batch.Count);
+            }
+
+            return new GraphRemoveBatchReceipt(removed);
+        },
+        cancellationToken);
 
     private sealed class SelectionUnit<TGraphKey, TNodeKey, TEdgeKey>
         : Unit<TGraphKey, MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>>

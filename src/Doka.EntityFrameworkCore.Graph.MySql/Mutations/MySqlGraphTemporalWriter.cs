@@ -73,8 +73,7 @@ internal static class MySqlGraphTemporalWriter
 
     internal static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     internal sealed class Unit<TGraphKey, TNodeKey, TEdgeKey>
         : MySqlGraphLifecycleUnit<TGraphKey, GraphChangeReceipt>
@@ -181,12 +180,12 @@ internal static class MySqlGraphTemporalWriter
 
             await plan
                 .RequireAffectedAsync(
-                    async (source, values, operationToken) =>
+                    async (source, values, operationCancellationToken) =>
                     {
-                        await AffectAsync(source, values, operationToken)
+                        await AffectAsync(source, values, operationCancellationToken)
                             .ConfigureAwait(false);
                     },
-                    operationToken: cancellationToken)
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
             RequireAtomicEffects(scope);
@@ -218,19 +217,21 @@ internal static class MySqlGraphTemporalWriter
                 .WithPrivateChangeAsync(
                     protection,
                     owner,
-                    async operationToken =>
+                    async operationCancellationToken =>
                     {
+                        // WHY: WithPrivateChangeAsync awaits this callback before the outer scope disposes plan.
+                        // ReSharper disable once AccessToDisposedClosure
                         await plan
-                            .ApplyAsync(operationToken)
+                            .ApplyAsync(operationCancellationToken)
                             .ConfigureAwait(false);
 
                         var after = await protection
-                                .ReloadOriginalAsync(owner, operationToken)
+                                .ReloadOriginalAsync(owner, operationCancellationToken)
                                 .ConfigureAwait(false)
                             ?? throw Invalid("A temporal mutation withdrew its owning node or edge.");
 
                         await MySqlGraphConfiguredValueValidation
-                            .ValidateOriginalAsync(protection, after, operationToken)
+                            .ValidateOriginalAsync(protection, after, operationCancellationToken)
                             .ConfigureAwait(false);
 
                         return after;
@@ -264,8 +265,8 @@ internal static class MySqlGraphTemporalWriter
                         new GraphDirectEdgeChange<TGraphKey, TNodeKey, TEdgeKey>(
                             0,
                             GraphDirectEdgeChangeKind.DataChanged,
-                            reference!),
-                        operationToken: cancellationToken)
+                            reference),
+                        operationCancellationToken: cancellationToken)
                     .ConfigureAwait(false);
             }
             else

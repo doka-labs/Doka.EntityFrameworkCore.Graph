@@ -23,8 +23,13 @@ public sealed class GraphHostProofNormalPathTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -40,6 +45,8 @@ public sealed class GraphHostProofNormalPathTests
             var cases = new TheoryData<string, bool, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, false, false);
@@ -77,9 +84,8 @@ public sealed class GraphHostProofNormalPathTests
 
         Type[] forbidden = [typeof(ICurrentDbContext), typeof(IModel), typeof(IRelationalConnection)];
 
-        for (var index = 0; index < forbidden.Length; index++)
+        foreach (var type in forbidden)
         {
-            var type = forbidden[index];
             registrations.Add(
                 ServiceDescriptor.Scoped(
                     type,
@@ -244,10 +250,19 @@ public sealed class GraphHostProofNormalPathTests
             returned = service switch
             {
                 "preparer" => GraphHostProofServiceRegistration
+
+                    // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     .Original<ICommandBatchPreparer>(scope.ServiceProvider),
                 "executor" => GraphHostProofServiceRegistration
+
+                    // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     .Original<IBatchExecutor>(scope.ServiceProvider),
                 _ => GraphHostProofServiceRegistration
+
+                    // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     .Original<IRelationalCommandDiagnosticsLogger>(scope.ServiceProvider),
             };
         });
@@ -657,6 +672,9 @@ public sealed class GraphHostProofNormalPathTests
         registrations.AddDbContextPool<PooledRouteContext>(
             options => options.UseMySql(
                 connectionString,
+
+                // WHY: All service-provider rentals finish before this test disposes the captured database owner.
+                // ReSharper disable once AccessToDisposedClosure
                 database.Target.NativeVersion,
                 native => native.UseGraphs()),
             poolSize: 1);
@@ -841,6 +859,8 @@ public sealed class GraphHostProofNormalPathTests
         // Act
         var error = Record.Exception(() =>
         {
+            // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             context.Add(
                 new NativeNode
                 {
@@ -849,6 +869,8 @@ public sealed class GraphHostProofNormalPathTests
                     Enabled = true,
                 });
 
+            // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             context.SaveChanges();
         });
 
@@ -935,12 +957,12 @@ public sealed class GraphHostProofNormalPathTests
                 .GetService<IInterceptors>()
                 .Aggregate<IDbCommandInterceptor>());
 
-        var callbackToken = asynchronous
+        var callbackCancellationToken = asynchronous
             ? cancellationToken
-            : default;
+            : CancellationToken.None;
 
-        Assert.Equal(new[] { callbackToken, callbackToken }, first.Tokens);
-        Assert.Equal(new[] { callbackToken, callbackToken }, second.Tokens);
+        Assert.Equal(new[] { callbackCancellationToken, callbackCancellationToken }, first.Tokens);
+        Assert.Equal(new[] { callbackCancellationToken, callbackCancellationToken }, second.Tokens);
 
         Assert.Equal(0, database.Probe.OpenReaders);
     }
@@ -1088,8 +1110,8 @@ public sealed class GraphHostProofNormalPathTests
         }
 
         /// <inheritdoc />
-        protected override IRelationalCommandDiagnosticsLogger Inner =>
-            GraphHostProofServiceRegistration.Original<IRelationalCommandDiagnosticsLogger>(_services);
+        protected override IRelationalCommandDiagnosticsLogger Inner => GraphHostProofServiceRegistration
+            .Original<IRelationalCommandDiagnosticsLogger>(_services);
     }
 
     private sealed class ProbeOriginal : MySqlGraphCommandDiagnosticsForwarder, IDisposable
@@ -1108,8 +1130,8 @@ public sealed class GraphHostProofNormalPathTests
         internal Task? FaultTask { get; init; }
         internal object?[] FaultArguments { get; private set; } = [];
 
-        protected override IRelationalCommandDiagnosticsLogger Inner =>
-            throw new InvalidOperationException("This test original has no unrequested underlying logger.");
+        protected override IRelationalCommandDiagnosticsLogger Inner => throw new InvalidOperationException(
+            "This test original has no unrequested underlying logger.");
 
         public void Dispose() => _construction.Disposals++;
 
@@ -1140,7 +1162,7 @@ public sealed class GraphHostProofNormalPathTests
                 connection, command, logCommandText, context, executeMethod, commandId, connectionId, exception,
                 startTime, duration, commandSource, cancellationToken,
             ],
-            operationToken: cancellationToken);
+            operationCancellationToken: cancellationToken);
 
         public override Task CommandCanceledAsync(
             IRelationalConnection connection,
@@ -1159,11 +1181,11 @@ public sealed class GraphHostProofNormalPathTests
                 connection, command, logCommandText, context, executeMethod, commandId, connectionId, null,
                 startTime, duration, commandSource, cancellationToken,
             ],
-            operationToken: cancellationToken);
+            operationCancellationToken: cancellationToken);
 
         private Task CaptureFault(
             object?[] arguments,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             // WHY: This oracle transfers an already-issued fault Task unchanged; observing cancellation would replace
@@ -1199,9 +1221,9 @@ public sealed class GraphHostProofNormalPathTests
             InterceptionResult<int> result
         )
         {
-            if (SynchronousCancellation is { } token)
+            if (SynchronousCancellation is { } cancellationToken)
             {
-                throw new OperationCanceledException(token);
+                throw new OperationCanceledException(cancellationToken);
             }
 
             return result;
@@ -1210,8 +1232,7 @@ public sealed class GraphHostProofNormalPathTests
         public override void CommandFailed(
             DbCommand command,
             CommandErrorEventData eventData
-        ) =>
-            throw Capture(eventData.Exception, default);
+        ) => throw Capture(eventData.Exception, CancellationToken.None);
 
         public override Task CommandFailedAsync(
             DbCommand command,
@@ -1222,8 +1243,7 @@ public sealed class GraphHostProofNormalPathTests
         public override void CommandCanceled(
             DbCommand command,
             CommandEndEventData eventData
-        ) =>
-            throw Capture(null, default);
+        ) => throw Capture(null, CancellationToken.None);
 
         public override Task CommandCanceledAsync(
             DbCommand command,
@@ -1233,13 +1253,13 @@ public sealed class GraphHostProofNormalPathTests
 
         private Exception Capture(
             Exception? nativeFailure,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             Callbacks++;
             SawRetired = Authority?.IsRetired;
             NativeFailure = nativeFailure;
-            CallbackToken = token;
+            CallbackToken = cancellationToken;
 
             return _failure;
         }
@@ -1265,8 +1285,7 @@ public sealed class GraphHostProofNormalPathTests
             ConnectionEventData eventData,
             InterceptionResult result,
             CancellationToken cancellationToken
-        ) =>
-            ValueTask.FromResult(ConnectionOpening(connection, eventData, result));
+        ) => ValueTask.FromResult(ConnectionOpening(connection, eventData, result));
     }
 
     private sealed class ResultHost
@@ -1297,34 +1316,31 @@ public sealed class GraphHostProofNormalPathTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<object> result
-        ) => Executing(result, default);
+        ) => Executing(result, CancellationToken.None);
 
         public override ValueTask<InterceptionResult<object>> ScalarExecutingAsync(
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<object> result,
             CancellationToken cancellationToken
-        ) =>
-            ValueTask.FromResult(Executing(result, cancellationToken));
+        ) => ValueTask.FromResult(Executing(result, cancellationToken));
 
         public override object? ScalarExecuted(
             DbCommand command,
             CommandExecutedEventData eventData,
             object? result
-        ) =>
-            Executed(result, default);
+        ) => Executed(result, CancellationToken.None);
 
         public override ValueTask<object?> ScalarExecutedAsync(
             DbCommand command,
             CommandExecutedEventData eventData,
             object? result,
             CancellationToken cancellationToken
-        ) =>
-            ValueTask.FromResult<object?>(Executed(result, cancellationToken));
+        ) => ValueTask.FromResult<object?>(Executed(result, cancellationToken));
 
         private InterceptionResult<object> Executing(
             InterceptionResult<object> result,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             _events.Add(_name + ":executing");
@@ -1333,19 +1349,19 @@ public sealed class GraphHostProofNormalPathTests
                     ? result.Result
                     : "unsuppressed");
 
-            Tokens.Add(token);
+            Tokens.Add(cancellationToken);
 
             return InterceptionResult<object>.SuppressWithResult(_supplied);
         }
 
         private long Executed(
             object? result,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             _events.Add(_name + ":executed");
             Inputs.Add(result);
-            Tokens.Add(token);
+            Tokens.Add(cancellationToken);
 
             return _completed;
         }

@@ -80,6 +80,5 @@ public sealed class GraphCostQuery<TGraphKey, TNodeKey, TEdgeKey, TCost>
 
     private GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> CreateRequest(
         CostQueryOperation operation
-    ) =>
-        new(_scope.CaptureReadRequest(), _name, false, _source, _target, operation);
+    ) => new(_scope.CaptureReadRequest(), _name, false, _source, _target, operation);
 }

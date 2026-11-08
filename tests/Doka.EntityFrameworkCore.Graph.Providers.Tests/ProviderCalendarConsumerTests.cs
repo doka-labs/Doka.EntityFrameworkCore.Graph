@@ -29,13 +29,13 @@ public sealed class ProviderCalendarConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<RoutingGraphContext>(options => new RoutingGraphContext(options));
-        await SeedAsync(database, host, 2, token);
+        await SeedAsync(database, host, 2, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         host.CalendarRules.AddRange(
             Rule(
@@ -73,7 +73,7 @@ public sealed class ProviderCalendarConsumerTests
                 EndUtc = march.AddMinutes(20),
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var scope = host
             .Graph<RoutingGraph>()
@@ -92,7 +92,7 @@ public sealed class ProviderCalendarConsumerTests
                     0,
                     DateTimeKind.Utc))
             .Edges
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var marchEarly = await scope
             .AsOf(
@@ -105,36 +105,36 @@ public sealed class ProviderCalendarConsumerTests
                     0,
                     DateTimeKind.Utc))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var siblings = await scope
             .AsOf(march.AddMinutes(15))
             .Edges
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var marchEnd = await scope
             .AsOf(march.AddMinutes(30))
             .Edges
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var clear = await scope
             .Mutations()
             .Edge(12)
             .Availability
-            .ReplaceAsync(GraphWindowSet.Empty, token);
+            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
 
         var retained = await host
             .CalendarRules
             .AsNoTracking()
-            .SingleAsync(rule => rule.Id == 32, token);
+            .SingleAsync(rule => rule.Id == 32, cancellationToken);
 
-        var exceptions = await host.CalendarExceptions.CountAsync(window => window.RuleId == 32, token);
+        var exceptions = await host.CalendarExceptions.CountAsync(window => window.RuleId == 32, cancellationToken);
         var afterClear = await scope
             .AsOf(march.AddMinutes(30))
             .Edges
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var originals = await host.Links.CountAsync(token);
+        var originals = await host.Links.CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -179,13 +179,13 @@ public sealed class ProviderCalendarConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<RoutingGraphContext>(options => new RoutingGraphContext(options));
-        await SeedAsync(database, host, 4, token);
+        await SeedAsync(database, host, 4, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var marchAnchor = new DateTime(
             2026,
@@ -238,7 +238,7 @@ public sealed class ProviderCalendarConsumerTests
                 EndUtc = march.AddMinutes(95),
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var service = new RoutingService(host);
 
@@ -251,7 +251,7 @@ public sealed class ProviderCalendarConsumerTests
             march.AddHours(3),
             null,
             null,
-            token);
+            cancellationToken);
 
         var shifted = await service.EarliestAsync(
             1,
@@ -261,7 +261,7 @@ public sealed class ProviderCalendarConsumerTests
             march.AddHours(3),
             null,
             null,
-            token);
+            cancellationToken);
 
         var earlier = await service.EarliestAsync(
             1,
@@ -271,7 +271,7 @@ public sealed class ProviderCalendarConsumerTests
             october.AddHours(3),
             null,
             null,
-            token);
+            cancellationToken);
 
         var later = await service.EarliestAsync(
             1,
@@ -281,7 +281,7 @@ public sealed class ProviderCalendarConsumerTests
             october.AddHours(3),
             null,
             null,
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Null(skipped.Journey);
@@ -338,13 +338,13 @@ public sealed class ProviderCalendarConsumerTests
         ProviderDatabase database,
         RoutingGraphContext host,
         int linkCount,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var maintenance = host
             .Graph<RoutingGraph>()
@@ -352,8 +352,8 @@ public sealed class ProviderCalendarConsumerTests
             .Structural()
             .Maintenance();
 
-        await maintenance.RebuildAsync(token);
-        await maintenance.InitializePrivateProofsAsync(token);
+        await maintenance.RebuildAsync(cancellationToken);
+        await maintenance.InitializePrivateProofsAsync(cancellationToken);
 
         for (var index = 1; index <= linkCount + 1; index++)
         {
@@ -398,8 +398,8 @@ public sealed class ProviderCalendarConsumerTests
                 });
         }
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
-        await transaction.CommitAsync(token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         host.ChangeTracker.Clear();
     }
 }

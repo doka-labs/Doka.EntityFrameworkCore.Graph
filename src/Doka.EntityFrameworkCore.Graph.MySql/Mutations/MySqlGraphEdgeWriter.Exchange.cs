@@ -10,92 +10,93 @@ internal static partial class MySqlGraphEdgeWriter
         )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphMutationGroup.RunCompositeAsync(
-            request.Previous.Binding,
-            async token =>
+        where TEdgeKey : notnull => MySqlGraphMutationGroup.RunCompositeAsync(
+        request.Previous.Binding,
+        async callbackCancellationToken =>
+        {
+            var previous = await MySqlGraphMutationBoundaryRunner
+                .RunAsync(
+                    new AddressUnit<TGraphKey, TNodeKey, TEdgeKey>(request.Previous, callbackCancellationToken),
+                    callbackCancellationToken)
+                .ConfigureAwait(false);
+
+            var binding = request.Previous.Binding.WithoutVersion();
+            GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey> added;
+
+            if (request.ReplacementKey.IsSpecified)
             {
-                var previous = await MySqlGraphMutationBoundaryRunner
+                var add = new GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey>(
+                    binding,
+                    request.ReplacementKey.Value,
+                    request.Structure,
+                    default);
+
+                added = await MySqlGraphMutationBoundaryRunner
                     .RunAsync(
-                        new AddressUnit<TGraphKey, TNodeKey, TEdgeKey>(request.Previous, token),
-                        token)
+                        new AddUnit<TGraphKey, TNodeKey, TEdgeKey>(add, input, callbackCancellationToken),
+                        callbackCancellationToken)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                var created = await CreateAsync(
+                        new GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey>(
+                            binding,
+                            request.Structure),
+                        input,
+                        callbackCancellationToken)
                     .ConfigureAwait(false);
 
-                var binding = request.Previous.Binding.WithoutVersion();
-                GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey> added;
+                added = new GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>(GraphAddOutcome.Added, created);
+            }
 
-                if (request.ReplacementKey.IsSpecified)
+            var current = await MySqlGraphMutationBoundaryRunner
+                .RunAsync(
+                    new AddressUnit<TGraphKey, TNodeKey, TEdgeKey>(
+                        new GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey>(binding, added.Edge.Key, default),
+                        callbackCancellationToken),
+                    callbackCancellationToken)
+                .ConfigureAwait(false);
+
+            var same = false;
+
+            if (ReferenceEquals(previous.Original.Source.Metadata, current.Original.Source.Metadata))
+            {
+                using var claims = new GraphMutationValues.Claims(previous.Protection.Frame.Execution);
+                var locator = MySqlGraphSourceQuery.Locator(current.Original.Source);
+
+                // WHY: ExchangeAsync appends locator entries directly in their existing traversal order.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var index = 0; index < locator.Count; index++)
                 {
-                    var add = new GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey>(
-                        binding,
-                        request.ReplacementKey.Value,
-                        request.Structure,
-                        default);
-
-                    added = await MySqlGraphMutationBoundaryRunner
-                        .RunAsync(
-                            new AddUnit<TGraphKey, TNodeKey, TEdgeKey>(add, input, token),
-                            token)
-                        .ConfigureAwait(false);
-                }
-                else
-                {
-                    var created = await CreateAsync(
-                            new GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey>(
-                                binding,
-                                request.Structure),
-                            input,
-                            token)
-                        .ConfigureAwait(false);
-
-                    added = new GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>(GraphAddOutcome.Added, created);
+                    claims.Add(locator[index], current.Original.Value(locator[index]));
                 }
 
-                var current = await MySqlGraphMutationBoundaryRunner
-                    .RunAsync(
-                        new AddressUnit<TGraphKey, TNodeKey, TEdgeKey>(
-                            new GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey>(binding, added.Edge.Key, default),
-                            token),
-                        token)
+                same = await claims
+                    .MatchesAsync(previous.Protection, previous.Original, callbackCancellationToken)
                     .ConfigureAwait(false);
+            }
 
-                var same = false;
+            if (!same)
+            {
+                await RemoveAsync(
+                        new GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey>(
+                            binding,
+                            previous.Reference.Key,
+                            default),
+                        callbackCancellationToken)
+                    .ConfigureAwait(false);
+            }
 
-                if (ReferenceEquals(previous.Original.Source.Metadata, current.Original.Source.Metadata))
-                {
-                    using var claims = new GraphMutationValues.Claims(previous.Protection.Frame.Execution);
-                    var locator = MySqlGraphSourceQuery.Locator(current.Original.Source);
-
-                    for (var index = 0; index < locator.Count; index++)
-                    {
-                        claims.Add(locator[index], current.Original.Value(locator[index]));
-                    }
-
-                    same = await claims
-                        .MatchesAsync(previous.Protection, previous.Original, token)
-                        .ConfigureAwait(false);
-                }
-
-                if (!same)
-                {
-                    await RemoveAsync(
-                            new GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey>(
-                                binding,
-                                previous.Reference.Key,
-                                default),
-                            token)
-                        .ConfigureAwait(false);
-                }
-
-                return new GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>(
-                    same
-                        ? GraphChangeOutcome.Unchanged
-                        : GraphChangeOutcome.Changed,
-                    added.Outcome,
-                    previous.Reference,
-                    current.Reference);
-            },
-            cancellationToken);
+            return new GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>(
+                same
+                    ? GraphChangeOutcome.Unchanged
+                    : GraphChangeOutcome.Changed,
+                added.Outcome,
+                previous.Reference,
+                current.Reference);
+        },
+        cancellationToken);
 
     private sealed record AddressSnapshot<TGraphKey, TNodeKey, TEdgeKey>(
         MySqlGraphWriteProtection Protection,

@@ -71,6 +71,8 @@ internal sealed class GraphAdjacencySetPopulation
         GraphSourceDescriptor? edges = null;
         var instances = 0;
 
+        // WHY: Keep ordered index access to validate source support before constructing the adjacency plan.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < definition.Sources.Count; index++)
         {
             var source = definition.Sources[index];
@@ -141,10 +143,14 @@ internal sealed class GraphAdjacencySetPopulation
 
         // WHY: Every installed column must have one exact source. Unknown future layout columns
         // stay on the complete reference path rather than acquiring an implicit default here.
+        // WHY: Validate each installed role completely and stop before constructing a plan with an unsupported column.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var role in new[] { GraphAdjacencyTableRole.MultiOwner, GraphAdjacencyTableRole.MultiArc })
         {
             var metadata = plan.Metadata(role);
 
+            // WHY: Stop at the first unsupported property before admitting this installed adjacency role.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var property in metadata.GetProperties())
             {
                 if (property.IsNullable
@@ -163,52 +169,38 @@ internal sealed class GraphAdjacencySetPopulation
         string scope
     )
     {
-        var invalid = "NOT EXISTS (SELECT 1 FROM "
-            + Address(_nodes.Metadata)
-            + " "
-            + Quote("dg_from")
-            + " WHERE "
-            + NodeMatch("dg_from", _from)
-            + LockClause
-            + ") OR NOT EXISTS (SELECT 1 FROM "
-            + Address(_nodes.Metadata)
-            + " "
-            + Quote("dg_to")
-            + " WHERE "
-            + NodeMatch("dg_to", _to)
-            + LockClause
-            + ")";
+        var invalid = $"""
+            NOT EXISTS (SELECT 1 FROM {Address(_nodes.Metadata)} {Quote("dg_from")}
+            WHERE {NodeMatch("dg_from", _from)}{LockClause})
+            OR NOT EXISTS (SELECT 1
+            FROM {Address(_nodes.Metadata)} {Quote("dg_to")}
+            WHERE {NodeMatch("dg_to", _to)}{LockClause})
+            """;
 
         if (!_definition.AllowSelfEdges)
         {
-            invalid += " OR "
-                + Column(OriginalSource.Metadata, _from, "dg_original")
-                + " = "
-                + Column(OriginalSource.Metadata, _to, "dg_original");
+            invalid += $"""
+                 OR {Column(OriginalSource.Metadata, _from, "dg_original")} =
+                {Column(OriginalSource.Metadata, _to, "dg_original")}
+                """;
         }
 
-        return "SELECT CASE WHEN EXISTS (SELECT 1 FROM "
-            + Address(OriginalSource.Metadata)
-            + " "
-            + Quote("dg_original")
-            + " WHERE "
-            + OriginalScope(scope)
-            + " AND ("
-            + invalid
-            + ")"
-            + LockClause
-            + ") THEN 0 ELSE 1 END";
+        return $"""
+            SELECT CASE WHEN EXISTS (SELECT 1
+            FROM {Address(OriginalSource.Metadata)} {Quote("dg_original")}
+            WHERE {OriginalScope(scope)}
+            AND ({invalid}){LockClause})
+            THEN 0
+            ELSE 1 END
+            """;
     }
 
     internal string CountSql(
         string scope
-    ) => "SELECT COUNT(*) FROM "
-        + Address(OriginalSource.Metadata)
-        + " "
-        + Quote("dg_original")
-        + " WHERE "
-        + OriginalScope(scope)
-        + LockClause;
+    ) => $"""
+        SELECT COUNT(*) FROM {Address(OriginalSource.Metadata)} {Quote("dg_original")}
+        WHERE {OriginalScope(scope)}{LockClause}
+        """;
 
     internal IEntityType Metadata(
         GraphAdjacencyTableRole role
@@ -233,12 +225,10 @@ internal sealed class GraphAdjacencySetPopulation
             .Select(property => Column(metadata, property))
             .ToArray();
 
-        return "INSERT INTO "
-            + Address(metadata)
-            + " ("
-            + string.Join(", ", columns)
-            + ") "
-            + ExpectedSql(role, scope, generation);
+        return $"""
+            INSERT INTO {Address(metadata)} ({string.Join(", ", columns)})
+            {ExpectedSql(role, scope, generation)}
+            """;
     }
 
     /// <summary>Checks complete payload equality in both directions, including extra orientations.</summary>
@@ -255,50 +245,31 @@ internal sealed class GraphAdjacencySetPopulation
             metadata
                 .GetProperties()
                 .Select(property =>
-                    Column(metadata, property, "dg_expected") + " = " + Column(metadata, property, "dg_stored")));
+                    $"{Column(metadata, property, "dg_expected")} = {Column(metadata, property, "dg_stored")}"));
 
-        var storedScope = Column(metadata, Required(metadata, "S0"), "dg_stored")
-            + " = "
-            + scope
-            + " AND "
-            + Column(metadata, Required(metadata, "Generation"), "dg_stored")
-            + " = "
-            + generation;
+        var storedScope = $"""
+            {Column(metadata, Required(metadata, "S0"), "dg_stored")} = {scope}
+            AND {Column(metadata, Required(metadata, "Generation"), "dg_stored")} = {generation}
+            """;
 
         // WHY: A freshly filled generation has no representative planner statistics. Flattening
         // NOT EXISTS into an anti-join can materialize its whole scope as an estimated one-row
         // input and rescan it for every original. The correlated scalar aggregate retains the
         // complete native identity/payload lookup. Exactly one full match is required; the reverse
         // proof below still rejects extra owners, wrong payloads and extra orientations.
-        return "SELECT CASE WHEN EXISTS (SELECT 1 FROM ("
-            + expected
-            + ") "
-            + Quote("dg_expected")
-            + " WHERE (SELECT COUNT(*) FROM "
-            + Address(metadata)
-            + " "
-            + Quote("dg_stored")
-            + " WHERE "
-            + equal
-            + LockClause
-            + ") <> 1"
-            + LockClause
-            + ") OR EXISTS (SELECT 1 FROM "
-            + Address(metadata)
-            + " "
-            + Quote("dg_stored")
-            + " WHERE "
-            + storedScope
-            + " AND NOT EXISTS (SELECT 1 FROM ("
-            + expected
-            + ") "
-            + Quote("dg_expected")
-            + " WHERE "
-            + equal
-            + LockClause
-            + ")"
-            + LockClause
-            + ") THEN 0 ELSE 1 END";
+        return $"""
+            SELECT CASE WHEN EXISTS (SELECT 1
+            FROM ({expected}) {Quote("dg_expected")}
+            WHERE (SELECT COUNT(*) FROM {Address(metadata)} {Quote("dg_stored")}
+            WHERE {equal}{LockClause}) <> 1{LockClause}) OR EXISTS (SELECT 1 FROM {Address(metadata)}
+            {Quote("dg_stored")}
+            WHERE {storedScope}
+            AND NOT EXISTS (SELECT 1
+            FROM ({expected}) {Quote("dg_expected")}
+            WHERE {equal}{LockClause}){LockClause})
+            THEN 0
+            ELSE 1 END
+            """;
     }
 
     private string ExpectedSql(
@@ -310,31 +281,17 @@ internal sealed class GraphAdjacencySetPopulation
         var metadata = Metadata(role);
         var columns = metadata
             .GetProperties()
-            .Select(property => Value(property, role, generation)
-                + " AS "
-                + Column(metadata, property));
+            .Select(property => $"{Value(property, role, generation)} AS {Column(metadata, property)}");
 
-        return "SELECT "
-            + string.Join(", ", columns)
-            + " FROM "
-            + Address(OriginalSource.Metadata)
-            + " "
-            + Quote("dg_original")
-            + " JOIN "
-            + Address(_nodes.Metadata)
-            + " "
-            + Quote("dg_from")
-            + " ON "
-            + NodeMatch("dg_from", _from)
-            + " JOIN "
-            + Address(_nodes.Metadata)
-            + " "
-            + Quote("dg_to")
-            + " ON "
-            + NodeMatch("dg_to", _to)
-            + " WHERE "
-            + OriginalScope(scope)
-            + LockClause;
+        return $"""
+            SELECT {string.Join(", ", columns)}
+            FROM {Address(OriginalSource.Metadata)} {Quote("dg_original")}
+            JOIN {Address(_nodes.Metadata)} {Quote("dg_from")}
+            ON {NodeMatch("dg_from", _from)}
+            JOIN {Address(_nodes.Metadata)} {Quote("dg_to")}
+            ON {NodeMatch("dg_to", _to)}
+            WHERE {OriginalScope(scope)}{LockClause}
+            """;
     }
 
     private string? Value(
@@ -369,8 +326,13 @@ internal sealed class GraphAdjacencySetPopulation
 
         if (role is GraphAdjacencyTableRole.MultiArc)
         {
-            foreach (var endpoint in _definition.Adjacency!.Endpoints)
+            // WHY: Use indexed traversal of the endpoint list to resolve the first matching stored adjacency
+            // coordinate.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var endpointIndex = 0; endpointIndex < _definition.Adjacency!.Endpoints.Count; endpointIndex++)
             {
+                var endpoint = _definition.Adjacency!.Endpoints[endpointIndex];
+
                 var alias = endpoint.Side is GraphAdjacencyEndpointSide.From
                     ? "dg_from"
                     : "dg_to";
@@ -383,6 +345,9 @@ internal sealed class GraphAdjacencySetPopulation
                     }
                 }
 
+                // WHY: Keep ordered index access to resolve the first matching stored adjacency coordinate.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                // ReSharper disable once LoopCanBeConvertedToQuery
                 for (var index = 0; index < endpoint.CanonicalEqualityTuple.Count; index++)
                 {
                     if (endpoint.CanonicalEqualityTuple[index].Name == property.Name)
@@ -399,25 +364,20 @@ internal sealed class GraphAdjacencySetPopulation
     private string NodeMatch(
         string alias,
         IProperty endpoint
-    ) =>
-        Column(_nodes.Metadata, _nodeScope, alias)
-        + " = "
-        + Column(OriginalSource.Metadata, _edgeScope, "dg_original")
-        + " AND "
-        + Column(_nodes.Metadata, _nodeKey, alias)
-        + " = "
-        + Column(OriginalSource.Metadata, endpoint, "dg_original");
+    ) => $"""
+        {Column(_nodes.Metadata, _nodeScope, alias)} =
+        {Column(OriginalSource.Metadata, _edgeScope, "dg_original")}
+        AND {Column(_nodes.Metadata, _nodeKey, alias)} =
+        {Column(OriginalSource.Metadata, endpoint, "dg_original")}
+        """;
 
     private string OriginalScope(
         string scope
-    ) => Column(OriginalSource.Metadata, _edgeScope, "dg_original")
-        + " = "
-        + scope;
+    ) => $"{Column(OriginalSource.Metadata, _edgeScope, "dg_original")} = {scope}";
 
     private string Address(
         IEntityType metadata
-    ) =>
-        _sql.DelimitIdentifier(metadata.GetTableName()!, metadata.GetSchema());
+    ) => _sql.DelimitIdentifier(metadata.GetTableName()!, metadata.GetSchema());
 
     private string Quote(
         string identifier
@@ -431,12 +391,11 @@ internal sealed class GraphAdjacencySetPopulation
     {
         var store = StoreObjectIdentifier.Table(metadata.GetTableName()!, metadata.GetSchema());
 
-        return (alias is null
-                ? string.Empty
-                : Quote(alias) + ".")
-            + Quote(
-                property.GetColumnName(store)
-                ?? throw GraphRelationalAdjacencyState.Invalid("A set population lost a native column."));
+        return $"{(alias is null
+            ? string.Empty
+            : $"{Quote(alias)}.")}{Quote(
+            property.GetColumnName(store)
+            ?? throw GraphRelationalAdjacencyState.Invalid("A set population lost a native column."))}";
     }
 
     private static bool Scalar(

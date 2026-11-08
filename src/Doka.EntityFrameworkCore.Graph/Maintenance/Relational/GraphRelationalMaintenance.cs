@@ -12,7 +12,7 @@ internal static class GraphRelationalMaintenance
             GraphRelationalMutationStore store,
             GraphMutationBinding<TGraphKey> binding,
             GraphValidationOptions options,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         where TGraphKey : notnull
         where TNodeKey : notnull
@@ -28,7 +28,7 @@ internal static class GraphRelationalMaintenance
 
         if ((options.Areas & GraphValidationAreas.Structure) != 0)
         {
-            await InspectStructureAsync(store, binding, findings, token)
+            await InspectStructureAsync(store, binding, findings, cancellationToken)
                 .ConfigureAwait(false);
 
             validated |= GraphValidationAreas.Structure;
@@ -36,15 +36,23 @@ internal static class GraphRelationalMaintenance
 
         if ((options.Areas & GraphValidationAreas.ConfiguredValues) != 0)
         {
-            foreach (var source in binding.Descriptor.Sources)
+            // WHY: Use indexed traversal of the source list to inspect frozen source bindings in their existing order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var sourceIndex = 0; sourceIndex < binding.Descriptor.Sources.Count; sourceIndex++)
             {
+                var source = binding.Descriptor.Sources[sourceIndex];
+
                 if (!GraphRelationalConfiguredValues.HasValues(source))
                 {
                     continue;
                 }
 
                 await foreach (var row in store
-                    .ReadScanRowsAsync(source, store.GraphKey, null, token)
+                    .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+                    // WHY: ReadScanRowsAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(cancellationToken)
                     .ConfigureAwait(false))
                 {
                     using (row)
@@ -52,7 +60,7 @@ internal static class GraphRelationalMaintenance
                         try
                         {
                             await GraphRelationalConfiguredValues
-                                .ValidateOwnerAsync(store, row, token)
+                                .ValidateOwnerAsync(store, row, cancellationToken)
                                 .ConfigureAwait(false);
                         }
                         catch (Exception failure) when (IsDataFailure(failure))
@@ -73,8 +81,10 @@ internal static class GraphRelationalMaintenance
             await GraphRelationalVersions
                 .InspectAsync(
                     store,
+                    // WHY: InspectAsync awaits every issue callback before this using scope releases findings.
+                    // ReSharper disable once AccessToDisposedClosure
                     message => findings.Add(GraphValidationCode.VersionProof, message),
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             validated |= GraphValidationAreas.VersionProofs;
@@ -84,14 +94,14 @@ internal static class GraphRelationalMaintenance
         {
             if (binding.Descriptor.Adjacency is not null)
             {
-                await InspectDerivedAsync(store, findings, token)
+                await InspectDerivedAsync(store, findings, cancellationToken)
                     .ConfigureAwait(false);
             }
 
             validated |= GraphValidationAreas.ConfiguredDerivedStructures;
         }
 
-        store.Execution.Checkpoint(token);
+        store.Execution.Checkpoint(cancellationToken);
 
         return findings.Report(options.Areas, validated);
     }
@@ -101,7 +111,7 @@ internal static class GraphRelationalMaintenance
             GraphRelationalMutationStore store,
             GraphMutationBinding<TGraphKey> binding,
             GraphRebuildMode mode,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         where TGraphKey : notnull
         where TNodeKey : notnull
@@ -114,25 +124,30 @@ internal static class GraphRelationalMaintenance
                 : GraphValidationAreas.Structure,
         };
 
-        var report = await InspectAsync<TGraphKey, TNodeKey, TEdgeKey>(store, binding, validation, token)
+        var report = await InspectAsync<TGraphKey, TNodeKey, TEdgeKey>(store, binding, validation, cancellationToken)
             .ConfigureAwait(false);
 
         var nodes = await CountSourcesAsync(
                 store,
                 source =>
                     source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
-        var edges = await CountSourcesAsync(store, source => source.Kind is GraphSourceKind.Edge, token)
+        var edges = await CountSourcesAsync(store, source => source.Kind is GraphSourceKind.Edge, cancellationToken)
             .ConfigureAwait(false);
 
         long derived = 0;
 
         if (binding.Descriptor.Adjacency is { } adjacency)
         {
-            foreach (var role in adjacency.Tables)
+            // WHY: Use indexed traversal of the role list to count configured values and derived tables in their frozen
+            // descriptor order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var roleIndex = 0; roleIndex < adjacency.Tables.Count; roleIndex++)
             {
+                var role = adjacency.Tables[roleIndex];
+
                 if (role.Role is GraphAdjacencyTableRole.Scope or GraphAdjacencyTableRole.Generation)
                 {
                     continue;
@@ -145,7 +160,11 @@ internal static class GraphRelationalMaintenance
                         source,
                         store.GraphKey,
                         GraphRelationalAdjacencyState.Scope(store, source),
-                        token)
+                        cancellationToken)
+                    // WHY: ReadScanRowsAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(cancellationToken)
                     .ConfigureAwait(false))
                 {
                     row.Dispose();
@@ -166,7 +185,7 @@ internal static class GraphRelationalMaintenance
                     store,
                     header,
                     GraphRelationalAdjacencyState.Scope(store, header),
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             var pending = owner?.Value(GraphRelationalAdjacencyState.Property(header, "TargetGeneration")) is not null;
@@ -205,11 +224,12 @@ internal static class GraphRelationalMaintenance
             configured
                 ? [new GraphDerivedStructure(binding.Descriptor.Identity)]
                 : [],
-            !configured
-                ? GraphRebuildReadiness.NoConfiguredTargets
-                : blockerCount == 0
-                    ? GraphRebuildReadiness.Ready
-                    : GraphRebuildReadiness.Blocked,
+            true switch
+            {
+                _ when !configured => GraphRebuildReadiness.NoConfiguredTargets,
+                _ when blockerCount == 0 => GraphRebuildReadiness.Ready,
+                _ => GraphRebuildReadiness.Blocked,
+            },
             blockers,
             blockerCount,
             GraphCount.Exact(nodes),
@@ -221,35 +241,44 @@ internal static class GraphRelationalMaintenance
         GraphRelationalMutationStore store,
         GraphMutationBinding<TGraphKey> binding,
         Findings<TGraphKey, TNodeKey, TEdgeKey> findings,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
     {
         if (await store
-            .TryValidateAdjacencyStructureAsync(token)
+            .TryValidateAdjacencyStructureAsync(cancellationToken)
             .ConfigureAwait(false))
         {
             return;
         }
 
-        foreach (var source in store.Binding.Descriptor.Sources)
+        // WHY: Use indexed traversal of the source list to validate structural populations in their frozen source
+        // order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var sourceIndex = 0; sourceIndex < store.Binding.Descriptor.Sources.Count; sourceIndex++)
         {
+            var source = store.Binding.Descriptor.Sources[sourceIndex];
+
             if (source.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode or GraphSourceKind.Edge))
             {
                 continue;
             }
 
             await foreach (var row in store
-                .ReadScanRowsAsync(source, store.GraphKey, null, token)
+                .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+                // WHY: ReadScanRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 using (row)
                 {
                     try
                     {
-                        await ValidateRowAsync<TGraphKey, TNodeKey, TEdgeKey>(store, binding, row, token)
+                        await ValidateRowAsync<TGraphKey, TNodeKey, TEdgeKey>(store, binding, row, cancellationToken)
                             .ConfigureAwait(false);
                     }
                     catch (Exception failure) when (IsDataFailure(failure))
@@ -269,7 +298,7 @@ internal static class GraphRelationalMaintenance
         GraphRelationalMutationStore store,
         GraphMutationBinding<TGraphKey> binding,
         GraphRelationalMutationRow row,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
@@ -278,11 +307,11 @@ internal static class GraphRelationalMaintenance
         if (row.Source.Kind is not GraphSourceKind.Edge)
         {
             var key = await store
-                .ReadKeyAsync(row, row.Source.Key!, token)
+                .ReadKeyAsync(row, row.Source.Key!, cancellationToken)
                 .ConfigureAwait(false);
 
             using var found = await GraphRelationalAdjacencyState
-                    .FindParticipatingNodeAsync(store, key, token)
+                    .FindParticipatingNodeAsync(store, key, cancellationToken)
                     .ConfigureAwait(false)
                 ?? throw GraphRelationalAdjacencyState.Invalid(
                     "A mapped canonical node is outside its own participating population.");
@@ -295,7 +324,7 @@ internal static class GraphRelationalMaintenance
                 store,
                 binding,
                 row,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         using var logical = await GraphRelationalMutationRows
@@ -304,7 +333,7 @@ internal static class GraphRelationalMaintenance
                     store.GraphKey,
                     GraphSourceKind.Edge,
                     reference.Key,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false)
             ?? throw GraphRelationalAdjacencyState.Invalid("A participating edge is absent from its own identity.");
 
@@ -312,7 +341,7 @@ internal static class GraphRelationalMaintenance
                 .FindParticipatingNodeAsync(
                     store,
                     reference.Source,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false)
             ?? throw GraphRelationalAdjacencyState.Invalid(
                 "An original source endpoint is outside the graph population.");
@@ -321,7 +350,7 @@ internal static class GraphRelationalMaintenance
                 .FindParticipatingNodeAsync(
                     store,
                     reference.Target,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false)
             ?? throw GraphRelationalAdjacencyState.Invalid(
                 "An original target endpoint is outside the graph population.");
@@ -332,7 +361,7 @@ internal static class GraphRelationalMaintenance
                 to,
                 to.Source.Key!,
                 reference.Source,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         store.Binding.Descriptor.Rules.ValidateEdge(reference.Kind, self);
@@ -341,7 +370,7 @@ internal static class GraphRelationalMaintenance
     private static async ValueTask InspectDerivedAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphRelationalMutationStore store,
         Findings<TGraphKey, TNodeKey, TEdgeKey> findings,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
@@ -353,7 +382,7 @@ internal static class GraphRelationalMaintenance
                 store,
                 table,
                 GraphRelationalAdjacencyState.Scope(store, table),
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         try
@@ -364,11 +393,15 @@ internal static class GraphRelationalMaintenance
             }
 
             await GraphRelationalAdjacencyState
-                .RequireHeaderAsync(store, header, token)
+                .RequireHeaderAsync(store, header, cancellationToken)
                 .ConfigureAwait(false);
 
             await foreach (var generation in GraphRelationalAdjacencyState
-                .GenerationsAsync(store, token)
+                .GenerationsAsync(store, cancellationToken)
+                // WHY: GenerationsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 using (generation)
@@ -378,7 +411,7 @@ internal static class GraphRelationalMaintenance
                             store,
                             GraphRelationalAdjacencyState.Number(generation, "Generation"),
                             message => findings.Add(GraphValidationCode.DerivedState, message),
-                            token)
+                            cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
@@ -395,7 +428,7 @@ internal static class GraphRelationalMaintenance
     private static async ValueTask<long> CountSourcesAsync(
         GraphRelationalMutationStore store,
         Func<GraphSourceDescriptor, bool> select,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         long count = 0;
@@ -411,12 +444,16 @@ internal static class GraphRelationalMaintenance
             }
 
             await foreach (var row in store
-                .ReadScanRowsAsync(source, store.GraphKey, null, token)
+                .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+                // WHY: ReadScanRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 using (row)
                 {
-                    if (await FirstClaimAsync(store, row, index, token)
+                    if (await FirstClaimAsync(store, row, index, cancellationToken)
                         .ConfigureAwait(false))
                     {
                         count = checked(count + 1);
@@ -435,13 +472,13 @@ internal static class GraphRelationalMaintenance
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow row,
         int position,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var named = row.Source.Kind is not GraphSourceKind.Edge || store.Binding.Descriptor.IsMultigraph;
         var key = named
             ? await store
-                .ReadKeyAsync(row, row.Source.Key!, token)
+                .ReadKeyAsync(row, row.Source.Key!, cancellationToken)
                 .ConfigureAwait(false)
             : null;
 
@@ -452,15 +489,15 @@ internal static class GraphRelationalMaintenance
         if (!named)
         {
             from = await store
-                .ReadKeyAsync(row, row.Source.SourceKey!, token)
+                .ReadKeyAsync(row, row.Source.SourceKey!, cancellationToken)
                 .ConfigureAwait(false);
 
             to = await store
-                .ReadKeyAsync(row, row.Source.TargetKey!, token)
+                .ReadKeyAsync(row, row.Source.TargetKey!, cancellationToken)
                 .ConfigureAwait(false);
 
             kind = await GraphRelationalMutationRows
-                .KindAsync(store, row, token)
+                .KindAsync(store, row, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -486,7 +523,7 @@ internal static class GraphRelationalMaintenance
                         from,
                         to,
                         kind,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
 
             if (!named
@@ -504,13 +541,17 @@ internal static class GraphRelationalMaintenance
                         : null,
                     key,
                     predicates,
-                    token)
+                    cancellationToken)
+                // WHY: ReadRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 using (prior)
                 {
                     if (await GraphRelationalMutationRows
-                        .SamePhysicalAsync(store, row, prior, token)
+                        .SamePhysicalAsync(store, row, prior, cancellationToken)
                         .ConfigureAwait(false))
                     {
                         return false;

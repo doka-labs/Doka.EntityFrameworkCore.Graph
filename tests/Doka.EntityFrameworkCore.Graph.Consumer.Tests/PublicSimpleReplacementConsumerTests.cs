@@ -20,6 +20,8 @@ public sealed class PublicSimpleReplacementConsumerTests
             var cases = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Read the selected target list by index and keep each target paired with both case variants.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, false);
@@ -40,14 +42,16 @@ public sealed class PublicSimpleReplacementConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicSimpleReplacementContext>(options =>
                 new PublicSimpleReplacementContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<PublicSimpleReplacementGraph>()
             .InGraph(7L)
@@ -66,20 +70,20 @@ public sealed class PublicSimpleReplacementConsumerTests
         if (withData)
         {
             var mutation = edge.WithData(PublicSimpleReplacementContext.EdgeData);
-            receipt = await mutation.ReplaceWithAsync(replacement, values, token);
+            receipt = await mutation.ReplaceWithAsync(replacement, values, cancellationToken);
         }
         else
         {
-            receipt = await edge.ReplaceWithAsync(replacement, token);
+            receipt = await edge.ReplaceWithAsync(replacement, cancellationToken);
         }
 
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var oldReachable = await graph.CanReachAsync(1L, 2L, token);
-        var replacementReachable = await graph.CanReachAsync(1L, 3L, token);
+        var oldReachable = await graph.CanReachAsync(1L, 2L, cancellationToken);
+        var replacementReachable = await graph.CanReachAsync(1L, 3L, cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, receipt.Outcome);
@@ -109,17 +113,19 @@ public sealed class PublicSimpleReplacementConsumerTests
 
     private static async Task SeedAsync(
         PublicSimpleReplacementContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await host.Database.EnsureCreatedAsync(token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         await host
             .Graph<PublicSimpleReplacementGraph>()
             .InGraph(7L)
             .Structural()
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         host.Nodes.AddRange(
             new SimpleReplacementNode { Id = 1 },
@@ -135,8 +141,8 @@ public sealed class PublicSimpleReplacementConsumerTests
             });
 
         // WHY: Seed through the same public Host-save contract so the activated adjacency is current.
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
-        await transaction.CommitAsync(token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         host.ChangeTracker.Clear();
     }
 }

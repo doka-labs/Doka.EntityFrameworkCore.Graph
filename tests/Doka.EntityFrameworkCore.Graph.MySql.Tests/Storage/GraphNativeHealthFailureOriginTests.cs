@@ -19,8 +19,13 @@ public sealed class GraphNativeHealthFailureOriginTests
         {
             var data = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 data.Add(target.Alias, "executing");
 
                 if (!target.IsMariaDb)
@@ -42,33 +47,36 @@ public sealed class GraphNativeHealthFailureOriginTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var callback = new ForeignFailure(stage);
         await using var context = database.CreateContext(interceptor: callback);
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(NativeDirectedGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions, token);
-        await using var lease = await MySqlGraphSessionLease.OpenAsync(binding.Rental, execution, transaction, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
+        await using var lease =
+            await MySqlGraphSessionLease.OpenAsync(binding.Rental, execution, transaction, cancellationToken);
+
         await using var native = lease.NativeConnection.CreateCommand();
         native.Transaction = (MySqlTransaction)lease.NativeTransaction!;
         native.CommandText = "RELEASE SAVEPOINT `doka_foreign_missing_health_marker`";
-        callback.Failure = (MySqlException)(await Record.ExceptionAsync(() => native.ExecuteNonQueryAsync(token))
-            ?? throw new InvalidOperationException("The independent missing-marker oracle returned no error."));
+        callback.Failure =
+            (MySqlException)(await Record.ExceptionAsync(() => native.ExecuteNonQueryAsync(cancellationToken))
+                ?? throw new InvalidOperationException("The independent missing-marker oracle returned no error."));
 
         if (stage == "error")
         {
             native.CommandText = "ROLLBACK";
-            await native.ExecuteNonQueryAsync(token);
+            await native.ExecuteNonQueryAsync(cancellationToken);
         }
 
         callback.Armed = true;
@@ -76,12 +84,12 @@ public sealed class GraphNativeHealthFailureOriginTests
         // Act
         var failure = await Record.ExceptionAsync(() =>
             MySqlGraphRuntimeFacts
-                .ReadTransactionStateAsync(lease, execution, token)
+                .ReadTransactionStateAsync(lease, execution, cancellationToken)
                 .AsTask());
 
         var fallbacksBeforeRecovery = callback.InactiveFallbacks;
         callback.Armed = false;
-        var recovered = await MySqlGraphRuntimeFacts.ReadTransactionStateAsync(lease, execution, token);
+        var recovered = await MySqlGraphRuntimeFacts.ReadTransactionStateAsync(lease, execution, cancellationToken);
 
         // Assert
         Assert.Equal(1305, callback.Failure.Number);

@@ -75,13 +75,13 @@ internal sealed class MySqlGraphInstalledWorkset<TNodeKey> : MySqlGraphWorkset<T
                 .Columns()
                 .Where(name => name == "OperationId" || name.StartsWith('G'));
 
-            var sql = "INSERT INTO "
-                + workset._owner
-                + " ("
-                + string.Join(", ", columns.Select(workset.Quote))
-                + ") VALUES ("
-                + string.Join(", ", values.Select(value => "@" + value.Name))
-                + ")";
+            var sql = $$"""
+                INSERT INTO {{workset._owner}} ({{
+                    string.Join(", ", columns.Select(workset.Quote))
+                }}) VALUES ({{
+                    string.Join(", ", values.Select(value => $$"""@{{value.Name}}"""))
+                }})
+                """;
 
             workset._uncertainClaim = true;
             await workset
@@ -141,7 +141,7 @@ internal sealed class MySqlGraphInstalledWorkset<TNodeKey> : MySqlGraphWorkset<T
                     try
                     {
                         var removed = await CleanupCommandAsync(
-                                "DELETE FROM " + table + " WHERE " + ScopePredicate(),
+                                $$"""DELETE FROM {{table}} WHERE {{ScopePredicate()}}""",
                                 ScopeParameters(),
                                 cancellationToken)
                             .ConfigureAwait(false);

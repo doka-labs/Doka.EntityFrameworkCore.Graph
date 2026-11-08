@@ -82,12 +82,12 @@ public sealed class GraphMutationBindingTests
             .Graph<BasicGraph>()
             .InGraph(Guid.Empty);
 
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
 
         // Act
         object receipt = remove
-            ? await scope.RemoveEdgeAsync(11, 22, token)
-            : await scope.AddEdgeAsync(11, 22, token);
+            ? await scope.RemoveEdgeAsync(11, 22, cancellationToken)
+            : await scope.AddEdgeAsync(11, 22, cancellationToken);
 
         // Assert
         if (remove)
@@ -109,7 +109,7 @@ public sealed class GraphMutationBindingTests
         }
 
         Assert.Equal(1, fixture.Executor.Calls);
-        Assert.Equal(token, fixture.Executor.LastToken);
+        Assert.Equal(cancellationToken, fixture.Executor.LastToken);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
@@ -124,13 +124,13 @@ public sealed class GraphMutationBindingTests
             .InGraph(new ScopeKey(Guid.Empty, Guid.Empty));
 
         var input = new EdgeInput<ResourceKey>(new ResourceKey(0, 11), new ResourceKey(1, 22));
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
 
         // Act
         var receipt = await scope
             .Mutations()
             .WithData(ScimGraph.Note)
-            .AddNamedEdgeAsync(default, input, null, token);
+            .AddNamedEdgeAsync(default, input, null, cancellationToken);
 
         // Assert
         var request = Assert.IsType<GraphEdgeDataAddRequest<ScopeKey, ResourceKey, MembershipId, string?>>(
@@ -143,7 +143,7 @@ public sealed class GraphMutationBindingTests
         Assert.False(request.Operation.ReferenceOperand.IsSpecified);
         Assert.Equal(default, receipt.Edge.Key);
         Assert.Equal(GraphAddOutcome.AlreadyPresent, receipt.Outcome);
-        Assert.Equal(token, fixture.Executor.LastToken);
+        Assert.Equal(cancellationToken, fixture.Executor.LastToken);
         Assert.Equal(1, fixture.Executor.Calls);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }

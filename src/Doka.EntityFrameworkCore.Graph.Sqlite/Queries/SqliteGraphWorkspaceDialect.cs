@@ -16,12 +16,11 @@ internal sealed partial class SqliteGraphWorkspaceDialect : GraphRelationalWorks
     internal override string InputOrdinalSql(
         string ordinal,
         string storeType
-    ) =>
-        ordinal + " INTEGER PRIMARY KEY";
+    ) => $$"""{{ordinal}} INTEGER PRIMARY KEY""";
 
     internal override string CountInputSql(
         string table
-    ) => "SELECT COUNT(*) FROM " + table;
+    ) => $$"""SELECT COUNT(*) FROM {{table}}""";
 
     internal override string ReadInputPageSql(
         string table,
@@ -29,20 +28,13 @@ internal sealed partial class SqliteGraphWorkspaceDialect : GraphRelationalWorks
         string ordinal,
         string afterParameter,
         string takeParameter
-    ) => "SELECT "
-        + ordinal
-        + ", "
-        + columns
-        + " FROM "
-        + table
-        + " WHERE "
-        + ordinal
-        + " > "
-        + afterParameter
-        + " ORDER BY "
-        + ordinal
-        + " LIMIT "
-        + takeParameter;
+    ) => $$"""
+        SELECT {{ordinal}}, {{columns}}
+        FROM {{table}}
+        WHERE {{ordinal}} > {{afterParameter}}
+        ORDER BY {{ordinal}}
+        LIMIT {{takeParameter}}
+        """;
 
     internal override string TemporaryName(
         string suffix
@@ -51,17 +43,15 @@ internal sealed partial class SqliteGraphWorkspaceDialect : GraphRelationalWorks
     internal override string CreateTemporaryTableSql(
         string quotedName,
         string columns
-    ) =>
-        "CREATE TEMPORARY TABLE " + quotedName + " (" + columns + ")";
+    ) => $$"""CREATE TEMPORARY TABLE {{quotedName}} ({{columns}})""";
 
     internal override string DropTemporaryTableSql(
         string quotedName
-    ) => "DROP TABLE temp." + quotedName;
+    ) => $$"""DROP TABLE temp.{{quotedName}}""";
 
     internal override bool CanIndexLookup(
         IReadOnlyList<GraphNativeValueFacts> coordinates
-    ) =>
-        coordinates.Count is > 0 and <= 2000
+    ) => coordinates.Count is > 0 and <= 2000
         && coordinates.All(coordinate =>
             coordinate.Mapping?.StoreTypeNameBase.ToUpperInvariant() is "INTEGER" or "REAL"
             || (coordinate.Mapping?.StoreTypeNameBase.ToUpperInvariant() == "TEXT"
@@ -84,15 +74,14 @@ internal sealed partial class SqliteGraphWorkspaceDialect : GraphRelationalWorks
         string quotedTable,
         string quotedIndex,
         string quotedColumns
-    ) => "CREATE INDEX temp." + quotedIndex + " ON " + quotedTable + " (" + quotedColumns + ")";
+    ) => $$"""CREATE INDEX temp.{{quotedIndex}} ON {{quotedTable}} ({{quotedColumns}})""";
 
     internal override string CollationSql(
         GraphNativeValueFacts value,
         ISqlGenerationHelper sql
-    ) =>
-        value.Collation is { } collation
-            ? " COLLATE " + sql.DelimitIdentifier(collation)
-            : string.Empty;
+    ) => value.Collation is { } collation
+        ? $$""" COLLATE {{sql.DelimitIdentifier(collation)}}"""
+        : string.Empty;
 
     internal override int MaximumParameters(
         GraphRelationalReadSession session
@@ -121,7 +110,6 @@ internal sealed partial class SqliteGraphWorkspaceDialect : GraphRelationalWorks
 
     internal override bool SupportsLongOffsets(
         DbContext context
-    ) =>
-        context.GetService<IQueryCompilationContextFactory>()
-            is GraphRelationalPagingCompilationContextFactory { IsQualified: true };
+    ) => context.GetService<IQueryCompilationContextFactory>()
+        is GraphRelationalPagingCompilationContextFactory { IsQualified: true };
 }

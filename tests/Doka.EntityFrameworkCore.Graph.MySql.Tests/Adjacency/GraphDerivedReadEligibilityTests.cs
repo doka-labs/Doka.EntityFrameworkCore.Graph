@@ -21,8 +21,13 @@ public sealed partial class GraphDerivedReadEligibilityTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "static");
                 cases.Add(target.Alias, "contextual");
                 cases.Add(target.Alias, "pruned");
@@ -41,15 +46,17 @@ public sealed partial class GraphDerivedReadEligibilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         await using (var seed = Context(database, profile, 0))
         {
-            await seed.Database.EnsureCreatedAsync(token);
-            await using var write = await seed.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+            await seed.Database.EnsureCreatedAsync(cancellationToken);
+            await using var write =
+                await seed.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
             await Scope(seed)
                 .Maintenance()
-                .RebuildAsync(token);
+                .RebuildAsync(cancellationToken);
 
             seed.AddRange(new Node { Id = 1 }, new Node { Id = 2 }, new Node { Id = 3 }, new Node { Id = 4 });
             seed.AddRange(
@@ -68,12 +75,14 @@ public sealed partial class GraphDerivedReadEligibilityTests
                     Visibility = 1,
                 });
 
-            await seed.SaveGraphHostChangesAsync(seed.SaveChangesAsync, token);
-            await write.CommitAsync(token);
+            await seed.SaveGraphHostChangesAsync(seed.SaveChangesAsync, cancellationToken);
+            await write.CommitAsync(cancellationToken);
         }
 
         await using var host = Context(database, profile, 1);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var first = profile == "static"
             ? 1L
             : 3L;
@@ -96,8 +105,8 @@ public sealed partial class GraphDerivedReadEligibilityTests
                     new GraphQueryOptions(),
                     timeProvider: default,
                     observations: default,
-                    cancellationToken: token),
-                token);
+                    cancellationToken: cancellationToken),
+                cancellationToken);
 
             preparationCommands = database.Probe.Commands.Count;
         }
@@ -106,12 +115,12 @@ public sealed partial class GraphDerivedReadEligibilityTests
             .Graph<Reference>()
             .InGraph(1L)
             .Structural()
-            .CanReachAsync(first, last, token);
+            .CanReachAsync(first, last, cancellationToken);
 
         for (var family = 0; family < 6; family++)
         {
             using var observation = database.Probe.Observe();
-            var found = await ReadAsync(Scope(host), first, last, family, token);
+            var found = await ReadAsync(Scope(host), first, last, family, cancellationToken);
             observations.Add((found, database.Probe.Commands));
         }
 
@@ -157,7 +166,7 @@ public sealed partial class GraphDerivedReadEligibilityTests
         long first,
         long last,
         int family,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var structural = scope.Structural();
@@ -165,27 +174,27 @@ public sealed partial class GraphDerivedReadEligibilityTests
         switch (family)
         {
             case 0:
-                return await structural.CanReachAsync(first, last, token);
+                return await structural.CanReachAsync(first, last, cancellationToken);
             case 1:
                 return (await structural
                         .PathsBetween(first, last)
-                        .ShortestAsync(token)).Outcome
+                        .ShortestAsync(cancellationToken)).Outcome
                     is GraphPathOutcome.Found;
             case 2:
                 return (await structural
                     .ReachableFrom(first)
-                    .ToListAsync(token)).Any(node => node.Key == last);
+                    .ToListAsync(cancellationToken)).Any(node => node.Key == last);
             case 3:
                 return (await structural
                     .ReachableFrom(first)
                     .ToPageAsync(
                         new GraphPageRequest.Offset(0, 2, true),
-                        token)).Items.Any(node => node.Key == last);
+                        cancellationToken)).Items.Any(node => node.Key == last);
             case 4:
                 return (await structural
                         .WithCosts(s_cost)
                         .PathsBetween(first, last)
-                        .MinimumAsync(token)).Outcome
+                        .MinimumAsync(cancellationToken)).Outcome
                     is GraphPathOutcome.Found;
             default:
                 return (await scope
@@ -204,7 +213,7 @@ public sealed partial class GraphDerivedReadEligibilityTests
                             0,
                             0,
                             DateTimeKind.Utc))
-                    .EarliestArrivalAsync(token)).Exists;
+                    .EarliestArrivalAsync(cancellationToken)).Exists;
         }
     }
 
@@ -240,11 +249,10 @@ public sealed partial class GraphDerivedReadEligibilityTests
 
     private static GraphScope<long, long, long> Scope(
         FilterContext host
-    ) =>
-        host
-            .Graph<Derived>()
-            .InGraph(1L)
-            .Structural();
+    ) => host
+        .Graph<Derived>()
+        .InGraph(1L)
+        .Structural();
 
     private abstract class FilterContext : DbContext
     {

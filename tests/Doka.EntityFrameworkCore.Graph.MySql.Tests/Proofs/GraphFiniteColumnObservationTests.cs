@@ -28,6 +28,8 @@ public sealed class GraphFiniteColumnObservationTests
             var data = new TheoryData<string, string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 foreach (var profile in new[] { "enum", "set", "enum257", "set64" })
@@ -49,6 +51,8 @@ public sealed class GraphFiniteColumnObservationTests
             var data = new TheoryData<string, bool, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 foreach (var schedule in new[] { "read", "cancel", "truncated", "cleanup" })
@@ -70,6 +74,8 @@ public sealed class GraphFiniteColumnObservationTests
             var data = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 data.Add(targets[index].Alias, false);
@@ -88,6 +94,8 @@ public sealed class GraphFiniteColumnObservationTests
             var data = new TheoryData<string, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 if (targets[index].ServerVersion >= new Version(11, 4))
@@ -110,6 +118,8 @@ public sealed class GraphFiniteColumnObservationTests
             var data = new TheoryData<string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 if (targets[index].ServerVersion >= new Version(11, 4))
@@ -130,6 +140,8 @@ public sealed class GraphFiniteColumnObservationTests
             var data = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 data.Add(targets[index].Alias, true);
@@ -307,8 +319,7 @@ public sealed class GraphFiniteColumnObservationTests
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "CREATE TEMPORARY TABLE `NativeGraphs` "
-            + "(`Id` bigint NOT NULL PRIMARY KEY) ENGINE=InnoDB",
+            """CREATE TEMPORARY TABLE `NativeGraphs` (`Id` bigint NOT NULL PRIMARY KEY) ENGINE=InnoDB""",
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
@@ -334,12 +345,10 @@ public sealed class GraphFiniteColumnObservationTests
             .CreateCommand())
         {
             command.Transaction = host.GetDbTransaction();
-            command.CommandText = "SELECT TABLE_TYPE,"
-                + (mariaDb
-                    ? "TEMPORARY"
-                    : "NULL")
-                + ",ENGINE FROM information_schema.TABLES "
-                + "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='NativeGraphs'";
+            command.CommandText = $$"""
+                SELECT TABLE_TYPE,{{(mariaDb ? "TEMPORARY" : "NULL")}},ENGINE FROM information_schema.TABLES
+                WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='NativeGraphs'
+                """;
 
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
@@ -365,8 +374,7 @@ public sealed class GraphFiniteColumnObservationTests
         Assert.Equal(s_expectedLong701L, permanent);
         Assert.Contains(
             catalog,
-            row => row.Kind == "BASE TABLE"
-                && row.Engine == "InnoDB"
+            row => row is { Kind: "BASE TABLE", Engine: "InnoDB" }
                 && row.Temporary
                 == (mariaDb
                     ? "N"
@@ -466,8 +474,7 @@ public sealed class GraphFiniteColumnObservationTests
                 cancellationToken);
 
             await context.Database.ExecuteSqlRawAsync(
-                "CREATE VIEW `FiniteValues` AS "
-                + "SELECT `Id`,`Value` FROM `FiniteStore`",
+                """CREATE VIEW `FiniteValues` AS SELECT `Id`,`Value` FROM `FiniteStore`""",
                 cancellationToken);
         }
 
@@ -628,9 +635,10 @@ public sealed class GraphFiniteColumnObservationTests
 
         alter.CommandText = "ALTER TABLE `FiniteOther` ADD `Independent` INT NULL";
         var independent = await alter.ExecuteNonQueryAsync(cancellationToken);
-        alter.CommandText = "ALTER TABLE `FiniteValues` MODIFY `Value` "
-            + declaration
-            + " CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL";
+        alter.CommandText = $$"""
+            ALTER TABLE `FiniteValues` MODIFY `Value` {{declaration}} CHARACTER
+            SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL
+            """;
 
         var blocked = await Record.ExceptionAsync(async () => await alter.ExecuteNonQueryAsync(cancellationToken));
         await session.DisposeAsync();
@@ -753,16 +761,16 @@ public sealed class GraphFiniteColumnObservationTests
     )
     {
         // Arrange
-        var cleanupToken = TestContext.Current.CancellationToken;
-        using var operation = CancellationTokenSource.CreateLinkedTokenSource(cleanupToken);
+        var cleanupCancellationToken = TestContext.Current.CancellationToken;
+        using var operation = CancellationTokenSource.CreateLinkedTokenSource(cleanupCancellationToken);
         var cancellationToken = operation.Token;
         var cleanup = new IOException("Independent original reader cleanup after actual token cancellation.");
         var interceptor = new MemberFault(null, cleanup, false, cancellation: operation);
-        await using var owned = await CreateAsync(target, "enum", false, interceptor, cleanupToken);
+        await using var owned = await CreateAsync(target, "enum", false, interceptor, cleanupCancellationToken);
         var context = owned.Context;
         await using var host = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            cleanupToken);
+            cleanupCancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(NativeDirectedGraph));
         var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
@@ -771,11 +779,11 @@ public sealed class GraphFiniteColumnObservationTests
 
         // Act
         var observed = mutation
-            ? await MutationObservationAsync(binding, execution, boundary, cancellationToken, cleanupToken)
+            ? await MutationObservationAsync(binding, execution, boundary, cancellationToken, cleanupCancellationToken)
             : await ReadObservationAsync(binding, execution, cancellationToken);
 
         var recorded = boundary.CleanupFailures.ToArray();
-        var live = await CountGraphsAsync(context, cleanupToken);
+        var live = await CountGraphsAsync(context, cleanupCancellationToken);
 
         // Assert
         Assert.True(operation.IsCancellationRequested);
@@ -965,25 +973,23 @@ public sealed class GraphFiniteColumnObservationTests
             var label = labels[index]
                 .Replace("'", "''", StringComparison.Ordinal);
 
-            members[index] = "'"
-                + (noBackslashEscapes
-                    ? label
-                    : label
-                        .Replace("\\", "\\\\", StringComparison.Ordinal)
-                        .Replace("\0", "\\0", StringComparison.Ordinal)
-                        .Replace("\n", "\\n", StringComparison.Ordinal)
-                        .Replace("\r", "\\r", StringComparison.Ordinal)
-                        .Replace("\t", "\\t", StringComparison.Ordinal)
-                        .Replace("\b", "\\b", StringComparison.Ordinal)
-                        .Replace("\u001A", "\\Z", StringComparison.Ordinal))
-                + "'";
+            members[index] = $$"""
+                '{{
+                    (noBackslashEscapes
+                        ? label
+                        : label
+                            .Replace("\\", "\\\\", StringComparison.Ordinal)
+                            .Replace("\0", "\\0", StringComparison.Ordinal)
+                            .Replace("\n", "\\n", StringComparison.Ordinal)
+                            .Replace("\r", "\\r", StringComparison.Ordinal)
+                            .Replace("\t", "\\t", StringComparison.Ordinal)
+                            .Replace("\b", "\\b", StringComparison.Ordinal)
+                            .Replace("\u001A", "\\Z", StringComparison.Ordinal))
+                }}'
+                """;
         }
 
-        return (set
-                ? "set("
-                : "enum(")
-            + string.Join(",", members)
-            + ")";
+        return $$"""{{(set ? "set(" : "enum(")}}{{string.Join(",", members)}})""";
     }
 
     private static async Task<(MySqlGraphNativeColumnFacts.Column[]? Columns, Exception? Failure)>
@@ -992,7 +998,7 @@ public sealed class GraphFiniteColumnObservationTests
             GraphExecutionScope execution,
             MySqlGraphMutationBoundary boundary,
             CancellationToken cancellationToken,
-            CancellationToken cleanupToken
+            CancellationToken cleanupCancellationToken
         )
     {
         await using var scope = await MySqlGraphMutationScope.OpenAsync(
@@ -1012,11 +1018,11 @@ public sealed class GraphFiniteColumnObservationTests
 
         if (failure is null)
         {
-            await scope.CompleteAsync(cleanupToken);
+            await scope.CompleteAsync(cleanupCancellationToken);
         }
         else
         {
-            await scope.CompensateAsync(failure, cleanupToken);
+            await scope.CompensateAsync(failure, cleanupCancellationToken);
         }
 
         return (columns, failure);
@@ -1214,7 +1220,7 @@ public sealed class GraphFiniteColumnObservationTests
                 .GetDbConnection()
                 .CreateCommand();
 
-            command.CommandText = "DROP USER " + _account;
+            command.CommandText = $$"""DROP USER {{_account}}""";
             await command.ExecuteNonQueryAsync(CancellationToken.None);
         }
 
@@ -1235,13 +1241,13 @@ public sealed class GraphFiniteColumnObservationTests
                     .FindMapping(typeof(string))
                 ?? throw new InvalidOperationException("The actual provider text literal mapping is absent.");
 
-            var account = text.GenerateSqlLiteral(name) + "@'%'";
+            var account = $$"""{{text.GenerateSqlLiteral(name)}}@'%'""";
             await using var command = administrator
                 .Database
                 .GetDbConnection()
                 .CreateCommand();
 
-            command.CommandText = "CREATE USER " + account + " IDENTIFIED BY @password";
+            command.CommandText = $$"""CREATE USER {{account}} IDENTIFIED BY @password""";
             var secret = command.CreateParameter();
             secret.ParameterName = "@password";
             secret.DbType = DbType.String;
@@ -1253,12 +1259,11 @@ public sealed class GraphFiniteColumnObservationTests
             {
                 command.Parameters.Clear();
                 var sql = administrator.GetService<ISqlGenerationHelper>();
-                command.CommandText = (columnOnly
-                        ? "GRANT SELECT (`Id`) ON "
-                        : "GRANT SELECT ON ")
-                    + sql.DelimitIdentifier("NativeGraphs", owned.Database.Name)
-                    + " TO "
-                    + account;
+                command.CommandText = $$"""
+                    {{(columnOnly ? "GRANT SELECT (`Id`) ON " : "GRANT SELECT ON ")}}{{
+                        sql.DelimitIdentifier("NativeGraphs", owned.Database.Name)
+                    }} TO {{account}}
+                    """;
 
                 await command.ExecuteNonQueryAsync(cancellationToken);
                 var transport = new MySqlConnectionStringBuilder(
@@ -1275,7 +1280,7 @@ public sealed class GraphFiniteColumnObservationTests
             catch (Exception failure)
             {
                 command.Parameters.Clear();
-                command.CommandText = "DROP USER " + account;
+                command.CommandText = $$"""DROP USER {{account}}""";
                 var cleanup = await Record.ExceptionAsync(async () =>
                     await command.ExecuteNonQueryAsync(CancellationToken.None));
 
@@ -1422,8 +1427,7 @@ public sealed class GraphFiniteColumnObservationTests
             byte[]? buffer,
             int start,
             int length
-        ) =>
-            Inner.GetBytes(ordinal, offset, buffer, start, length);
+        ) => Inner.GetBytes(ordinal, offset, buffer, start, length);
 
         /// <inheritdoc />
         public override char GetChar(
@@ -1437,8 +1441,7 @@ public sealed class GraphFiniteColumnObservationTests
             char[]? buffer,
             int start,
             int length
-        ) =>
-            Inner.GetChars(ordinal, offset, buffer, start, length);
+        ) => Inner.GetChars(ordinal, offset, buffer, start, length);
 
         /// <inheritdoc />
         public override string GetDataTypeName(
@@ -1461,8 +1464,7 @@ public sealed class GraphFiniteColumnObservationTests
         ) => Inner.GetDouble(ordinal);
 
         /// <inheritdoc />
-        public override IEnumerator GetEnumerator() =>
-            ((IEnumerable)Inner).GetEnumerator();
+        public override IEnumerator GetEnumerator() => ((IEnumerable)Inner).GetEnumerator();
 
         /// <inheritdoc />
         public override Type GetFieldType(

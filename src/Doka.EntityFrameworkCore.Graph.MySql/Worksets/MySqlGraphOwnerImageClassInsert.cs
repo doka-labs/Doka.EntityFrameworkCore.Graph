@@ -143,26 +143,14 @@ internal sealed class MySqlGraphOwnerImageClassInsert : IDisposable
             };
 
             var helper = binding.Context.GetService<ISqlGenerationHelper>();
-            var sql = "INSERT INTO "
-                + table.Address
-                + " ("
-                + domain.SequenceColumn
-                + ","
-                + domain.InputColumn
-                + ") VALUES (@imageAttempt,@imageInput) ON DUPLICATE KEY UPDATE "
-                + domain.SequenceColumn
-                + "="
-                + domain.SequenceColumn
-                + " RETURNING "
-                + domain.SequenceColumn
-                + " AS "
-                + helper.DelimitIdentifier(ClassAlias)
-                + ",@imageAttempt AS "
-                + helper.DelimitIdentifier(AttemptAlias)
-                + ",("
-                + domain.InputColumn
-                + " <=> @imageInput) AS "
-                + helper.DelimitIdentifier(AgreementAlias);
+            var sql = $$"""
+                INSERT INTO {{table.Address}} ({{domain.SequenceColumn}},{{domain.InputColumn}})
+                VALUES (@imageAttempt,@imageInput)
+                ON DUPLICATE KEY UPDATE {{domain.SequenceColumn}}={{domain.SequenceColumn}}
+                RETURNING {{domain.SequenceColumn}} AS {{helper.DelimitIdentifier(ClassAlias)}},
+                    @imageAttempt AS {{helper.DelimitIdentifier(AttemptAlias)}},
+                    ({{domain.InputColumn}} <=> @imageInput) AS {{helper.DelimitIdentifier(AgreementAlias)}}
+                """;
 
             var insert = new MySqlGraphOwnerImageClassInsert(
                 frame,
@@ -213,6 +201,5 @@ internal sealed class MySqlGraphOwnerImageClassInsert : IDisposable
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

@@ -25,10 +25,10 @@ public sealed partial class ProviderStructuralComparisonTests
         where TContext : PairContext
     {
         // Arrange
-        var token = cancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var localCancellationToken = cancellationToken;
+        await using var database = await _fixture.CreateAsync(target, localCancellationToken, initializeSchema: false);
         var cleanup = new PairProbe(database.Target, installed);
-        await using var native = await ProviderNativeCommandProbe.OpenAsync(database, token);
+        await using var native = await ProviderNativeCommandProbe.OpenAsync(database, localCancellationToken);
         var commands = new CandidateCommands();
         await using var host = database.CreateContext<TContext>(
             options =>
@@ -44,7 +44,7 @@ public sealed partial class ProviderStructuralComparisonTests
             },
             sharedConnection: native.Connection);
 
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(localCancellationToken);
         host.Add(new PairInstance { Id = 1 });
 
         for (var node = 1; node <= 161; node++)
@@ -74,9 +74,11 @@ public sealed partial class ProviderStructuralComparisonTests
         }
 
         host.Add(Edge(edgeId, Key(520), Key(500)));
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, localCancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, localCancellationToken);
+
         var graph = host
             .Graph<PairGraph>()
             .InGraph(1L)
@@ -96,7 +98,7 @@ public sealed partial class ProviderStructuralComparisonTests
                     {
                         StructuralObservations = reference,
                     }))
-            .CanReachAsync(Key(1), Key(520), token);
+            .CanReachAsync(Key(1), Key(520), localCancellationToken);
 
         var referenceNative = native
             .Capture()
@@ -106,7 +108,7 @@ public sealed partial class ProviderStructuralComparisonTests
         var candidateNativeStart = native.Capture();
         var after = await graph
             .WithQueryOptions(Options(algorithms))
-            .CanReachAsync(Key(1), Key(520), token);
+            .CanReachAsync(Key(1), Key(520), localCancellationToken);
 
         var candidateNative = native
             .Capture()
@@ -115,20 +117,20 @@ public sealed partial class ProviderStructuralComparisonTests
         var candidateCommands = commands.Drain();
         var absence = await graph
             .WithQueryOptions(Options(algorithms with { StructuralObservations = null }))
-            .CanReachAsync(Key(1), Key(9999), token);
+            .CanReachAsync(Key(1), Key(9999), localCancellationToken);
 
         var hops = strategy == "bidirectional"
             ? (await graph
                 .WithQueryOptions(Options(algorithms with { StructuralObservations = null }))
                 .PathsBetween(Key(1), Key(520))
-                .ShortestAsync(token)).Path!.Count
+                .ShortestAsync(localCancellationToken)).Path!.Count
             : -1;
 
         commands.Enabled = false;
         var residue = await cleanup.CountRemainingAsync(
             host.Database.GetDbConnection(),
             transaction.GetDbTransaction(),
-            token);
+            localCancellationToken);
 
         var first = reference.Capture();
         var second = candidate.Capture();

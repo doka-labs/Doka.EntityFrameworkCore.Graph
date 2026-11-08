@@ -27,8 +27,7 @@ internal readonly record struct GraphRelationalTemporaryCreation(
     internal bool WasRolledBack(
         GraphRelationalReadSession session,
         GraphRelationalWorkspaceDialect dialect
-    ) =>
-        dialect.CreationRollsBackWithSavepoint
+    ) => dialect.CreationRollsBackWithSavepoint
         && InsideMarker
         && Boundary is { MarkerRolledBack: true }
         && ReferenceEquals(session.MutationBoundary, Boundary);

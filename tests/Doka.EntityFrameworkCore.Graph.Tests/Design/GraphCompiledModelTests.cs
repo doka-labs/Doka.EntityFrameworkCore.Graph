@@ -154,6 +154,8 @@ public sealed class GraphCompiledModelTests
         var changedKey = changedRow.AddKey(changedIdentity);
         changedRow.SetPrimaryKey(changedKey);
         BroadStorageGraph? published = null;
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => published = changed.Graph<BroadStorageGraph>());
 
         // Assert
@@ -460,6 +462,8 @@ public sealed class GraphCompiledModelTests
         using var altered = fixture.Create(model: ReadGeneratedModel(alteredResult.Load()));
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => altered.Graph<GraphReferenceBindingTests.TextReferenceGraph>());
 
         // Assert
@@ -622,8 +626,8 @@ public sealed class GraphCompiledModelTests
 
         switch (variant)
         {
-            case "channel":       comparison[0] = 999; break;
-            case "declaration":   comparison[1]![0] = "Not.The.Selected.Declaring.Entity"; break;
+            case "channel": comparison[0] = 999; break;
+            case "declaration": comparison[1]![0] = "Not.The.Selected.Declaring.Entity"; break;
             case "provider-type": comparison[2] = GraphCompiledModelBindings.TypeToken(typeof(int)); break;
             case "equals":
                 comparison[3] = JsonNode.Parse(
@@ -660,6 +664,8 @@ public sealed class GraphCompiledModelTests
         using var altered = fixture.Create(model: ReadGeneratedModel(alteredResult.Load()));
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => altered.Graph<GraphReferenceBindingTests.TextReferenceGraph>());
 
         // Assert
@@ -812,11 +818,11 @@ public sealed class GraphCompiledModelTests
                 key
                     .AsArray()
                     .RemoveAt(2); break;
-            case "component-tag":      key[2]![0]![3] = "other"; break;
+            case "component-tag": key[2]![0]![3] = "other"; break;
             case "component-position": key[2]![1]![0] = 0; break;
-            case "component-type":     key[2]![0]![2] = GraphCompiledModelBindings.TypeToken(typeof(int)); break;
-            case "table-role":         profile[15]![4]![1]![0]![0] = 999; break;
-            case "witness-property":   profile[15]![5]![0]![8]![0]![1] = "MissingWitness"; break;
+            case "component-type": key[2]![0]![2] = GraphCompiledModelBindings.TypeToken(typeof(int)); break;
+            case "table-role": profile[15]![4]![1]![0]![0] = 999; break;
+            case "witness-property": profile[15]![5]![0]![8]![0]![1] = "MissingWitness"; break;
             case "legacy-authorization":
                 root[0] = 1;
                 profile
@@ -881,6 +887,8 @@ public sealed class GraphCompiledModelTests
         using var invalid = fixture.Create(model: ReadGeneratedModel(altered.Load()));
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => invalid.Graph<GraphLiteralKeyComponentTests.LiteralGraph>());
 
         // Assert
@@ -1067,6 +1075,8 @@ public sealed class GraphCompiledModelTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         using var altered = fixture.Create(model: ReadGeneratedModel(alteredResult.Load()));
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => altered.Graph<BasicGraph>());
         _output.WriteLine(
             variant
@@ -1090,12 +1100,12 @@ public sealed class GraphCompiledModelTests
     public async Task AmbiguousActualCLRIdentitiesCannotResolveAManifestTypeAfterANativeBaseline()
     {
         const string identitySource = """
-                                      namespace GraphAcceptance.KnownIdentity;
-                                      public sealed class MappedRow
-                                      {
-                                          public long Id { get; set; }
-                                      }
-                                      """;
+            namespace GraphAcceptance.KnownIdentity;
+            public sealed class MappedRow
+            {
+                public long Id { get; set; }
+            }
+            """;
 
         const string typePattern = @"typeof\(\s*(?:global::)?(?:GraphAcceptance\.KnownIdentity\.)?MappedRow\s*\)";
         using var compiler = new GraphCompilerDriver();
@@ -1220,6 +1230,8 @@ public sealed class GraphCompiledModelTests
             AmbiguousKnownTypeProbe.Current.Value = secondType;
             var alteredModel = ReadGeneratedModel(alteredResult.Load(firstLoad));
             using var altered = fixture.Create(model: alteredModel);
+            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             var error = Record.Exception(() => altered.Graph<BasicGraph>());
             var alpha = alteredModel.FindEntityType("KnownAlpha")!;
             var beta = alteredModel.FindEntityType("KnownBeta")!;
@@ -1850,7 +1862,7 @@ public sealed class GraphCompiledModelTests
         Type accessType
     ) => (GraphAccess<Guid, Guid>)typeof(GraphContextExtensions)
         .GetMethods(BindingFlags.Public | BindingFlags.Static)
-        .Single(method => method.Name == nameof(GraphContextExtensions.Graph) && method.IsGenericMethodDefinition)
+        .Single(method => method is { Name: nameof(GraphContextExtensions.Graph), IsGenericMethodDefinition: true })
         .MakeGenericMethod(accessType)
         .Invoke(null, [context])!;
 

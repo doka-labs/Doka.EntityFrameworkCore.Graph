@@ -62,7 +62,7 @@ internal static partial class MySqlGraphAdjacencyStore
         public ValueTask<ulong> ResolveReferenceAsync(
             GraphAdjacencyTableRole role,
             int endpoint,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             if (role is GraphAdjacencyTableRole.CompactOriginal)
@@ -74,14 +74,14 @@ internal static partial class MySqlGraphAdjacencyStore
                         _source,
                         _root,
                         _row,
-                        token,
+                        cancellationToken,
                         _republish)
                     : MySqlGraphCompactReferences.ResolveRebuildOriginalAsync(
                         _maintenance!,
                         _generation,
                         _page,
                         _row,
-                        token);
+                        cancellationToken);
             }
 
             var node = endpoint == 0
@@ -89,20 +89,20 @@ internal static partial class MySqlGraphAdjacencyStore
                 : _endpoints.To;
 
             return _page is null
-                ? NodeAsync(_protection, _generation, node, token)
+                ? NodeAsync(_protection, _generation, node, cancellationToken)
                 : MySqlGraphCompactReferences.GetNodeAsync(
                     _protection,
                     _generation,
                     node.Source,
                     node.Root,
                     node.Values,
-                    token);
+                    cancellationToken);
         }
 
         /// <inheritdoc />
         public ValueTask<int> InsertOwnerAsync(
             GraphAdjacencyOriginalReferences references,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var owner = _protection.Table(GraphAdjacencyTableRole.MultiOwner);
@@ -129,19 +129,24 @@ internal static partial class MySqlGraphAdjacencyStore
             if (_page is not null
                 && references.Original is null)
             {
-                return owner.InsertRebuildOriginalAsync(_maintenance!, _generation, _page, _row, values, token);
+                return owner.InsertRebuildOriginalAsync(_maintenance!,
+                    _generation,
+                    _page,
+                    _row,
+                    values,
+                    cancellationToken);
             }
 
             // WHY: This physical insertion already returns a bounded native effect count.
             // Forward its ValueTask directly instead of allocating an asynchronous conversion wrapper.
-            return owner.InsertAsync(_protection, values, token);
+            return owner.InsertAsync(_protection, values, cancellationToken);
         }
 
         /// <inheritdoc />
         public ValueTask<int> InsertOrientationAsync(
             GraphAdjacencyOriginalReferences references,
             int orientation,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var arc = _protection.Table(
@@ -167,17 +172,22 @@ internal static partial class MySqlGraphAdjacencyStore
                 && !IsMultigraph
                 && references.Original is null)
             {
-                return arc.InsertRebuildOriginalAsync(_maintenance!, _generation, _page, _row, values, token);
+                return arc.InsertRebuildOriginalAsync(_maintenance!,
+                    _generation,
+                    _page,
+                    _row,
+                    values,
+                    cancellationToken);
             }
 
-            return arc.InsertAsync(_protection, values, token);
+            return arc.InsertAsync(_protection, values, cancellationToken);
         }
 
         /// <inheritdoc />
         public ValueTask<GraphAdjacencyContributionEvidence> ReadContributionAsync(
             GraphAdjacencyOriginalReferences references,
             GraphAdjacencyContributionEvidence published,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             if (!_verify
@@ -197,8 +207,13 @@ internal static partial class MySqlGraphAdjacencyStore
                         _endpoints.Kind,
                         _endpoints.Arcs),
                     references,
-                    token)
-                : ReadCurrentContributionAsync(_maintenance!, _generation, _page, _row, _endpoints.Arcs, token);
+                    cancellationToken)
+                : ReadCurrentContributionAsync(_maintenance!,
+                    _generation,
+                    _page,
+                    _row,
+                    _endpoints.Arcs,
+                    cancellationToken);
         }
     }
 
@@ -242,7 +257,7 @@ internal static partial class MySqlGraphAdjacencyStore
 
         public ValueTask<bool> ReadOwnerAsync(
             GraphAdjacencyOriginalReferences references,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var owner = _protection.Descriptor.IsMultigraph
@@ -260,12 +275,12 @@ internal static partial class MySqlGraphAdjacencyStore
 
             values.Add(owner.Property("Kind"), (byte)_kind);
 
-            return ExistsAsync(_protection, owner, values, token);
+            return ExistsAsync(_protection, owner, values, cancellationToken);
         }
 
         public ValueTask<GraphAdjacencyContributionEvidence> ReadOrientationsAsync(
             GraphAdjacencyOriginalReferences references,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var identity = _protection.Descriptor.IsMultigraph
@@ -297,7 +312,7 @@ internal static partial class MySqlGraphAdjacencyStore
                 _row,
                 _kind,
                 _arcs,
-                token);
+                cancellationToken);
         }
     }
 }

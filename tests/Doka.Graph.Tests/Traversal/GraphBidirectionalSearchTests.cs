@@ -253,6 +253,8 @@ public sealed class GraphBidirectionalSearchTests
             }
         }
 
+        // WHY: Read indexed stored edges directly while initializing the independent distance matrix.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < edges.Count; index++)
         {
             var edge = edges[index];

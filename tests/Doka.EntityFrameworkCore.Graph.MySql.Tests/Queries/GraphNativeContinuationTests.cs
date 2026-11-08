@@ -25,8 +25,13 @@ public sealed class GraphNativeContinuationTests
         {
             var cases = new TheoryData<string, string, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "composite", 384);
                 cases.Add(target.Alias, "composite", 385);
                 cases.Add(target.Alias, "text", 385);
@@ -598,6 +603,8 @@ public sealed class GraphNativeContinuationTests
         using var observation = database.Probe.Observe();
 
         // Act
+        // WHY: Record.Exception completes this position check before the address owner is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => address.MoveAfter(0, new object?[] { 7L, "Z", 2L }));
         var heldAfterDenial = execution.RetainedRecords;
         var ordinary = MySqlGraphSourceQuery.Root(context, edge, 7L);
@@ -1044,9 +1051,10 @@ public sealed class GraphNativeContinuationTests
             _ => "`Prefix`,`Order`",
         };
 
-        command.CommandText = "SELECT `Id` FROM `SeekEdges` WHERE `GraphId`=7 AND `From`=1 AND `Keep`=1 "
-            + "AND `Visible`=1 ORDER BY "
-            + order;
+        command.CommandText = $$"""
+            SELECT `Id` FROM `SeekEdges` WHERE `GraphId`=7 AND `From`=1 AND `Keep`=1 AND `Visible`=1
+            ORDER BY {{order}}
+            """;
 
         var values = new List<long>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -1074,10 +1082,15 @@ public sealed class GraphNativeContinuationTests
 
         // WHY: MariaDB's JSON diagnostic can contain SQL-style binary escapes that are not JSON escapes.
         // Native tabular SELECT/table metadata carries this proof without interpreting those SQL leaves.
-        command.CommandText = MySqlExplainFacts.TraditionalPrefix(context) + observed.Sql;
+        command.CommandText = $$"""{{MySqlExplainFacts.TraditionalPrefix(context)}}{{observed.Sql}}""";
 
-        foreach (var observedParameter in observed.Parameters)
+        var observedParameters = observed.Parameters;
+
+        // WHY: Replay the captured statement parameters in their original binding order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var parameterIndex = 0; parameterIndex < observedParameters.Count; parameterIndex++)
         {
+            var observedParameter = observedParameters[parameterIndex];
             var parameter = (MySqlParameter)command.CreateParameter();
             parameter.ParameterName = observedParameter.Name;
             parameter.DbType = observedParameter.DbType;

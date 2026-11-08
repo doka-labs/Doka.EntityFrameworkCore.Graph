@@ -32,10 +32,10 @@ internal sealed class NativeDynamicReachabilityStudy
     internal async Task<bool> ReachableAsync(
         long source,
         long target,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await ValidateAsync(token);
+        await ValidateAsync(cancellationToken);
 
         return Index.Reachable(source, target);
     }
@@ -43,16 +43,16 @@ internal sealed class NativeDynamicReachabilityStudy
     internal async Task<long[]> ReachedAsync(
         long source,
         bool reverse,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await ValidateAsync(token);
+        await ValidateAsync(cancellationToken);
 
         return Index.Reached(source, reverse);
     }
 
     private async Task ValidateAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var transaction = _context.Database.CurrentTransaction
@@ -71,7 +71,7 @@ internal sealed class NativeDynamicReachabilityStudy
             if (!await _context
                 .Set<NativeGraphInstance>()
                 .AsNoTracking()
-                .AnyAsync(row => row.Id == 7, token))
+                .AnyAsync(row => row.Id == 7, cancellationToken))
             {
                 throw new InvalidOperationException("The required native study graph instance is absent.");
             }
@@ -82,7 +82,7 @@ internal sealed class NativeDynamicReachabilityStudy
                 .Where(row => row.GraphId == 7)
                 .Select(row => row.Id)
                 .OrderBy(id => id)
-                .ToArrayAsync(token);
+                .ToArrayAsync(cancellationToken);
 
             var rows = await _context
                 .Set<NativeEdge>()
@@ -95,7 +95,7 @@ internal sealed class NativeDynamicReachabilityStudy
                     row.FromId,
                     row.ToId,
                 })
-                .ToArrayAsync(token);
+                .ToArrayAsync(cancellationToken);
 
             Validations++;
             ValidationRows += 1 + nodes.Length + rows.Length;
@@ -110,6 +110,8 @@ internal sealed class NativeDynamicReachabilityStudy
 
             var nodeSet = new HashSet<long>(nodes);
 
+            // WHY: Validate each original endpoint directly so a missing node fails at that original.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var edge in originals)
             {
                 if (!nodeSet.Contains(edge.From)

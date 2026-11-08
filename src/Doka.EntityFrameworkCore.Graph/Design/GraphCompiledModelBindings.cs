@@ -23,22 +23,20 @@ internal static class GraphCompiledModelBindings
     internal static GraphModelDescriptor Read(
         IModel model,
         Type accessType
-    )
-    {
-        if (model.FindAnnotation(GraphManifest.AnnotationName)
-                ?.Value is not string manifest)
-        {
-            throw new GraphMappingException(
-                GraphMappingFailureReason.MissingMapping,
-                $"Access '{accessType}' has no finalized graph mapping in this actual EF model.");
-        }
-
-        return ReadManifest(
+    ) => model.FindAnnotation(GraphManifest.AnnotationName)
+        ?.Value is not string manifest
+        ? throw new GraphMappingException(
+            GraphMappingFailureReason.MissingMapping,
+            $"Access '{accessType}' has no finalized graph mapping in this actual EF model.")
+        : ReadManifest(
             manifest,
             definitions =>
             {
                 ValidateCoverageInventory(model, definitions);
 
+                // WHY: Read JSON definitions in document order while preserving validation and the first matching
+                // access type.
+                // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
                 foreach (var definition in definitions.EnumerateArray())
                 {
                     if (StringComparer.Ordinal.Equals(
@@ -46,17 +44,13 @@ internal static class GraphCompiledModelBindings
                             .GetString(),
                         TypeToken(accessType)))
                     {
-                        if (definition[14].ValueKind is not JsonValueKind.Null)
-                        {
-                            throw new GraphMappingException(
+                        return definition[14].ValueKind is not JsonValueKind.Null
+                            ? throw new GraphMappingException(
                                 GraphMappingFailureReason.CompiledProfileUnsupported,
                                 definition[14]
                                     .GetString()
-                                ?? "This graph requires ordinary model bindings.");
-                        }
-
-                        return new ProfileReader(model, accessType)
-                            .Definition(definition);
+                                ?? "This graph requires ordinary model bindings.")
+                            : new ProfileReader(model, accessType).Definition(definition);
                     }
                 }
 
@@ -64,7 +58,6 @@ internal static class GraphCompiledModelBindings
                     GraphMappingFailureReason.MissingMapping,
                     $"The graph manifest does not declare caller-known access '{accessType}'.");
             });
-    }
 
     /// <summary>Validates generated known types against the same closed manifest before any typed access.</summary>
     internal static IReadOnlyList<Type> ReadAccessTypes(
@@ -138,6 +131,8 @@ internal static class GraphCompiledModelBindings
                 var ordered = new Type[count];
                 var position = 0;
 
+                // WHY: Validate JSON tokens and write each resolved type into its document ordinal in the same pass.
+                // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
                 foreach (var definition in definitions.EnumerateArray())
                 {
                     var token = definition[0]
@@ -306,12 +301,12 @@ internal static class GraphCompiledModelBindings
             return read(root[1]);
         }
         catch (Exception exception) when (exception is JsonException
-                or FormatException
-                or OverflowException
-                or KeyNotFoundException
-                or IndexOutOfRangeException
-            || exception is ArgumentException
-            || exception is InvalidOperationException and not GraphMappingException)
+            or FormatException
+            or OverflowException
+            or KeyNotFoundException
+            or IndexOutOfRangeException
+            or ArgumentException
+            or (InvalidOperationException and not GraphMappingException))
         {
             throw Invalid("The graph manifest does not satisfy its closed primitive grammar: " + exception.Message);
         }
@@ -331,8 +326,7 @@ internal static class GraphCompiledModelBindings
                 + Encode(TypeToken(type.GetElementType()!));
         }
 
-        if (type.IsGenericType
-            && !type.IsGenericTypeDefinition)
+        if (type is { IsGenericType: true, IsGenericTypeDefinition: false })
         {
             return "G|"
                 + Encode(TypeToken(type.GetGenericTypeDefinition()))
@@ -381,8 +375,7 @@ internal static class GraphCompiledModelBindings
                     ? element.MakeArrayType()
                     : element.MakeArrayType(rank);
             }
-            else if (parts.Length >= 3
-                && parts[0] == "G"
+            else if (parts is ["G", _, _, ..]
                 && known.TryGetValue(Decode(parts[1]), out var generic)
                 && generic.IsGenericTypeDefinition)
             {
@@ -434,107 +427,6 @@ internal static class GraphCompiledModelBindings
             .Select(entity => entity.ClrType.Assembly)
             .Append(accessType.Assembly)
             .ToHashSet();
-
-        void Register(
-            Type type
-        )
-        {
-            var token = TypeToken(type);
-
-            if (ambiguous.Contains(token))
-            {
-                return;
-            }
-
-            if (known.TryGetValue(token, out var existing)
-                && existing != type)
-            {
-                known.Remove(token);
-                ambiguous.Add(token);
-            }
-            else
-            {
-                known[token] = type;
-            }
-        }
-
-        void Add(
-            Type type,
-            bool expandCore = false
-        )
-        {
-            if (type.IsGenericParameter
-                || type.IsByRef
-                || type.IsPointer
-                || !visited.Add(type))
-            {
-                return;
-            }
-
-            Register(type);
-
-            if (type.IsArray)
-            {
-                Add(type.GetElementType()!);
-
-                return;
-            }
-
-            if (type.IsGenericType)
-            {
-                var generic = type.GetGenericTypeDefinition();
-                Register(generic);
-
-                foreach (var argument in type.GetGenericArguments())
-                {
-                    Add(argument);
-                }
-            }
-
-            if (type.IsGenericTypeDefinition
-                || type.IsPrimitive
-                || type.IsEnum
-                || type == typeof(string)
-                || type == typeof(object)
-                || (!expandCore && !hostAssemblies.Contains(type.Assembly)))
-            {
-                return;
-            }
-
-            if (type.BaseType is { } parent)
-            {
-                Add(parent);
-            }
-
-            foreach (var property in type.GetProperties(
-                BindingFlags.Public
-                | BindingFlags.Instance
-                | BindingFlags.Static
-                | BindingFlags.DeclaredOnly))
-            {
-                Add(
-                    property.PropertyType,
-                    expandCore && property.PropertyType.Assembly == typeof(GraphRecurrence).Assembly);
-            }
-
-            foreach (var field in type.GetFields(
-                BindingFlags.Public
-                | BindingFlags.NonPublic
-                | BindingFlags.Instance
-                | BindingFlags.Static
-                | BindingFlags.DeclaredOnly))
-            {
-                Add(field.FieldType, expandCore && field.FieldType.Assembly == typeof(GraphRecurrence).Assembly);
-            }
-
-            if (expandCore || type == accessType)
-            {
-                foreach (var nested in type.GetNestedTypes(BindingFlags.Public))
-                {
-                    Add(nested, expandCore);
-                }
-            }
-        }
 
         foreach (var type in new[]
             {
@@ -638,6 +530,112 @@ internal static class GraphCompiledModelBindings
         }
 
         return known;
+
+        void Add(
+            Type type,
+            bool expandCore = false
+        )
+        {
+            while (true)
+            {
+                if (type.IsGenericParameter
+                    || type.IsByRef
+                    || type.IsPointer
+                    || !visited.Add(type))
+                {
+                    return;
+                }
+
+                Register(type);
+
+                if (type.IsArray)
+                {
+                    type = type.GetElementType()!;
+                    expandCore = false;
+                    continue;
+                }
+
+                if (type.IsGenericType)
+                {
+                    var generic = type.GetGenericTypeDefinition();
+                    Register(generic);
+
+                    foreach (var argument in type.GetGenericArguments())
+                    {
+                        Add(argument);
+                    }
+                }
+
+                if (type.IsGenericTypeDefinition
+                    || type.IsPrimitive
+                    || type.IsEnum
+                    || type == typeof(string)
+                    || type == typeof(object)
+                    || (!expandCore && !hostAssemblies.Contains(type.Assembly)))
+                {
+                    return;
+                }
+
+                if (type.BaseType is { } parent)
+                {
+                    Add(parent);
+                }
+
+                foreach (var property in type.GetProperties(
+                    BindingFlags.Public
+                    | BindingFlags.Instance
+                    | BindingFlags.Static
+                    | BindingFlags.DeclaredOnly))
+                {
+                    Add(
+                        property.PropertyType,
+                        expandCore && property.PropertyType.Assembly == typeof(GraphRecurrence).Assembly);
+                }
+
+                foreach (var field in type.GetFields(
+                    BindingFlags.Public
+                    | BindingFlags.NonPublic
+                    | BindingFlags.Instance
+                    | BindingFlags.Static
+                    | BindingFlags.DeclaredOnly))
+                {
+                    Add(field.FieldType, expandCore && field.FieldType.Assembly == typeof(GraphRecurrence).Assembly);
+                }
+
+                if (expandCore || type == accessType)
+                {
+                    foreach (var nested in type.GetNestedTypes(BindingFlags.Public))
+                    {
+                        Add(nested, expandCore);
+                    }
+                }
+
+                break;
+            }
+        }
+
+        void Register(
+            Type type
+        )
+        {
+            var token = TypeToken(type);
+
+            if (ambiguous.Contains(token))
+            {
+                return;
+            }
+
+            if (known.TryGetValue(token, out var existing)
+                && existing != type)
+            {
+                known.Remove(token);
+                ambiguous.Add(token);
+            }
+            else
+            {
+                known[token] = type;
+            }
+        }
     }
 
     private static string Encode(
@@ -751,9 +749,7 @@ internal static class GraphCompiledModelBindings
                     converter);
             }
 
-            GraphStorageShape? coverageShape = null;
-            IReadOnlyList<GraphStorageCheckFacts>? coverageChecks = null;
-            var coverage = Coverage(value[16], out coverageShape, out coverageChecks);
+            var coverage = Coverage(value[16], out var coverageShape, out var coverageChecks);
             GraphStorageShape? creationShape = null;
             IReadOnlyList<GraphStorageCheckFacts>? creationChecks = null;
             var privateStorage = privateInstance is not null || sources.Any(source => source.PrivateProofs is not null);
@@ -840,8 +836,15 @@ internal static class GraphCompiledModelBindings
                 throw Invalid("Creation and adjacency cannot describe different native storage.");
             }
 
-            foreach (var property in GraphModelFactSelection.SelectedProperties(descriptor))
+            var selectedProperties = GraphModelFactSelection.SelectedProperties(descriptor);
+
+            // WHY: Use indexed traversal of the property list to validate the selected property footprint before
+            // publishing the loaded descriptor.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var propertyIndex = 0; propertyIndex < selectedProperties.Count; propertyIndex++)
             {
+                var property = selectedProperties[propertyIndex];
+
                 GraphModelValidator.ValidateSelectedMapping(property, ((IProperty)property).GetTypeMapping());
             }
 
@@ -878,6 +881,8 @@ internal static class GraphCompiledModelBindings
                 }
             }
 
+            return;
+
             void Add(
                 string? path,
                 GraphPrivateProofDescriptor storage
@@ -905,16 +910,26 @@ internal static class GraphCompiledModelBindings
                 return;
             }
 
-            foreach (var source in descriptor.Sources)
+            // WHY: Use indexed traversal of the source list to validate literal anchors in the frozen source and
+            // component order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var sourceIndex = 0; sourceIndex < descriptor.Sources.Count; sourceIndex++)
             {
+                var source = descriptor.Sources[sourceIndex];
+
                 var keys = new[] { source.GraphKey, source.Key, source.SourceKey, source.TargetKey }
                     .Concat(source.Roles.Select(role => role.KeyBinding))
                     .OfType<GraphKeyDescriptor>();
 
                 foreach (var key in keys)
                 {
-                    foreach (var component in key.Components)
+                    // WHY: Use indexed traversal of the component list to validate literal anchors in the frozen source
+                    // and component order.
+                    // ReSharper disable once ForCanBeConvertedToForeach
+                    for (var componentIndex = 0; componentIndex < key.Components.Count; componentIndex++)
                     {
+                        var component = key.Components[componentIndex];
+
                         if (!pending.Remove(component, out var anchor))
                         {
                             continue;
@@ -1086,10 +1101,10 @@ internal static class GraphCompiledModelBindings
 
             var owners = new Dictionary<string, GraphStorageCheckFacts>(captured.Length, StringComparer.Ordinal);
 
-            for (var index = 0; index < captured.Length; index++)
+            // WHY: Reject the first duplicate CHECK owner while building the actual owner map in document order.
+            // ReSharper disable once LoopCanBeConvertedToQuery
+            foreach (var check in captured)
             {
-                var check = captured[index];
-
                 if (!owners.TryAdd(check.EntityName, check))
                 {
                     throw Invalid("Captured native CHECK owners cannot be duplicated.");
@@ -1115,12 +1130,9 @@ internal static class GraphCompiledModelBindings
                 }
             }
 
-            if (owners.Count != 0)
-            {
-                throw Invalid("Captured native CHECK facts contain a foreign storage table owner.");
-            }
-
-            return Array.AsReadOnly(captured);
+            return owners.Count != 0
+                ? throw Invalid("Captured native CHECK facts contain a foreign storage table owner.")
+                : Array.AsReadOnly(captured);
         }
 
         private static void ValidateNativeProperties(
@@ -1129,8 +1141,15 @@ internal static class GraphCompiledModelBindings
         {
             var model = descriptor.Sources[0].Metadata.Model;
 
-            foreach (var fact in descriptor.NativeFacts?.Properties ?? [])
+            var nativeProperties = descriptor.NativeFacts?.Properties ?? [];
+
+            // WHY: Use indexed traversal of the fact list to validate captured native property facts in their stored
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var factIndex = 0; factIndex < nativeProperties.Count; factIndex++)
             {
+                var fact = nativeProperties[factIndex];
+
                 var property = model
                         .FindEntityType(fact.EntityName)
                         ?.FindProperty(fact.PropertyName)
@@ -1173,9 +1192,44 @@ internal static class GraphCompiledModelBindings
                     "A simple generated graph has a different canonical edge identity.");
             }
 
+            // WHY: Keep ordered index access to revalidate loaded sources in their stored order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var sourceIndex = 0; sourceIndex < descriptor.Sources.Count; sourceIndex++)
             {
                 var source = descriptor.Sources[sourceIndex];
+
+                var auxiliary = GraphSourceScope.IsAuxiliary(source.Kind);
+
+                if (auxiliary)
+                {
+                    // WHY: Auxiliary scope can originate on an actual parent. Generated models
+                    // validate that same complete owner chain instead of demanding a child column.
+                    _ = GraphSourceScope.Resolve(descriptor, source);
+                    _ = GraphSourceScope.OwnerRole(source);
+                }
+
+                if (descriptor.FixedInstanceKey is null
+                    && (source.GraphKey is not null || !auxiliary))
+                {
+                    ValidateKey(source.GraphKey, descriptor.GraphKeyType);
+                }
+
+                if (source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
+                {
+                    ValidateKey(source.Key, descriptor.NodeKeyType);
+                }
+                else if (source.Kind is GraphSourceKind.Edge)
+                {
+                    ValidateKey(source.SourceKey, descriptor.NodeKeyType);
+                    ValidateKey(source.TargetKey, descriptor.NodeKeyType);
+
+                    if (descriptor.IsMultigraph)
+                    {
+                        ValidateKey(source.Key, descriptor.EdgeKeyType);
+                    }
+                }
+
+                continue;
 
                 void ValidateKey(
                     GraphKeyDescriptor? key,
@@ -1224,37 +1278,6 @@ internal static class GraphCompiledModelBindings
                         {
                             throw Invalid("The generated endpoint storage and canonical binding tuples differ.");
                         }
-                    }
-                }
-
-                var auxiliary = GraphSourceScope.IsAuxiliary(source.Kind);
-
-                if (auxiliary)
-                {
-                    // WHY: Auxiliary scope can originate on an actual parent. Generated models
-                    // validate that same complete owner chain instead of demanding a child column.
-                    _ = GraphSourceScope.Resolve(descriptor, source);
-                    _ = GraphSourceScope.OwnerRole(source);
-                }
-
-                if (descriptor.FixedInstanceKey is null
-                    && (source.GraphKey is not null || !auxiliary))
-                {
-                    ValidateKey(source.GraphKey, descriptor.GraphKeyType);
-                }
-
-                if (source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)
-                {
-                    ValidateKey(source.Key, descriptor.NodeKeyType);
-                }
-                else if (source.Kind is GraphSourceKind.Edge)
-                {
-                    ValidateKey(source.SourceKey, descriptor.NodeKeyType);
-                    ValidateKey(source.TargetKey, descriptor.NodeKeyType);
-
-                    if (descriptor.IsMultigraph)
-                    {
-                        ValidateKey(source.Key, descriptor.EdgeKeyType);
                     }
                 }
             }
@@ -1773,8 +1796,7 @@ internal static class GraphCompiledModelBindings
                                 || !component.Path.SequenceEqual(sourceKey.Components[index].Path))
                             .Any()
                         || selectedKind
-                        != sourceKey.Components.FirstOrDefault(component => component.Path.Count == 1
-                                && component.Path[0] == "Kind")
+                        != sourceKey.Components.FirstOrDefault(component => component.Path is ["Kind"])
                             ?.Literal)
                     {
                         throw Invalid("An endpoint decoder differs from its declared canonical node population.");
@@ -1807,12 +1829,11 @@ internal static class GraphCompiledModelBindings
 
             IReadOnlyList<GraphPropertyDescriptor> Properties(
                 JsonElement array
-            ) =>
-                Array.AsReadOnly(
-                    array
-                        .EnumerateArray()
-                        .Select(Property)
-                        .ToArray());
+            ) => Array.AsReadOnly(
+                array
+                    .EnumerateArray()
+                    .Select(Property)
+                    .ToArray());
         }
 
         private GraphPropertyDescriptor? OptionalProperty(
@@ -2212,24 +2233,19 @@ internal static class GraphCompiledModelBindings
         {
             var culture = CultureInfo.InvariantCulture;
 
-            return type == typeof(long)
-                ? long.Parse(value, culture)
-                : type == typeof(int)
-                    ? int.Parse(value, culture)
-                    : type == typeof(short)
-                        ? short.Parse(value, culture)
-                        : type == typeof(byte)
-                            ? byte.Parse(value, culture)
-                            : type == typeof(ulong)
-                                ? ulong.Parse(value, culture)
-                                : type == typeof(uint)
-                                    ? uint.Parse(value, culture)
-                                    : type == typeof(ushort)
-                                        ? ushort.Parse(value, culture)
-                                        : type == typeof(sbyte)
-                                            ? (object)sbyte.Parse(value, culture)
-                                            : throw Invalid(
-                                                "An integer constant has no declared primitive integer type.");
+            // WHY: Box each declared primitive before combining arms so numeric inference cannot promote its type.
+            return type switch
+            {
+                _ when type == typeof(long) => long.Parse(value, culture),
+                _ when type == typeof(int) => int.Parse(value, culture),
+                _ when type == typeof(short) => short.Parse(value, culture),
+                _ when type == typeof(byte) => byte.Parse(value, culture),
+                _ when type == typeof(ulong) => ulong.Parse(value, culture),
+                _ when type == typeof(uint) => uint.Parse(value, culture),
+                _ when type == typeof(ushort) => ushort.Parse(value, culture),
+                _ when type == typeof(sbyte) => sbyte.Parse(value, culture),
+                _ => throw Invalid("An integer constant has no declared primitive integer type."),
+            };
         }
 
         private LambdaExpression? Lambda(
@@ -2385,6 +2401,8 @@ internal static class GraphCompiledModelBindings
                     {
                         ExpressionType.NewArrayInit => Expression.NewArrayInit(element, expressions),
                         ExpressionType.NewArrayBounds => Expression.NewArrayBounds(element, expressions),
+
+                        // WHY: This serialized array tag admits only these two forms from the wider framework enum.
                         _ => throw Invalid("A declared array has an unknown construction form."),
                     };
                 case "invoke":
@@ -2399,6 +2417,8 @@ internal static class GraphCompiledModelBindings
                     {
                         ExpressionType.TypeIs => Expression.TypeIs(Expr(value[2]), Resolve(value[3])),
                         ExpressionType.TypeEqual => Expression.TypeEqual(Expr(value[2]), Resolve(value[3])),
+
+                        // WHY: Other ExpressionType values are not type tests; reject them before reading operands.
                         _ => throw Invalid("A declared type test has an unknown form."),
                     };
                 default:

@@ -156,6 +156,8 @@ internal static class MySqlGraphOrdinarySourceRead
             throw Unqualified("An ordinary source cannot manufacture an observed-stage sequence.");
         }
 
+        // WHY: ValidateLayout checks query.Models in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < query.Models.Count; index++)
         {
             var model = query.Models[index];
@@ -281,8 +283,12 @@ internal static class MySqlGraphOrdinarySourceRead
         IProperty property
     )
     {
-        foreach (var field in relation.Layout.Fields)
+        // WHY: Return the copied carrier for the first reference-equal origin in the captured stage layout.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var fieldIndex = 0; fieldIndex < relation.Layout.Fields.Count; fieldIndex++)
         {
+            var field = relation.Layout.Fields[fieldIndex];
+
             if (ReferenceEquals(field.Origin, property))
             {
                 return field.Carrier;
@@ -309,6 +315,8 @@ internal static class MySqlGraphOrdinarySourceRead
             throw Unqualified("The observed native stage belongs to another source or copied-domain witness.");
         }
 
+        // WHY: Require each selected stage field against the same borrowed source-column owner.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < properties.Count; index++)
         {
             var property = properties[index];
@@ -335,8 +343,7 @@ internal static class MySqlGraphOrdinarySourceRead
 
     private static GraphQueryException Unqualified(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     /// <summary>Owns a completed native sidecar independently of its consumed query and reader buffers.</summary>
     internal sealed class Page : IDisposable
@@ -871,8 +878,7 @@ internal static class MySqlGraphOrdinarySourceRead
         internal MySqlGraphPhysicalSource.ProviderOperand ProviderOperand(
             int row,
             IProperty property
-        ) =>
-            MySqlGraphPhysicalSource.ProviderOperand.Observe(this, row, property);
+        ) => MySqlGraphPhysicalSource.ProviderOperand.Observe(this, row, property);
 
         internal (object? Value, RelationalTypeMapping Mapping, bool IsNullable) ProviderValue(
             int row,

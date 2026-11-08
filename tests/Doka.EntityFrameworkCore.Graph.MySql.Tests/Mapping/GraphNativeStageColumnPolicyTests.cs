@@ -16,8 +16,10 @@ public sealed class GraphNativeStageColumnPolicyTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 100 }, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 100 }, cancellationToken);
+
         var column = Timestamp();
 
         // Act
@@ -27,7 +29,7 @@ public sealed class GraphNativeStageColumnPolicyTests
             extra,
             string.Empty,
             execution,
-            token);
+            cancellationToken);
 
         // Assert
         Assert.True(accepted);
@@ -61,8 +63,10 @@ public sealed class GraphNativeStageColumnPolicyTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 100 }, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 100 }, cancellationToken);
+
         var column = Timestamp();
 
         // Act
@@ -72,7 +76,7 @@ public sealed class GraphNativeStageColumnPolicyTests
             extra,
             generation,
             execution,
-            token);
+            cancellationToken);
 
         // Assert
         Assert.False(accepted);
@@ -90,8 +94,8 @@ public sealed class GraphNativeStageColumnPolicyTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        var execution = new GraphExecutionScope(new GraphQueryOptions(), token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var column = Timestamp() with
         {
             ColumnType = type,
@@ -106,7 +110,7 @@ public sealed class GraphNativeStageColumnPolicyTests
             "DEFAULT_GENERATED",
             string.Empty,
             execution,
-            token);
+            cancellationToken);
 
         // Assert
         Assert.False(accepted);
@@ -117,8 +121,10 @@ public sealed class GraphNativeStageColumnPolicyTests
     public void CatalogDecodingDoesNotSwallowARetentionBudgetFailure()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 0 }, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 0 }, cancellationToken);
+
         var column = Timestamp();
 
         // Act
@@ -128,7 +134,7 @@ public sealed class GraphNativeStageColumnPolicyTests
             "DEFAULT_GENERATED",
             string.Empty,
             execution,
-            token));
+            cancellationToken));
 
         // Assert
         Assert.Equal(
@@ -156,21 +162,23 @@ public sealed class GraphNativeStageColumnPolicyTests
             "DEFAULT_GENERATED",
             string.Empty,
             execution,
+
+            // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             cancellation.Token));
 
         // Assert
         Assert.IsType<OperationCanceledException>(failure);
     }
 
-    private static MySqlGraphNativeColumnFacts.Column Timestamp() =>
-        new(
-            "timestamp(6)",
-            "timestamp",
-            false,
-            null,
-            null,
-            null,
-            null,
-            null,
-            6);
+    private static MySqlGraphNativeColumnFacts.Column Timestamp() => new(
+        "timestamp(6)",
+        "timestamp",
+        false,
+        null,
+        null,
+        null,
+        null,
+        null,
+        6);
 }

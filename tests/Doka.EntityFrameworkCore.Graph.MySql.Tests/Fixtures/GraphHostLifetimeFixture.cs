@@ -7,7 +7,7 @@ internal static class GraphHostLifetimeFixture
     internal static async Task<bool> CreateAsync(
         DbContext context,
         string name,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var opened = context.Database.GetDbConnection()
@@ -15,7 +15,7 @@ internal static class GraphHostLifetimeFixture
 
         if (opened)
         {
-            await context.Database.OpenConnectionAsync(token);
+            await context.Database.OpenConnectionAsync(cancellationToken);
         }
 
         try
@@ -27,8 +27,8 @@ internal static class GraphHostLifetimeFixture
             {
                 await ExecuteDdlAsync(
                     context,
-                    "CREATE SEQUENCE " + table + " START WITH 1001 NOCYCLE",
-                    token);
+                    $$"""CREATE SEQUENCE {{table}} START WITH 1001 NOCYCLE""",
+                    cancellationToken);
             }
             else
             {
@@ -37,19 +37,20 @@ internal static class GraphHostLifetimeFixture
                 // https://dev.mysql.com/doc/refman/8.4/en/innodb-auto-increment-handling.html
                 await ExecuteDdlAsync(
                     context,
-                    "CREATE TABLE "
-                    + table
-                    + " (`Value` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY) ENGINE=InnoDB AUTO_INCREMENT=1001",
-                    token);
+                    $$"""
+                    CREATE TABLE {{table}} (`Value` BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY)
+                    ENGINE=InnoDB AUTO_INCREMENT=1001
+                    """,
+                    cancellationToken);
 
                 await ExecuteDdlAsync(
                     context,
-                    "CREATE PROCEDURE "
-                    + Quote(name + "_Next")
-                    + " (OUT allocated BIGINT) MODIFIES SQL DATA BEGIN INSERT INTO "
-                    + table
-                    + " () VALUES (); SET allocated = LAST_INSERT_ID(); END",
-                    token);
+                    $$"""
+                    CREATE PROCEDURE {{Quote($$"""{{name}}_Next""")}} (OUT allocated BIGINT)
+                    MODIFIES SQL DATA BEGIN INSERT INTO {{table}} ()
+                    VALUES (); SET allocated = LAST_INSERT_ID(); END
+                    """,
+                    cancellationToken);
             }
 
             return maria;
@@ -67,7 +68,7 @@ internal static class GraphHostLifetimeFixture
     internal static async Task ExecuteDdlAsync(
         DbContext context,
         string sql,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var opened = context.Database.GetDbConnection()
@@ -75,7 +76,7 @@ internal static class GraphHostLifetimeFixture
 
         if (opened)
         {
-            await context.Database.OpenConnectionAsync(token);
+            await context.Database.OpenConnectionAsync(cancellationToken);
         }
 
         try
@@ -89,7 +90,7 @@ internal static class GraphHostLifetimeFixture
 
             command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
             command.CommandText = sql;
-            await command.ExecuteNonQueryAsync(token);
+            await command.ExecuteNonQueryAsync(cancellationToken);
         }
         finally
         {
@@ -104,7 +105,7 @@ internal static class GraphHostLifetimeFixture
     internal static async Task<long> NextAsync(
         DbContext context,
         string name,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var opened = context.Database.GetDbConnection()
@@ -112,7 +113,7 @@ internal static class GraphHostLifetimeFixture
 
         if (opened)
         {
-            await context.Database.OpenConnectionAsync(token);
+            await context.Database.OpenConnectionAsync(cancellationToken);
         }
 
         try
@@ -126,16 +127,16 @@ internal static class GraphHostLifetimeFixture
 
             if (MySqlTestSessionFacts.IsMariaDb(context))
             {
-                command.CommandText = "SELECT NEXT VALUE FOR " + Quote(name);
+                command.CommandText = $$"""SELECT NEXT VALUE FOR {{Quote(name)}}""";
             }
             else
             {
-                command.CommandText = "INSERT INTO " + Quote(name) + " () VALUES ()";
-                await command.ExecuteNonQueryAsync(token);
+                command.CommandText = $$"""INSERT INTO {{Quote(name)}} () VALUES ()""";
+                await command.ExecuteNonQueryAsync(cancellationToken);
                 command.CommandText = "SELECT LAST_INSERT_ID()";
             }
 
-            return Convert.ToInt64(await command.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+            return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
         }
         finally
         {
@@ -154,21 +155,19 @@ internal static class GraphHostLifetimeFixture
         string coordinate
     )
     {
-        var update = "UPDATE " + Quote(owner) + " SET `Revision` = CONCAT('state-', ";
-        var predicate = ") WHERE `Id` = " + coordinate;
+        var update = $$"""UPDATE {{Quote(owner)}} SET `Revision` = CONCAT('state-', """;
+        var predicate = $$""") WHERE `Id` = {{coordinate}}""";
 
         return maria
-            ? update + "NEXT VALUE FOR " + Quote(producer) + predicate
-            : "BEGIN DECLARE graph_lifetime BIGINT; CALL "
-            + Quote(producer + "_Next")
-            + "(graph_lifetime); "
-            + update
-            + "graph_lifetime"
-            + predicate
-            + "; END";
+            ? $$"""{{update}}NEXT VALUE FOR {{Quote(producer)}}{{predicate}}"""
+            : $$"""
+            BEGIN DECLARE graph_lifetime BIGINT; CALL
+            {{Quote($$"""{{producer}}_Next""")}}(graph_lifetime);
+            {{update}}graph_lifetime{{predicate}}; END
+            """;
     }
 
     private static string Quote(
         string name
-    ) => "`" + name.Replace("`", "``", StringComparison.Ordinal) + "`";
+    ) => $$"""`{{name.Replace("`", "``", StringComparison.Ordinal)}}`""";
 }

@@ -65,8 +65,13 @@ public sealed class GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>
 
     /// <summary>Selects structural reachability without temporal interpretation.</summary>
     /// <returns>A new immutable request.</returns>
-    public GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> Structural() =>
-        new(this, Options, true, SourcePredicate, TargetPredicate, IncludeSelf);
+    public GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> Structural() => new(
+        this,
+        Options,
+        true,
+        SourcePredicate,
+        TargetPredicate,
+        IncludeSelf);
 
     /// <summary>Selects the same explicit availability instant for both exact relation captures.</summary>
     /// <param name="instant">The input instant interpreted once without reducing its precision.</param>
@@ -135,15 +140,14 @@ public sealed class GraphReachabilityDeltaRequest<TGraphKey, TNodeKey>
 
     /// <summary>Includes source-equals-target pairs in the selected relation.</summary>
     /// <returns>A new immutable request.</returns>
-    public GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> IncludingSelfPairs() =>
-        new(
-            this,
-            Options,
-            ExplicitStructural,
-            SourcePredicate,
-            TargetPredicate,
-            true,
-            AsOfUtc);
+    public GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> IncludingSelfPairs() => new(
+        this,
+        Options,
+        ExplicitStructural,
+        SourcePredicate,
+        TargetPredicate,
+        true,
+        AsOfUtc);
 
     internal void RequireBinding(
         GraphMutationBinding<TGraphKey> binding

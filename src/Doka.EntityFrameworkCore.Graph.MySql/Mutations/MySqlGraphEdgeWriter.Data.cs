@@ -8,12 +8,11 @@ internal static partial class MySqlGraphEdgeWriter
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphMutationBoundaryRunner.RunAsync(
-            new DataUnit<TGraphKey, TNodeKey, TEdgeKey, TData>(
-                request,
-                cancellationToken),
-            cancellationToken);
+        where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
+        new DataUnit<TGraphKey, TNodeKey, TEdgeKey, TData>(
+            request,
+            cancellationToken),
+        cancellationToken);
 
     private sealed partial class DataUnit<TGraphKey, TNodeKey, TEdgeKey, TData> : Unit<TGraphKey, GraphChangeReceipt>
         where TGraphKey : notnull
@@ -170,7 +169,7 @@ internal static partial class MySqlGraphEdgeWriter
                 .WithPrivateChangeAsync(
                     Protection,
                     original,
-                    async operationToken =>
+                    async operationCancellationToken =>
                     {
                         var table = new MySqlGraphMutationTable(
                             original.Source.Metadata,
@@ -181,7 +180,7 @@ internal static partial class MySqlGraphEdgeWriter
                             .ToDictionary(property => property, original.Value);
 
                         var affected = await table
-                            .UpdateAsync(Protection, address, Claims.Values, operationToken)
+                            .UpdateAsync(Protection, address, Claims.Values, operationCancellationToken)
                             .ConfigureAwait(false);
 
                         if (affected != 1)
@@ -190,14 +189,14 @@ internal static partial class MySqlGraphEdgeWriter
                         }
 
                         if (!await Claims
-                            .MatchesAsync(Protection, original, operationToken)
+                            .MatchesAsync(Protection, original, operationCancellationToken)
                             .ConfigureAwait(false))
                         {
                             throw Invalid("The authoritative original does not contain the requested updated data.");
                         }
 
                         return await Protection
-                            .ReloadOriginalAsync(original, operationToken)
+                            .ReloadOriginalAsync(original, operationCancellationToken)
                             .ConfigureAwait(false);
                     },
                     cancellationToken)
@@ -236,7 +235,7 @@ internal static partial class MySqlGraphEdgeWriter
                             ? GraphDirectEdgeChangeKind.Removed
                             : GraphDirectEdgeChangeKind.DataChanged,
                         reference),
-                    operationToken: cancellationToken)
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
             return new GraphChangeReceipt(GraphChangeOutcome.Changed);

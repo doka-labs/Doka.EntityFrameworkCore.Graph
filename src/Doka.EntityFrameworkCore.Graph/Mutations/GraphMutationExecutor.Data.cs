@@ -24,8 +24,8 @@ internal abstract partial class GraphMutationExecutor
             GraphTelemetryOperation.EdgeData,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationToken) =>
-                state.Executor.ExecuteDataChangeCoreAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.ExecuteDataChangeCoreAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }

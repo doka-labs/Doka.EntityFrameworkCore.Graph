@@ -21,7 +21,7 @@ public sealed class ProviderDockerStartupTests
     public async Task ProviderStartupUsesTheUnlimitedClient()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
 
         // Act
         var result = await GraphDockerStartupProcess.RunAsync(
@@ -29,7 +29,7 @@ public sealed class ProviderDockerStartupTests
             nameof(ProviderStartupUsesTheUnlimitedClient),
             false,
             StartProviderAsync,
-            token);
+            cancellationToken);
 
         // Assert
         Assert.True(result.ExitCode == 0, result.Output);
@@ -41,7 +41,7 @@ public sealed class ProviderDockerStartupTests
     public async Task PrematureBuilderIsRejectedAfterRealProviderStartup()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
 
         // Act
         var result = await GraphDockerStartupProcess.RunAsync(
@@ -49,7 +49,7 @@ public sealed class ProviderDockerStartupTests
             nameof(PrematureBuilderIsRejectedAfterRealProviderStartup),
             true,
             StartProviderAsync,
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(1, result.ExitCode);
@@ -59,41 +59,38 @@ public sealed class ProviderDockerStartupTests
     /// <summary>The SCIM sample's actual console entry point configures its own first client.</summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public Task ScimSampleStartupUsesTheUnlimitedClient() =>
-        CheckSampleAsync(
-            typeof(ScimGraphContext),
-            nameof(ScimSampleStartupUsesTheUnlimitedClient),
-            TestContext.Current.CancellationToken);
+    public Task ScimSampleStartupUsesTheUnlimitedClient() => CheckSampleAsync(
+        typeof(ScimGraphContext),
+        nameof(ScimSampleStartupUsesTheUnlimitedClient),
+        TestContext.Current.CancellationToken);
 
     /// <summary>The family sample cannot inherit initialization from the SCIM sample's process.</summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public Task FamilySampleStartupUsesTheUnlimitedClient() =>
-        CheckSampleAsync(
-            typeof(FamilyTreeContext),
-            nameof(FamilySampleStartupUsesTheUnlimitedClient),
-            TestContext.Current.CancellationToken);
+    public Task FamilySampleStartupUsesTheUnlimitedClient() => CheckSampleAsync(
+        typeof(FamilyTreeContext),
+        nameof(FamilySampleStartupUsesTheUnlimitedClient),
+        TestContext.Current.CancellationToken);
 
     /// <summary>The routing sample exercises its console startup and full resource cleanup independently.</summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public Task RoutingSampleStartupUsesTheUnlimitedClient() =>
-        CheckSampleAsync(
-            typeof(RoutingStop),
-            nameof(RoutingSampleStartupUsesTheUnlimitedClient),
-            TestContext.Current.CancellationToken);
+    public Task RoutingSampleStartupUsesTheUnlimitedClient() => CheckSampleAsync(
+        typeof(RoutingStop),
+        nameof(RoutingSampleStartupUsesTheUnlimitedClient),
+        TestContext.Current.CancellationToken);
 
     private async Task StartProviderAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await using var database = await _fixture.CreateAsync("postgres18", token, initializeSchema: false);
+        await using var database = await _fixture.CreateAsync("postgres18", cancellationToken, initializeSchema: false);
     }
 
     private static async Task CheckSampleAsync(
         Type sampleType,
         string methodName,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         // Arrange
@@ -105,9 +102,9 @@ public sealed class ProviderDockerStartupTests
             typeof(ProviderDockerStartupTests),
             methodName,
             false,
-            current =>
+            currentCancellationToken =>
             {
-                current.ThrowIfCancellationRequested();
+                currentCancellationToken.ThrowIfCancellationRequested();
 
                 // WHY: Invoke the real console entry point without a sample hook or friend-only startup shortcut.
                 // Main owns its prescribed console cancellation; the parent owns cancellation of this process.
@@ -115,7 +112,7 @@ public sealed class ProviderDockerStartupTests
 
                 return Task.CompletedTask;
             },
-            token);
+            cancellationToken);
 
         // Assert
         Assert.True(result.ExitCode == 0, result.Output);

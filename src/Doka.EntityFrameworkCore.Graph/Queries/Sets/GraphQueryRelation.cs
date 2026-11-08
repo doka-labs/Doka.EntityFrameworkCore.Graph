@@ -127,11 +127,10 @@ internal static class GraphQueryRelation
                     [source.Provider.CreateQuery(call.Arguments[0]), select, ascendingNullsFirst]);
             }
 
-            if (call.Arguments.Count == 2
-                && call.Arguments[1] is UnaryExpression
+            if (call.Arguments is [_, UnaryExpression
                 {
                     Operand: LambdaExpression { Parameters.Count: 1 } lambda,
-                })
+                }])
             {
                 if (call.Method.Name == nameof(Queryable.Where))
                 {
@@ -339,13 +338,16 @@ internal static class GraphQueryRelation
         for (var index = 0; index < order.Count; index++)
         {
             var term = order[index];
-            var method = index == 0
-                ? term.Descending
-                    ? nameof(Queryable.OrderByDescending)
-                    : nameof(Queryable.OrderBy)
-                : term.Descending
-                    ? nameof(Queryable.ThenByDescending)
-                    : nameof(Queryable.ThenBy);
+            var method = true switch
+            {
+                _ when index == 0 => true switch
+                {
+                    _ when term.Descending => nameof(Queryable.OrderByDescending),
+                    _ => nameof(Queryable.OrderBy),
+                },
+                _ when term.Descending => nameof(Queryable.ThenByDescending),
+                _ => nameof(Queryable.ThenBy),
+            };
 
             query = query.Provider.CreateQuery(
                 Expression.Call(
@@ -651,6 +653,8 @@ internal static class GraphQueryRelation
 
             Expression? predicate = null;
 
+            // WHY: Fold paired constructor arguments into the key predicate in their original positional order.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var index = 0; index < first.Arguments.Count; index++)
             {
                 var comparison = ConstructedKeyPredicate(first.Arguments[index], second.Arguments[index])
@@ -783,8 +787,7 @@ internal sealed class GraphQueryExpression : ExpressionVisitor
     {
         var target = Visit(node.Expression);
 
-        if (target is NewExpression step
-            && step.Type.IsGenericType
+        if (target is NewExpression { Type.IsGenericType: true } step
             && step.Type.GetGenericTypeDefinition() == typeof(GraphStep<,,>)
             && step.Arguments.Count == 2
             && node.Member.Name is "From" or "To")
@@ -850,9 +853,11 @@ internal sealed class GraphQueryExpression : ExpressionVisitor
 
         if (target is MemberInitExpression initialized)
         {
-            foreach (var binding in initialized.Bindings)
+            // WHY: Inspect the indexed initializer bindings in order and return the first matching assignment.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < initialized.Bindings.Count; index++)
             {
-                if (binding is MemberAssignment assignment
+                if (initialized.Bindings[index] is MemberAssignment assignment
                     && assignment.Member.Name == node.Member.Name)
                 {
                     return assignment.Expression;

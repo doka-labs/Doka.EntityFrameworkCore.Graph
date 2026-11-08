@@ -25,22 +25,26 @@ public sealed class GraphExtendedEdgeMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `ExtendedEdges` (`Id`,`GraphId`,`FromId`,`ToId`,"
-            + "`Payload`,`Amount`) VALUES (80,7,1,2,'Caf\u00e9',9)",
-            token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
 
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        // WHY: Preserve the SQL fixture's accented value while keeping its raw-string source ASCII-only.
+        await host.Database.ExecuteSqlRawAsync(
+            $$"""
+            INSERT INTO `ExtendedEdges` (`Id`,`GraphId`,`FromId`,`ToId`,`Payload`,`Amount`)
+            VALUES (80,7,1,2,'Caf{{"\u00E9"}}',9)
+            """,
+            cancellationToken);
+
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var edge = host
             .Graph<ExtendedGraph>()
             .InGraph(7L)
@@ -52,7 +56,7 @@ public sealed class GraphExtendedEdgeMutationTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var unchanged = await edge.ReplaceAsync(new Values("CAFE", 9), token);
+        var unchanged = await edge.ReplaceAsync(new Values("CAFE", 9), cancellationToken);
         var changed = await edge.UpdateAsync(
             changes =>
             {
@@ -60,7 +64,7 @@ public sealed class GraphExtendedEdgeMutationTests
 
                 return changes.Set(value => value.Amount, 12L);
             },
-            token);
+            cancellationToken);
 
         var actual = await host
             .Set<ExtendedEdge>()
@@ -69,7 +73,7 @@ public sealed class GraphExtendedEdgeMutationTests
                 row.Payload,
                 row.Amount,
             })
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Unchanged, unchanged.Outcome);
@@ -94,17 +98,17 @@ public sealed class GraphExtendedEdgeMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             GraphLocalEdgeMutationTests.Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var values = new GraphLocalEdgeMutationTests.OptionalValues(2);
         var source = new[]
         {
@@ -121,7 +125,7 @@ public sealed class GraphExtendedEdgeMutationTests
             .AddEdges(source);
 
         // Act
-        var receipt = await operation.ExecuteAsync(token);
+        var receipt = await operation.ExecuteAsync(cancellationToken);
         var actual = await host
             .Set<NativeEdge>()
             .Select(row => new
@@ -129,7 +133,7 @@ public sealed class GraphExtendedEdgeMutationTests
                 row.Payload,
                 row.TenantId,
             })
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, receipt.Added);
@@ -148,22 +152,21 @@ public sealed class GraphExtendedEdgeMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
         await host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `ExtendedEdges` (`Id`,`GraphId`,`FromId`,`ToId`) "
-            + "VALUES (80,7,1,2)",
-            token);
+            """INSERT INTO `ExtendedEdges` (`Id`,`GraphId`,`FromId`,`ToId`) VALUES (80,7,1,2)""",
+            cancellationToken);
 
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var writer = host
             .Graph<FilteredGraph>()
             .InGraph(7L)
@@ -175,16 +178,16 @@ public sealed class GraphExtendedEdgeMutationTests
             .WithData(s_data)
             .UpdateAsync(
                 changes => changes.Set(value => value.Amount, -1L),
-                token);
+                cancellationToken);
 
         var absent = await writer
             .Edge(80L)
-            .RemoveAsync(token);
+            .RemoveAsync(cancellationToken);
 
         var actual = await host
             .Set<ExtendedEdge>()
             .Select(row => row.Amount)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, changed.Outcome);
@@ -201,17 +204,17 @@ public sealed class GraphExtendedEdgeMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var writer = host
             .Graph<ExtendedGraph>()
             .InGraph(7L)
@@ -221,8 +224,10 @@ public sealed class GraphExtendedEdgeMutationTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var first = await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), new Values("first", 11), token);
-        var second = await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), new Values("second", 22), token);
+        var first = await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), new Values("first", 11), cancellationToken);
+        var second =
+            await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), new Values("second", 22), cancellationToken);
+
         var actual = await host
             .Set<ExtendedEdge>()
             .OrderBy(row => row.Id)
@@ -232,7 +237,7 @@ public sealed class GraphExtendedEdgeMutationTests
                 row.Payload,
                 row.Amount,
             })
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.NotEqual(first.Key, second.Key);
@@ -252,28 +257,32 @@ public sealed class GraphExtendedEdgeMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
         await host.Database.ExecuteSqlRawAsync(
-            "CREATE TABLE `GeneratedAudit` (`Id` BIGINT NOT NULL AUTO_INCREMENT,"
-            + "`OriginalId` BIGINT NOT NULL,PRIMARY KEY (`Id`)) ENGINE=InnoDB AUTO_INCREMENT=900",
-            token);
+            """
+            CREATE TABLE `GeneratedAudit` (`Id` BIGINT NOT NULL AUTO_INCREMENT,`OriginalId` BIGINT NOT NULL,
+            PRIMARY KEY (`Id`)) ENGINE=InnoDB AUTO_INCREMENT=900
+            """,
+            cancellationToken);
 
         await host.Database.ExecuteSqlRawAsync(
-            "CREATE TRIGGER `GeneratedAuditAfterInsert` AFTER INSERT ON "
-            + "`ExtendedEdges` FOR EACH ROW INSERT INTO `GeneratedAudit` (`OriginalId`) VALUES (NEW.`Id`)",
-            token);
+            """
+            CREATE TRIGGER `GeneratedAuditAfterInsert` AFTER INSERT ON `ExtendedEdges` FOR EACH ROW INSERT
+            INTO `GeneratedAudit` (`OriginalId`) VALUES (NEW.`Id`)
+            """,
+            cancellationToken);
 
-        await host.Database.ExecuteSqlRawAsync("DO LAST_INSERT_ID(777)", token);
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await host.Database.ExecuteSqlRawAsync("DO LAST_INSERT_ID(777)", cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var writer = host
             .Graph<ExtendedGraph>()
             .InGraph(7L)
@@ -283,21 +292,23 @@ public sealed class GraphExtendedEdgeMutationTests
         using var observed = database.Probe.Observe();
 
         // Act
-        var created = await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), new Values("generated", 11), token);
+        var created =
+            await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), new Values("generated", 11), cancellationToken);
+
         var actual = await host
             .Set<ExtendedEdge>()
             .Select(row => row.Id)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var audit = await host
             .Database
             .SqlQueryRaw<long>("SELECT `OriginalId` AS `Value` FROM `GeneratedAudit`")
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var auditId = await host
             .Database
             .SqlQueryRaw<long>("SELECT `Id` AS `Value` FROM `GeneratedAudit`")
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(actual, created.Key);
@@ -317,22 +328,21 @@ public sealed class GraphExtendedEdgeMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
         await host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `ExtendedEdges` (`Id`,`GraphId`,`FromId`,`ToId`) "
-            + "VALUES (80,7,1,2)",
-            token);
+            """INSERT INTO `ExtendedEdges` (`Id`,`GraphId`,`FromId`,`ToId`) VALUES (80,7,1,2)""",
+            cancellationToken);
 
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var edge = host
             .Graph<ExtendedGraph>()
             .InGraph(7L)
@@ -340,7 +350,9 @@ public sealed class GraphExtendedEdgeMutationTests
             .Edge(80L);
 
         // Act
-        var failure = await Record.ExceptionAsync(() => edge.ReplaceWithNewAsync(new EdgeInput<long>(2, 999), token));
+        var failure =
+            await Record.ExceptionAsync(() => edge.ReplaceWithNewAsync(new EdgeInput<long>(2, 999), cancellationToken));
+
         var actual = await host
             .Set<ExtendedEdge>()
             .Select(row => new
@@ -349,7 +361,7 @@ public sealed class GraphExtendedEdgeMutationTests
                 row.FromId,
                 row.ToId,
             })
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.IsType<GraphReferenceException>(failure);
@@ -369,17 +381,17 @@ public sealed class GraphExtendedEdgeMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var input = Enumerable
             .Range(0, 4)
             .Select(index =>
@@ -403,16 +415,16 @@ public sealed class GraphExtendedEdgeMutationTests
 
         // Act
         var receipt = await operation.ExecuteWithReferencesAsync(
-            async (references, cancellation) =>
+            async (references, callbackCancellationToken) =>
             {
                 borrowed = references;
                 selected = await references
                     .Where(item => item.Correlation == "input-2")
-                    .LongCountAsync(cancellation);
+                    .LongCountAsync(callbackCancellationToken);
 
-                owned = await references.ToListAsync(cancellation);
+                owned = await references.ToListAsync(callbackCancellationToken);
             },
-            token);
+            cancellationToken);
 
         var actual = await host
             .Set<ExtendedEdge>()
@@ -424,9 +436,9 @@ public sealed class GraphExtendedEdgeMutationTests
             .ToDictionaryAsync(
                 row => row.Id,
                 row => row.Payload,
-                token);
+                cancellationToken);
 
-        var expired = await Record.ExceptionAsync(() => borrowed!.ToListAsync(token));
+        var expired = await Record.ExceptionAsync(() => borrowed!.ToListAsync(cancellationToken));
 
         // Assert
         Assert.Equal(4, receipt.Created);
@@ -435,8 +447,11 @@ public sealed class GraphExtendedEdgeMutationTests
         Assert.NotNull(owned);
         Assert.Equal(4, owned.Count);
 
-        foreach (var item in owned)
+        // WHY: Check each owned callback result against the stored original in callback order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var itemIndex = 0; itemIndex < owned.Count; itemIndex++)
         {
+            var item = owned[itemIndex];
             Assert.Equal(item.Correlation, actual[item.Edge.Key]);
         }
 
@@ -452,17 +467,17 @@ public sealed class GraphExtendedEdgeMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var inputs = Enumerable
             .Range(0, 3)
             .Select(index =>
@@ -479,17 +494,17 @@ public sealed class GraphExtendedEdgeMutationTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => operation.ExecuteWithReferencesAsync(
-            async (effects, cancellation) =>
+            async (effects, callbackCancellationToken) =>
             {
-                observed = await effects.LongCountAsync(cancellation);
+                observed = await effects.LongCountAsync(callbackCancellationToken);
 
                 throw expected;
             },
-            token));
+            cancellationToken));
 
         var actual = await host
             .Set<ExtendedEdge>()
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Same(expected, failure);
@@ -507,17 +522,17 @@ public sealed class GraphExtendedEdgeMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var writer = host
             .Graph<ExtendedGraph>()
             .InGraph(7L)
@@ -540,11 +555,11 @@ public sealed class GraphExtendedEdgeMutationTests
         // Act
         var receipt = await writer
             .AddNamedEdges(Input())
-            .ExecuteAsync(token);
+            .ExecuteAsync(cancellationToken);
 
         var count = await host
             .Set<ExtendedEdge>()
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(132, receipt.Added);
@@ -576,17 +591,17 @@ public sealed class GraphExtendedEdgeMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var writer = host
             .Graph<ExtendedGraph>()
             .InGraph(7L)
@@ -596,12 +611,12 @@ public sealed class GraphExtendedEdgeMutationTests
         var disposed = false;
 
         async IAsyncEnumerable<EdgeInput<long>> Input(
-            [EnumeratorCancellation] CancellationToken operationToken
+            [EnumeratorCancellation] CancellationToken operationCancellationToken
         )
         {
             try
             {
-                operationToken.ThrowIfCancellationRequested();
+                operationCancellationToken.ThrowIfCancellationRequested();
 
                 yield return new EdgeInput<long>(1, 2);
                 await Task.Yield();
@@ -618,12 +633,12 @@ public sealed class GraphExtendedEdgeMutationTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => writer
-            .CreateEdges(Input(operationToken: token))
-            .ExecuteAsync(token));
+            .CreateEdges(Input(operationCancellationToken: cancellationToken))
+            .ExecuteAsync(cancellationToken));
 
         var actual = await host
             .Set<ExtendedEdge>()
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Same(expected, failure);
@@ -646,17 +661,17 @@ public sealed class GraphExtendedEdgeMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var primary = new InvalidOperationException("Injected input read failure.");
         var cleanup = new InvalidOperationException("Injected input disposal failure.");
         var source = new FailingInput(primary, cleanup);
@@ -667,10 +682,10 @@ public sealed class GraphExtendedEdgeMutationTests
             .CreateEdges(source);
 
         // Act
-        var failure = await Record.ExceptionAsync(() => operation.ExecuteAsync(token));
+        var failure = await Record.ExceptionAsync(() => operation.ExecuteAsync(cancellationToken));
         var actual = await host
             .Set<ExtendedEdge>()
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var info = GraphFailures.Inspect(primary);
 
@@ -690,17 +705,17 @@ public sealed class GraphExtendedEdgeMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var source = host
             .Set<NativeNode>()
             .Where(row => row.GraphId == 7 && row.Id > 1)
@@ -715,12 +730,12 @@ public sealed class GraphExtendedEdgeMutationTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var receipt = await operation.ExecuteAsync(token);
+        var receipt = await operation.ExecuteAsync(cancellationToken);
         var targets = await host
             .Set<ExtendedEdge>()
             .OrderBy(row => row.ToId)
             .Select(row => row.ToId)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(2, receipt.Created);
@@ -745,22 +760,24 @@ public sealed class GraphExtendedEdgeMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
         await host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `ExtendedEdges` (`Id`,`GraphId`,`FromId`,`ToId`,"
-            + "`Payload`) VALUES (80,7,1,2,'remove'),(81,7,1,3,'keep'),(82,7,2,3,'remove')",
-            token);
+            """
+            INSERT INTO `ExtendedEdges` (`Id`,`GraphId`,`FromId`,`ToId`,`Payload`)
+            VALUES (80,7,1,2,'remove'),(81,7,1,3,'keep'),(82,7,2,3,'remove')
+            """,
+            cancellationToken);
 
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var selection = host
             .Graph<ExtendedGraph>()
             .InGraph(7L)
@@ -771,12 +788,12 @@ public sealed class GraphExtendedEdgeMutationTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var receipt = await selection.RemoveAsync(token);
+        var receipt = await selection.RemoveAsync(cancellationToken);
         var actual = await host
             .Set<ExtendedEdge>()
             .OrderBy(row => row.Id)
             .Select(row => row.Id)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, receipt.Removed);
@@ -793,30 +810,30 @@ public sealed class GraphExtendedEdgeMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var writer = host
             .Graph<DefaultKeyGraph>()
             .InGraph(7L)
             .Mutations();
 
         // Act
-        var first = await writer.CreateEdgeAsync(new EdgeInput<long>(1L, 2L), token);
-        var second = await writer.CreateEdgeAsync(new EdgeInput<long>(1L, 2L), token);
+        var first = await writer.CreateEdgeAsync(new EdgeInput<long>(1L, 2L), cancellationToken);
+        var second = await writer.CreateEdgeAsync(new EdgeInput<long>(1L, 2L), cancellationToken);
         var stored = await host
             .Set<ExtendedEdge>()
             .OrderBy(row => row.Id)
             .Select(row => row.Token)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new[] { first.Key, second.Key }, stored);
@@ -833,17 +850,17 @@ public sealed class GraphExtendedEdgeMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var source = host
             .Set<NativeNode>()
             .Where(row => row.GraphId == 7 && row.Id > 1)
@@ -864,11 +881,11 @@ public sealed class GraphExtendedEdgeMutationTests
 
         // Act
         var receipt = await operation.ExecuteWithReferencesAsync(
-            async (effects, cancellation) =>
+            async (effects, callbackCancellationToken) =>
             {
-                outputs = await effects.ToListAsync(cancellation);
+                outputs = await effects.ToListAsync(callbackCancellationToken);
             },
-            token);
+            cancellationToken);
 
         var actual = await host
             .Set<ExtendedEdge>()
@@ -878,7 +895,7 @@ public sealed class GraphExtendedEdgeMutationTests
                 row.Payload,
                 row.Amount,
             })
-            .ToDictionaryAsync(row => row.Id, token);
+            .ToDictionaryAsync(row => row.Id, cancellationToken);
 
         // Assert
         Assert.Equal(2, receipt.Created);
@@ -889,8 +906,11 @@ public sealed class GraphExtendedEdgeMutationTests
                 .Select(row => row.Correlation)
                 .Order());
 
-        foreach (var output in outputs)
+        // WHY: Check every callback output against its corresponding stored edge in output order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var outputIndex = 0; outputIndex < outputs.Count; outputIndex++)
         {
+            var output = outputs[outputIndex];
             Assert.Equal("sql", actual[output.Edge.Key].Payload);
             Assert.Equal(output.Correlation, actual[output.Edge.Key].Amount);
             Assert.Equal(output.Correlation, output.Edge.Target);

@@ -21,8 +21,13 @@ public sealed class GraphNativeTemporaryTimestampTests
         get
         {
             var cases = new TheoryData<string, bool, string, int>();
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var explicitDefaults in new[] { false, true })
                 {
                     foreach (var timeZone in new[] { "-12:59", "+13:00" })
@@ -74,50 +79,53 @@ public sealed class GraphNativeTemporaryTimestampTests
         await connection.OpenAsync(cancellationToken);
         await ExecuteAsync(
             connection,
-            "SET SESSION explicit_defaults_for_timestamp="
-            + (explicitDefaults
+            $$"""
+            SET SESSION explicit_defaults_for_timestamp={{(explicitDefaults
                 ? "ON"
-                : "OFF"),
+                : "OFF")}}
+            """,
             cancellationToken);
 
-        await ExecuteAsync(connection, "SET SESSION time_zone='" + timeZone + "'", cancellationToken);
-        var valueType = "timestamp(" + precision.ToString(CultureInfo.InvariantCulture) + ")";
-        var columns = "`OperationId` BINARY(16) NOT NULL,`Sequence` BIGINT NOT NULL,`Value` "
-            + valueType
-            + " NOT NULL DEFAULT '2000-01-01 00:00:00',PRIMARY KEY (`OperationId`,`Sequence`)";
+        await ExecuteAsync(connection, $$"""SET SESSION time_zone='{{timeZone}}'""", cancellationToken);
+        var valueType = $$"""timestamp({{precision.ToString(CultureInfo.InvariantCulture)}})""";
+        var columns = $$"""
+            `OperationId` BINARY(16) NOT NULL,`Sequence` BIGINT NOT NULL,`Value` {{valueType}} NOT NULL DEFAULT
+            '2000-01-01 00:00:00',PRIMARY KEY (`OperationId`,`Sequence`)
+            """;
 
-        var first = "2001-02-03 04:05:06"
-            + (precision == 6
+        var first = $$"""
+            2001-02-03 04:05:06{{(precision == 6
                 ? ".123456"
-                : string.Empty);
+                : string.Empty)}}
+            """;
 
-        var second = "2002-03-04 05:06:07"
-            + (precision == 6
+        var second = $$"""
+            2002-03-04 05:06:07{{(precision == 6
                 ? ".654321"
-                : string.Empty);
+                : string.Empty)}}
+            """;
 
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         await ExecuteAsync(
             connection,
-            "CREATE TEMPORARY TABLE `TimestampOriginal` (" + columns + ") ENGINE=InnoDB",
+            $$"""CREATE TEMPORARY TABLE `TimestampOriginal` ({{columns}}) ENGINE=InnoDB""",
             cancellationToken,
             transaction);
 
         await ExecuteAsync(
             connection,
-            "CREATE TEMPORARY TABLE `TimestampCopied` (" + columns + ") ENGINE=InnoDB",
+            $$"""CREATE TEMPORARY TABLE `TimestampCopied` ({{columns}}) ENGINE=InnoDB""",
             cancellationToken,
             transaction);
 
         await ExecuteAsync(
             connection,
-            "INSERT INTO `TimestampOriginal` (`OperationId`,`Sequence`,`Value`) VALUES "
-            + "(X'00112233445566778899AABBCCDDEEFF',1,'"
-            + first
-            + "'),"
-            + "(X'00112233445566778899AABBCCDDEEFF',2,'"
-            + second
-            + "')",
+            $$"""
+            INSERT INTO `TimestampOriginal` (`OperationId`,`Sequence`,`Value`)
+            VALUES
+            (X'00112233445566778899AABBCCDDEEFF',1,'{{first}}'),(X'00112233445566778899AABBCCDDEEFF',2,
+            '{{second}}')
+            """,
             cancellationToken,
             transaction);
 
@@ -135,8 +143,12 @@ public sealed class GraphNativeTemporaryTimestampTests
         await using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = "INSERT INTO `TimestampCopied` (`OperationId`,`Sequence`,`Value`) "
-                + "SELECT `OperationId`,`Sequence`,`Value` FROM `TimestampOriginal` ORDER BY `Sequence`";
+            command.CommandText = """
+            INSERT INTO `TimestampCopied` (`OperationId`,`Sequence`,`Value`)
+            SELECT `OperationId`,`Sequence`,`Value`
+            FROM `TimestampOriginal`
+            ORDER BY `Sequence`
+            """;
 
             inserted = await command.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -189,12 +201,16 @@ public sealed class GraphNativeTemporaryTimestampTests
         await using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = "SELECT s.`Value` <=> c.`Value`,s.`Sequence`,"
-                + "DATE_FORMAT(c.`Value`,'%Y-%m-%d %H:%i:%s.%f'),"
-                + "CAST(UNIX_TIMESTAMP(s.`Value`) AS DECIMAL(20,6)),"
-                + "CAST(UNIX_TIMESTAMP(c.`Value`) AS DECIMAL(20,6)) "
-                + "FROM `TimestampOriginal` AS s INNER JOIN `TimestampCopied` AS c "
-                + "ON s.`OperationId`=c.`OperationId` AND s.`Sequence`=c.`Sequence` ORDER BY s.`Sequence`";
+            command.CommandText = """
+            SELECT s.`Value` <=>
+            c.`Value`,s.`Sequence`,DATE_FORMAT(c.`Value`,'%Y-%m-%d %H:%i:%s.%f'),
+            CAST(UNIX_TIMESTAMP(s.`Value`) AS DECIMAL(20,6)),CAST(UNIX_TIMESTAMP(c.`Value`) AS
+            DECIMAL(20,6))
+            FROM `TimestampOriginal` AS s
+            INNER JOIN `TimestampCopied` AS c ON s.`OperationId`=c.`OperationId` AND
+            s.`Sequence`=c.`Sequence`
+            ORDER BY s.`Sequence`
+            """;
 
             await using var native = Assert.IsType<MySqlDataReader>(
                 await command.ExecuteReaderAsync(cancellationToken));
@@ -215,9 +231,13 @@ public sealed class GraphNativeTemporaryTimestampTests
         await using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = "SELECT DATE_FORMAT(DEFAULT(c.`Value`),'%Y-%m-%d %H:%i:%s.%f'),"
-                + "CONNECTION_ID(),@@explicit_defaults_for_timestamp,@@time_zone "
-                + "FROM `TimestampCopied` AS c ORDER BY c.`Sequence` LIMIT 1";
+            command.CommandText = """
+            SELECT
+            DATE_FORMAT(DEFAULT(c.`Value`),'%Y-%m-%d %H:%i:%s.%f'),CONNECTION_ID(),
+            @@explicit_defaults_for_timestamp,@@time_zone
+            FROM `TimestampCopied` AS c
+            ORDER BY c.`Sequence` LIMIT 1
+            """;
 
             await using var native = Assert.IsType<MySqlDataReader>(
                 await command.ExecuteReaderAsync(cancellationToken));
@@ -302,7 +322,7 @@ public sealed class GraphNativeTemporaryTimestampTests
                 .GetDbConnection()
                 .CreateCommand();
 
-            command.CommandText = "DROP USER " + _account;
+            command.CommandText = $$"""DROP USER {{_account}}""";
             await command.ExecuteNonQueryAsync(CancellationToken.None);
         }
 
@@ -322,13 +342,13 @@ public sealed class GraphNativeTemporaryTimestampTests
                     .FindMapping(typeof(string))
                 ?? throw new InvalidOperationException("The native temporary fixture has no text mapping.");
 
-            var account = mapping.GenerateSqlLiteral(name) + "@'%'";
+            var account = $$"""{{mapping.GenerateSqlLiteral(name)}}@'%'""";
             await using var command = administrator
                 .Database
                 .GetDbConnection()
                 .CreateCommand();
 
-            command.CommandText = "CREATE USER " + account + " IDENTIFIED BY @password";
+            command.CommandText = $$"""CREATE USER {{account}} IDENTIFIED BY @password""";
             var input = command.CreateParameter();
             input.ParameterName = "@password";
             input.DbType = DbType.String;
@@ -339,12 +359,11 @@ public sealed class GraphNativeTemporaryTimestampTests
             try
             {
                 command.Parameters.Clear();
-                command.CommandText = "GRANT CREATE TEMPORARY TABLES ON "
-                    + administrator
+                command.CommandText = $$"""
+                    GRANT CREATE TEMPORARY TABLES ON {{administrator
                         .GetService<ISqlGenerationHelper>()
-                        .DelimitIdentifier(database)
-                    + ".* TO "
-                    + account;
+                        .DelimitIdentifier(database)}}.* TO {{account}}
+                    """;
 
                 await command.ExecuteNonQueryAsync(cancellationToken);
                 var transport = new MySqlConnectionStringBuilder(
@@ -361,7 +380,7 @@ public sealed class GraphNativeTemporaryTimestampTests
             catch (Exception primary)
             {
                 command.Parameters.Clear();
-                command.CommandText = "DROP USER " + account;
+                command.CommandText = $$"""DROP USER {{account}}""";
                 var cleanup = await Record.ExceptionAsync(async () =>
                     await command.ExecuteNonQueryAsync(CancellationToken.None));
 

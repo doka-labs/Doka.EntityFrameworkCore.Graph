@@ -23,8 +23,13 @@ public sealed class GraphObservedProjectionTests
         {
             var result = new TheoryData<string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias);
             }
 
@@ -193,6 +198,9 @@ public sealed class GraphObservedProjectionTests
             .OrderBy(value => value.StorageId)
             .Select(value => new ClaimCount(
                 value.StorageId,
+                // WHY: The EF expression is fully materialized by the awaited ToArrayAsync before this context is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 context
                     .Set<Principal>()
                     .LongCount(candidate => candidate.GraphId == 7
@@ -402,16 +410,16 @@ public sealed class GraphObservedProjectionTests
         var table = StoreObjectIdentifier.Create(layout.Source.Metadata, StoreObjectType.Table)
             ?? throw new InvalidOperationException("The fixture principal table is unavailable.");
 
-        var columns = layout.Fields.Select(field => "p."
-            + helper.DelimitIdentifier(field.Origin.GetColumnName(table)!)
-            + " AS "
-            + helper.DelimitIdentifier(field.Carrier.Name));
+        var columns = layout.Fields.Select(field => $$"""
+            p.{{
+                helper.DelimitIdentifier(field.Origin.GetColumnName(table)!)
+            }} AS {{helper.DelimitIdentifier(field.Carrier.Name)}}
+            """);
 
-        var sql = "SELECT CAST(0 AS SIGNED) AS `Sequence`, "
-            + string.Join(", ", columns)
-            + " FROM "
-            + helper.DelimitIdentifier(table.Name, table.Schema)
-            + " AS p";
+        var sql = $$"""
+            SELECT CAST(0 AS SIGNED) AS `Sequence`, {{string.Join(", ", columns)}}
+            FROM {{helper.DelimitIdentifier(table.Name, table.Schema)}} AS p
+            """;
 
         var query = MySqlGraphSourceQuery.SqlRoot(
             context,
@@ -462,24 +470,29 @@ public sealed class GraphObservedProjectionTests
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO `ObservedPrincipals`"
-                + " (`StorageId`,`GraphId`,`Alternate`,`Tag`,`Visible`,`RowKind`,`Code`,`CanonicalCode`) VALUES"
-                + " (101,7,'from','cafe',1,'A',11,NULL),(102,7,'to','CAFE',1,'A',11,NULL),"
-                + " (103,7,'graph-hidden','x',1,'A',12,NULL),(104,7,'host-hidden','x',0,'A',13,NULL),"
-                + " (105,7,'base','x',1,'BASE',NULL,NULL),(201,7,'alias','cafe',1,'B',11,11)",
+                """
+                INSERT INTO `ObservedPrincipals` (`StorageId`,`GraphId`,`Alternate`,`Tag`,`Visible`,
+                `RowKind`,`Code`,`CanonicalCode`)
+                VALUES (101,7,'from','cafe',1,'A',11,NULL),(102,7,'to','CAFE',1,'A',11,NULL), (103,7,
+                'graph-hidden','x',1,'A',12,NULL),(104,7,'host-hidden','x',0,'A',13,NULL), (105,7,'base',
+                'x',1,'BASE',NULL,NULL),(201,7,'alias','cafe',1,'B',11,11)
+                """,
                 cancellationToken);
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO `ObservedRelationships`"
-                + " (`Id`,`GraphId`,`FromAlternate`,`ToAlternate`) VALUES"
-                + " (301,7,'FROM','to'),(302,7,'graph-hidden','from')",
+                """
+                INSERT INTO `ObservedRelationships` (`Id`,`GraphId`,`FromAlternate`,`ToAlternate`)
+                VALUES (301,7,'FROM','to'),(302,7,'graph-hidden','from')
+                """,
                 cancellationToken);
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO `ObservedAliasRelationships`"
-                + " (`Id`,`GraphId`,`FromAlternate`,`ToAlternate`) VALUES (401,7,'alias','alias')",
+                """
+                INSERT INTO `ObservedAliasRelationships` (`Id`,`GraphId`,`FromAlternate`,`ToAlternate`)
+                VALUES (401,7,'alias','alias')
+                """,
                 cancellationToken);
 
             return database;

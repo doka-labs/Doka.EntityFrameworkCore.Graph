@@ -83,51 +83,50 @@ public sealed class ProviderResultLookupTests
         string target,
         string shape,
         bool installed
-    ) =>
-        shape switch
-        {
-            "long" => ExerciseAsync(
-                target,
-                index => (long)index,
-                1,
-                installed,
-                null,
-                TestContext.Current.CancellationToken
-            ),
-            "guid" => ExerciseAsync(
-                target,
-                index => new Guid(index, 0, 0, new byte[8]),
-                1,
-                installed,
-                null,
-                TestContext.Current.CancellationToken
-            ),
-            "varchar" => ExerciseAsync(
-                target,
-                index => new LookupTextKey("key-" + index),
-                1,
-                installed,
-                null,
-                TestContext.Current.CancellationToken
-            ),
-            "composite" => ExerciseAsync(
-                target,
-                index => new LookupCompositeKey(17L, new Guid(index, 0, 0, new byte[8])),
-                2,
-                installed,
-                null,
-                TestContext.Current.CancellationToken
-            ),
-            "wide" => ExerciseAsync(
-                target,
-                index => new string('x', 5000) + index,
-                0,
-                installed,
-                null,
-                TestContext.Current.CancellationToken
-            ),
-            _ => throw new ArgumentOutOfRangeException(nameof(shape)),
-        };
+    ) => shape switch
+    {
+        "long" => ExerciseAsync(
+            target,
+            index => (long)index,
+            1,
+            installed,
+            null,
+            TestContext.Current.CancellationToken
+        ),
+        "guid" => ExerciseAsync(
+            target,
+            index => new Guid(index, 0, 0, new byte[8]),
+            1,
+            installed,
+            null,
+            TestContext.Current.CancellationToken
+        ),
+        "varchar" => ExerciseAsync(
+            target,
+            index => new LookupTextKey("key-" + index),
+            1,
+            installed,
+            null,
+            TestContext.Current.CancellationToken
+        ),
+        "composite" => ExerciseAsync(
+            target,
+            index => new LookupCompositeKey(17L, new Guid(index, 0, 0, new byte[8])),
+            2,
+            installed,
+            null,
+            TestContext.Current.CancellationToken
+        ),
+        "wide" => ExerciseAsync(
+            target,
+            index => new string('x', 5000) + index,
+            0,
+            installed,
+            null,
+            TestContext.Current.CancellationToken
+        ),
+        _ => throw new ArgumentOutOfRangeException(nameof(shape)),
+    };
 
     /// <summary>Rejects native index drift before publishing a result root and releases operation rows.</summary>
     [Theory]
@@ -135,26 +134,25 @@ public sealed class ProviderResultLookupTests
     public Task InstalledNativeIndexDriftIsRejectedBeforePublication(
         string target,
         string drift
-    ) =>
-        drift == "order"
-            ? ExerciseAsync(
-                target,
-                index => new LookupCompositeKey(
-                    17L,
-                    new Guid(index, 0, 0, new byte[8])),
-                2,
-                true,
-                drift,
-                TestContext.Current.CancellationToken
-            )
-            : ExerciseAsync(
-                target,
-                index => new LookupTextKey("key-" + index),
-                1,
-                true,
-                drift,
-                TestContext.Current.CancellationToken
-            );
+    ) => drift == "order"
+        ? ExerciseAsync(
+            target,
+            index => new LookupCompositeKey(
+                17L,
+                new Guid(index, 0, 0, new byte[8])),
+            2,
+            true,
+            drift,
+            TestContext.Current.CancellationToken
+        )
+        : ExerciseAsync(
+            target,
+            index => new LookupTextKey("key-" + index),
+            1,
+            true,
+            drift,
+            TestContext.Current.CancellationToken
+        );
 
     /// <summary>Qualifies secondary SQL Server schema generation without claiming a native engine execution.</summary>
     [Fact]
@@ -189,8 +187,7 @@ public sealed class ProviderResultLookupTests
         Assert.Contains(
             indexes,
             index => index.Columns.SequenceEqual(new[] { "K0" })
-                && !index.IsUnique
-                && index.Filter is null);
+                && index is { IsUnique: false, Filter: null });
 
         Assert.Equal(3, indexes.Length);
         Assert.DoesNotContain(indexes, index => index.Columns.SequenceEqual(s_expectedProviderResultLookup1));
@@ -201,8 +198,7 @@ public sealed class ProviderResultLookupTests
                     .Take(4)
                     .SequenceEqual(
                         s_expectedProviderResultLookup1)
-                && !index.IsUnique
-                && index.Filter is null);
+                && index is { IsUnique: false, Filter: null });
 
         Assert.Contains(
             indexes,
@@ -216,8 +212,7 @@ public sealed class ProviderResultLookupTests
                         "O0",
                         "K0",
                     })
-                && !index.IsUnique
-                && index.Filter is null);
+                && index is { IsUnique: false, Filter: null });
 
         Assert.All(indexes, index => Assert.StartsWith("DokaLookup_", index.Name, StringComparison.Ordinal));
         Assert.Contains("CREATE INDEX [DokaLookup_", script, StringComparison.Ordinal);
@@ -235,8 +230,8 @@ public sealed class ProviderResultLookupTests
         where TKey : notnull
     {
         // Arrange
-        var token = cancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var localCancellationToken = cancellationToken;
+        await using var database = await _fixture.CreateAsync(target, localCancellationToken, initializeSchema: false);
         var probe = new ResultLookupProbe(database.Target, indexedComponents, installed);
         await using var host = installed
             ? database.CreateContext<InstalledResultLookupContext<TKey>>(options =>
@@ -244,10 +239,10 @@ public sealed class ProviderResultLookupTests
             : database.CreateContext<ResultLookupContext<TKey>>(options =>
                 new ResultLookupContext<TKey>(options, probe));
 
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(localCancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            localCancellationToken);
 
         host.AddRange(
             Enumerable
@@ -280,13 +275,13 @@ public sealed class ProviderResultLookupTests
                 ToId = 1,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, localCancellationToken);
         host.ChangeTracker.Clear();
 
         if (drift is not null)
         {
-            await AlterLookupAsync(host, database.Target, drift, token);
-            await RejectResultInsertsAsync(host, database.Target, token);
+            await AlterLookupAsync(host, database.Target, drift, localCancellationToken);
+            await RejectResultInsertsAsync(host, database.Target, localCancellationToken);
         }
 
         probe.Enabled = true;
@@ -298,7 +293,7 @@ public sealed class ProviderResultLookupTests
                 .Graph<ResultLookupGraph<TKey>>()
                 .InGraph(1L)
                 .ReachableFrom(key(1))
-                .ToListAsync(token))
+                .ToListAsync(localCancellationToken))
             .Select(node => node.Key)));
 
         // Assert
@@ -311,7 +306,7 @@ public sealed class ProviderResultLookupTests
 
             Assert.Contains("lookup index inventory", rejection.Message, StringComparison.Ordinal);
             Assert.False(probe.ObservedResult);
-            Assert.Equal(0L, await InstalledRowsAsync(host, token));
+            Assert.Equal(0L, await InstalledRowsAsync(host, localCancellationToken));
 
             return;
         }
@@ -340,7 +335,7 @@ public sealed class ProviderResultLookupTests
         DbContext host,
         ProviderTarget target,
         string drift,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var model = host.GetService<IDesignTimeModel>()
@@ -371,8 +366,8 @@ public sealed class ProviderResultLookupTests
 
         if (drift != "extra")
         {
-            command.CommandText = "DROP INDEX " + name;
-            await command.ExecuteNonQueryAsync(token);
+            command.CommandText = $$"""DROP INDEX {{name}}""";
+            await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
         if (drift == "missing")
@@ -384,39 +379,42 @@ public sealed class ProviderResultLookupTests
             ? string.Join(", ", columns.Reverse())
             : string.Join(", ", columns);
 
-        key += drift == "descending"
-            ? " DESC"
-            : drift == "collation"
-                ? " COLLATE "
-                + sql.DelimitIdentifier(
+        key += drift switch
+        {
+            "descending" => " DESC",
+            "collation" => $$"""
+
+                COLLATE {{sql.DelimitIdentifier(
                     target.IsSqlite
                         ? "BINARY"
-                        : "POSIX")
-                : string.Empty;
+                        : "POSIX")}}
+                """,
+            _ => string.Empty,
+        };
 
-        command.CommandText = "CREATE "
-            + (drift == "unique"
-                ? "UNIQUE "
-                : string.Empty)
-            + "INDEX "
-            + (drift == "extra"
-                ? sql.DelimitIdentifier("UnexpectedLookup")
-                : name)
-            + " ON "
-            + table
-            + " ("
-            + key
-            + ")"
-            + (drift == "filtered"
-                ? " WHERE " + columns[0] + " IS NOT NULL"
-                : string.Empty);
+        command.CommandText = $$"""
+            CREATE {{
+                (drift == "unique"
+                    ? "UNIQUE "
+                    : string.Empty)
+            }}INDEX {{
+                (drift == "extra"
+                    ? sql.DelimitIdentifier("UnexpectedLookup")
+                    : name)
+            }} ON {{table}}
+            ({{key}}){{
+                (drift == "filtered"
+                    ? $$""" WHERE {{columns[0]}} IS NOT NULL"""
+                    : string.Empty)
+            }}
+            """;
 
-        await command.ExecuteNonQueryAsync(token);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static async Task<long> InstalledRowsAsync(
         DbContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sql = host.GetService<ISqlGenerationHelper>();
@@ -426,19 +424,22 @@ public sealed class ProviderResultLookupTests
             .CreateCommand();
 
         command.Transaction = host.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = "SELECT "
-            + string.Join(
-                " + ",
-                s_expectedProviderResultLookup2.Select(role =>
-                    "(SELECT COUNT(*) FROM " + sql.DelimitIdentifier("LookupWork" + role) + ")"));
+        command.CommandText = $$"""
+            SELECT {{
+                string.Join(
+                    " + ",
+                    s_expectedProviderResultLookup2.Select(role =>
+                        $$"""(SELECT COUNT(*) FROM {{sql.DelimitIdentifier("LookupWork" + role)}})"""))
+            }}
+            """;
 
-        return Convert.ToInt64(await command.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+        return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
     }
 
     private static async Task RejectResultInsertsAsync(
         DbContext host,
         ProviderTarget target,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sql = host.GetService<ISqlGenerationHelper>();
@@ -451,27 +452,35 @@ public sealed class ProviderResultLookupTests
 
         if (target.IsPostgres)
         {
-            command.CommandText = "CREATE FUNCTION "
-                + sql.DelimitIdentifier("RejectLookupWrites")
-                + "() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION "
-                + "'Unexpected private result INSERT before lookup qualification'; END; $$";
+            command.CommandText = $$"""
+                CREATE FUNCTION {{sql.DelimitIdentifier("RejectLookupWrites")}}()
+                RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+                RAISE EXCEPTION 'Unexpected private result INSERT before lookup qualification'; END;
+                $$
+                """;
 
-            await command.ExecuteNonQueryAsync(token);
+            await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
         foreach (var role in new[] { "Visited", "Current", "Next" })
         {
             // WHY: A real native rejection makes any result INSERT observable even if later
             // cleanup would remove the row. Operation-owner cleanup remains independently checked.
-            command.CommandText = "CREATE TRIGGER "
-                + sql.DelimitIdentifier("RejectLookup" + role)
-                + " BEFORE INSERT ON "
-                + sql.DelimitIdentifier("LookupWorkResult" + role)
-                + (target.IsSqlite
-                    ? " BEGIN SELECT RAISE(ABORT, 'Unexpected private result INSERT before lookup qualification'); END"
-                    : " FOR EACH STATEMENT EXECUTE FUNCTION " + sql.DelimitIdentifier("RejectLookupWrites") + "()");
+            command.CommandText = $$"""
+                CREATE TRIGGER {{sql.DelimitIdentifier("RejectLookup" + role)}}
+                BEFORE INSERT ON {{sql.DelimitIdentifier("LookupWorkResult" + role)}}{{
+                    (target.IsSqlite
+                        ? """
+                         BEGIN SELECT RAISE(ABORT, 'Unexpected private result INSERT before lookup qualification'); END
+                        """
+                        : $$"""
 
-            await command.ExecuteNonQueryAsync(token);
+                        FOR EACH STATEMENT EXECUTE FUNCTION {{sql.DelimitIdentifier("RejectLookupWrites")}}()
+                        """)
+                }}
+                """;
+
+            await command.ExecuteNonQueryAsync(cancellationToken);
         }
     }
 }
@@ -504,8 +513,7 @@ internal class ResultLookupContext<TKey> : DbContext
 
     protected override void OnConfiguring(
         DbContextOptionsBuilder optionsBuilder
-    ) =>
-        optionsBuilder.AddInterceptors(_probe);
+    ) => optionsBuilder.AddInterceptors(_probe);
 
     protected override void OnModelCreating(
         ModelBuilder model
@@ -691,32 +699,29 @@ internal sealed class ResultLookupProbe
             : "temp";
 
         catalog.CommandText = _target.IsSqlite
-            ? "SELECT t.name, i.name, x.name, x.seqno FROM "
-            + schema
-            + ".sqlite_master t "
-            + "LEFT JOIN "
-            + schema
-            + ".sqlite_master i ON i.tbl_name = t.name AND i.type = 'index' "
-            + "LEFT JOIN pragma_index_info(i.name, '"
-            + schema
-            + "') x ON 1 = 1 "
-            + "WHERE t.type = 'table' AND t.name LIKE '"
-            + tablePrefix
-            + "%' "
-            + "ORDER BY t.name, i.name, x.seqno"
-            : "SELECT t.relname, i.relname, a.attname, k.ordinality - 1 FROM pg_class t "
-            + "LEFT JOIN pg_index ix ON ix.indrelid = t.oid AND ix.indisvalid AND ix.indisready "
-            + "LEFT JOIN pg_class i ON i.oid = ix.indexrelid "
-            + "LEFT JOIN LATERAL unnest(ix.indkey) WITH ORDINALITY k(attnum, ordinality) ON true "
-            + "LEFT JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum "
-            + "WHERE t.relnamespace = "
-            + (_installed
-                ? "current_schema()::regnamespace"
-                : "pg_my_temp_schema()")
-            + " AND t.relkind = 'r' AND t.relname LIKE '"
-            + tablePrefix
-            + "%' "
-            + "ORDER BY t.relname, i.relname, k.ordinality";
+            ? $$"""
+            SELECT t.name, i.name, x.name, x.seqno
+            FROM {{schema}}.sqlite_master t
+            LEFT JOIN {{schema}}.sqlite_master i ON i.tbl_name = t.name AND i.type = 'index'
+            LEFT JOIN pragma_index_info(i.name, '{{schema}}') x ON 1 = 1
+            WHERE t.type = 'table' AND t.name LIKE '{{tablePrefix}}%'
+            ORDER BY t.name, i.name, x.seqno
+            """
+            : $$"""
+            SELECT t.relname, i.relname, a.attname, k.ordinality - 1
+            FROM pg_class t
+            LEFT JOIN pg_index ix ON ix.indrelid = t.oid AND ix.indisvalid AND ix.indisready
+            LEFT JOIN pg_class i ON i.oid = ix.indexrelid
+            LEFT JOIN LATERAL unnest(ix.indkey) WITH ORDINALITY k(attnum, ordinality) ON true
+            LEFT JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum
+            WHERE t.relnamespace = {{
+                (_installed
+                    ? "current_schema()::regnamespace"
+                    : "pg_my_temp_schema()")
+            }} AND t.relkind = 'r' AND t.relname LIKE
+            '{{tablePrefix}}%'
+            ORDER BY t.relname, i.relname, k.ordinality
+            """;
 
         var indexes = new Dictionary<(string Table, string Index), List<string>>();
 
@@ -766,7 +771,7 @@ internal sealed class ResultLookupProbe
         foreach (var index in indexes.Where(index => _components > 0 && index.Value.SequenceEqual(expected)))
         {
             var table = Quote(index.Key.Table);
-            var predicate = string.Join(" AND ", expected.Select(column => Quote(column) + " IS NOT NULL"));
+            var predicate = string.Join(" AND ", expected.Select(column => $$"""{{Quote(column)}} IS NOT NULL"""));
             await using var explain = command.Connection.CreateCommand();
             explain.Transaction = command.Transaction;
             string? previousSequentialScan = null;
@@ -785,15 +790,15 @@ internal sealed class ResultLookupProbe
 
             try
             {
-                explain.CommandText = (_target.IsSqlite
-                        ? "EXPLAIN QUERY PLAN "
-                        : "EXPLAIN ")
-                    + "SELECT "
-                    + string.Join(", ", expected.Select(Quote))
-                    + " FROM "
-                    + table
-                    + " WHERE "
-                    + predicate;
+                explain.CommandText = $$"""
+                    {{
+                        (_target.IsSqlite
+                            ? "EXPLAIN QUERY PLAN "
+                            : "EXPLAIN ")
+                    }}SELECT {{string.Join(", ", expected.Select(Quote))}}
+                    FROM {{table}}
+                    WHERE {{predicate}}
+                    """;
 
                 await using var reader = await explain.ExecuteReaderAsync(cancellationToken);
 
@@ -816,10 +821,13 @@ internal sealed class ResultLookupProbe
             {
                 if (_target.IsPostgres)
                 {
-                    explain.CommandText = "SET LOCAL enable_seqscan = "
-                        + (previousSequentialScan == "off"
-                            ? "off"
-                            : "on");
+                    explain.CommandText = $$"""
+                        SET LOCAL enable_seqscan = {{
+                            (previousSequentialScan == "off"
+                                ? "off"
+                                : "on")
+                        }}
+                        """;
 
                     await explain.ExecuteNonQueryAsync(cancellationToken);
                 }
@@ -831,5 +839,7 @@ internal sealed class ResultLookupProbe
 
     private static string Quote(
         string name
-    ) => "\"" + name.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+    ) => $$"""
+        "{{name.Replace("\"", "\"\"", StringComparison.Ordinal)}}"
+        """;
 }

@@ -20,7 +20,7 @@ public sealed class GraphAsOfIdentityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var instant = new DateTime(
             2026,
             11,
@@ -35,7 +35,7 @@ public sealed class GraphAsOfIdentityTests
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var seed = database.CreateContext())
         {
@@ -62,7 +62,7 @@ public sealed class GraphAsOfIdentityTests
                     Key = "Beta",
                 });
 
-            await seed.SaveChangesAsync(token);
+            await seed.SaveChangesAsync(cancellationToken);
             seed.AddRange(
                 new Edge
                 {
@@ -83,13 +83,13 @@ public sealed class GraphAsOfIdentityTests
                     Present = true,
                 });
 
-            await seed.SaveChangesAsync(token);
+            await seed.SaveChangesAsync(cancellationToken);
         }
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var graph = context
             .Graph<UndirectedGraph>()
@@ -98,21 +98,21 @@ public sealed class GraphAsOfIdentityTests
         // Act
         var reverse = await graph
             .AsOf(instant)
-            .CanReachAsync("BETA", "alpha", token);
+            .CanReachAsync("BETA", "alpha", cancellationToken);
 
         var path = await graph
             .AsOf(instant)
             .PathsBetween("beta", "ALPHA")
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         var originals = await graph
             .AsOf(instant)
             .Edges
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var after = await graph
             .AsOf(instant.AddHours(1))
-            .CanReachAsync("Alpha", "beta", token);
+            .CanReachAsync("Alpha", "beta", cancellationToken);
 
         // Assert
         Assert.True(reverse);

@@ -72,6 +72,7 @@ public sealed class GraphWindowSet
         var count = 0;
 
         // WHY: In-place coalescing never writes beyond the input being read.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < normalized.Length; index++)
         {
             AppendCanonical(normalized, ref count, normalized[index]);

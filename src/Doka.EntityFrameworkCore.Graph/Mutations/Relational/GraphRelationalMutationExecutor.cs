@@ -31,34 +31,34 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
     internal Task<TResult> RunAsync<TGraphKey, TResult>(
         GraphMutationBinding<TGraphKey> binding,
         Func<GraphRelationalMutationStore, CancellationToken, ValueTask<TResult>> work,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool allowChildren = false,
         GraphExecutionScope? sharedExecution = null
     )
         where TGraphKey : notnull
     {
-        token.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         binding.HostBinding.ValidateReferenceAddress();
 
         if (_active is { } frame)
         {
-            return ChildAsync(frame, binding, work, token);
+            return ChildAsync(frame, binding, work, cancellationToken);
         }
 
-        var execution = sharedExecution ?? new GraphExecutionScope(binding.Options, token);
+        var execution = sharedExecution ?? new GraphExecutionScope(binding.Options, cancellationToken);
         var boundary = _factory.CreateBoundary();
         var unit = new Unit<TResult>(this, binding.HostBinding, binding, execution, work, allowChildren);
         var factory = new ScopeFactory(_factory, binding.Graph.Key);
 
         return GraphRelationalMutationBoundaryRunner.RunAsync<Unit<TResult>, GraphRelationalMutationStore,
-            GraphRelationalMutationStoreWitness, TResult>(unit, boundary, factory, token);
+            GraphRelationalMutationStoreWitness, TResult>(unit, boundary, factory, cancellationToken);
     }
 
     private static async Task<TResult> ChildAsync<TGraphKey, TResult>(
         Frame frame,
         GraphMutationBinding<TGraphKey> binding,
         Func<GraphRelationalMutationStore, CancellationToken, ValueTask<TResult>> work,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
     {
@@ -88,11 +88,11 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
 
         try
         {
-            frame.Store.Execution.Checkpoint(token);
-            var result = await work(frame.Store, token)
+            frame.Store.Execution.Checkpoint(cancellationToken);
+            var result = await work(frame.Store, cancellationToken)
                 .ConfigureAwait(false);
 
-            frame.Store.Execution.Checkpoint(token);
+            frame.Store.Execution.Checkpoint(cancellationToken);
             frame.Completed++;
 
             return result;
@@ -162,8 +162,7 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
             GraphExecutionScope execution,
             GraphRelationalMutationBoundary boundary,
             CancellationToken cancellationToken
-        ) =>
-            _factory.OpenAsync(binding, _graphKey, execution, boundary, cancellationToken);
+        ) => _factory.OpenAsync(binding, _graphKey, execution, boundary, cancellationToken);
     }
 
     private sealed class Unit<TResult>
@@ -201,7 +200,7 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
 
         public async ValueTask<TResult> ExecuteAsync(
             GraphRelationalMutationStore scope,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             if (_executor._active is not null)
@@ -212,17 +211,17 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
             _frame = new Frame(scope, _typedBinding, _allowChildren);
             _executor._active = _frame;
             await scope
-                .ProtectDefinitionAsync(scope.GraphKey, token)
+                .ProtectDefinitionAsync(scope.GraphKey, cancellationToken)
                 .ConfigureAwait(false);
 
             if (_requireInstance)
             {
                 await GraphRelationalMutationRows
-                    .RequireInstanceAsync(scope, scope.GraphKey, token)
+                    .RequireInstanceAsync(scope, scope.GraphKey, cancellationToken)
                     .ConfigureAwait(false);
             }
 
-            var result = await _work(scope, token)
+            var result = await _work(scope, cancellationToken)
                 .ConfigureAwait(false);
 
             GraphReadCleanup.Throw(_frame.Failure);
@@ -250,8 +249,8 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
         public ValueTask<GraphRelationalMutationReconciliation> ReconcileRollbackAsync(
             GraphRelationalMutationStore scope,
             GraphRelationalMutationStoreWitness witness,
-            CancellationToken cleanupToken
-        ) => scope.ReconcileAsync(witness, cleanupToken);
+            CancellationToken cleanupCancellationToken
+        ) => scope.ReconcileAsync(witness, cleanupCancellationToken);
 
         public void Complete(
             GraphRelationalMutationStore scope

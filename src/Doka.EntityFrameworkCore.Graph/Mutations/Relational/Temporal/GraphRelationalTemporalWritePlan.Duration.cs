@@ -6,7 +6,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
         string name,
         GraphDurationProfile? profile,
         TimeSpan? constant,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (constant is { } value)
@@ -20,7 +20,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
             Put(values, role, value);
 
             if (!await _store
-                .MatchAsync(_owner, values, token)
+                .MatchAsync(_owner, values, cancellationToken)
                 .ConfigureAwait(false))
             {
                 Add(_owner.Source, _owner, values);
@@ -61,21 +61,24 @@ internal sealed partial class GraphRelationalTemporalWritePlan
 
         try
         {
-            for (var sourceIndex = 0; sourceIndex < sources.Length; sourceIndex++)
+            foreach (var source in sources)
             {
-                var source = sources[sourceIndex];
                 var roles = source
                     .Roles
                     .Where(GraphRelationalConfiguredValues.IsSectionRole)
                     .ToArray();
 
                 await foreach (var row in GraphTemporalRows
-                    .ReadOwnedAsync(_store, source, _owner, token)
+                    .ReadOwnedAsync(_store, source, _owner, cancellationToken)
+                    // WHY: ReadOwnedAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(cancellationToken)
                     .ConfigureAwait(false))
                 {
                     Capture(captured, row);
                     using var values = await GraphTemporalRoleValues
-                        .ReadAsync(_store, row, roles, token)
+                        .ReadAsync(_store, row, roles, cancellationToken)
                         .ConfigureAwait(false);
 
                     var section = GraphRelationalFeatureDecoding.DecodeSection(roles, values.Values);
@@ -109,6 +112,9 @@ internal sealed partial class GraphRelationalTemporalWritePlan
 
             var hostCoverage = GraphWindowSet.Create(hostWindows.Span, Policy);
 
+            // WHY: Keep ordered index access to record removal of graph-owned duration captures in their existing
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < captured.Count; index++)
             {
                 if (captured[index].Source.GraphOwned)
@@ -131,7 +137,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
                     for (var domain = 0; domain < domains.Count; domain++)
                     {
                         var values = await GraphTemporalRows
-                            .ChildValuesAsync(_store, writable[0], _owner, token)
+                            .ChildValuesAsync(_store, writable[0], _owner, cancellationToken)
                             .ConfigureAwait(false);
 
                         GraphTemporalWriteValues.AddSection(

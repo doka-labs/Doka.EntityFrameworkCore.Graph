@@ -25,11 +25,11 @@ internal static partial class GraphRelationalAdjacencyState
 
         /// <inheritdoc />
         public async ValueTask<GraphAdjacencyFenceEvidence> WithdrawScopeFencesAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var header = Table(_store, GraphAdjacencyTableRole.Scope);
-            using var owner = await FindAsync(_store, header, Scope(_store, header), token)
+            using var owner = await FindAsync(_store, header, Scope(_store, header), cancellationToken)
                 .ConfigureAwait(false);
 
             if (owner is null)
@@ -42,7 +42,7 @@ internal static partial class GraphRelationalAdjacencyState
                 _store.Binding.Descriptor.Adjacency!.Declaration.OnlineRebuild);
 
             var changed = await _store
-                .UpdateAsync(owner, retirement, token)
+                .UpdateAsync(owner, retirement, cancellationToken)
                 .ConfigureAwait(false);
 
             return new GraphAdjacencyFenceEvidence(true, changed, GraphAdjacencyEffectProof.ExactProtectedStatement);
@@ -50,16 +50,16 @@ internal static partial class GraphRelationalAdjacencyState
 
         /// <inheritdoc />
         public ValueTask<bool> TryClearDerivedRowsAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         ) => _generation is null
-            ? _store.TryClearAdjacencyAsync(token)
+            ? _store.TryClearAdjacencyAsync(cancellationToken)
             : ValueTask.FromResult(false);
 
         /// <inheritdoc />
         public async ValueTask<GraphAdjacencyDeleteEvidence> DeleteRoleAsync(
             GraphAdjacencyTableRole role,
             bool observeAbsence,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var table = Table(_store, role);
@@ -70,7 +70,7 @@ internal static partial class GraphRelationalAdjacencyState
                     _generation is { } number
                         ? Scope(_store, table, number)
                         : null,
-                    token,
+                    cancellationToken,
                     scan: _generation is null
                     && role is not
                         (GraphAdjacencyTableRole.Generation or GraphAdjacencyTableRole.Scope))

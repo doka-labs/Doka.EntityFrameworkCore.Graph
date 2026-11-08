@@ -4,8 +4,7 @@ internal static partial class MySqlGraphVersions
 {
     private static bool HasMappedVersion(
         GraphSourceDescriptor source
-    ) =>
-        source.Roles.Any(role => role.Kind is GraphRoleKind.Version);
+    ) => source.Roles.Any(role => role.Kind is GraphRoleKind.Version);
 
     private static async ValueTask CaptureMappedBeforeAsync(
         MySqlGraphWriteProtection protection,

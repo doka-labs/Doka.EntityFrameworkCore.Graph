@@ -6,15 +6,9 @@ internal static class GraphDurationArithmetic
     /// <summary>Validates a direct constant without constructing a profile or section array.</summary>
     internal static Int128 ConstantTicks(
         TimeSpan value
-    )
-    {
-        if (value.Ticks < 0)
-        {
-            throw new GraphDurationException(GraphDurationFailureReason.NegativeDuration);
-        }
-
-        return value.Ticks;
-    }
+    ) => value.Ticks < 0
+        ? throw new GraphDurationException(GraphDurationFailureReason.NegativeDuration)
+        : value.Ticks;
 
     /// <summary>Creates the same canonical function representation used by prepared affine sections.</summary>
     internal static GraphDurationFunction Constant(
@@ -113,12 +107,9 @@ internal static class GraphDurationArithmetic
     {
         var numerator = RawNumerator(in function, departureTicks);
 
-        if (numerator < 0)
-        {
-            throw new GraphDurationException(GraphDurationFailureReason.NegativeDuration);
-        }
-
-        return Ceiling(numerator, function.ElapsedTicks);
+        return numerator < 0
+            ? throw new GraphDurationException(GraphDurationFailureReason.NegativeDuration)
+            : Ceiling(numerator, function.ElapsedTicks);
     }
 
     /// <summary>Keeps a computed arrival exact rather than clamping it to DateTime or TimeSpan.</summary>
@@ -163,7 +154,7 @@ internal static class GraphDurationArithmetic
 
         if (ticks > long.MaxValue)
         {
-            value = default;
+            value = TimeSpan.Zero;
 
             return false;
         }
@@ -176,15 +167,9 @@ internal static class GraphDurationArithmetic
     /// <summary>Projects only an explicitly requested native result, preserving a classified range failure.</summary>
     internal static TimeSpan Project(
         Int128 ticks
-    )
-    {
-        if (!TryProject(ticks, out var value))
-        {
-            throw new GraphDurationException(GraphDurationFailureReason.NotRepresentable);
-        }
-
-        return value;
-    }
+    ) => !TryProject(ticks, out var value)
+        ? throw new GraphDurationException(GraphDurationFailureReason.NotRepresentable)
+        : value;
 
     /// <summary>Rounds after division without a potentially overflowing numerator-plus-denominator temporary.</summary>
     private static Int128 Ceiling(

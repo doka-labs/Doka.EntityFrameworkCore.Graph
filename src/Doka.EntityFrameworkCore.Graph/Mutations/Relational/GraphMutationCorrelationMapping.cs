@@ -47,6 +47,6 @@ internal static class GraphMutationCorrelationMapping
         // common domain preserves both without modifying any Host column or property mapping.
         return mapping
             .WithPrecisionAndScale(57, 28)
-            .WithStoreTypeAndSize(mapping.StoreTypeNameBase + "(57,28)", mapping.Size);
+            .WithStoreTypeAndSize($"{mapping.StoreTypeNameBase}(57,28)", mapping.Size);
     }
 }

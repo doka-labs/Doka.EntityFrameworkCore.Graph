@@ -7,14 +7,14 @@ internal static partial class GraphRelationalMutationState
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow? before,
         GraphRelationalMutationRow? after,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         s_lifecycles.TryGetValue(store, out var lifecycle);
 
         if (lifecycle is not null
             && await lifecycle
-                .ContainsAsync(before, after, token)
+                .ContainsAsync(before, after, cancellationToken)
                 .ConfigureAwait(false))
         {
             return;
@@ -23,16 +23,16 @@ internal static partial class GraphRelationalMutationState
         if (after is not null)
         {
             await GraphRelationalConfiguredValues
-                .ValidateOwnerAsync(store, after, token)
+                .ValidateOwnerAsync(store, after, cancellationToken)
                 .ConfigureAwait(false);
         }
 
         await GraphRelationalVersions
-            .FinishOwnerAsync(store, before, after, token)
+            .FinishOwnerAsync(store, before, after, cancellationToken)
             .ConfigureAwait(false);
 
         await GraphRelationalAdjacencyState
-            .FinishAsync(store, before, after, token)
+            .FinishAsync(store, before, after, cancellationToken)
             .ConfigureAwait(false);
 
         lifecycle?.Record(before, after);
@@ -43,15 +43,14 @@ internal static partial class GraphRelationalMutationState
         IReadOnlyList<GraphVersionState> versions,
         GraphVersionRole role,
         object? ownerKey,
-        CancellationToken token
-    ) =>
-        GraphRelationalVersions.RequireAsync(store, versions, role, ownerKey, token);
+        CancellationToken cancellationToken
+    ) => GraphRelationalVersions.RequireAsync(store, versions, role, ownerKey, cancellationToken);
 
     internal static ValueTask RecordChangedAsync(
         GraphRelationalMutationStore store,
         GraphSourceKind kind,
         object ownerKey,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         ArgumentNullException.ThrowIfNull(ownerKey);
@@ -72,18 +71,18 @@ internal static partial class GraphRelationalMutationState
                 "The changed owner differs from its declared canonical key type.");
         }
 
-        return FinishInstanceAsync(token);
+        return FinishInstanceAsync(cancellationToken);
 
         async ValueTask FinishInstanceAsync(
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             await GraphRelationalVersions
-                .VerifyInstanceAsync(store, operationToken)
+                .VerifyInstanceAsync(store, operationCancellationToken)
                 .ConfigureAwait(false);
 
             await GraphRelationalVersions
-                .AdvanceInstanceAsync(store, operationToken)
+                .AdvanceInstanceAsync(store, operationCancellationToken)
                 .ConfigureAwait(false);
         }
     }

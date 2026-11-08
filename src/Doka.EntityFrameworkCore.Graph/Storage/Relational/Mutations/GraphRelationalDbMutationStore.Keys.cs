@@ -33,6 +33,11 @@ internal sealed partial class GraphRelationalDbMutationStore
                         canonicalValue,
                         null,
                         cancellationToken)
+
+                    // WHY: ReadRowsAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(cancellationToken)
                     .ConfigureAwait(false))
                 {
                     if (found is not null)
@@ -138,6 +143,11 @@ internal sealed partial class GraphRelationalDbMutationStore
                         null,
                         claims,
                         cancellationToken)
+
+                    // WHY: ReadRowsAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(cancellationToken)
                     .ConfigureAwait(false))
                 {
                     if (found is not null)
@@ -181,8 +191,7 @@ internal sealed partial class GraphRelationalDbMutationStore
 
     private GraphSourceDescriptor Principal(
         GraphKeyDescriptor key
-    ) =>
-        Binding.Descriptor.Sources.Single(source => source.Path == key.PrincipalSourcePath);
+    ) => Binding.Descriptor.Sources.Single(source => source.Path == key.PrincipalSourcePath);
 
     private async ValueTask<object> OwnerKeyAsync(
         GraphRelationalMutationRow row,
@@ -233,16 +242,12 @@ internal sealed partial class GraphRelationalDbMutationStore
         command.Parameters.Add(expected);
         var sql = Binding.Context.GetService<ISqlGenerationHelper>();
         var collation = ReadPlatform.WorkspaceDialect.CollationSql(facts, sql);
-        command.CommandText = "SELECT CASE WHEN CAST("
-            + sql.GenerateParameterName("expected")
-            + " AS "
-            + facts.ColumnType
-            + ")"
-            + collation
-            + " = "
-            + sql.GenerateParameterName("actual")
-            + collation
-            + " THEN 1 ELSE 0 END";
+        command.CommandText = $$"""
+            SELECT CASE WHEN CAST({{sql.GenerateParameterName("expected")}} AS
+            {{facts.ColumnType}}){{collation}} = {{sql.GenerateParameterName("actual")}}{{collation}}
+            THEN 1
+            ELSE 0 END
+            """;
 
         var result = await command
             .ExecuteScalarAsync(cancellationToken)

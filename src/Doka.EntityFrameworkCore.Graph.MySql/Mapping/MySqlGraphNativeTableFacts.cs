@@ -133,11 +133,11 @@ internal static class MySqlGraphNativeTableFacts
 
             var dispatched = await owner
                 .ReadAsync(
-                    "SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE, "
-                    + temporary
-                    + ", ENGINE "
-                    + "FROM information_schema.TABLES WHERE TABLE_SCHEMA = COALESCE(@schema, DATABASE()) "
-                    + "AND TABLE_NAME = @table",
+                    $$"""
+                    SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE, {{temporary}}, ENGINE
+                     FROM information_schema.TABLES WHERE TABLE_SCHEMA = COALESCE(@schema, DATABASE()) AND
+                     TABLE_NAME = @table
+                    """,
                     parameters,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -220,13 +220,11 @@ internal static class MySqlGraphNativeTableFacts
 
     private static GraphQueryException Unqualified(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     private static GraphQueryException Unsupported(
         string message
-    ) =>
-        new(GraphQueryFailureReason.UnsupportedCombination, message);
+    ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 
     private sealed record Observation(
         StoreObjectIdentifier Address,
@@ -308,8 +306,10 @@ internal static class MySqlGraphNativeTableFacts
                     .ReadProtectionAsync(
                         _scope.Lease,
                         _scope.Execution,
-                        "SELECT COLLATION_NAME, CHARACTER_SET_NAME FROM information_schema.COLLATIONS "
-                        + "WHERE COLLATION_NAME = @collation",
+                        """
+                        SELECT COLLATION_NAME, CHARACTER_SET_NAME FROM information_schema.COLLATIONS WHERE
+                         COLLATION_NAME = @collation
+                        """,
                         [
                             new MySqlGraphParameter(
                                 "collation",
@@ -533,11 +533,10 @@ internal readonly struct MySqlGraphNativeMetadataReader
     /// <summary>Obtains fresh transaction activity without changing Host transaction ownership.</summary>
     internal ValueTask<(bool Active, string? Database)> TransactionStateAsync(
         CancellationToken cancellationToken
-    ) =>
-        MySqlGraphRuntimeFacts.ReadTransactionStateAsync(
-            _session?.ReadScope.Lease ?? RequiredLease,
-            Execution,
-            cancellationToken);
+    ) => MySqlGraphRuntimeFacts.ReadTransactionStateAsync(
+        _session?.ReadScope.Lease ?? RequiredLease,
+        Execution,
+        cancellationToken);
 
     private MySqlGraphSessionLease RequiredLease => _lease
         ?? throw new InvalidOperationException("The native column reader has no borrowed session.");
@@ -558,22 +557,21 @@ internal readonly struct MySqlGraphNativeMetadataReader
 
     internal ValueTask<MySqlGraphRuntimeFacts> RuntimeFactsAsync(
         CancellationToken cancellationToken
-    ) =>
-        _session is { } session
-            ? ValueTask.FromResult(session.RuntimeFacts)
-            : Scope is { } scope
-                ? scope.GetRuntimeFactsAsync(cancellationToken)
-                : MySqlGraphRuntimeFacts.ReadAsync(RequiredLease, Execution, cancellationToken);
+    ) => true switch
+    {
+        _ when _session is { } session => ValueTask.FromResult(session.RuntimeFacts),
+        _ when Scope is { } scope => scope.GetRuntimeFactsAsync(cancellationToken),
+        _ => MySqlGraphRuntimeFacts.ReadAsync(RequiredLease, Execution, cancellationToken),
+    };
 
     /// <summary>Retains the Host cleanup owner alongside the separately observed original native reader.</summary>
     internal ValueTask<(RelationalDataReader Reader, MySqlDataReader? NativeReader)> ReadAsync(
         string sql,
         IReadOnlyList<MySqlGraphParameter> parameters,
         CancellationToken cancellationToken
-    ) =>
-        _session is { } session
-            ? MySqlGraphCommand.ReadNativeMetadataAsync(session, sql, parameters, cancellationToken)
-            : MySqlGraphCommand.ReadNativeMetadataAsync(RequiredLease, Execution, sql, parameters, cancellationToken);
+    ) => _session is { } session
+        ? MySqlGraphCommand.ReadNativeMetadataAsync(session, sql, parameters, cancellationToken)
+        : MySqlGraphCommand.ReadNativeMetadataAsync(RequiredLease, Execution, sql, parameters, cancellationToken);
 
     /// <summary>Requires actual native execution before any catalog value can supply qualification.</summary>
 
@@ -608,8 +606,7 @@ internal readonly struct MySqlGraphNativeMetadataReader
     internal ValueTask<Exception?> DisposeAsync(
         IAsyncDisposable? owner,
         Exception? primary
-    ) =>
-        Scope is { } scope
-            ? MySqlGraphMutationCleanup.DisposeAsync(scope.Boundary, owner, primary)
-            : GraphReadCleanup.CaptureAsync(owner, primary);
+    ) => Scope is { } scope
+        ? MySqlGraphMutationCleanup.DisposeAsync(scope.Boundary, owner, primary)
+        : GraphReadCleanup.CaptureAsync(owner, primary);
 }

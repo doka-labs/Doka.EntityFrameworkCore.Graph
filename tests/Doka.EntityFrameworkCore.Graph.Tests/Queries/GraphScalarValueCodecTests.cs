@@ -105,6 +105,8 @@ public sealed class GraphScalarValueCodecTests
         using var document = JsonDocument.Parse(json);
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => GraphScalarValueCodec.Read(document.RootElement));
 
         // Assert

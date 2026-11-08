@@ -9,7 +9,7 @@ internal static class GraphTemporalCoverage
         GraphWindowSet input,
         bool covers,
         GraphExecutionScope execution,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var count = checked(recurrences.Count + 1);
@@ -43,7 +43,7 @@ internal static class GraphTemporalCoverage
                     continue;
                 }
 
-                var relation = await RelateAsync(source, demand, covers, execution, token)
+                var relation = await RelateAsync(source, demand, covers, execution, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (relation != covers)
@@ -65,7 +65,7 @@ internal static class GraphTemporalCoverage
         GraphTickRange demand,
         bool covers,
         GraphExecutionScope execution,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         IGraphJourneyAvailabilityCursor? cursor = null;
@@ -78,13 +78,13 @@ internal static class GraphTemporalCoverage
         try
         {
             cursor = await source
-                .OpenAsync(demand, execution, token)
+                .OpenAsync(demand, execution, cancellationToken)
                 .ConfigureAwait(false);
 
             while (true)
             {
                 using var batch = await cursor
-                    .ReadAsync(1, token)
+                    .ReadAsync(1, cancellationToken)
                     .ConfigureAwait(false);
 
                 cursor.Coverage.ValidateProgress(demand, previous, batch is null);
@@ -176,6 +176,8 @@ internal static class GraphTemporalCoverage
                 continue;
             }
 
+            // WHY: Keep ordered index access to evaluate configured recurrence rules in their stored order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var ruleIndex = 0; ruleIndex < recurrences.Count; ruleIndex++)
             {
                 var rule = recurrences[ruleIndex];

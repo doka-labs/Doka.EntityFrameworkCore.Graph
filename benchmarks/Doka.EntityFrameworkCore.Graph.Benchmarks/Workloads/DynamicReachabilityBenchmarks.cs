@@ -53,9 +53,9 @@ public class DynamicReachabilityBenchmarks
 
         var originals = DynamicBenchmarkInputs.Edges(Shape, 0);
 
-        for (var index = 0; index < originals.Length; index++)
+        foreach (var original in originals)
         {
-            graph.Add(originals[index]);
+            graph.Add(original);
         }
 
         var study = new StudyReachabilityIndex(graph, strategy, [0, 8]);
@@ -111,18 +111,19 @@ public class NativeDynamicReachabilityBenchmarks : NativeBenchmarkCase
             Execute,
             1
             + 2
-            * ((Mix == "read-heavy"
-                    ? 4
-                    : Mix == "balanced"
-                        ? 2
-                        : 1)
-                + (Mix == "write-heavy"
-                    ? 3
-                    : Mix == "balanced"
-                        ? 2
-                        : 1)),
-            cancellationToken
-        );
+            * (Mix switch
+                {
+                    "read-heavy" => 4,
+                    "balanced" => 2,
+                    _ => 1,
+                }
+                + Mix switch
+                {
+                    "write-heavy" => 3,
+                    "balanced" => 2,
+                    _ => 1,
+                }),
+            cancellationToken);
     }
 
     private protected override void Configure(
@@ -157,9 +158,8 @@ public class NativeDynamicReachabilityBenchmarks : NativeBenchmarkCase
 
         var originals = DynamicBenchmarkInputs.Edges(Shape, 1);
 
-        for (var index = 0; index < originals.Length; index++)
+        foreach (var edge in originals)
         {
-            var edge = originals[index];
             await BenchmarkSeed.InsertAsync(
                 host,
                 "NativeEdges",
@@ -195,37 +195,21 @@ public class NativeDynamicReachabilityBenchmarks : NativeBenchmarkCase
             ? null
             : new NativeDynamicReachabilityStudy(host, _strategy);
 
-        var reads = Mix == "read-heavy"
-            ? 4
-            : Mix == "balanced"
-                ? 2
-                : 1;
+        var reads = Mix switch
+        {
+            "read-heavy" => 4,
+            "balanced" => 2,
+            _ => 1,
+        };
 
-        var writes = Mix == "write-heavy"
-            ? 3
-            : Mix == "balanced"
-                ? 2
-                : 1;
+        var writes = Mix switch
+        {
+            "write-heavy" => 3,
+            "balanced" => 2,
+            _ => 1,
+        };
 
         long answers = 0;
-
-        async Task QueryAsync(
-            long source,
-            long target,
-            CancellationToken localToken
-        )
-        {
-            var found = study is null
-                ? await graph.CanReachAsync(
-                    source,
-                    target,
-                    cancellationToken: localToken)
-                : await study.ReachableAsync(source, target, localToken);
-
-            answers += found
-                ? 1
-                : 0;
-        }
 
         await QueryAsync(1, 16, cancellationToken);
 
@@ -263,6 +247,24 @@ public class NativeDynamicReachabilityBenchmarks : NativeBenchmarkCase
         await transaction.RollbackAsync(CancellationToken.None);
 
         return answers;
+
+        async Task QueryAsync(
+            long source,
+            long target,
+            CancellationToken localCancellationToken
+        )
+        {
+            var found = study is null
+                ? await graph.CanReachAsync(
+                    source,
+                    target,
+                    cancellationToken: localCancellationToken)
+                : await study.ReachableAsync(source, target, localCancellationToken);
+
+            answers += found
+                ? 1
+                : 0;
+        }
     }
 }
 

@@ -20,14 +20,14 @@ public sealed class ProviderModelContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host =
             database.CreateContext<ModelContractContext<CompatibleMapping>>(options =>
                 new ModelContractContext<CompatibleMapping>(options));
 
         // Act
-        var created = await host.Database.EnsureCreatedAsync(token);
+        var created = await host.Database.EnsureCreatedAsync(cancellationToken);
         var model = host.GetService<IDesignTimeModel>()
             .Model;
 
@@ -55,13 +55,11 @@ public sealed class ProviderModelContractTests
 
         Assert.Contains(
             edge.GetForeignKeys(),
-            foreign => foreign.Properties.Count == 2
-                && foreign.Properties[0].Name == nameof(ModelContractEdge.FromKind));
+            foreign => foreign.Properties is [{ Name: nameof(ModelContractEdge.FromKind) }, _]);
 
         Assert.Contains(
             edge.GetForeignKeys(),
-            foreign => foreign.Properties.Count == 2
-                && foreign.Properties[0].Name == nameof(ModelContractEdge.ToKind));
+            foreign => foreign.Properties is [{ Name: nameof(ModelContractEdge.ToKind) }, _]);
 
         Assert.Contains(model.GetEntityTypes(), entity => entity.GetTableName() == "ModelGraphProofs");
         Assert.Contains(model.GetEntityTypes(), entity => entity.GetTableName() == "ModelAdjacencyScope");
@@ -114,6 +112,8 @@ public sealed class ProviderModelContractTests
         using var host = CreateOffline<IncompatibleMapping>(provider);
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => _ = host.Model);
 
         // Assert

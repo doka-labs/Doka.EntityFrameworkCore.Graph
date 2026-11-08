@@ -52,9 +52,10 @@ public sealed class GraphHostReadProofQualificationTests
         // Act
         await context.Database.OpenConnectionAsync(cancellationToken);
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT CHARACTER_SET_NAME, COLLATION_NAME, COLUMN_TYPE, IS_NULLABLE "
-            + "FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
-            + "AND TABLE_NAME = 'HostReadRules' AND COLUMN_NAME = 'ScopeId'";
+        command.CommandText = """
+        SELECT CHARACTER_SET_NAME, COLLATION_NAME, COLUMN_TYPE, IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'HostReadRules' AND COLUMN_NAME = 'ScopeId'
+        """;
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var found = await reader.ReadAsync(cancellationToken);
@@ -280,9 +281,10 @@ public sealed class GraphHostReadProofQualificationTests
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "SELECT COLUMN_NAME, EXTRA, COLUMN_DEFAULT, GENERATION_EXPRESSION "
-            + "FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
-            + "AND TABLE_NAME = 'NativeCreationNodes' ORDER BY ORDINAL_POSITION";
+        command.CommandText = """
+        SELECT COLUMN_NAME, EXTRA, COLUMN_DEFAULT, GENERATION_EXPRESSION FROM INFORMATION_SCHEMA.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'NativeCreationNodes' ORDER BY ORDINAL_POSITION
+        """;
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
@@ -302,7 +304,7 @@ public sealed class GraphHostReadProofQualificationTests
         Assert.Contains("AUTO_INCREMENT", script, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("server-text", script, StringComparison.Ordinal);
         Assert.Contains("GENERATED", script, StringComparison.OrdinalIgnoreCase);
-        Assert.True(properties[nameof(NativeCreationNode.StorageId)].NativeCreation!.IsServerIdentity);
+        Assert.True(properties[nameof(NativeCreationNode.StorageId)].NativeCreation.IsServerIdentity);
         Assert.True(properties[nameof(NativeCreationNode.StorageId)].CanOmitForNativeInsert);
         Assert.Contains(
             "auto_increment",
@@ -310,13 +312,13 @@ public sealed class GraphHostReadProofQualificationTests
             StringComparison.OrdinalIgnoreCase);
 
         Assert.Equal(GraphCreationValueSource.Data, properties[nameof(NativeCreationNode.Text)].ValueSource);
-        Assert.True(properties[nameof(NativeCreationNode.Text)].NativeCreation!.HasServerDefault);
+        Assert.True(properties[nameof(NativeCreationNode.Text)].NativeCreation.HasServerDefault);
         Assert.False(properties[nameof(NativeCreationNode.Text)].Property.IsNullable);
         Assert.True(properties[nameof(NativeCreationNode.Text)].CanOmitForNativeInsert);
         Assert.True(properties[nameof(NativeCreationNode.Text)].CanAssignForNativeInsert);
         Assert.Contains("server-text", columns[nameof(NativeCreationNode.Text)].Default!, StringComparison.Ordinal);
-        Assert.True(properties[nameof(NativeCreationNode.Computed)].NativeCreation!.IsComputed);
-        Assert.False(properties[nameof(NativeCreationNode.Computed)].NativeCreation!.HasServerDefault);
+        Assert.True(properties[nameof(NativeCreationNode.Computed)].NativeCreation.IsComputed);
+        Assert.False(properties[nameof(NativeCreationNode.Computed)].NativeCreation.HasServerDefault);
         Assert.True(properties[nameof(NativeCreationNode.Computed)].CanOmitForNativeInsert);
         Assert.False(properties[nameof(NativeCreationNode.Computed)].CanAssignForNativeInsert);
         Assert.Contains(
@@ -325,7 +327,7 @@ public sealed class GraphHostReadProofQualificationTests
             StringComparison.OrdinalIgnoreCase);
 
         Assert.Equal("1", columns[nameof(NativeCreationNode.Computed)].Computed);
-        Assert.False(properties[nameof(NativeCreationNode.ClientId)].NativeCreation!.IsServerIdentity);
+        Assert.False(properties[nameof(NativeCreationNode.ClientId)].NativeCreation.IsServerIdentity);
         Assert.False(properties[nameof(NativeCreationNode.ClientId)].CanOmitForNativeInsert);
         Assert.DoesNotContain(
             "auto_increment",
@@ -342,6 +344,8 @@ public sealed class GraphHostReadProofQualificationTests
     {
         var targets = MariaDbTarget.Selected();
 
+        // WHY: Preserve the selected native target list order when generating the fixture cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < targets.Count; index++)
         {
             yield return [targets[index].Alias, false];

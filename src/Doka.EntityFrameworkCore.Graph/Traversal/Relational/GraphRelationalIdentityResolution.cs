@@ -101,8 +101,7 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
 
     internal void UseTemporalAdmission(
         Func<GraphSourceDescriptor, Expression, Expression> admission
-    ) =>
-        _temporalAdmission = admission;
+    ) => _temporalAdmission = admission;
 
     /// <summary>Checks the declared mapped graph population without introducing a fixed-instance registry.</summary>
     internal async ValueTask RequireGraphAsync(
@@ -115,9 +114,9 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
             return;
         }
 
-        for (var index = 0; index < _instances.Length; index++)
+        foreach (var instance in _instances)
         {
-            var root = Root(_instances[index]);
+            var root = Root(instance);
             var query = GraphRelationalSourceQuery.Select<bool>(
                 root,
                 Expression.Lambda(Expression.Constant(true), Expression.Parameter(root.ElementType, "instance")));
@@ -154,9 +153,8 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
 
         try
         {
-            for (var index = 0; index < _nodes.Length; index++)
+            foreach (var source in _nodes)
             {
-                var source = _nodes[index];
                 var keyBinding = source.Key!;
                 var row = Expression.Parameter(source.Metadata.ClrType, "node");
                 var predicate = GraphRelationalProjection.EqualComponents(
@@ -269,10 +267,8 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
 
         Expression result = Expression.Constant(false);
 
-        for (var index = 0; index < _nodes.Length; index++)
+        foreach (var source in _nodes)
         {
-            var source = _nodes[index];
-
             if (source.Path != endpoint.PrincipalSourcePath)
             {
                 continue;
@@ -340,6 +336,9 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
             var nodeKey = source.Key!;
             var components = new Dictionary<string, Expression>(StringComparer.Ordinal);
 
+            // WHY: Keep ordered index access to compose selected endpoint membership in its frozen source and
+            // coordinate order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var component = 0; component < nodeKey.Properties.Count; component++)
             {
                 components.Add(
@@ -352,7 +351,7 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
             }
 
             var nativeKey = new NativeComponents(node, components).Visit(
-                GraphRelationalProjection.ReadKey(nodeKey, node))!;
+                GraphRelationalProjection.ReadKey(nodeKey, node));
 
             key = Expression.Condition(present, nativeKey, key);
             exists = Expression.OrElse(exists, present);
@@ -431,6 +430,9 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
         var members = Members(source.Key!, row, "Key");
         AddGraphMembers(members, source, row);
 
+        // WHY: Apply node predicates by index in their configured order while preserving the expression shape.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < _request.NodePredicates.Count; index++)
         {
             result = Expression.AndAlso(
@@ -504,6 +506,9 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
         var locator = GraphRelationalSourceQuery.Locator(source);
         Expression predicate = Expression.Constant(true);
 
+        // WHY: Build left-associated equality over aligned physical locator coordinates.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < locator.Count; index++)
         {
             predicate = Expression.AndAlso(
@@ -547,6 +552,9 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
 
         Expression result = Expression.Constant(true);
 
+        // WHY: Apply edge predicates by index in their configured order while preserving the expression shape.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < _request.EdgePredicates.Count; index++)
         {
             result = Expression.AndAlso(
@@ -586,6 +594,8 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
         var entities = new HashSet<IEntityType>(ReferenceEqualityComparer.Instance);
         var visitor = new DependencyVisitor(_context.Model, entities);
 
+        // WHY: Keep ordered index access to visit the selected source footprint in its stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _request.Binding.Descriptor.Sources.Count; index++)
         {
             var source = _request.Binding.Descriptor.Sources[index];
@@ -600,6 +610,8 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
 
             entities.Add(source.Metadata);
 
+            // WHY: Keep ordered index access to visit the selected source footprint in its stored order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var roleIndex = 0; roleIndex < source.Roles.Count; roleIndex++)
             {
                 var role = source.Roles[roleIndex];
@@ -622,22 +634,30 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
             }
         }
 
+        // WHY: Keep ordered index access to visit the selected source footprint in its stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _request.NodePredicates.Count; index++)
         {
             visitor.Visit(_request.NodePredicates[index]);
         }
 
+        // WHY: Keep ordered index access to visit the selected source footprint in its stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _request.EdgePredicates.Count; index++)
         {
             visitor.Visit(_request.EdgePredicates[index]);
         }
 
+        // WHY: Keep ordered index access to visit the selected source footprint in its stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _request.NodeDataPredicates.Count; index++)
         {
             visitor.AddType(_request.NodeDataPredicates[index].EntityType);
             visitor.Visit(_request.NodeDataPredicates[index].Predicate);
         }
 
+        // WHY: Keep ordered index access to visit the selected source footprint in its stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _request.EdgeDataPredicates.Count; index++)
         {
             visitor.AddType(_request.EdgeDataPredicates[index].EntityType);
@@ -655,6 +675,8 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
     {
         Expression result = Expression.Constant(true);
 
+        // WHY: Keep ordered index access to compose data predicates in their stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var predicateIndex = 0; predicateIndex < predicates.Count; predicateIndex++)
         {
             var predicate = predicates[predicateIndex];
@@ -673,9 +695,8 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
                     && role.Expression is not null)
                 .ToArray();
 
-            for (var projectionIndex = 0; projectionIndex < projections.Length; projectionIndex++)
+            foreach (var projection in projections)
             {
-                var projection = projections[projectionIndex];
                 var navigation = projection.NavigationName is { } name
                     ? source.Metadata.FindNavigation(name)
                     : null;
@@ -848,8 +869,7 @@ internal sealed class GraphRelationalIdentityResolution<TGraphKey, TNodeKey, TEd
             MethodCallExpression node
         )
         {
-            if (node.Method.IsGenericMethod
-                && node.Method.Name == nameof(DbContext.Set)
+            if (node.Method is { IsGenericMethod: true, Name: nameof(DbContext.Set) }
                 && node.Method.DeclaringType == typeof(DbContext))
             {
                 var clr = node

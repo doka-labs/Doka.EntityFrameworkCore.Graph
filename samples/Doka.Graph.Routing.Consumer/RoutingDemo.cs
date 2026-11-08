@@ -12,7 +12,8 @@ internal static class RoutingDemo
             .UseMySql(database.ConnectionString, database.Version, provider => provider.UseGraphs())
             .Options;
 
-        var ready = new DateTime(2030,
+        var ready = new DateTime(
+            2030,
             1,
             1,
             8,
@@ -29,7 +30,8 @@ internal static class RoutingDemo
         var service = new RoutingService(host);
         var cheap = await service.CheapestAsync(1, 4, ready, cancellationToken);
         PrintFare("Cheapest route at 08:00 UTC", cheap);
-        var early = await service.EarliestAsync(1,
+        var early = await service.EarliestAsync(
+            1,
             4,
             ready,
             null,
@@ -40,16 +42,20 @@ internal static class RoutingDemo
 
         PrintJourney("Earliest journey", early);
 
-        await service.CloseAsync(12,
-            GraphWindowSet.Create([
+        await service.CloseAsync(
+            12,
+            GraphWindowSet.Create(
+            [
                 new GraphTimeWindow(ready, ready.AddHours(1)),
             ]),
             cancellationToken);
 
         Console.WriteLine("Closed link 12 for [08:00, 09:00) UTC; its identity and fare remain stored.");
         PrintFare("Cheapest remaining route", await service.CheapestAsync(1, 4, ready, cancellationToken));
-        PrintJourney("Earliest remaining journey",
-            await service.EarliestAsync(1,
+        PrintJourney(
+            "Earliest remaining journey",
+            await service.EarliestAsync(
+                1,
                 4,
                 ready,
                 null,
@@ -108,18 +114,18 @@ internal static class RoutingDemo
 
         host.Links.AddRange(links);
 
-        for (var index = 0; index < links.Length; index++)
+        foreach (var link in links)
         {
-            var link = links[index];
             host.LinkWindows.Add(new RoutingLinkWindow { LinkId = link.Id });
-            host.Sections.Add(new RoutingDurationSection
-            {
-                LinkId = link.Id,
-                Kind = GraphDurationSectionKind.Constant,
-                BaseDuration = link.Duration,
-                OriginUtc = ready,
-                ElapsedTicks = 1,
-            });
+            host.Sections.Add(
+                new RoutingDurationSection
+                {
+                    LinkId = link.Id,
+                    Kind = GraphDurationSectionKind.Constant,
+                    BaseDuration = link.Duration,
+                    OriginUtc = ready,
+                    ElapsedTicks = 1,
+                });
         }
 
         await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
@@ -139,19 +145,18 @@ internal static class RoutingDemo
         long target,
         decimal fare,
         int minutes
-    ) =>
-        new()
-        {
-            Id = id,
-            Source = source,
-            Target = target,
-            Label = $"link-{id}",
-            Cost = 1,
-            Fare = fare,
-            OptionalCost = 1,
-            Duration = TimeSpan.FromMinutes(minutes),
-            AvailabilityRule = GraphEdgeAvailabilityRule.AtDeparture,
-        };
+    ) => new()
+    {
+        Id = id,
+        Source = source,
+        Target = target,
+        Label = $"link-{id}",
+        Cost = 1,
+        Fare = fare,
+        OptionalCost = 1,
+        Duration = TimeSpan.FromMinutes(minutes),
+        AvailabilityRule = GraphEdgeAvailabilityRule.AtDeparture,
+    };
 
     private static void PrintFare(
         string label,

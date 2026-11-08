@@ -27,14 +27,13 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
     /// <inheritdoc />
     public bool CanCreateOptionalIndex(
         IReadOnlyList<IConventionProperty> properties
-    ) =>
-        WorkspaceDialect.CanIndexLookup(
-            properties
-                .Select(property => GraphRelationalResultLookupLayout.Value(
-                    Mapping(property),
-                    property.GetCollation(),
-                    property.GetMaxLength()))
-                .ToArray());
+    ) => WorkspaceDialect.CanIndexLookup(
+        properties
+            .Select(property => GraphRelationalResultLookupLayout.Value(
+                Mapping(property),
+                property.GetCollation(),
+                property.GetMaxLength()))
+            .ToArray());
 
     /// <inheritdoc />
     public abstract string ProviderName { get; }
@@ -176,7 +175,7 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
         GraphModelValidator.ValidateSelectedMapping(property, mapping);
         var column = Column(entity, property);
 
-        return column + " IS NOT NULL AND " + column + " = " + mapping.GenerateSqlLiteral(literal.Value);
+        return $"{column} IS NOT NULL AND {column} = {mapping.GenerateSqlLiteral(literal.Value)}";
     }
 
     /// <inheritdoc />
@@ -202,13 +201,13 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
         var column = Column(entity, property);
         var predicate = kind switch
         {
-            GraphKind.Directed => column + " = " + directed,
-            GraphKind.Undirected => column + " = " + undirected,
-            GraphKind.Mixed => column + " IN (" + directed + ", " + undirected + ")",
+            GraphKind.Directed => $"{column} = {directed}",
+            GraphKind.Undirected => $"{column} = {undirected}",
+            GraphKind.Mixed => $"{column} IN ({directed}, {undirected})",
             _ => throw Unsupported("The owner kind rule is unknown."),
         };
 
-        return column + " IS NOT NULL AND " + predicate;
+        return $"{column} IS NOT NULL AND {predicate}";
     }
 
     /// <inheritdoc />
@@ -242,8 +241,7 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
     /// <inheritdoc />
     public IReadOnlyList<GraphAdjacencyCheckRequirement> AdjacencyChecks(
         GraphBoundAdjacency adjacency
-    )
-        => GraphRelationalAdjacencyChecks.Checks(adjacency, Mappings, Sql);
+    ) => GraphRelationalAdjacencyChecks.Checks(adjacency, Mappings, Sql);
 
     protected abstract GraphTimePrecision QualifyTimeMapping(
         RelationalTypeMapping mapping
@@ -314,27 +312,25 @@ internal abstract partial class GraphRelationalModelPolicy : IGraphProviderModel
 
     protected static GraphMappingException Unsupported(
         string message
-    ) =>
-        new(GraphMappingFailureReason.NativeFacetUnsupported, message);
+    ) => new(GraphMappingFailureReason.NativeFacetUnsupported, message);
 
     private static GraphNativeValueFacts ValueFacts(
         RelationalTypeMapping mapping,
         string? collation,
         bool configured
-    )
-        => new(
-            mapping.StoreType,
-            mapping.Converter?.ProviderClrType ?? mapping.ClrType,
-            mapping.Size,
-            mapping.Precision,
-            mapping.Scale,
-            mapping.IsUnicode,
-            collation,
-            mapping.Converter)
-        {
-            IsColumnTypeConfigured = configured,
-            Mapping = mapping,
-        };
+    ) => new(
+        mapping.StoreType,
+        mapping.Converter?.ProviderClrType ?? mapping.ClrType,
+        mapping.Size,
+        mapping.Precision,
+        mapping.Scale,
+        mapping.IsUnicode,
+        collation,
+        mapping.Converter)
+    {
+        IsColumnTypeConfigured = configured,
+        Mapping = mapping,
+    };
 
     private string Column(
         IConventionEntityType entity,

@@ -133,6 +133,8 @@ public sealed class GraphIndexAcceptanceTests
         using var context = fixture.Create(model => ConfigureOptionalOrder(model, "longtext", false));
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => OfflineModelFixture.Descriptor<OptionalOrderGraph>(context));
 
         // Assert
@@ -270,7 +272,7 @@ public sealed class GraphIndexAcceptanceTests
                 .Source<BasicEdge>(descriptor)
                 .Roles
                 .Any(role =>
-                    role.Kind == GraphRoleKind.DataAssignment && role.Name == "write-only-note"));
+                    role is { Kind: GraphRoleKind.DataAssignment, Name: "write-only-note" }));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
@@ -740,6 +742,8 @@ public sealed class GraphIndexAcceptanceTests
             });
         });
 
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => context.Graph<TextGraph>());
 
         if (incompatible)
@@ -918,9 +922,7 @@ public sealed class GraphIndexAcceptanceTests
 
         Assert.Contains(
             descriptor.NativeFacts!.Indexes,
-            index => index.Name == "HostForward"
-                && index.SupportsLeftPrefix
-                && !index.HasUnsupportedOptions);
+            index => index is { Name: "HostForward", SupportsLeftPrefix: true, HasUnsupportedOptions: false });
 
         Assert.Contains(edge.GetIndexes(), index => index.GetDatabaseName() == "HostForward");
         Assert.Contains(edge.GetIndexes(), index => index.GetDatabaseName() == "HostReverse");
@@ -1014,9 +1016,7 @@ public sealed class GraphIndexAcceptanceTests
                 descriptor.NativeFacts.Indexes,
                 index => replacements.Any(replacement =>
                         index.Name == replacement.Name || index.Name == replacement.GetDatabaseName())
-                    && index.SupportsLeftPrefix
-                    && !index.HasPrefixLengths
-                    && !index.HasUnsupportedOptions);
+                    && index is { SupportsLeftPrefix: true, HasPrefixLengths: false, HasUnsupportedOptions: false });
         }
 
         Assert.Contains(edge.GetIndexes(), index => index.GetDatabaseName() == "UnqualifiedHostPath");

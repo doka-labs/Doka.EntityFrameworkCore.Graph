@@ -20,36 +20,38 @@ public sealed class GraphNativeTransactionActivityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(NativeDirectedGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions, token);
-        await using var lease = await MySqlGraphSessionLease.OpenAsync(binding.Rental, execution, transaction, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
+        await using var lease =
+            await MySqlGraphSessionLease.OpenAsync(binding.Rental, execution, transaction, cancellationToken);
+
         (bool Active, string? Database) after = default;
         using var observed = database.Probe.Observe();
 
         // Act
-        var before = await MySqlGraphRuntimeFacts.ReadTransactionStateAsync(lease, execution, token);
+        var before = await MySqlGraphRuntimeFacts.ReadTransactionStateAsync(lease, execution, cancellationToken);
         await using (var command = lease.NativeConnection.CreateCommand())
         {
             command.Transaction = (MySqlTransaction)lease.NativeTransaction!;
             command.CommandText = "COMMIT";
-            await command.ExecuteNonQueryAsync(token);
+            await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
         var failure = await Record.ExceptionAsync(async () =>
-            after = await MySqlGraphRuntimeFacts.ReadTransactionStateAsync(lease, execution, token));
+            after = await MySqlGraphRuntimeFacts.ReadTransactionStateAsync(lease, execution, cancellationToken));
 
         // Assert
         Assert.True(before.Active);
@@ -70,24 +72,26 @@ public sealed class GraphNativeTransactionActivityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await context.Database.OpenConnectionAsync(token);
-        await context.Database.ExecuteSqlRawAsync("SET SESSION autocommit = 0", token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        await context.Database.ExecuteSqlRawAsync("SET SESSION autocommit = 0", cancellationToken);
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(NativeDirectedGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions, token);
-        await using var lease = await MySqlGraphSessionLease.OpenAsync(binding.Rental, execution, transaction, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
+        await using var lease =
+            await MySqlGraphSessionLease.OpenAsync(binding.Rental, execution, transaction, cancellationToken);
+
         var mariaDb = lease.NativeConnection.ServerVersion.Contains("MariaDB", StringComparison.OrdinalIgnoreCase);
         (bool Active, string? Database) before = default;
         (bool Active, string? Database) after = default;
@@ -95,17 +99,17 @@ public sealed class GraphNativeTransactionActivityTests
 
         // Act
         var initialFailure = await Record.ExceptionAsync(async () =>
-            before = await MySqlGraphRuntimeFacts.ReadTransactionStateAsync(lease, execution, token));
+            before = await MySqlGraphRuntimeFacts.ReadTransactionStateAsync(lease, execution, cancellationToken));
 
         await using (var command = lease.NativeConnection.CreateCommand())
         {
             command.Transaction = (MySqlTransaction)lease.NativeTransaction!;
             command.CommandText = "COMMIT";
-            await command.ExecuteNonQueryAsync(token);
+            await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
         var finalFailure = await Record.ExceptionAsync(async () =>
-            after = await MySqlGraphRuntimeFacts.ReadTransactionStateAsync(lease, execution, token));
+            after = await MySqlGraphRuntimeFacts.ReadTransactionStateAsync(lease, execution, cancellationToken));
 
         // Assert
         if (mariaDb)

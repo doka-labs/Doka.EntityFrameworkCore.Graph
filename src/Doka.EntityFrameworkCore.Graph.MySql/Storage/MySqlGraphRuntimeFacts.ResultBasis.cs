@@ -6,12 +6,15 @@ internal sealed partial class MySqlGraphRuntimeFacts
     internal async ValueTask<bool> HasMaterializedHostColumnsAsync(
         MySqlGraphSession session,
         IReadOnlyList<IEntityType> entities,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var requested = new List<(string? Schema, string Table)>();
         var distinct = new HashSet<(string? Schema, string Table)>();
 
+        // WHY: HasMaterializedHostColumnsAsync keeps the existing first-match or first-failure exit while walking
+        // entities.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < entities.Count; index++)
         {
             var entity = entities[index];
@@ -52,13 +55,14 @@ internal sealed partial class MySqlGraphRuntimeFacts
 
         for (var offset = 0; offset < requested.Count; offset += 128)
         {
-            access.Validate(token);
+            access.Validate(cancellationToken);
             var count = Math.Min(128, requested.Count - offset);
             var sql = new StringBuilder(
-                "SELECT requested.Ordinal,COUNT(actual.COLUMN_NAME),MAX(CASE WHEN "
-                + "actual.EXTRA LIKE '%VIRTUAL%' OR (COALESCE(actual.GENERATION_EXPRESSION,'') <> '' "
-                + "AND actual.EXTRA NOT LIKE '%STORED%' AND actual.EXTRA NOT LIKE '%PERSISTENT%') "
-                + "THEN 1 ELSE 0 END) FROM (");
+                """
+                SELECT requested.Ordinal,COUNT(actual.COLUMN_NAME),MAX(CASE WHEN actual.EXTRA LIKE
+                 '%VIRTUAL%' OR (COALESCE(actual.GENERATION_EXPRESSION,'') <> '' AND actual.EXTRA NOT LIKE
+                 '%STORED%' AND actual.EXTRA NOT LIKE '%PERSISTENT%') THEN 1 ELSE 0 END) FROM (
+                """);
 
             var parameters = new MySqlGraphParameter[count * 2];
 
@@ -87,10 +91,12 @@ internal sealed partial class MySqlGraphRuntimeFacts
             // WHY: The actual column inventory, not a ColumnExpression or model annotation, proves
             // stored values. MariaDB permits nondeterministic nonindexed VIRTUAL expressions.
             sql.Append(
-                ") AS requested LEFT JOIN information_schema.COLUMNS AS actual ON "
-                + "actual.TABLE_SCHEMA=COALESCE(requested.RequestedSchema,DATABASE()) "
-                + "AND actual.TABLE_NAME=requested.RequestedTable "
-                + "GROUP BY requested.Ordinal ORDER BY requested.Ordinal");
+                """
+                ) AS requested LEFT JOIN information_schema.COLUMNS AS actual ON
+                 actual.TABLE_SCHEMA=COALESCE(requested.RequestedSchema,DATABASE()) AND
+                 actual.TABLE_NAME=requested.RequestedTable GROUP BY requested.Ordinal ORDER BY
+                 requested.Ordinal
+                """);
 
             RelationalDataReader? reader = null;
             Exception? failure = null;
@@ -99,7 +105,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
             try
             {
                 var dispatched = await access
-                    .ReadAsync(sql.ToString(), parameters, token)
+                    .ReadAsync(sql.ToString(), parameters, cancellationToken)
                     .ConfigureAwait(false);
 
                 reader = dispatched.Reader;
@@ -113,10 +119,10 @@ internal sealed partial class MySqlGraphRuntimeFacts
                 }
 
                 while (await data
-                    .ReadAsync(token)
+                    .ReadAsync(cancellationToken)
                     .ConfigureAwait(false))
                 {
-                    access.Validate(token);
+                    access.Validate(cancellationToken);
 
                     if (observed >= count
                         || data.GetInt32(0) != observed)
@@ -149,7 +155,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
             GraphReadCleanup.Throw(failure);
         }
 
-        access.Validate(token);
+        access.Validate(cancellationToken);
 
         return qualified;
     }

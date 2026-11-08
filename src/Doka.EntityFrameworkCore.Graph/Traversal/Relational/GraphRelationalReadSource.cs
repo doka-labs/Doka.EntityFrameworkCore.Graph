@@ -45,13 +45,16 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
                 .Where(source => source.Kind is GraphSourceKind.Edge)
                 .ToArray());
 
-        EdgeComparer = request.Binding.Descriptor.IsMultigraph && EdgeSources.Count > 0
-            ? platform.CanonicalComparer<TEdgeKey>(
-                EdgeSources[0].Key
-                ?? throw new GraphMappingException("A multigraph edge requires a complete original key."))
-            : typeof(TEdgeKey) == typeof(SimpleEdgeKey<TNodeKey>)
-                ? (IEqualityComparer<TEdgeKey>)SimpleEdgeKey.CreateComparer<TNodeKey>(NodeComparer)
-                : EqualityComparer<TEdgeKey>.Default;
+        EdgeComparer = true switch
+        {
+            _ when request.Binding.Descriptor.IsMultigraph && EdgeSources.Count > 0 => platform
+                .CanonicalComparer<TEdgeKey>(
+                    EdgeSources[0].Key
+                    ?? throw new GraphMappingException("A multigraph edge requires a complete original key.")),
+            _ when typeof(TEdgeKey) == typeof(SimpleEdgeKey<TNodeKey>) => (IEqualityComparer<TEdgeKey>)SimpleEdgeKey
+                .CreateComparer<TNodeKey>(NodeComparer),
+            _ => EqualityComparer<TEdgeKey>.Default,
+        };
     }
 
     internal GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey> Request { get; }
@@ -78,8 +81,7 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
             Func<GraphSourceDescriptor, IReadOnlyList<GraphRoleDescriptor>> roles,
             GraphExecutionScope execution,
             CancellationToken cancellationToken
-        ) =>
-        OpenFeatureEdgesAsync(canonicalNode, direction, roles, execution, cancellationToken);
+        ) => OpenFeatureEdgesAsync(canonicalNode, direction, roles, execution, cancellationToken);
 
     public GraphReference<TGraphKey> Graph => Request.Binding.Graph;
     public GraphRules Rules => Request.Binding.Descriptor.Rules;

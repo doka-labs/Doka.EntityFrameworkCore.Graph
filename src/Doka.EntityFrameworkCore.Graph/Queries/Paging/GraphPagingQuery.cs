@@ -162,11 +162,12 @@ internal static class GraphPagingQuery
                 throw new FormatException("A non-nullable order component cannot have a null position value.");
             }
 
-            Expression constant = value is null
-                ? Expression.Constant(null, key.Type)
-                : nullable is null
-                    ? Expression.Constant(value, key.Type)
-                    : Expression.Convert(Expression.Constant(value, scalarType), key.Type);
+            Expression constant = true switch
+            {
+                _ when value is null => Expression.Constant(null, key.Type),
+                _ when nullable is null => Expression.Constant(value, key.Type),
+                _ => Expression.Convert(Expression.Constant(value, scalarType), key.Type),
+            };
 
             var greater = term.Descending == backward;
             var comparison = Compare(key, constant, value is null, greater, term.AscendingNullsFirst);

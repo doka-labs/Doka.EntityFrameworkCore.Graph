@@ -288,8 +288,7 @@ internal sealed class GraphRelationalTemporalAdmission<TGraphKey, TNodeKey, TEdg
     private Expression Field(
         Expression row,
         string name
-    ) =>
-        GraphRelationalProjection.Property(row, _tables.Metadata.FindProperty(name)!);
+    ) => GraphRelationalProjection.Property(row, _tables.Metadata.FindProperty(name)!);
 
     private static string[] Columns(
         GraphKeyDescriptor key,

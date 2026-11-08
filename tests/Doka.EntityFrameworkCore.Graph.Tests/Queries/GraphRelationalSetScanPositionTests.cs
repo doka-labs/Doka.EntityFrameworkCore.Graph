@@ -175,6 +175,8 @@ public sealed class GraphRelationalSetScanPositionTests
             edge);
 
         var joined = current
+            // WHY: Both query translations consume this expression before the captured context is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             .SelectMany(_ => context.Set<BasicEdge>(), selector)
             .OrderBy(row => EF.Property<long>(row.Current, "Sequence"))
             .ThenBy(row => row.Original.StorageId);
@@ -293,6 +295,8 @@ public sealed class GraphRelationalSetScanPositionTests
         using var position = GraphRelationalSetScanPosition.TryCreate(source, projection, source.Metadata, execution);
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => position?.MoveAfter([]));
 
         // Assert

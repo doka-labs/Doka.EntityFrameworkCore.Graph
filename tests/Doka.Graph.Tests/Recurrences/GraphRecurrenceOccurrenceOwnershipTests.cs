@@ -34,9 +34,13 @@ public sealed class GraphRecurrenceOccurrenceOwnershipTests
         // Act
         var error = Record.Exception(() =>
         {
+            // WHY: Record.Exception completes this callback before selector is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             while (selector.HasOccurrenceFor(TestContext.Current.CancellationToken))
             {
                 execution.Retain(1);
+                // WHY: Record.Exception completes this callback before selector is disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 selector.ReadOccurrenceFor(TestContext.Current.CancellationToken);
                 execution.Release(1);
                 count++;
@@ -122,6 +126,8 @@ public sealed class GraphRecurrenceOccurrenceOwnershipTests
         var selector = new CalendarOccurrenceCursor(rule, CalendarTestFixtures.Range(day, day.AddDays(1)), execution);
 
         // Act
+        // WHY: Record.Exception completes this callback before selector is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => selector.HasOccurrenceFor(TestContext.Current.CancellationToken));
         selector.Dispose();
 
@@ -154,6 +160,8 @@ public sealed class GraphRecurrenceOccurrenceOwnershipTests
 
         // Act
         cancellation.Cancel();
+        // WHY: Record.Exception completes this callback before selector is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => selector.HasOccurrenceFor(TestContext.Current.CancellationToken));
         selector.Dispose();
 

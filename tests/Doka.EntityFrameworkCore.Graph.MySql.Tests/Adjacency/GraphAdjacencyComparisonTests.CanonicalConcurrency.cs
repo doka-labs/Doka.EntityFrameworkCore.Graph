@@ -10,6 +10,8 @@ public sealed partial class GraphAdjacencyComparisonTests
             var cases = new TheoryData<string, string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var target = 0; target < targets.Count; target++)
             {
                 foreach (var layout in new[] { "canonical-original", "directed-pair-guard" })

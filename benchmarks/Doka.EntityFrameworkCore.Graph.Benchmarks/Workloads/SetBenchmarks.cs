@@ -22,11 +22,12 @@ public class SetBenchmarks : NativeBenchmarkCase
         CancellationToken cancellationToken
     ) => VerifyResultAsync(
         Execute,
-        Operation == "existence"
-            ? 12
-            : Operation == "page-count"
-                ? 26
-                : 30,
+        true switch
+        {
+            _ when Operation == "existence" => 12,
+            _ when Operation == "page-count" => 26,
+            _ => 30,
+        },
         cancellationToken
     );
 
@@ -54,7 +55,7 @@ public class SetBenchmarks : NativeBenchmarkCase
     private Task<long> Execute(
         CancellationToken cancellationToken
     ) => InFrameAsync(
-        async (host, callbackToken) =>
+        async (host, callbackCancellationToken) =>
         {
             var scope = host
                 .Graph<BenchmarkGraph>()
@@ -83,7 +84,7 @@ public class SetBenchmarks : NativeBenchmarkCase
                     .GraphWhereExists(pairs, (row, pair) => row.Id == pair.Source.Key)
                     .Select(row => row.Id);
 
-                return (await origins.ToListAsync(cancellationToken: callbackToken)).Count;
+                return (await origins.ToListAsync(cancellationToken: callbackCancellationToken)).Count;
             }
 
             var query = scope
@@ -93,7 +94,7 @@ public class SetBenchmarks : NativeBenchmarkCase
 
             var first = await query.ToPageAsync(
                 new GraphPageRequest.Offset(0, 4, IncludeCount: true),
-                cancellationToken: callbackToken);
+                cancellationToken: callbackCancellationToken);
 
             if (Operation == "page-count")
             {
@@ -102,11 +103,11 @@ public class SetBenchmarks : NativeBenchmarkCase
 
             var next = await query.ToPageAsync(
                 new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 4, true),
-                cancellationToken: callbackToken);
+                cancellationToken: callbackCancellationToken);
 
             var previous = await query.ToPageAsync(
                 new GraphPageRequest.Seek(next.Before, SeekDirection.Backward, 4, true),
-                cancellationToken: callbackToken);
+                cancellationToken: callbackCancellationToken);
 
             return next.Items.Count + previous.Items.Count + previous.TotalCount.GetValueOrDefault();
         },

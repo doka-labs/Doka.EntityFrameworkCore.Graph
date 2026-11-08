@@ -45,8 +45,8 @@ internal abstract partial class GraphMutationExecutor
             GraphTelemetryOperation.EdgeEnsure,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationToken) =>
-                state.Executor.ExecuteAddCoreAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.ExecuteAddCoreAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -74,8 +74,8 @@ internal abstract partial class GraphMutationExecutor
             GraphTelemetryOperation.EdgeEnsure,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationToken) =>
-                state.Executor.ExecuteAddCoreAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.ExecuteAddCoreAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -101,8 +101,8 @@ internal abstract partial class GraphMutationExecutor
             GraphTelemetryOperation.EdgeRemove,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationToken) =>
-                state.Executor.ExecuteRemoveCoreAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.ExecuteRemoveCoreAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -241,8 +241,7 @@ internal abstract partial class GraphMutationExecutor
                     or GraphRoleKind.DurationConstant));
 
         if (!explicitTemporalOperation
-            && !binding.ExplicitStructural
-            && binding.AsOfUtc is null
+            && binding is { ExplicitStructural: false, AsOfUtc: null }
             && temporal)
         {
             requirements.Add(new GraphSupportRequirement("ExplicitStructuralViewRequired"));

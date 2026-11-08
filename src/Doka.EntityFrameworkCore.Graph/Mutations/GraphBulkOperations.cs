@@ -9,13 +9,12 @@ internal static class GraphBulkOperations
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
-        where TCorrelation : notnull =>
-        new(
-            token => request
-                .Binding
-                .ResolveExecutor()
-                .ExecuteBulkAsync(request, null, token),
-            () => Inspect(request));
+        where TCorrelation : notnull => new(
+        cancellationToken => request
+            .Binding
+            .ResolveExecutor()
+            .ExecuteBulkAsync(request, null, cancellationToken),
+        () => Inspect(request));
 
     internal static GraphBulkMutation<GraphCreateBatchReceipt> Create<TGraphKey, TNodeKey, TEdgeKey, TInput, TData,
         TCorrelation>(
@@ -24,15 +23,14 @@ internal static class GraphBulkOperations
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
-        where TCorrelation : notnull =>
-        new(
-            async token => new GraphCreateBatchReceipt(
-                (await request
-                    .Binding
-                    .ResolveExecutor()
-                    .ExecuteBulkAsync(request, null, token)
-                    .ConfigureAwait(false)).Added),
-            () => Inspect(request));
+        where TCorrelation : notnull => new(
+        async cancellationToken => new GraphCreateBatchReceipt(
+            (await request
+                .Binding
+                .ResolveExecutor()
+                .ExecuteBulkAsync(request, null, cancellationToken)
+                .ConfigureAwait(false)).Added),
+        () => Inspect(request));
 
     internal static GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>
         Created<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
@@ -44,18 +42,18 @@ internal static class GraphBulkOperations
         where TCorrelation : notnull
     {
         return new GraphCreatedEdgesOperation<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>(
-            async token => new GraphCreateBatchReceipt(
+            async cancellationToken => new GraphCreateBatchReceipt(
                 (await request
                     .Binding
                     .ResolveExecutor()
-                    .ExecuteBulkAsync(request, null, token)
+                    .ExecuteBulkAsync(request, null, cancellationToken)
                     .ConfigureAwait(false)).Added),
             () => Inspect(request),
-            async (consume, token) => new GraphCreateBatchReceipt(
+            async (consume, cancellationToken) => new GraphCreateBatchReceipt(
                 (await request
                     .Binding
                     .ResolveExecutor()
-                    .ExecuteBulkAsync(request, consume, token)
+                    .ExecuteBulkAsync(request, consume, cancellationToken)
                     .ConfigureAwait(false)).Added),
             () => Inspect(request, references: true));
     }
@@ -104,8 +102,8 @@ internal abstract partial class GraphMutationExecutor
             GraphTelemetryOperation.Bulk,
             ProviderName,
             (Executor: this, Request: request, Consume: consume),
-            static (state, operationToken) =>
-                state.Executor.ExecuteBulkCoreAsync(state.Request, state.Consume, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.ExecuteBulkCoreAsync(state.Request, state.Consume, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -117,16 +115,15 @@ internal abstract partial class GraphMutationExecutor
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
-        where TCorrelation : notnull =>
-        GraphQueryQualification.Combine(
-            Qualify<TGraphKey, TNodeKey, TEdgeKey>(
-                request.Binding,
-                GraphEdgeMutationOperation.Ensure,
-                request.Mapping?.Name,
-                request.Mapping is null
-                    ? null
-                    : typeof(TData)),
-            InspectBulkCore(request, references));
+        where TCorrelation : notnull => GraphQueryQualification.Combine(
+        Qualify<TGraphKey, TNodeKey, TEdgeKey>(
+            request.Binding,
+            GraphEdgeMutationOperation.Ensure,
+            request.Mapping?.Name,
+            request.Mapping is null
+                ? null
+                : typeof(TData)),
+        InspectBulkCore(request, references));
 
     protected abstract GraphSupport InspectBulkCore<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
         GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,

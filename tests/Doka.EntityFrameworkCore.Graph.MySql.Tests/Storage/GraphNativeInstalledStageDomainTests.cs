@@ -31,8 +31,13 @@ public sealed class GraphNativeInstalledStageDomainTests
     )
     {
         var cases = new TheoryData<string, string>();
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             foreach (var mode in modes)
             {
                 cases.Add(target.Alias, mode);
@@ -130,8 +135,13 @@ public sealed class GraphNativeInstalledStageDomainTests
                     operationId,
                     cancellationToken));
 
-            foreach (var field in layout.Fields)
+            var layoutFields = layout.Fields;
+
+            // WHY: Verify installed native domains in the declared staged field order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var fieldIndex = 0; fieldIndex < layoutFields.Count; fieldIndex++)
             {
+                var field = layoutFields[fieldIndex];
                 var actual = domains.RequireField(frame, binding, domains.Table, layout, field.Origin, field.Carrier);
                 var original = source.RequireSource(frame, binding.Descriptor, layout.Source, field.Origin);
                 Assert.NotSame(original, actual);
@@ -187,10 +197,14 @@ public sealed class GraphNativeInstalledStageDomainTests
             // creates an inherited CTAS scratch table, rather than using MariaDB TYPE OF grammar.
             var finite = Assert.Single(creates);
             Assert.StartsWith("CREATE TEMPORARY TABLE ", finite.Sql, StringComparison.Ordinal);
+
+            // WHY: Match the producer's single-line CTAS fragment; wrapping stays inside the C# interpolation.
             Assert.Contains(
-                " AS SELECT CAST(0 AS UNSIGNED) AS `n`, `P0` AS `v` FROM "
-                + Address(context, storage.Rows)
-                + " LIMIT 0",
+                $$"""
+                 AS SELECT CAST(0 AS UNSIGNED) AS `n`, `P0` AS `v` FROM {{
+                     Address(context, storage.Rows)
+                 }} LIMIT 0
+                """,
                 finite.Sql,
                 StringComparison.Ordinal);
 
@@ -208,7 +222,7 @@ public sealed class GraphNativeInstalledStageDomainTests
         Assert.Single(
             database.Probe.Commands,
             command => command.Sql.StartsWith(
-                "INSERT INTO " + Address(context, storage.Owner) + " ",
+                $$"""INSERT INTO {{Address(context, storage.Owner)}} """,
                 StringComparison.Ordinal));
 
         Assert.All(database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
@@ -273,39 +287,28 @@ public sealed class GraphNativeInstalledStageDomainTests
 
         var command = drift switch
         {
-            "length" => "MODIFY COLUMN " + value + " VARCHAR(31) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL",
-            "collation" => "MODIFY COLUMN "
-                + value
-                + " VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL",
-            "nullable" => "MODIFY COLUMN " + value + " VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL",
-            "default" => "ALTER COLUMN " + value + " SET DEFAULT 'unrelated business default'",
-            "computed" => "MODIFY COLUMN "
-                + value
-                + " VARCHAR(32) GENERATED ALWAYS AS ('computed') STORED",
-            "auto" => "MODIFY COLUMN "
-                + sequence
-                + " BIGINT NOT NULL AUTO_INCREMENT, ADD KEY `AutoControl` ("
-                + sequence
-                + ")",
-            "primary" => "DROP PRIMARY KEY, ADD PRIMARY KEY (" + rowOperation + "," + sequence + "," + source + ")",
-            "drop-index" => "DROP INDEX " + canonical,
-            "prefix-index" => "DROP INDEX " + canonical + ", ADD INDEX " + canonical + " (" + value + "(4))",
-            "unique-index" => "DROP INDEX " + canonical + ", ADD UNIQUE INDEX " + canonical + " (" + value + ")",
-            "ignored-index" => "ALTER INDEX "
-                + canonical
-                + (database.Target.IsMariaDb
-                    ? " IGNORED"
-                    : " INVISIBLE"),
-            "drop-fk" => "DROP FOREIGN KEY " + foreign,
-            "fk-rule" => "ADD CONSTRAINT "
-                + foreign
-                + " FOREIGN KEY ("
-                + rowOperation
-                + ") REFERENCES "
-                + Address(context, storage.Owner)
-                + " ("
-                + ownerOperation
-                + ") ON DELETE RESTRICT",
+            "length" => $$"""MODIFY COLUMN {{value}} VARCHAR(31) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL""",
+            "collation" => $$"""
+                MODIFY COLUMN {{value}} VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL
+                """,
+            "nullable" => $$"""MODIFY COLUMN {{value}} VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL""",
+            "default" => $$"""ALTER COLUMN {{value}} SET DEFAULT 'unrelated business default'""",
+            "computed" => $$"""MODIFY COLUMN {{value}} VARCHAR(32) GENERATED ALWAYS AS ('computed') STORED""",
+            "auto" => $$"""
+                MODIFY COLUMN {{sequence}} BIGINT NOT NULL AUTO_INCREMENT, ADD KEY `AutoControl` ({{sequence}})
+                """,
+            "primary" => $$"""DROP PRIMARY KEY, ADD PRIMARY KEY ({{rowOperation}},{{sequence}},{{source}})""",
+            "drop-index" => $$"""DROP INDEX {{canonical}}""",
+            "prefix-index" => $$"""DROP INDEX {{canonical}}, ADD INDEX {{canonical}} ({{value}}(4))""",
+            "unique-index" => $$"""DROP INDEX {{canonical}}, ADD UNIQUE INDEX {{canonical}} ({{value}})""",
+            "ignored-index" => $$"""
+                ALTER INDEX {{canonical}}{{(database.Target.IsMariaDb ? " IGNORED" : " INVISIBLE")}}
+                """,
+            "drop-fk" => $$"""DROP FOREIGN KEY {{foreign}}""",
+            "fk-rule" => $$"""
+                ADD CONSTRAINT {{foreign}} FOREIGN KEY ({{rowOperation}}) REFERENCES
+                {{Address(context, storage.Owner)}} ({{ownerOperation}}) ON DELETE RESTRICT
+                """,
             _ => throw new InvalidOperationException("The actual native drift case is not declared."),
         };
 
@@ -314,13 +317,13 @@ public sealed class GraphNativeInstalledStageDomainTests
             // WHY: Older MariaDB retains the FK name until the DROP statement completes.
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "ALTER TABLE " + Address(context, storage.Rows) + " DROP FOREIGN KEY " + foreign,
+                $$"""ALTER TABLE {{Address(context, storage.Rows)}} DROP FOREIGN KEY {{foreign}}""",
                 cancellationToken);
         }
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "ALTER TABLE " + Address(context, storage.Rows) + " " + command,
+            $$"""ALTER TABLE {{Address(context, storage.Rows)}} {{command}}""",
             cancellationToken);
 
         await using var host = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -658,7 +661,7 @@ public sealed class GraphNativeInstalledStageDomainTests
     private static async Task DescribeProducerFactsAsync(
         NativeContext context,
         GraphInstalledObservedLayout storage,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = context
@@ -667,9 +670,11 @@ public sealed class GraphNativeInstalledStageDomainTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = "SELECT TABLE_NAME,COLUMN_NAME,COLUMN_DEFAULT,EXTRA,EXTRA IS NULL,HEX(EXTRA),"
-            + "GENERATION_EXPRESSION,GENERATION_EXPRESSION IS NULL FROM information_schema.COLUMNS "
-            + "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (@rows,@owner) ORDER BY TABLE_NAME,ORDINAL_POSITION";
+        command.CommandText = """
+        SELECT TABLE_NAME,COLUMN_NAME,COLUMN_DEFAULT,EXTRA,EXTRA IS NULL,HEX(EXTRA),GENERATION_EXPRESSION,
+        GENERATION_EXPRESSION IS NULL FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (@rows,@owner) ORDER BY TABLE_NAME,ORDINAL_POSITION
+        """;
 
         foreach (var pair in new[]
             {
@@ -684,9 +689,9 @@ public sealed class GraphNativeInstalledStageDomainTests
             command.Parameters.Add(parameter);
         }
 
-        await using var native = Assert.IsType<MySqlDataReader>(await command.ExecuteReaderAsync(token));
+        await using var native = Assert.IsType<MySqlDataReader>(await command.ExecuteReaderAsync(cancellationToken));
 
-        while (await native.ReadAsync(token))
+        while (await native.ReadAsync(cancellationToken))
         {
             TestContext.Current.TestOutputHelper?.WriteLine(
                 JsonSerializer.Serialize(
@@ -729,14 +734,14 @@ public sealed class GraphNativeInstalledStageDomainTests
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "INSERT INTO "
-            + Address(context, storage.Owner)
-            + " ("
-            + context
-                .GetService<ISqlGenerationHelper>()
-                .DelimitIdentifier(
-                    storage.OwnerOperationId.GetColumnName(store)!)
-            + ") VALUES (@op)";
+        command.CommandText = $$"""
+            INSERT INTO {{Address(context, storage.Owner)}} ({{
+                context
+                    .GetService<ISqlGenerationHelper>()
+                    .DelimitIdentifier(
+                        storage.OwnerOperationId.GetColumnName(store)!)
+            }}) VALUES (@op)
+            """;
 
         command.Parameters.Add(
             storage
@@ -782,10 +787,9 @@ public sealed class GraphNativeInstalledStageDomainTests
     private static string Address(
         NativeContext context,
         IEntityType metadata
-    ) =>
-        context
-            .GetService<ISqlGenerationHelper>()
-            .DelimitIdentifier(metadata.GetTableName()!, metadata.GetSchema());
+    ) => context
+        .GetService<ISqlGenerationHelper>()
+        .DelimitIdentifier(metadata.GetTableName()!, metadata.GetSchema());
 
     private static async Task<long> CountAsync(
         NativeContext context,
@@ -802,13 +806,13 @@ public sealed class GraphNativeInstalledStageDomainTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
-        command.CommandText = "SELECT COUNT(*) FROM "
-            + Address(context, metadata)
-            + " WHERE "
-            + context
-                .GetService<ISqlGenerationHelper>()
-                .DelimitIdentifier(operation.GetColumnName(store)!)
-            + "=@op";
+        command.CommandText = $$"""
+            SELECT COUNT(*) FROM {{Address(context, metadata)}} WHERE {{
+                context
+                    .GetService<ISqlGenerationHelper>()
+                    .DelimitIdentifier(operation.GetColumnName(store)!)
+            }}=@op
+            """;
 
         command.Parameters.Add(
             operation
@@ -963,7 +967,7 @@ public sealed class GraphNativeInstalledStageDomainTests
         private bool Claim(
             DbCommand command
         ) => Armed
-            && command.CommandText.StartsWith("INSERT INTO " + Owner + " ", StringComparison.Ordinal);
+            && command.CommandText.StartsWith($$"""INSERT INTO {{Owner}} """, StringComparison.Ordinal);
 
         public override DbCommand CommandInitialized(
             CommandEndEventData eventData,
@@ -998,7 +1002,7 @@ public sealed class GraphNativeInstalledStageDomainTests
             if (Armed
                 && _mode is "primary-cleanup"
                 && command.CommandText.StartsWith(
-                    "DELETE FROM " + Rows + " ",
+                    $$"""DELETE FROM {{Rows}} """,
                     StringComparison.Ordinal))
             {
                 throw _secondary;
@@ -1006,7 +1010,7 @@ public sealed class GraphNativeInstalledStageDomainTests
 
             if (Armed
                 && _mode is "suppress-owner-delete"
-                && command.CommandText.StartsWith("DELETE FROM " + Owner + " ", StringComparison.Ordinal))
+                && command.CommandText.StartsWith($$"""DELETE FROM {{Owner}} """, StringComparison.Ordinal))
             {
                 Entered = true;
                 return ValueTask.FromResult(InterceptionResult<int>.SuppressWithResult(1));

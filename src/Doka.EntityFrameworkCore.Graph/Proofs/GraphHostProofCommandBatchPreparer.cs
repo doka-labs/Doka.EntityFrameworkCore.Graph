@@ -76,12 +76,11 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
     /// <inheritdoc />
     public Task ResetStateAsync(
         CancellationToken cancellationToken
-    ) =>
-        Inner.ResetStateAsync(cancellationToken);
+    ) => Inner.ResetStateAsync(cancellationToken);
 
     /// <summary>Binds one actual ordinary carrier to its scope without granting proof permission.</summary>
     internal static bool TryBindOrdinary(
-        IEnumerable<ModificationCommandBatch> batches,
+        object batches,
         GraphHostProofScopeState scope
     ) => batches is CheckedBatches source && source.TryBindOrdinary(scope);
 
@@ -91,6 +90,8 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
         IList<IUpdateEntry> entries
     )
     {
+        // WHY: Keep ordered index access to check actual EF entries in their existing command order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var position = 0; position < entries.Count; position++)
         {
             CheckUnrelated(index, rental, entries[position]);
@@ -217,10 +218,14 @@ internal sealed class GraphHostProofCommandBatchPreparer : ICommandBatchPreparer
                 return;
             }
 
+            // WHY: Keep ordered index access to validate actual EF commands and entries in their existing order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var position = 0; position < batch.ModificationCommands.Count; position++)
             {
                 var actual = batch.ModificationCommands[position].Entries;
 
+                // WHY: Keep ordered index access to validate actual EF commands and entries in their existing order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < actual.Count; index++)
                 {
                     CheckUnrelated(_index, _rental, actual[index]);

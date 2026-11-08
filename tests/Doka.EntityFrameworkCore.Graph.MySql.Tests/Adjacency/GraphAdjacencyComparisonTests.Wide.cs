@@ -10,6 +10,8 @@ public sealed partial class GraphAdjacencyComparisonTests
             var cases = new TheoryData<string, string, int>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var target = 0; target < targets.Count; target++)
             {
                 foreach (var layout in s_layouts)
@@ -69,12 +71,12 @@ public sealed partial class GraphAdjacencyComparisonTests
                 context,
                 database,
                 stages,
-                async operationToken =>
+                async operationCancellationToken =>
                 {
-                    await graph.RebuildAsync(operationToken);
+                    await graph.RebuildAsync(operationCancellationToken);
                     return true;
                 },
-                operationToken: cancellationToken);
+                operationCancellationToken: cancellationToken);
         }
 
         var cold = await MeasureAsync(
@@ -82,48 +84,48 @@ public sealed partial class GraphAdjacencyComparisonTests
             context,
             database,
             stages,
-            operationToken => ReadWideAsync(graph, first, last, operationToken),
-            operationToken: cancellationToken);
+            operationCancellationToken => ReadWideAsync(graph, first, last, operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var warm = await MeasureAsync(
             "warm-read",
             context,
             database,
             stages,
-            operationToken => ReadWideAsync(graph, first, last, operationToken),
-            operationToken: cancellationToken);
+            operationCancellationToken => ReadWideAsync(graph, first, last, operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var added = await MeasureAsync(
             "local-add",
             context,
             database,
             stages,
-            operationToken => graph
+            operationCancellationToken => graph
                 .Mutations()
                 .AddNamedEdgeAsync(
                     shortcutKey,
                     new EdgeInput<NativeCode>(first, last),
-                    operationToken),
-            operationToken: cancellationToken);
+                    operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var local = await MeasureAsync(
             "read-after-local-add",
             context,
             database,
             stages,
-            operationToken => ReadWideAsync(graph, first, last, operationToken),
-            operationToken: cancellationToken);
+            operationCancellationToken => ReadWideAsync(graph, first, last, operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var removed = await MeasureAsync(
             "local-remove",
             context,
             database,
             stages,
-            operationToken => graph
+            operationCancellationToken => graph
                 .Mutations()
                 .Edge(shortcutKey)
-                .RemoveAsync(operationToken),
-            operationToken: cancellationToken);
+                .RemoveAsync(operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var hostEdge = new WidePhysicalOriginal
         {
@@ -139,17 +141,22 @@ public sealed partial class GraphAdjacencyComparisonTests
             context,
             database,
             stages,
-            operationToken =>
-                context.SaveGraphHostChangesAsync(token => context.SaveChangesAsync(token), operationToken),
-            operationToken: cancellationToken);
+            operationCancellationToken =>
+
+                // WHY: The awaited Host save and comparison callback finish before this test disposes the context.
+                // ReSharper disable once AccessToDisposedClosure
+                context.SaveGraphHostChangesAsync(
+                    callbackCancellationToken => context.SaveChangesAsync(callbackCancellationToken),
+                    operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var host = await MeasureAsync(
             "read-after-host-insert",
             context,
             database,
             stages,
-            operationToken => ReadWideAsync(graph, first, last, operationToken),
-            operationToken: cancellationToken);
+            operationCancellationToken => ReadWideAsync(graph, first, last, operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         context.Remove(hostEdge);
         var hostRemoved = await MeasureAsync(
@@ -157,9 +164,14 @@ public sealed partial class GraphAdjacencyComparisonTests
             context,
             database,
             stages,
-            operationToken =>
-                context.SaveGraphHostChangesAsync(token => context.SaveChangesAsync(token), operationToken),
-            operationToken: cancellationToken);
+            operationCancellationToken =>
+
+                // WHY: The awaited Host save and comparison callback finish before this test disposes the context.
+                // ReSharper disable once AccessToDisposedClosure
+                context.SaveGraphHostChangesAsync(
+                    callbackCancellationToken => context.SaveChangesAsync(callbackCancellationToken),
+                    operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         context.ChangeTracker.Clear();
 
@@ -170,12 +182,12 @@ public sealed partial class GraphAdjacencyComparisonTests
                 context,
                 database,
                 stages,
-                async operationToken =>
+                async operationCancellationToken =>
                 {
-                    await graph.RebuildAsync(operationToken);
+                    await graph.RebuildAsync(operationCancellationToken);
                     return true;
                 },
-                operationToken: cancellationToken);
+                operationCancellationToken: cancellationToken);
         }
 
         var final = await MeasureAsync(
@@ -183,8 +195,8 @@ public sealed partial class GraphAdjacencyComparisonTests
             context,
             database,
             stages,
-            operationToken => ReadWideAsync(graph, first, last, operationToken),
-            operationToken: cancellationToken);
+            operationCancellationToken => ReadWideAsync(graph, first, last, operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var commands = database.Probe.Commands;
         var storage = await StorageAsync(context, cancellationToken);

@@ -53,10 +53,10 @@ internal sealed class GraphWorksetDescriptor
     internal string ObservedOwnerEntityName => ObservedOwnerName(Prefix);
 
     /// <summary>Gets only the four mapped tables owned by ordinary node worksets.</summary>
-    internal IEnumerable<IEntityType> NodeStorageEntities =>
-        new[] { OwnerEntityName, VisitedEntityName, CurrentEntityName, NextEntityName }
-            .Select(Model.FindEntityType)
-            .OfType<IEntityType>();
+    internal IEnumerable<IEntityType> NodeStorageEntities => new[]
+    { OwnerEntityName, VisitedEntityName, CurrentEntityName, NextEntityName }
+        .Select(Model.FindEntityType)
+        .OfType<IEntityType>();
 
     /// <summary>Gets the finite observed inventory; missing declared siblings are never a temporary fallback.</summary>
     internal IEnumerable<IEntityType> InstalledObservedEntities
@@ -252,8 +252,7 @@ internal sealed class GraphWorksetDescriptor
     internal static string ObservedRowName(
         string prefix,
         string sourcePath
-    ) =>
-        prefix + ":Observed:" + Name(sourcePath);
+    ) => prefix + ":Observed:" + Name(sourcePath);
 
     /// <summary>Captures the complete installed node workspace before native metadata is finalized.</summary>
     internal static IEnumerable<IConventionEntityType> NodeStorageEntitiesFor(
@@ -297,8 +296,7 @@ internal sealed class GraphWorksetDescriptor
 
     internal GraphInstalledObservedLayout InstalledObserved(
         GraphObservedRelationLayout layout
-    ) =>
-        GraphInstalledObservedLayout.Bind(this, _sources, layout);
+    ) => GraphInstalledObservedLayout.Bind(this, _sources, layout);
 
     /// <summary>Reads the retained provider fact for this actual mapped staging field, never a caller flag.</summary>
     internal string? ExpectedStagingDefault(
@@ -356,16 +354,22 @@ internal sealed class GraphWorksetDescriptor
             _definition
             ?? throw Invalid("Installed observed inventory requires its actual definition."));
 
-        foreach (var source in consumed)
+        // WHY: Validate the captured indexed inventory before checking its incoming endpoint layouts.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < consumed.Count; index++)
         {
+            var source = consumed[index];
             if (GraphSourceScope.RequiresOwnerImage(definition, source))
             {
                 _ = InstalledObserved(AdmittedLayout(definition, source, GraphSourceScope.OwnerRole(source)));
             }
         }
 
-        foreach (var dependent in _sources)
+        // WHY: The indexed source description determines which dependent endpoint layouts are consumed.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < _sources.Count; index++)
         {
+            var dependent = _sources[index];
             foreach (var (_, endpoint) in KeySlots(dependent))
             {
                 if (endpoint.NavigationName is not null
@@ -410,16 +414,15 @@ internal sealed class GraphWorksetDescriptor
     private static ReadOnlyCollection<(IProperty Origin, string Alias)> NativeReadLayout(
         GraphModelDescriptor definition,
         GraphSourceDescriptor source
-    ) =>
-        WithDeclaredData(
-            AddressLayout(definition, source),
-            definition
-                .Sources
-                .Where(candidate => ReferenceEquals(candidate.Metadata, source.Metadata))
-                .SelectMany(candidate => candidate.Roles)
-                .Where(role => role.Kind is GraphRoleKind.DataAssignment)
-                .SelectMany(role => role.Properties)
-                .Select(property => property.Metadata));
+    ) => WithDeclaredData(
+        AddressLayout(definition, source),
+        definition
+            .Sources
+            .Where(candidate => ReferenceEquals(candidate.Metadata, source.Metadata))
+            .SelectMany(candidate => candidate.Roles)
+            .Where(role => role.Kind is GraphRoleKind.DataAssignment)
+            .SelectMany(role => role.Properties)
+            .Select(property => property.Metadata));
 
     private static ReadOnlyCollection<(TProperty Origin, string Alias)> WithDeclaredData<TProperty>(
         IReadOnlyList<(TProperty Origin, string Alias)> address,
@@ -438,6 +441,8 @@ internal sealed class GraphWorksetDescriptor
             .OrderBy(property => property.Name, StringComparer.Ordinal)
             .ToArray();
 
+        // WHY: Assign each additional native field the alias derived from its exact position.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < additional.Length; index++)
         {
             result.Add((additional[index], "D" + index.ToString(CultureInfo.InvariantCulture)));
@@ -451,16 +456,14 @@ internal sealed class GraphWorksetDescriptor
         GraphModelDescriptor definition,
         GraphSourceDescriptor dependentSource,
         GraphKeyDescriptor endpoint
-    ) =>
-        GraphObservedRelationLayout.Bind(definition, dependentSource, endpoint);
+    ) => GraphObservedRelationLayout.Bind(definition, dependentSource, endpoint);
 
     /// <summary>Describes a real admitted child and its exact declared owner without principal-read fiction.</summary>
     internal static GraphObservedRelationLayout AdmittedLayout(
         GraphModelDescriptor definition,
         GraphSourceDescriptor source,
         GraphRoleDescriptor ownerRole
-    ) =>
-        GraphObservedRelationLayout.Admitted(definition, source, ownerRole);
+    ) => GraphObservedRelationLayout.Admitted(definition, source, ownerRole);
 
     internal IEntityType RequireAddressCarrier(
         GraphSourceDescriptor source
@@ -489,6 +492,9 @@ internal sealed class GraphWorksetDescriptor
     )
     {
         var sources = definition.Sources.Where(candidate => ReferenceEquals(candidate.EntityType, source.EntityType));
+
+        // WHY: The bound source list and metadata predicate are repeatable; this pass selects key fields.
+        // ReSharper disable once PossibleMultipleEnumeration
         var keys = sources
             .SelectMany(KeySlots)
             .Select(item => new AddressKey<IConventionProperty>(
@@ -501,11 +507,15 @@ internal sealed class GraphWorksetDescriptor
                     .ToArray(),
                 item.Key.DependentForeignKey ?? []));
 
+        // WHY: Re-read the unchanged bound source list to select version and incarnation fields separately.
+        // ReSharper disable once PossibleMultipleEnumeration
         var roles = sources
             .SelectMany(candidate => candidate.Roles)
             .Where(role => role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation)
             .SelectMany(role => role.Properties);
 
+        // WHY: Re-read the unchanged bound source list to select its edge-kind fields separately.
+        // ReSharper disable once PossibleMultipleEnumeration
         var kinds = sources
             .Select(candidate => candidate.EdgeKind)
             .OfType<IConventionProperty>();
@@ -538,6 +548,9 @@ internal sealed class GraphWorksetDescriptor
     )
     {
         var sources = definition.Sources.Where(candidate => ReferenceEquals(candidate.Metadata, source.Metadata));
+
+        // WHY: The unchanged source description and metadata predicate are repeatable; this pass selects keys.
+        // ReSharper disable once PossibleMultipleEnumeration
         var keys = sources
             .SelectMany(KeySlots)
             .Select(item => new AddressKey<IProperty>(
@@ -554,12 +567,16 @@ internal sealed class GraphWorksetDescriptor
                     .Select(property => property.Metadata)
                     .ToArray()));
 
+        // WHY: Re-read the unchanged source description to select version and incarnation fields separately.
+        // ReSharper disable once PossibleMultipleEnumeration
         var roles = sources
             .SelectMany(candidate => candidate.Roles)
             .Where(role => role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation)
             .SelectMany(role => role.Properties)
             .Select(property => property.Metadata);
 
+        // WHY: Re-read the unchanged source description to select its edge-kind fields separately.
+        // ReSharper disable once PossibleMultipleEnumeration
         var kinds = sources
             .Select(candidate => candidate.EdgeKind?.Metadata)
             .OfType<IProperty>();
@@ -607,6 +624,8 @@ internal sealed class GraphWorksetDescriptor
         selected.ExceptWith(locator);
         var result = new List<(TProperty Origin, string Alias)>(locator.Count + selected.Count);
 
+        // WHY: Assign physical locator aliases from their exact indexed positions before appending extra fields.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < locator.Count; index++)
         {
             result.Add((locator[index], "L" + index.ToString(CultureInfo.InvariantCulture)));
@@ -616,6 +635,8 @@ internal sealed class GraphWorksetDescriptor
             .OrderBy(property => property.Name, StringComparer.Ordinal)
             .ToArray();
 
+        // WHY: Assign sorted extra fields their exact positional aliases after the physical locator fields.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < extras.Length; index++)
         {
             result.Add((extras[index], "P" + index.ToString(CultureInfo.InvariantCulture)));
@@ -628,10 +649,9 @@ internal sealed class GraphWorksetDescriptor
     internal static Type AddressCarrierType(
         IReadOnlyProperty origin,
         bool nullable
-    ) =>
-        nullable && origin.ClrType.IsValueType && Nullable.GetUnderlyingType(origin.ClrType) is null
-            ? typeof(Nullable<>).MakeGenericType(origin.ClrType)
-            : origin.ClrType;
+    ) => nullable && origin.ClrType.IsValueType && Nullable.GetUnderlyingType(origin.ClrType) is null
+        ? typeof(Nullable<>).MakeGenericType(origin.ClrType)
+        : origin.ClrType;
 
     /// <summary>Validates the declared address-carrier layout against its source mapping.</summary>
     internal void ValidateAddresses(
@@ -913,33 +933,30 @@ internal sealed class GraphWorksetDescriptor
     private static RelationalTypeMapping AddressMapping(
         IProperty property,
         ITypeMappingSource? mappings
-    ) =>
-        (property.FindTypeMapping() ?? mappings?.FindMapping(property)) as RelationalTypeMapping
+    ) => (property.FindTypeMapping() ?? mappings?.FindMapping(property)) as RelationalTypeMapping
         ?? throw Invalid("A physical address carrier requires an actual qualified relational property mapping.");
 
     private static bool SameCodec(
         ValueConverter? expected,
         ValueConverter? actual
-    ) =>
-        expected is null
-            ? actual is null
-            : actual is not null
-            && expected.ModelClrType == actual.ModelClrType
-            && expected.ProviderClrType == actual.ProviderClrType
-            && GraphDeclarationMerge.Equivalent(
-                expected.ConvertToProviderExpression,
-                actual.ConvertToProviderExpression)
-            && GraphDeclarationMerge.Equivalent(
-                expected.ConvertFromProviderExpression,
-                actual.ConvertFromProviderExpression);
+    ) => expected is null
+        ? actual is null
+        : actual is not null
+        && expected.ModelClrType == actual.ModelClrType
+        && expected.ProviderClrType == actual.ProviderClrType
+        && GraphDeclarationMerge.Equivalent(
+            expected.ConvertToProviderExpression,
+            actual.ConvertToProviderExpression)
+        && GraphDeclarationMerge.Equivalent(
+            expected.ConvertFromProviderExpression,
+            actual.ConvertFromProviderExpression);
 
     /// <summary>Names one query-only scalar carrier without introducing a Host or installed storage address.</summary>
     internal static string LiteralEntityName(
         string identity,
         string sourcePath,
         string slot
-    ) =>
-        Name(identity) + ":Literal:" + Name(sourcePath + "\0" + slot);
+    ) => Name(identity) + ":Literal:" + Name(sourcePath + "\0" + slot);
 
     /// <summary>Shares native scalar qualification between carrier reuse and manifest anchor selection.</summary>
     internal static bool MatchesLiteral(
@@ -995,20 +1012,18 @@ internal sealed class GraphWorksetDescriptor
     /// <summary>Shares exact bound key-slot origins with qualified carrier construction.</summary>
     internal static IEnumerable<(string Slot, GraphBoundKey Key)> KeySlots(
         GraphBoundSource source
-    ) =>
-        KeySlots<GraphBoundKey, GraphBoundRole>(
-            [source.GraphKey, source.Key, source.SourceKey, source.TargetKey],
-            source.Roles,
-            static role => role.KeyBinding);
+    ) => KeySlots<GraphBoundKey, GraphBoundRole>(
+        [source.GraphKey, source.Key, source.SourceKey, source.TargetKey],
+        source.Roles,
+        static role => role.KeyBinding);
 
     /// <summary>Shares the same key-slot origins with generated-model anchor publication.</summary>
     internal static IEnumerable<(string Slot, GraphKeyDescriptor Key)> KeySlots(
         GraphSourceDescriptor source
-    ) =>
-        KeySlots<GraphKeyDescriptor, GraphRoleDescriptor>(
-            [source.GraphKey, source.Key, source.SourceKey, source.TargetKey],
-            source.Roles,
-            static role => role.KeyBinding);
+    ) => KeySlots<GraphKeyDescriptor, GraphRoleDescriptor>(
+        [source.GraphKey, source.Key, source.SourceKey, source.TargetKey],
+        source.Roles,
+        static role => role.KeyBinding);
 
     private static IEnumerable<(string Slot, TKey Key)> KeySlots<TKey, TRole>(
         IReadOnlyList<TKey?> keys,
@@ -1047,8 +1062,11 @@ internal sealed class GraphWorksetDescriptor
             return null;
         }
 
-        foreach (var source in definition.Sources)
+        // WHY: Search the indexed source description for this exact key's original literal carrier.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < definition.Sources.Count; index++)
         {
+            var source = definition.Sources[index];
             foreach (var candidate in KeySlots(source))
             {
                 if (!ReferenceEquals(candidate.Key, key))
@@ -1124,6 +1142,8 @@ internal sealed class GraphWorksetDescriptor
         Components(query, "G", graph);
         Components(query, "K", key);
 
+        // WHY: Inspect indexed sources for the existing Edge address carriers and their complete locators.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < sources.Count; sourceIndex++)
         {
             var source = sources[sourceIndex];
@@ -1166,7 +1186,7 @@ internal sealed class GraphWorksetDescriptor
             ?? throw Invalid("An installed workset owner has no complete operation identity.");
 
         if (!physicalScope.SequenceEqual(scope)
-            && !(physicalScope.Length == 1 && physicalScope[0] == "OperationId"))
+            && !(physicalScope is ["OperationId"]))
         {
             throw Invalid("An installed workset owner changed its qualified operation identity.");
         }
@@ -1337,8 +1357,7 @@ internal sealed class GraphWorksetDescriptor
 
     private static GraphMappingException Invalid(
         string message
-    ) =>
-        new(GraphMappingFailureReason.InvalidManifest, message);
+    ) => new(GraphMappingFailureReason.InvalidManifest, message);
 
     internal static string Name(
         string identity

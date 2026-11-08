@@ -67,9 +67,8 @@ internal static class MySqlGraphRecursiveQualification
             ? new[] { nodes[0], edges[0] }
             : new[] { nodes[0], edges[0], instances[0] };
 
-        for (var index = 0; index < consumed.Length; index++)
+        foreach (var source in consumed)
         {
-            var source = consumed[index];
             var metadata = source.Metadata;
 
             if (source.Roles.Any(role => role.Kind is GraphRoleKind.SourceFilter)

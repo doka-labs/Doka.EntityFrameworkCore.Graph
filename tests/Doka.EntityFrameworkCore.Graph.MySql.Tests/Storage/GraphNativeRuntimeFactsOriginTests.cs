@@ -5,8 +5,11 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Qualifies each authoritative runtime reader independently of Host result substitution.</summary>
 public sealed class GraphNativeRuntimeFactsOriginTests
 {
-    private const string CatalogSql = "SELECT TABLE_NAME FROM information_schema.TABLES "
-        + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @catalogTable";
+    private const string CatalogSql = """
+        SELECT TABLE_NAME
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @catalogTable
+        """;
 
     private readonly GraphDatabaseFixture _fixture;
 
@@ -25,6 +28,8 @@ public sealed class GraphNativeRuntimeFactsOriginTests
             var result = new TheoryData<string, string, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 foreach (var reader in new[] { "runtime", "state", "engine" })
@@ -48,6 +53,8 @@ public sealed class GraphNativeRuntimeFactsOriginTests
             var result = new TheoryData<string, string, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 foreach (var stage in new[] { "initialized", "executing" })
@@ -659,8 +666,7 @@ public sealed class GraphNativeRuntimeFactsOriginTests
 
         public override Task<bool> NextResultAsync(
             CancellationToken cancellationToken
-        ) =>
-            _inner.NextResultAsync(cancellationToken);
+        ) => _inner.NextResultAsync(cancellationToken);
 
         public override bool GetBoolean(
             int ordinal
@@ -676,8 +682,7 @@ public sealed class GraphNativeRuntimeFactsOriginTests
             byte[]? buffer,
             int bufferOffset,
             int length
-        ) =>
-            _inner.GetBytes(ordinal, offset, buffer, bufferOffset, length);
+        ) => _inner.GetBytes(ordinal, offset, buffer, bufferOffset, length);
 
         public override char GetChar(
             int ordinal
@@ -689,8 +694,7 @@ public sealed class GraphNativeRuntimeFactsOriginTests
             char[]? buffer,
             int bufferOffset,
             int length
-        ) =>
-            _inner.GetChars(ordinal, offset, buffer, bufferOffset, length);
+        ) => _inner.GetChars(ordinal, offset, buffer, bufferOffset, length);
 
         public override string GetDataTypeName(
             int ordinal
@@ -756,8 +760,7 @@ public sealed class GraphNativeRuntimeFactsOriginTests
             int ordinal
         ) => _inner.IsDBNull(ordinal);
 
-        public override IEnumerator GetEnumerator() =>
-            ((IEnumerable)_inner).GetEnumerator();
+        public override IEnumerator GetEnumerator() => ((IEnumerable)_inner).GetEnumerator();
 
         public override async ValueTask DisposeAsync()
         {

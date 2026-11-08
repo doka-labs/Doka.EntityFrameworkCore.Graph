@@ -44,8 +44,7 @@ internal static class GraphRelationalFeatureDecoding
     internal static GraphTimeWindow DecodeWindow(
         object? start,
         object? end
-    ) =>
-        new(StoredUtc((DateTime?)start), StoredUtc((DateTime?)end));
+    ) => new(StoredUtc((DateTime?)start), StoredUtc((DateTime?)end));
 
     /// <summary>Reconstructs one raw section; complete profile validation remains at its consumer's boundary.</summary>
     internal static GraphDurationSection DecodeSection(
@@ -107,9 +106,8 @@ internal static class GraphRelationalFeatureDecoding
 
         Expression cleared = Expression.Constant(assignments.Length != 0);
 
-        for (var index = 0; index < assignments.Length; index++)
+        foreach (var role in assignments)
         {
-            var role = assignments[index];
             var property = role.Properties.Single();
             var expected = role.Constant
                 ?? throw new GraphMappingException(
@@ -151,11 +149,18 @@ internal static class GraphRelationalFeatureDecoding
                 GraphRecurrencePreparation.Prepare(periodic, policy),
                 null,
                 exceptions),
-            GraphRecurrence.Calendar calendar when calendar.Pattern is not null
-                && calendar.Window is not null
-                && calendar.ClockResolution is not null
-                && calendar.TimeZoneId is { Length: > 0 }
-                && zone is not null
+            // WHY: Host-supplied public records can contain runtime nulls despite their annotations;
+            // these boundary checks must retain rejection before calendar preparation.
+            GraphRecurrence.Calendar
+                {
+                    // ReSharper disable once RedundantAlwaysMatchSubpattern
+                    Pattern: not null,
+                    // ReSharper disable once RedundantAlwaysMatchSubpattern
+                    Window: not null,
+                    // ReSharper disable once RedundantAlwaysMatchSubpattern
+                    ClockResolution: not null,
+                    TimeZoneId.Length: > 0,
+                } calendar when zone is not null
                 => new PreparedRecurrence(
                     null,
                     CalendarRecurrencePreparation.Prepare(calendar, zone, policy),

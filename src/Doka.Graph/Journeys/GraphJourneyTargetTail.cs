@@ -45,12 +45,9 @@ internal sealed class GraphJourneyTargetTail : IAsyncDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            if (!IsComplete)
-            {
-                throw new InvalidOperationException("Target-tail domains are not yet proved complete.");
-            }
-
-            return CollectionsMarshal.AsSpan(_windows);
+            return IsComplete
+                ? CollectionsMarshal.AsSpan(_windows)
+                : throw new InvalidOperationException("Target-tail domains are not yet proved complete.");
         }
     }
 

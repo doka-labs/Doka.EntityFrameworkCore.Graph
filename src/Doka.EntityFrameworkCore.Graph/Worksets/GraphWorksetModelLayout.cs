@@ -153,22 +153,20 @@ internal static class GraphWorksetModelLayout
     internal static string[] ScopeColumns(
         IReadOnlyEntityType row,
         GraphWorksetIdentityLayout layout
-    ) =>
-        layout.ScopeKeyed
-            ? LogicalScope(row)
-            : ["OperationId"];
+    ) => layout.ScopeKeyed
+        ? LogicalScope(row)
+        : ["OperationId"];
 
     /// <summary>Names the complete identity chosen for the ordinary private frontier rows.</summary>
     internal static string[] RowIdentityColumns(
         IReadOnlyEntityType row,
         GraphWorksetIdentityLayout layout
-    ) =>
-        ScopeColumns(row, layout)
-            .Concat(
-                layout.IdentityKeyed
-                    ? Columns(row, "K")
-                    : ["Sequence"])
-            .ToArray();
+    ) => ScopeColumns(row, layout)
+        .Concat(
+            layout.IdentityKeyed
+                ? Columns(row, "K")
+                : ["Sequence"])
+        .ToArray();
 
     private static string[] LogicalScope(
         IReadOnlyEntityType row

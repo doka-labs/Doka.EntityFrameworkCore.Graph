@@ -72,19 +72,13 @@ public readonly struct SimpleEdgeKey<TNodeKey> : IEquatable<SimpleEdgeKey<TNodeK
     public static bool operator ==(
         SimpleEdgeKey<TNodeKey> left,
         SimpleEdgeKey<TNodeKey> right
-    )
-    {
-        return left.Equals(right);
-    }
+    ) => left.Equals(right);
 
     /// <summary>Compares simple-edge identity for inequality using CLR node-key equality.</summary>
     public static bool operator !=(
         SimpleEdgeKey<TNodeKey> left,
         SimpleEdgeKey<TNodeKey> right
-    )
-    {
-        return !left.Equals(right);
-    }
+    ) => !left.Equals(right);
 
     /// <summary>Uses complete endpoint equality rather than inventing an ordering over host keys.</summary>
     /// <remarks>The constrained comparer preserves concrete default dispatch and arbitrary mapped equality.</remarks>

@@ -44,18 +44,17 @@ internal static class GraphQueryPageBasisSchema
         // reject equivalent native numeric domains; text order is independently excluded by qualification.
         var type = name?.ToUpperInvariant() ?? "";
 
-        return type.Contains("INT", StringComparison.Ordinal)
-            ? "INTEGER"
-            : type.Contains("CHAR", StringComparison.Ordinal)
-            || type.Contains("CLOB", StringComparison.Ordinal)
-            || type.Contains("TEXT", StringComparison.Ordinal)
-                ? "TEXT"
-                : type.Length == 0 || type.Contains("BLOB", StringComparison.Ordinal)
-                    ? "BLOB"
-                    : type.Contains("REAL", StringComparison.Ordinal)
-                    || type.Contains("FLOA", StringComparison.Ordinal)
-                    || type.Contains("DOUB", StringComparison.Ordinal)
-                        ? "REAL"
-                        : "NUMERIC";
+        return true switch
+        {
+            _ when type.Contains("INT", StringComparison.Ordinal) => "INTEGER",
+            _ when type.Contains("CHAR", StringComparison.Ordinal)
+                || type.Contains("CLOB", StringComparison.Ordinal)
+                || type.Contains("TEXT", StringComparison.Ordinal) => "TEXT",
+            _ when type.Length == 0 || type.Contains("BLOB", StringComparison.Ordinal) => "BLOB",
+            _ when type.Contains("REAL", StringComparison.Ordinal)
+                || type.Contains("FLOA", StringComparison.Ordinal)
+                || type.Contains("DOUB", StringComparison.Ordinal) => "REAL",
+            _ => "NUMERIC",
+        };
     }
 }

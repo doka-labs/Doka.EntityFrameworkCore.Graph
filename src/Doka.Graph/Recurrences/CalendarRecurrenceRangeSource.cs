@@ -13,7 +13,7 @@ internal sealed class CalendarRecurrenceRangeSource : CalendarOccurrenceCursor, 
         CancellationToken cancellationToken
     ) => HasOccurrenceFor(cancellationToken);
 
-    public GraphRecurrenceSegment ReadNext() => ReadNextFor(default);
+    public GraphRecurrenceSegment ReadNext() => ReadNextFor(CancellationToken.None);
 
     public GraphRecurrenceSegment ReadNextFor(
         CancellationToken cancellationToken
@@ -31,6 +31,5 @@ internal sealed class CalendarRecurrenceRangeSource : CalendarOccurrenceCursor, 
     public void SkipBeforeFor(
         long endExclusive,
         CancellationToken cancellationToken
-    )
-        => SkipOccurrencesBeforeFor(endExclusive, cancellationToken);
+    ) => SkipOccurrencesBeforeFor(endExclusive, cancellationToken);
 }

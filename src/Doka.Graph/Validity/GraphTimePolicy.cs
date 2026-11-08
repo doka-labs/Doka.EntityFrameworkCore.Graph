@@ -77,16 +77,13 @@ public sealed class GraphTimePolicy
 
         var converted = _inputConverter(value);
 
-        if (converted.Kind is not DateTimeKind.Utc)
-        {
-            throw new GraphTimeException(
+        return converted.Kind is not DateTimeKind.Utc
+            ? throw new GraphTimeException(
                 GraphTimeFailureReason.ConverterDidNotReturnUtc,
                 "The graph input converter must return a UTC DateTime.",
                 value,
-                converted);
-        }
-
-        return converted;
+                converted)
+            : converted;
     }
 
     /// <summary>Uses an offset input's definite UTC moment without reinterpreting it or reducing ticks.</summary>
@@ -107,13 +104,9 @@ public sealed class GraphTimePolicy
         var utc = ToUtc(value);
         var normalized = ProjectPrecision(utc);
 
-        if (PrecisionLoss is GraphTimePrecisionLoss.Reject
-            && utc.Ticks != normalized.Ticks)
-        {
-            throw CreatePrecisionLoss(value, normalized);
-        }
-
-        return normalized;
+        return PrecisionLoss is GraphTimePrecisionLoss.Reject && utc.Ticks != normalized.Ticks
+            ? throw CreatePrecisionLoss(value, normalized)
+            : normalized;
     }
 
     /// <summary>Converts and validates one interval before it can contribute to availability.</summary>
@@ -185,18 +178,13 @@ public sealed class GraphTimePolicy
             }
         }
 
-        if (normalizedStart is { } storedStart
-            && normalizedEnd is { } storedEnd
-            && storedStart == storedEnd)
-        {
-            throw new GraphTimeException(
+        return normalizedStart is { } storedStart && normalizedEnd is { } storedEnd && storedStart == storedEnd
+            ? throw new GraphTimeException(
                 GraphTimeFailureReason.CollapsedWindow,
                 "The graph window becomes empty at the declared stored precision.",
                 originalWindow: window,
-                effectiveWindow: normalized);
-        }
-
-        return normalized;
+                effectiveWindow: normalized)
+            : normalized;
     }
 
     /// <summary>Projects an already interpreted UTC value without calling an input converter again.</summary>

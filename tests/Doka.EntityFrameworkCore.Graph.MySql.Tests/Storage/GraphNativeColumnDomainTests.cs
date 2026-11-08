@@ -19,8 +19,13 @@ public sealed class GraphNativeColumnDomainTests
         {
             var cases = new TheoryData<string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias);
             }
 
@@ -35,8 +40,13 @@ public sealed class GraphNativeColumnDomainTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var facet in new[] { "collation", "charset", "unsigned", "precision" })
                 {
                     cases.Add(target.Alias, facet);
@@ -54,8 +64,13 @@ public sealed class GraphNativeColumnDomainTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var mode in new[] { "witness", "range", "rollback" })
                 {
                     cases.Add(target.Alias, mode);
@@ -73,8 +88,13 @@ public sealed class GraphNativeColumnDomainTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -216,16 +236,14 @@ public sealed class GraphNativeColumnDomainTests
             .Origins
             .ToList()
             .FindIndex(item => item.Uses.Any(origin =>
-                origin is GraphPrivateProofSchema.ForeignKeyOrigin foreign
-                && foreign.Dependent.Name == nameof(DomainEdge.FromCode)));
+                origin is GraphPrivateProofSchema.ForeignKeyOrigin { Dependent.Name: nameof(DomainEdge.FromCode) }));
 
         var use = binding
             .Origins[coordinate]
             .Uses
             .ToList()
             .FindIndex(origin =>
-                origin is GraphPrivateProofSchema.ForeignKeyOrigin foreign
-                && foreign.Dependent.Name == nameof(DomainEdge.FromCode));
+                origin is GraphPrivateProofSchema.ForeignKeyOrigin { Dependent.Name: nameof(DomainEdge.FromCode) });
 
         var projected = GraphPrivateProofSchema.Project(binding, coordinate, use, true);
         var original = projected.Property!;
@@ -328,11 +346,12 @@ public sealed class GraphNativeColumnDomainTests
             cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        var column = facet is "unsigned"
-            ? nameof(DomainOwner.Number)
-            : facet is "precision"
-                ? nameof(DomainOwner.Amount)
-                : nameof(DomainOwner.Text);
+        var column = facet switch
+        {
+            "unsigned" => nameof(DomainOwner.Number),
+            "precision" => nameof(DomainOwner.Amount),
+            _ => nameof(DomainOwner.Text),
+        };
 
         var type = facet switch
         {
@@ -368,21 +387,15 @@ public sealed class GraphNativeColumnDomainTests
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "ALTER TABLE "
-                + privateTable.Address
-                + " DROP FOREIGN KEY "
-                + helper.DelimitIdentifier(name),
+                $$"""
+                ALTER TABLE {{privateTable.Address}} DROP FOREIGN KEY {{helper.DelimitIdentifier(name)}}
+                """,
                 cancellationToken);
         }
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "ALTER TABLE "
-            + table.Address
-            + " MODIFY "
-            + table.Column(table.Property(column))
-            + " "
-            + type,
+            $$"""ALTER TABLE {{table.Address}} MODIFY {{table.Column(table.Property(column))}} {{type}}""",
             cancellationToken);
 
         await using var host = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -666,12 +679,21 @@ public sealed class GraphNativeColumnDomainTests
             failure = Record.Exception(() =>
             {
                 using var relation = MySqlGraphNativeColumnFacts.Relation.ForPrivateUse(
+                    // WHY: Record.Exception completes this relation check before the frame and both column witnesses
+                    // are disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     frame,
                     definition,
                     binding,
                     coordinate,
                     use,
+                    // WHY: Record.Exception completes this relation check before the frame and both column witnesses
+                    // are disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     source,
+                    // WHY: Record.Exception completes this relation check before the frame and both column witnesses
+                    // are disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     targetColumns);
             });
         }
@@ -753,7 +775,12 @@ public sealed class GraphNativeColumnDomainTests
             cancellationToken);
 
         // Act
-        var failure = Record.Exception(() => columns.RequireCurrent(otherFrame));
+        // WHY: Record.Exception finishes this foreign-frame check before either owner or the column witness is
+        // disposed.
+        // ReSharper disable once AccessToDisposedClosure
+        var failure = Record.Exception(() => columns.RequireCurrent(
+            // ReSharper disable once AccessToDisposedClosure
+            otherFrame));
         columns.Dispose();
         range.Dispose();
         await frame.CompleteAsync(cancellationToken);

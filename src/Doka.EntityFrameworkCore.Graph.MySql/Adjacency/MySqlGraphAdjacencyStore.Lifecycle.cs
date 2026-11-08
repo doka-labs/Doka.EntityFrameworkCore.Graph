@@ -27,6 +27,9 @@ internal static partial class MySqlGraphAdjacencyStore
                 .ConfigureAwait(false)
             : null;
 
+        // WHY: PutLifecycleNodeAsync walks protection.GenerationState.Generations in stored order, completing each
+        // native operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < protection.GenerationState.Generations.Count; index++)
         {
             _ = birth is not null
@@ -72,6 +75,9 @@ internal static partial class MySqlGraphAdjacencyStore
 
         var table = protection.Table(GraphAdjacencyTableRole.CompactNode);
 
+        // WHY: RemoveLifecycleNodeAsync walks protection.GenerationState.Generations in stored order, completing each
+        // native operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < protection.GenerationState.Generations.Count; index++)
         {
             var generation = protection.GenerationState.Generations[index];
@@ -141,21 +147,21 @@ internal static partial class MySqlGraphAdjacencyStore
     internal static ValueTask ClearGenerationRowsAsync(
         MySqlGraphWriteProtection protection,
         ulong generation,
-        CancellationToken token
+        CancellationToken cancellationToken
     ) => GraphAdjacencyMaintenance.RetireAsync(
         new NativeRetirementRows(protection, generation),
         GraphAdjacencyRetirementScope.DerivedRows,
-        token);
+        cancellationToken);
 
     /// <summary>Withdraws a nonactive target through the same dependency-ordered retirement protocol.</summary>
     internal static ValueTask RetireGenerationAsync(
         MySqlGraphWriteProtection protection,
         ulong generation,
-        CancellationToken token
+        CancellationToken cancellationToken
     ) => GraphAdjacencyMaintenance.RetireAsync(
         new NativeRetirementRows(protection, generation),
         GraphAdjacencyRetirementScope.Generation,
-        token);
+        cancellationToken);
 
     /// <summary>Retires addressed native rows while retaining count/readback guarantees at the boundary.</summary>
     private readonly struct NativeRetirementRows : IGraphAdjacencyRetirementRows
@@ -179,7 +185,7 @@ internal static partial class MySqlGraphAdjacencyStore
 
         /// <inheritdoc />
         public async ValueTask<GraphAdjacencyFenceEvidence> WithdrawScopeFencesAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var header = _protection.Table(GraphAdjacencyTableRole.Scope);
@@ -196,11 +202,11 @@ internal static partial class MySqlGraphAdjacencyStore
             }
 
             var changed = await header
-                .UpdateAsync(_protection, scope, fences, token)
+                .UpdateAsync(_protection, scope, fences, cancellationToken)
                 .ConfigureAwait(false);
 
             var matches = changed == 1
-                && await ExistsAsync(_protection, header, cleared, token)
+                && await ExistsAsync(_protection, header, cleared, cancellationToken)
                     .ConfigureAwait(false);
 
             return new GraphAdjacencyFenceEvidence(
@@ -215,14 +221,14 @@ internal static partial class MySqlGraphAdjacencyStore
 
         // WHY: This branch refuses the optional bulk shortcut without work; token-aware role retirement follows.
         public ValueTask<bool> TryClearDerivedRowsAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         ) => ValueTask.FromResult(false);
 
         /// <inheritdoc />
         public async ValueTask<GraphAdjacencyDeleteEvidence> DeleteRoleAsync(
             GraphAdjacencyTableRole role,
             bool observeAbsence,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var table = _protection.Table(role);
@@ -234,14 +240,14 @@ internal static partial class MySqlGraphAdjacencyStore
             }
 
             var removed = await table
-                .DeleteAsync(_protection, address, token)
+                .DeleteAsync(_protection, address, cancellationToken)
                 .ConfigureAwait(false);
 
             var proof = GraphAdjacencyEffectProof.ExactProtectedStatement;
 
             if (observeAbsence)
             {
-                proof = await ExistsAsync(_protection, table, address, token)
+                proof = await ExistsAsync(_protection, table, address, cancellationToken)
                     .ConfigureAwait(false)
                     ? GraphAdjacencyEffectProof.Unproven
                     : GraphAdjacencyEffectProof.Readback;

@@ -22,8 +22,7 @@ internal sealed class SqlServerGraphModelPolicy
     /// <inheritdoc />
     public override bool IsServerIdentity(
         IConventionProperty property
-    ) =>
-        property.GetValueGenerationStrategy() is SqlServerValueGenerationStrategy.IdentityColumn;
+    ) => property.GetValueGenerationStrategy() is SqlServerValueGenerationStrategy.IdentityColumn;
 
     /// <inheritdoc />
     protected override GraphTimePrecision QualifyTimeMapping(
@@ -56,7 +55,7 @@ internal sealed class SqlServerGraphModelPolicy
         return storeBase switch
         {
             "varchar" or "nvarchar" or "varbinary" =>
-                GraphRelationalMappingFamily.JoinSized(mappings, storeBase, storeBase + "(max)"),
+                GraphRelationalMappingFamily.JoinSized(mappings, storeBase, $$"""{{storeBase}}(max)"""),
             "decimal" or "numeric" => GraphRelationalMappingFamily.JoinDecimal(mappings, storeBase, 38),
             _ => GraphRelationalMappingFamily.RequireIdenticalStoreTypes(mappings),
         };

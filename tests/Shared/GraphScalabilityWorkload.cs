@@ -83,7 +83,7 @@ internal static class GraphScalabilityWorkload
         DbContext host,
         int edges,
         bool postgres,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sql = host.GetService<ISqlGenerationHelper>();
@@ -98,50 +98,37 @@ internal static class GraphScalabilityWorkload
         {
             await host.Database.ExecuteSqlInterpolatedAsync(
                 $"INSERT INTO \"ScaleInstances\" (\"Id\") VALUES ({Instance})",
-                token);
+                cancellationToken);
         }
         else
         {
             await host.Database.ExecuteSqlInterpolatedAsync(
                 $"INSERT INTO `ScaleInstances` (`Id`) VALUES ({Instance})",
-                token);
+                cancellationToken);
         }
 
         var numbers = postgres
             ? "SELECT generate_series(1, {0}) AS n"
             : MySqlNumbers();
 
-        var nodeInsert = "INSERT INTO "
-            + nodes
-            + " ("
-            + graph
-            + ","
-            + id
-            + ") SELECT 1,n FROM ("
-            + numbers
-            + ") AS scale_numbers WHERE n <= {0}";
+        var nodeInsert = $$"""
+            INSERT INTO {{nodes}} ({{graph}},{{id}})
+            SELECT 1,n FROM ({{numbers}}) AS scale_numbers
+            WHERE n <= {0}
+            """;
 
         // WHY: All SQL identifiers are fixed fixture names delimited by the executing provider;
         // the population size is a command parameter, not interpolated executable SQL.
-        await host.Database.ExecuteSqlRawAsync(nodeInsert, new object[] { edges + 4 }, token);
-        var edgeInsert = "INSERT INTO "
-            + originals
-            + " ("
-            + graph
-            + ","
-            + id
-            + ","
-            + source
-            + ","
-            + target
-            + ","
-            + payload
-            + ") SELECT 1,n,CASE WHEN n=1 THEN 1 WHEN n=2 THEN 2 ELSE n+3 END,"
-            + "CASE WHEN n=1 THEN 2 WHEN n=2 THEN 3 ELSE 5 END,'seed' FROM ("
-            + numbers
-            + ") AS scale_numbers WHERE n <= {0}";
+        await host.Database.ExecuteSqlRawAsync(nodeInsert, new object[] { edges + 4 }, cancellationToken);
+        var edgeInsert = $$"""
+            INSERT INTO {{originals}} ({{graph}},{{id}},{{source}},{{target}},{{payload}})
+            SELECT 1,n,CASE WHEN n=1 THEN 1 WHEN n=2 THEN 2 ELSE n+3 END,
+                CASE WHEN n=1 THEN 2 WHEN n=2 THEN 3 ELSE 5 END,'seed'
+            FROM ({{numbers}}) AS scale_numbers
+            WHERE n <= {0}
+            """;
 
-        await host.Database.ExecuteSqlRawAsync(edgeInsert, new object[] { edges }, token);
+        await host.Database.ExecuteSqlRawAsync(edgeInsert, new object[] { edges }, cancellationToken);
     }
 
     /// <summary>Runs public reads, original writers and coordinated persistence in one Host frame.</summary>
@@ -152,12 +139,12 @@ internal static class GraphScalabilityWorkload
         IsolationLevel isolation,
         Func<CancellationToken, Task<IReadOnlyDictionary<string, long>>>? nativeSnapshot,
         List<GraphScaleStage>? stages,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         Action<GraphScaleStage>? completedStage = null,
         bool commit = true
     )
     {
-        await using var transaction = await host.Database.BeginTransactionAsync(isolation, token);
+        await using var transaction = await host.Database.BeginTransactionAsync(isolation, cancellationToken);
         var graph = host
             .Graph<GraphScalabilityAccess>()
             .InGraph(Instance)
@@ -169,57 +156,61 @@ internal static class GraphScalabilityWorkload
             {
                 await graph
                     .Maintenance()
-                    .RebuildAsync(token);
+                    .RebuildAsync(cancellationToken);
             }
             else
             {
                 await ObserveAsync(
                     "initial-public-rebuild",
-                    async callbackToken =>
+                    async callbackCancellationToken =>
                     {
                         await graph
                             .Maintenance()
-                            .RebuildAsync(callbackToken);
+                            .RebuildAsync(callbackCancellationToken);
 
                         return true;
                     },
-                    token
+                    cancellationToken
                 );
             }
         }
 
         var cold = nativeSnapshot is null
-            ? await ReadAsync(graph, token)
-            : await ObserveAsync("cold-read", callbackToken => ReadAsync(graph, callbackToken), token);
+            ? await ReadAsync(graph, cancellationToken)
+            : await ObserveAsync("cold-read",
+                callbackCancellationToken => ReadAsync(graph, callbackCancellationToken),
+                cancellationToken);
 
         var warm = nativeSnapshot is null
-            ? await ReadAsync(graph, token)
-            : await ObserveAsync("warm-read", callbackToken => ReadAsync(graph, callbackToken), token);
+            ? await ReadAsync(graph, cancellationToken)
+            : await ObserveAsync("warm-read",
+                callbackCancellationToken => ReadAsync(graph, callbackCancellationToken),
+                cancellationToken);
 
         var populatedCount = nativeSnapshot is null
             ? await graph
                 .IncomingNeighborsOf(5L)
-                .LongCountAsync(token)
+                .LongCountAsync(cancellationToken)
             : await ObserveAsync(
                 "large-native-neighbor-count",
-                callbackToken => graph
+                callbackCancellationToken => graph
                     .IncomingNeighborsOf(5L)
-                    .LongCountAsync(callbackToken),
-                token
+                    .LongCountAsync(callbackCancellationToken),
+                cancellationToken
             );
 
         var populationPage = nativeSnapshot is null
             ? await graph
                 .IncomingNeighborsOf(5L)
                 .OrderBy(row => row.Key)
-                .ToPageAsync(new GraphPageRequest.Offset(0, 50, IncludeCount: true), token)
+                .ToPageAsync(new GraphPageRequest.Offset(0, 50, IncludeCount: true), cancellationToken)
             : await ObserveAsync(
                 "large-native-neighbor-page",
-                callbackToken => graph
+                callbackCancellationToken => graph
                     .IncomingNeighborsOf(5L)
                     .OrderBy(row => row.Key)
-                    .ToPageAsync(new GraphPageRequest.Offset(0, 50, IncludeCount: true), callbackToken),
-                token
+                    .ToPageAsync(new GraphPageRequest.Offset(0, 50, IncludeCount: true), callbackCancellationToken),
+                cancellationToken
             );
 
         var localKey = (long)edges + 1;
@@ -229,42 +220,42 @@ internal static class GraphScalabilityWorkload
                 .AddNamedEdgeAsync(
                     localKey,
                     new EdgeInput<long>(1L, 3L),
-                    token)
+                    cancellationToken)
             : await ObserveAsync(
                 "local-add",
-                callbackToken => graph
+                callbackCancellationToken => graph
                     .Mutations()
                     .AddNamedEdgeAsync(
                         localKey,
                         new EdgeInput<long>(1L, 3L),
-                        callbackToken),
-                token
+                        callbackCancellationToken),
+                cancellationToken
             );
 
         var localPath = nativeSnapshot is null
             ? await graph
                 .PathsBetween(1L, 3L)
-                .ShortestAsync(token)
+                .ShortestAsync(cancellationToken)
             : await ObserveAsync(
                 "read-after-local-add",
-                callbackToken => graph
+                callbackCancellationToken => graph
                     .PathsBetween(1L, 3L)
-                    .ShortestAsync(callbackToken),
-                token
+                    .ShortestAsync(callbackCancellationToken),
+                cancellationToken
             );
 
         var localRemove = nativeSnapshot is null
             ? await graph
                 .Mutations()
                 .Edge(localKey)
-                .RemoveAsync(token)
+                .RemoveAsync(cancellationToken)
             : await ObserveAsync(
                 "local-remove",
-                callbackToken => graph
+                callbackCancellationToken => graph
                     .Mutations()
                     .Edge(localKey)
-                    .RemoveAsync(callbackToken),
-                token
+                    .RemoveAsync(callbackCancellationToken),
+                cancellationToken
             );
 
         var hostOriginal = new GraphScaleEdge
@@ -278,65 +269,70 @@ internal static class GraphScalabilityWorkload
 
         host.Add(hostOriginal);
         var hostAdd = nativeSnapshot is null
-            ? await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token)
+            ? await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken)
             : await ObserveAsync(
                 "host-add",
-                callbackToken => host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackToken),
-                token);
+                callbackCancellationToken =>
+                    host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken),
+                cancellationToken);
 
         var hostVisible = nativeSnapshot is null
-            ? await graph.CanReachAsync(3L, 1L, token)
+            ? await graph.CanReachAsync(3L, 1L, cancellationToken)
             : await ObserveAsync(
                 "read-after-host-add",
-                callbackToken => graph.CanReachAsync(3L, 1L, callbackToken),
-                token
+                callbackCancellationToken => graph.CanReachAsync(3L, 1L, callbackCancellationToken),
+                cancellationToken
             );
 
         hostOriginal.Target = 2L;
         var hostUpdate = nativeSnapshot is null
-            ? await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token)
+            ? await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken)
             : await ObserveAsync(
                 "host-endpoint-update",
-                callbackToken => host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackToken),
-                token);
+                callbackCancellationToken =>
+                    host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken),
+                cancellationToken);
 
         var replacementVisible = nativeSnapshot is null
-            ? await graph.CanReachAsync(3L, 2L, token)
+            ? await graph.CanReachAsync(3L, 2L, cancellationToken)
             : await ObserveAsync(
                 "read-after-host-update",
-                callbackToken => graph.CanReachAsync(3L, 2L, callbackToken),
-                token
+                callbackCancellationToken => graph.CanReachAsync(3L, 2L, callbackCancellationToken),
+                cancellationToken
             );
 
         host.Remove(hostOriginal);
         var hostRemove = nativeSnapshot is null
-            ? await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token)
+            ? await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken)
             : await ObserveAsync(
                 "host-remove",
-                callbackToken => host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackToken),
-                token);
+                callbackCancellationToken =>
+                    host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken),
+                cancellationToken);
 
         host.ChangeTracker.Clear();
         var final = nativeSnapshot is null
-            ? await ReadAsync(graph, token)
-            : await ObserveAsync("final-read", callbackToken => ReadAsync(graph, callbackToken), token);
+            ? await ReadAsync(graph, cancellationToken)
+            : await ObserveAsync("final-read",
+                callbackCancellationToken => ReadAsync(graph, callbackCancellationToken),
+                cancellationToken);
 
         var authoritativeEdges = await host
             .Set<GraphScaleEdge>()
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var authoritativeNodes = await host
             .Set<GraphScaleNode>()
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         if (commit)
         {
-            await transaction.CommitAsync(token);
+            await transaction.CommitAsync(cancellationToken);
         }
         else
         {
             // WHY: BDN repeats an identical authoritative input; rollback also measures owned cleanup.
-            await transaction.RollbackAsync(token);
+            await transaction.RollbackAsync(cancellationToken);
         }
 
         return new GraphScaleOutcome(
@@ -364,16 +360,16 @@ internal static class GraphScalabilityWorkload
         async Task<T> ObserveAsync<T>(
             string name,
             Func<CancellationToken, Task<T>> operation,
-            CancellationToken localToken
+            CancellationToken localCancellationToken
         )
         {
             // WHY: The benchmark takes the direct-await branches; only structural tests collect stages.
             var snapshot = nativeSnapshot
                 ?? throw new InvalidOperationException("Native observation requires a snapshot source.");
 
-            var before = await snapshot(localToken);
-            var value = await operation(localToken);
-            var after = await snapshot(localToken);
+            var before = await snapshot(localCancellationToken);
+            var value = await operation(localCancellationToken);
+            var after = await snapshot(localCancellationToken);
             var delta = new Dictionary<string, long>(StringComparer.Ordinal);
 
             foreach (var item in after)
@@ -394,39 +390,37 @@ internal static class GraphScalabilityWorkload
 
     private static async Task<GraphScaleRead> ReadAsync(
         GraphScope<long, long, long> graph,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        var forward = await graph.CanReachAsync(1L, 3L, token);
-        var reverse = await graph.CanReachAsync(3L, 1L, token);
+        var forward = await graph.CanReachAsync(1L, 3L, cancellationToken);
+        var reverse = await graph.CanReachAsync(3L, 1L, cancellationToken);
         var path = await graph
             .PathsBetween(1L, 3L)
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         return new GraphScaleRead(forward, reverse, path.Path?.Count);
     }
 
     private static string MySqlNumbers()
     {
-        const string digits = "(SELECT 0 AS d UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 "
-            + "UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 "
-            + "UNION ALL SELECT 8 UNION ALL SELECT 9)";
+        const string digits = """
+            (SELECT 0 AS d UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3
+            UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7
+            UNION ALL SELECT 8 UNION ALL SELECT 9)
+            """;
 
         // WHY: Six finite digit relations seed 100,004 nodes without recursion-depth settings,
         // per-row network traffic or a persistent helper table on either MySQL family.
-        return "SELECT 1+a.d+10*b.d+100*c.d+1000*d.d+10000*e.d+100000*f.d AS n FROM "
-            + digits
-            + " a CROSS JOIN "
-            + digits
-            + " b CROSS JOIN "
-            + digits
-            + " c CROSS JOIN "
-            + digits
-            + " d CROSS JOIN "
-            + digits
-            + " e CROSS JOIN "
-            + digits
-            + " f";
+        return $"""
+            SELECT 1+a.d+10*b.d+100*c.d+1000*d.d+10000*e.d+100000*f.d AS n
+            FROM {digits} a
+            CROSS JOIN {digits} b
+            CROSS JOIN {digits} c
+            CROSS JOIN {digits} d
+            CROSS JOIN {digits} e
+            CROSS JOIN {digits} f
+            """;
     }
 }
 
@@ -494,8 +488,8 @@ internal static class GraphScaleExpectations
     {
         var mismatch = result switch
         {
-            { Cold: { Forward: false } } => "cold forward reachability",
-            { Cold: { Reverse: true } } => "cold reverse reachability",
+            { Cold.Forward: false } => "cold forward reachability",
+            { Cold.Reverse: true } => "cold reverse reachability",
             { Cold.Hops: not 2 } => "cold shortest hops",
             _ when result.Warm != result.Cold => "warm read",
             _ when result.Final != result.Cold => "final read",
@@ -521,6 +515,8 @@ internal static class GraphScaleExpectations
             return mismatch;
         }
 
+        // WHY: Compare each returned key with its expected ordinal and report the first mismatch.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < result.PageKeys.Length; index++)
         {
             if (result.PageKeys[index] != index + 6L)

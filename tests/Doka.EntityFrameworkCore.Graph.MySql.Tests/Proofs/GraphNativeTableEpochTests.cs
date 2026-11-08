@@ -230,7 +230,7 @@ public sealed class GraphNativeTableEpochTests
             MySqlGraphMutationScope scope,
             MySqlGraphMutationBoundary boundary,
             MySqlGraphMutationWitness witness,
-            CancellationToken cleanupToken
+            CancellationToken cleanupCancellationToken
         )
         {
             ReconciliationAttempts++;

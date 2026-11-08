@@ -19,8 +19,13 @@ public sealed class GraphBulkCorrelationDomainTests
         {
             var data = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 data.Add(target.Alias, false);
                 data.Add(target.Alias, true);
             }
@@ -40,18 +45,18 @@ public sealed class GraphBulkCorrelationDomainTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
-        await host.Database.ExecuteSqlRawAsync("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci", token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
+        await host.Database.ExecuteSqlRawAsync("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci", cancellationToken);
         var options = new GraphQueryOptions
         {
             Algorithms = new GraphAlgorithmOptions
@@ -82,14 +87,14 @@ public sealed class GraphBulkCorrelationDomainTests
 
         // Act
         await operation.ExecuteWithReferencesAsync(
-            async (references, cancellation) =>
+            async (references, callbackCancellationToken) =>
             {
                 selected = await references
                     .Where(row => row.Correlation == "alpha")
                     .Select(row => row.Edge.Target)
-                    .ToListAsync(cancellation);
+                    .ToListAsync(callbackCancellationToken);
             },
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(new long[] { 3 }, selected);
@@ -105,17 +110,17 @@ public sealed class GraphBulkCorrelationDomainTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var options = new GraphQueryOptions
         {
             Algorithms = new GraphAlgorithmOptions
@@ -150,22 +155,23 @@ public sealed class GraphBulkCorrelationDomainTests
             .CreateCommand();
 
         oracle.Transaction = transaction.GetDbTransaction();
-        oracle.CommandText = "SELECT CAST(1.123456789 AS " + mapping.StoreType + ") / 3.0";
-        var expected = Convert.ToDecimal(await oracle.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+        oracle.CommandText = $$"""SELECT CAST(1.123456789 AS {{mapping.StoreType}}) / 3.0""";
+        var expected = Convert.ToDecimal(await oracle.ExecuteScalarAsync(cancellationToken),
+            CultureInfo.InvariantCulture);
 
         // Act
         await operation.ExecuteWithReferencesAsync(
-            async (references, cancellation) =>
+            async (references, callbackCancellationToken) =>
             {
                 original = await references
                     .Select(row => row.Correlation)
-                    .ToListAsync(cancellation);
+                    .ToListAsync(callbackCancellationToken);
 
                 selected = await references
                     .Select(row => row.Correlation / 3m)
-                    .ToListAsync(cancellation);
+                    .ToListAsync(callbackCancellationToken);
             },
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(1.123456789m, Assert.Single(original));
@@ -182,17 +188,17 @@ public sealed class GraphBulkCorrelationDomainTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var options = new GraphQueryOptions
         {
             Algorithms = new GraphAlgorithmOptions
@@ -229,17 +235,17 @@ public sealed class GraphBulkCorrelationDomainTests
 
         // Act
         await operation.ExecuteWithReferencesAsync(
-            async (references, cancellation) =>
+            async (references, callbackCancellationToken) =>
             {
                 captured = await references
                     .Select(row => row.Correlation)
-                    .ToListAsync(cancellation);
+                    .ToListAsync(callbackCancellationToken);
 
                 selected = await references
                     .Where(row => row.Correlation == tiny)
-                    .LongCountAsync(cancellation);
+                    .LongCountAsync(callbackCancellationToken);
             },
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(values.Order(), captured.Order());

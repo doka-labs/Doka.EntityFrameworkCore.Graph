@@ -25,7 +25,7 @@ internal static class GraphRelationalMutationBoundaryRunner
         ArgumentNullException.ThrowIfNull(boundary);
         ArgumentNullException.ThrowIfNull(factory);
         TScope? scope = null;
-        Exception? primary = null;
+        Exception? primary;
         var disposalAttempted = false;
         var promotedCleanup = false;
 
@@ -70,12 +70,9 @@ internal static class GraphRelationalMutationBoundaryRunner
                 GraphReadCleanup.Throw(boundary.CleanupFailures[0]);
             }
 
-            if (!boundary.GatesReleased)
-            {
-                throw new InvalidOperationException("The native mutation did not release its owned gates.");
-            }
-
-            return result;
+            return boundary.GatesReleased
+                ? result
+                : throw new InvalidOperationException("The native mutation did not release its owned gates.");
         }
         catch (Exception failure)
         {
@@ -222,30 +219,23 @@ internal static class GraphRelationalMutationBoundaryRunner
         }
 
         var clean = boundary.CleanupFailures.Count == 0
-            && boundary.CloseCompleted
-            && boundary.GatesReleased
+            && boundary is { CloseCompleted: true, GatesReleased: true }
             && witness.AddressFailure is null;
 
-        if (clean
-            && reconciliation is GraphRelationalMutationReconciliation.ProtectedPrefixRestored
-            && boundary.HasQualifiedRollbackMarker
-            && boundary.MarkerRolledBack
-            && boundary.MarkerReleased)
+        return clean switch
         {
-            return GraphRollbackDisposition.ScopeRolledBackHostUsable;
-        }
-
-        if (clean
-            && reconciliation is GraphRelationalMutationReconciliation.NoTouchedState
-            && !boundary.EffectsMayHaveDispatched
-            && (boundary.SupportsSavepoints is false
-                || (!boundary.MarkerCreationAttempted && !boundary.MarkerCreated)
-                || (boundary.HasQualifiedRollbackMarker && boundary.MarkerReleased)))
-        {
-            return GraphRollbackDisposition.NoRollbackNeededHostUsable;
-        }
-
-        return GraphRollbackDisposition.HostRollbackRequired;
+            true when reconciliation is GraphRelationalMutationReconciliation.ProtectedPrefixRestored
+                && boundary.HasQualifiedRollbackMarker
+                && boundary is { MarkerRolledBack: true, MarkerReleased: true } =>
+                GraphRollbackDisposition.ScopeRolledBackHostUsable,
+            true when reconciliation is GraphRelationalMutationReconciliation.NoTouchedState
+                && !boundary.EffectsMayHaveDispatched
+                && (boundary.SupportsSavepoints is false
+                    || boundary is { MarkerCreationAttempted: false, MarkerCreated: false }
+                    || boundary is { HasQualifiedRollbackMarker: true, MarkerReleased: true }) =>
+                GraphRollbackDisposition.NoRollbackNeededHostUsable,
+            _ => GraphRollbackDisposition.HostRollbackRequired
+        };
     }
 
     private static List<Exception> AdditionalCleanup(
@@ -257,6 +247,8 @@ internal static class GraphRelationalMutationBoundaryRunner
         var result = new List<Exception>(failures.Count);
         var promoted = false;
 
+        // WHY: Keep ordered index access to retain failure order while omitting only the promoted exception occurrence.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < failures.Count; index++)
         {
             if (removePromotedOccurrence

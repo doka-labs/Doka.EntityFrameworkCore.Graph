@@ -84,7 +84,7 @@ internal abstract class GraphRelationalWorkspaceDialect
         string quotedTable,
         string quotedIndex,
         string quotedColumns
-    ) => "CREATE INDEX " + quotedIndex + " ON " + quotedTable + " (" + quotedColumns + ")";
+    ) => $$"""CREATE INDEX {{quotedIndex}} ON {{quotedTable}} ({{quotedColumns}})""";
 
     /// <summary>Preserves a coordinate's native collation rather than applying a managed approximation.</summary>
     internal abstract string CollationSql(

@@ -19,10 +19,10 @@ internal static class GraphDockerStartupProcess
         string methodName,
         bool earlyBuilder,
         Func<CancellationToken, Task> startup,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        token.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         var method = testType.FullName + "." + methodName;
         var childMethod = Environment.GetEnvironmentVariable(ChildMethodVariable);
 
@@ -38,7 +38,7 @@ internal static class GraphDockerStartupProcess
                 _ = new NativeContainerBuilder("mariadb:12.3.3");
             }
 
-            await startup(token);
+            await startup(cancellationToken);
             Assert.True(
                 GraphDockerClientObservation.ReadSingleClientTimeout() == Timeout.InfiniteTimeSpan,
                 FiniteClientFailure);
@@ -46,7 +46,7 @@ internal static class GraphDockerStartupProcess
             return (0, string.Empty);
         }
 
-        return await RunChildAsync(testType, methodName, method, token);
+        return await RunChildAsync(testType, methodName, method, cancellationToken);
     }
 
     /// <summary>Requires a completed case, never a skip or not-run record with a successful process exit.</summary>
@@ -63,7 +63,7 @@ internal static class GraphDockerStartupProcess
         Type testType,
         string methodName,
         string method,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var report = Path.Combine(
@@ -106,7 +106,7 @@ internal static class GraphDockerStartupProcess
 
         try
         {
-            await child.WaitForExitAsync(token);
+            await child.WaitForExitAsync(cancellationToken);
             var output = await stdout + await stderr;
             var document = XmlDocument.Load(report);
             var test = Assert.Single(document.Descendants(), element => element.Name.LocalName == "test");

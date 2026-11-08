@@ -21,6 +21,8 @@ public sealed class GraphLocalEdgeMutationTests
             var data = new TheoryData<string, int>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 data.Add(targets[index].Alias, 0);
@@ -40,6 +42,8 @@ public sealed class GraphLocalEdgeMutationTests
             var data = new TheoryData<string, EdgeKind, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 data.Add(targets[index].Alias, EdgeKind.Directed, false);
@@ -60,6 +64,8 @@ public sealed class GraphLocalEdgeMutationTests
             var cases = new TheoryData<string, bool, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, false, false);
@@ -80,6 +86,8 @@ public sealed class GraphLocalEdgeMutationTests
             var cases = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, false);
@@ -163,11 +171,12 @@ public sealed class GraphLocalEdgeMutationTests
         Assert.Equal(1, values.PayloadReads);
         Assert.Equal(1, values.TenantReads);
         Assert.Equal(
-            mode == 0
-                ? 1L
-                : mode == 1
-                    ? 2L
-                    : 3L,
+            mode switch
+            {
+                0 => 1L,
+                1 => 2L,
+                _ => 3L,
+            },
             retained);
 
         Assert.Equal(0L, execution.RetainedRecords);
@@ -331,11 +340,12 @@ public sealed class GraphLocalEdgeMutationTests
 
         Assert.True(stored.Enabled);
         Assert.Equal(
-            mode == 0
-                ? "fallback"
-                : mode == 1
-                    ? null
-                    : "value",
+            mode switch
+            {
+                0 => "fallback",
+                1 => null,
+                _ => "value",
+            },
             stored.Payload);
 
         Assert.Equal(1, values.PayloadReads);
@@ -875,8 +885,7 @@ public sealed class GraphLocalEdgeMutationTests
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
         await host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `LocalOriginals` (`LogicalId`,`GraphId`,`FromId`,"
-            + "`ToId`,`Kind`) VALUES (9,7,1,2,1)",
+            """INSERT INTO `LocalOriginals` (`LogicalId`,`GraphId`,`FromId`,`ToId`,`Kind`) VALUES (9,7,1,2,1)""",
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -924,8 +933,7 @@ public sealed class GraphLocalEdgeMutationTests
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
         await host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `LocalOriginals` (`LogicalId`,`GraphId`,`FromId`,"
-            + "`ToId`,`Kind`) VALUES (9,7,1,3,0)",
+            """INSERT INTO `LocalOriginals` (`LogicalId`,`GraphId`,`FromId`,`ToId`,`Kind`) VALUES (9,7,1,3,0)""",
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -1017,8 +1025,10 @@ public sealed class GraphLocalEdgeMutationTests
         await using var host = database.CreateContext();
         await SeedAsync(host, cancellationToken);
         await host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `LocalOriginals` (`LogicalId`,`GraphId`,`FromId`,"
-            + "`ToId`,`Kind`) VALUES (0,7,1,2,0),(1,7,1,2,0)",
+            """
+            INSERT INTO `LocalOriginals` (`LogicalId`,`GraphId`,`FromId`,`ToId`,`Kind`)
+            VALUES (0,7,1,2,0),(1,7,1,2,0)
+            """,
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -1712,7 +1722,7 @@ public sealed class GraphLocalEdgeMutationTests
                 host,
                 writer,
                 "SELECT `Id` FROM `LocalProofOwners` WHERE `Id`=7 FOR UPDATE",
-                async token => _ = await graph.AddEdgeAsync(1L, 2L, token),
+                async callbackCancellationToken => _ = await graph.AddEdgeAsync(1L, 2L, callbackCancellationToken),
                 cancellationToken);
 
         var active = await MySqlTestSessionFacts.ReadTransactionActiveAsync(host, cancellationToken);
@@ -2183,8 +2193,7 @@ public sealed class GraphLocalEdgeMutationTests
 
     private static void ConfigureProofWithEdgeDependency(
         ModelBuilder model
-    ) =>
-        ConfigureProofSources(model, edgeDependency: true);
+    ) => ConfigureProofSources(model, edgeDependency: true);
 
     private static void ConfigureProofSources(
         ModelBuilder model,
@@ -2279,49 +2288,53 @@ public sealed class GraphLocalEdgeMutationTests
         var lifetime = await GraphHostLifetimeFixture.NextAsync(host, "LocalProofLifetimes", cancellationToken);
 
         await host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `LocalProofOwners` (`Id`,`Revision`,`Incarnation`) "
-            + "VALUES (7,{0},{1})",
+            """INSERT INTO `LocalProofOwners` (`Id`,`Revision`,`Incarnation`) VALUES (7,{0},{1})""",
             new object[] { "state-" + lifetime.ToString(CultureInfo.InvariantCulture), lifetime },
             cancellationToken);
 
         await host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeAccessRules` (`Id`,`GraphId`,`NodeId`,`TenantId`) "
-            + "VALUES (1,7,1,0),(2,7,2,0),(3,7,3,0)",
+            """
+            INSERT INTO `NativeAccessRules` (`Id`,`GraphId`,`NodeId`,`TenantId`)
+            VALUES (1,7,1,0),(2,7,2,0),(3,7,3,0)
+            """,
             cancellationToken);
 
         await GraphHostLifetimeFixture.ExecuteDdlAsync(
             host,
-            "CREATE TRIGGER `LocalProofRuleRemoved` AFTER DELETE "
-            + "ON `NativeAccessRules` FOR EACH ROW "
-            + GraphHostLifetimeFixture.AdvanceOwnerSql(
+            $$"""
+            CREATE TRIGGER `LocalProofRuleRemoved` AFTER DELETE ON `NativeAccessRules` FOR EACH ROW
+            {{GraphHostLifetimeFixture.AdvanceOwnerSql(
                 maria,
                 "LocalProofLifetimes",
                 "LocalProofOwners",
-                "OLD.`GraphId`"),
+                "OLD.`GraphId`")}}
+            """,
             cancellationToken);
 
         if (advance)
         {
             await GraphHostLifetimeFixture.ExecuteDdlAsync(
                 host,
-                "CREATE TRIGGER `LocalProofEdgeAdded` AFTER INSERT "
-                + "ON `NativeEdges` FOR EACH ROW "
-                + GraphHostLifetimeFixture.AdvanceOwnerSql(
+                $$"""
+                CREATE TRIGGER `LocalProofEdgeAdded` AFTER INSERT ON `NativeEdges` FOR EACH ROW
+                {{GraphHostLifetimeFixture.AdvanceOwnerSql(
                     maria,
                     "LocalProofLifetimes",
                     "LocalProofOwners",
-                    "NEW.`GraphId`"),
+                    "NEW.`GraphId`")}}
+                """,
                 cancellationToken);
 
             await GraphHostLifetimeFixture.ExecuteDdlAsync(
                 host,
-                "CREATE TRIGGER `LocalProofEdgeRemoved` AFTER DELETE "
-                + "ON `NativeEdges` FOR EACH ROW "
-                + GraphHostLifetimeFixture.AdvanceOwnerSql(
+                $$"""
+                CREATE TRIGGER `LocalProofEdgeRemoved` AFTER DELETE ON `NativeEdges` FOR EACH ROW
+                {{GraphHostLifetimeFixture.AdvanceOwnerSql(
                     maria,
                     "LocalProofLifetimes",
                     "LocalProofOwners",
-                    "OLD.`GraphId`"),
+                    "OLD.`GraphId`")}}
+                """,
                 cancellationToken);
         }
     }
@@ -2329,20 +2342,23 @@ public sealed class GraphLocalEdgeMutationTests
     internal static Task SeedAsync(
         NativeContext host,
         CancellationToken cancellationToken
-    ) =>
-        host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeGraphs` (`Id`) VALUES (7);"
-            + "INSERT INTO `NativeNodes` (`GraphId`,`Id`,`TenantId`,`Enabled`) VALUES (7,1,0,1),(7,2,0,1),(7,3,0,1)",
-            cancellationToken);
+    ) => host.Database.ExecuteSqlRawAsync(
+        """
+        INSERT INTO `NativeGraphs` (`Id`)
+        VALUES (7);INSERT INTO `NativeNodes` (`GraphId`,`Id`,`TenantId`,`Enabled`)
+        VALUES (7,1,0,1),(7,2,0,1),(7,3,0,1)
+        """,
+        cancellationToken);
 
     internal static Task SeedOriginalAsync(
         NativeContext host,
         CancellationToken cancellationToken
-    ) =>
-        host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeEdges` (`GraphId`,`FromId`,`ToId`,`TenantId`,"
-            + "`Enabled`,`Payload`) VALUES (7,1,2,0,1,'value')",
-            cancellationToken);
+    ) => host.Database.ExecuteSqlRawAsync(
+        """
+        INSERT INTO `NativeEdges` (`GraphId`,`FromId`,`ToId`,`TenantId`,`Enabled`,`Payload`)
+        VALUES (7,1,2,0,1,'value')
+        """,
+        cancellationToken);
 
     /// <summary>Captures the real failed native owner command without replacing or throwing its exception.</summary>
     private sealed class NativeOwnerFailure : DbCommandInterceptor

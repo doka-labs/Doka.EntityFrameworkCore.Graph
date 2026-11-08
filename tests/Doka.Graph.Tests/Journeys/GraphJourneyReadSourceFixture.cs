@@ -51,8 +51,7 @@ internal sealed class GraphJourneyReadSourceFixture<TNodeKey> : IGraphJourneyRea
                 edge.Kind,
                 edge.IsAdmitted);
 
-            invariant &= edge.ConstantDuration.HasValue
-                && edge.DurationSource is null
+            invariant &= edge is { ConstantDuration: not null, DurationSource: null }
                 && (edge.Availability is null || edge.Availability.IsUnbounded);
         }
 
@@ -322,7 +321,7 @@ internal sealed class JourneyLiteralAvailability : IGraphJourneyAvailabilitySour
 
     internal int LiveCursors { get; private set; }
 
-    public bool IsUnbounded => _windows.Length == 1 && _windows[0].IsUnbounded;
+    public bool IsUnbounded => _windows is [{ IsUnbounded: true }];
 
     public ValueTask<IGraphJourneyAvailabilityCursor> OpenAsync(
         GraphTickRange demand,

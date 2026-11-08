@@ -27,7 +27,7 @@ internal sealed class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, TEdgeKey
     internal static async ValueTask<GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, TEdgeKey>> OpenAsync(
         GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey> source,
         GraphRelationalReadSession session,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var adjacency = source.Request.Binding.Descriptor.Adjacency
@@ -41,7 +41,7 @@ internal sealed class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, TEdgeKey
             .ToArray();
 
         await session
-            .RequireReadViewAsync(consumed, token)
+            .RequireReadViewAsync(consumed, cancellationToken)
             .ConfigureAwait(false);
 
         var shape = GraphRelationalAdjacencyShape.For(
@@ -129,14 +129,14 @@ internal sealed class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, TEdgeKey
                 headerRoot.Provider.CreateQuery<ActiveGeneration>(joined),
                 session.Execution,
                 2,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
-        session.Validate(session.Execution, token);
+        session.Validate(session.Execution, cancellationToken);
 
         if (rows is null
             || rows.Count != 1
-            || rows[0].Active is not ulong generation
+            || rows[0].Active is not { } generation
             || generation == 0
             || rows[0].HeaderProof != 1
             || rows[0].HeaderDigest is not { } digest
@@ -172,7 +172,7 @@ internal sealed class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, TEdgeKey
         GraphTraversalDirection direction
     )
     {
-        _session.Validate(_session.Execution, default);
+        _session.Validate(_session.Execution, CancellationToken.None);
         var row = Expression.Parameter(originals.ElementType, "adjacencyOriginal");
         var descriptor = _source.Identity.Nodes[0].Key!;
         var parts = GraphRelationalProjection.Split(descriptor, node);
@@ -195,7 +195,7 @@ internal sealed class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, TEdgeKey
         GraphTraversalDirection direction
     )
     {
-        _session.Validate(_session.Execution, default);
+        _session.Validate(_session.Execution, CancellationToken.None);
         var role = _source.Request.Binding.Descriptor.IsMultigraph
             ? GraphAdjacencyTableRole.MultiArc
             : GraphAdjacencyTableRole.SimpleArc;
@@ -296,8 +296,13 @@ internal sealed class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, TEdgeKey
             var selected = _source.Request.Binding.Descriptor.Sources.Single(source =>
                 source.Path == endpoint.NodeSourcePath);
 
-            foreach (var source in _source.Identity.Nodes)
+            // WHY: Use indexed traversal of the source list to compose selected endpoint membership in its frozen
+            // source and coordinate order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var sourceIndex = 0; sourceIndex < _source.Identity.Nodes.Count; sourceIndex++)
             {
+                var source = _source.Identity.Nodes[sourceIndex];
+
                 if (!GraphRelationalAdjacencyIdentity.SameCanonicalShape(source, selected))
                 {
                     continue;
@@ -480,8 +485,7 @@ internal sealed class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, TEdgeKey
 
     private IEntityType Metadata(
         GraphAdjacencyTableRole role
-    ) =>
-        _session.Context.Model.FindEntityType(
+    ) => _session.Context.Model.FindEntityType(
             _adjacency.Tables.Single(table => table.Role == role)
                 .EntityName)
         ?? throw Invalid("A selected adjacency role disappeared from the actual model.");
@@ -490,17 +494,15 @@ internal sealed class GraphRelationalAdjacencyRead<TGraphKey, TNodeKey, TEdgeKey
         Expression row,
         GraphAdjacencyTableRole role,
         string name
-    ) =>
-        GraphRelationalProjection.Property(
-            row,
-            Metadata(role)
-                .FindProperty(name)
-            ?? throw Invalid("A selected adjacency coordinate disappeared from the actual model."));
+    ) => GraphRelationalProjection.Property(
+        row,
+        Metadata(role)
+            .FindProperty(name)
+        ?? throw Invalid("A selected adjacency coordinate disappeared from the actual model."));
 
     private static GraphQueryException Invalid(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     private sealed record ActiveGeneration(
         ulong? Active,

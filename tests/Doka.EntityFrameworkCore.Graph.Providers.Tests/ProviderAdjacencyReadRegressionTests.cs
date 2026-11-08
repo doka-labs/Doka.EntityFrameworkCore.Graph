@@ -23,16 +23,16 @@ public sealed class ProviderAdjacencyReadRegressionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<ContinuationContext>(options => new ContinuationContext(options));
-        await host.Database.EnsureCreatedAsync(token);
-        await host.Database.OpenConnectionAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await host.Database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
-        await GraphAdjacencyReadRegressionScenario.PrepareContinuationAsync(host, adjacency: true, token);
+        await GraphAdjacencyReadRegressionScenario.PrepareContinuationAsync(host, adjacency: true, cancellationToken);
         var graph = host
             .Graph<GraphScalabilityAccess>()
             .InGraph(1L)
@@ -41,7 +41,7 @@ public sealed class ProviderAdjacencyReadRegressionTests
         // Act
         var pairs = await graph
             .ConnectionsFrom(node => node.Key == 1L || node.Key == 2L)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         GraphAdjacencyReadRegressionScenario.AssertContinuation(pairs);
@@ -57,19 +57,19 @@ public sealed class ProviderAdjacencyReadRegressionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<OwnerContext>(options => new OwnerContext(options));
-        await host.Database.EnsureCreatedAsync(token);
-        await host.Database.OpenConnectionAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await host.Database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
-        var before = await GraphAdjacencyReadRegressionScenario.PrepareAsync(host, token);
+        var before = await GraphAdjacencyReadRegressionScenario.PrepareAsync(host, cancellationToken);
 
         // Act
-        var result = await GraphAdjacencyReadRegressionScenario.CorruptAndReadAsync(host, token);
+        var result = await GraphAdjacencyReadRegressionScenario.CorruptAndReadAsync(host, cancellationToken);
 
         // Assert
         Assert.Equal(s_expectedProviderAdjacencyReadRegression1, before);
@@ -89,8 +89,7 @@ public sealed class ProviderAdjacencyReadRegressionTests
 
         protected override void OnModelCreating(
             ModelBuilder model
-        ) =>
-            GraphAdjacencyReadRegressionScenario.Configure(model);
+        ) => GraphAdjacencyReadRegressionScenario.Configure(model);
     }
 
     private sealed class ContinuationContext : DbContext
@@ -102,7 +101,6 @@ public sealed class ProviderAdjacencyReadRegressionTests
 
         protected override void OnModelCreating(
             ModelBuilder model
-        ) =>
-            GraphScalabilityWorkload.Configure(model, adjacency: true);
+        ) => GraphScalabilityWorkload.Configure(model, adjacency: true);
     }
 }

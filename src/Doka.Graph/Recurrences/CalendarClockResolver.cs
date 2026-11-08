@@ -91,11 +91,18 @@ internal sealed class CalendarClockResolver : IDisposable
                     case GraphClockFold.Later:
                         candidates.Select(later: true);
                         break;
+                    case GraphClockFold.Both:
+                        // WHY: Preserve both UTC candidates in their existing order.
+                        break;
                     case GraphClockFold.Error:
                         throw new GraphRecurrenceException(
                             GraphRecurrenceFailureReason.AmbiguousLocalTime,
                             "The local clock boundary has two real UTC inverses.",
                             nameof(local));
+                    case GraphClockFold.Unspecified:
+                    default:
+                        // WHY: Resolution validated the policy before computing candidates.
+                        throw new UnreachableException("The clock-fold policy was validated before resolution.");
                 }
             }
 

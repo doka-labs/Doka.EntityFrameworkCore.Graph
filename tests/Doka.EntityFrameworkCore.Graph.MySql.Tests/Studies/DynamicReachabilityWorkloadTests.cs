@@ -23,6 +23,8 @@ public sealed class DynamicReachabilityWorkloadTests
             var cases = new TheoryData<string, string, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 foreach (var shape in new[] { "chain", "diamonds", "layers", "scc" })
@@ -49,13 +51,13 @@ public sealed class DynamicReachabilityWorkloadTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             NativeStudyModel.ConfigureScalar,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var setup = database.CreateContext())
         {
@@ -118,7 +120,7 @@ public sealed class DynamicReachabilityWorkloadTests
                 }
             }
 
-            await setup.SaveChangesAsync(token);
+            await setup.SaveChangesAsync(cancellationToken);
         }
 
         var readCount = mix switch { "read-heavy" => 4, "balanced" => 2, _ => 1 };
@@ -133,9 +135,9 @@ public sealed class DynamicReachabilityWorkloadTests
             using var observation = database.Probe.Observe();
             await using var transaction = await host.Database.BeginTransactionAsync(
                 IsolationLevel.RepeatableRead,
-                token);
+                cancellationToken);
 
-            var wireBefore = await SessionBytesAsync(host, token);
+            var wireBefore = await SessionBytesAsync(host, cancellationToken);
             var graph = host
                 .Graph<NativeDirectedGraph>()
                 .InGraph(7L);
@@ -151,18 +153,18 @@ public sealed class DynamicReachabilityWorkloadTests
             async Task<bool> Pair(
                 long from,
                 long to,
-                CancellationToken operationToken
+                CancellationToken operationCancellationToken
             )
             {
                 observations++;
                 var result = study is null
-                    ? await graph.CanReachAsync(from, to, operationToken)
-                    : await study.ReachableAsync(from, to, operationToken);
+                    ? await graph.CanReachAsync(from, to, operationCancellationToken)
+                    : await study.ReachableAsync(from, to, operationCancellationToken);
 
                 return result;
             }
 
-            facts.Add(await Pair(1, 16, operationToken: token));
+            facts.Add(await Pair(1, 16, operationCancellationToken: cancellationToken));
 
             for (var round = 0; round < 2; round++)
             {
@@ -174,30 +176,30 @@ public sealed class DynamicReachabilityWorkloadTests
                                 ? 1
                                 : 8,
                             16,
-                            operationToken: token));
+                            operationCancellationToken: cancellationToken));
 
-                    facts.Add(!await Pair(1, 24, operationToken: token));
+                    facts.Add(!await Pair(1, 24, operationCancellationToken: cancellationToken));
                 }
 
                 for (var write = 0; write < writeCount; write++)
                 {
                     await graph
                         .Mutations()
-                        .AddEdgeAsync(16, 24, token);
+                        .AddEdgeAsync(16, 24, cancellationToken);
 
-                    facts.Add(await Pair(1, 24, operationToken: token));
+                    facts.Add(await Pair(1, 24, operationCancellationToken: cancellationToken));
                     await graph
                         .Mutations()
                         .Edge(16, 24)
-                        .RemoveAsync(token);
+                        .RemoveAsync(cancellationToken);
 
-                    facts.Add(!await Pair(1, 24, operationToken: token));
+                    facts.Add(!await Pair(1, 24, operationCancellationToken: cancellationToken));
                 }
             }
 
-            var wireAfter = await SessionBytesAsync(host, token);
-            var storage = await StorageBytesAsync(host, token);
-            await transaction.RollbackAsync(token);
+            var wireAfter = await SessionBytesAsync(host, cancellationToken);
+            var storage = await StorageBytesAsync(host, cancellationToken);
+            await transaction.RollbackAsync(cancellationToken);
             var commands = database.Probe.Commands;
             reports.Add(
                 new
@@ -260,7 +262,7 @@ public sealed class DynamicReachabilityWorkloadTests
                 edge => edge.GraphId == 7
                     && edge.FromId == 16
                     && edge.ToId == 24,
-                token);
+                cancellationToken);
 
         // Assert
         Assert.All(facts, Assert.True);
@@ -277,7 +279,7 @@ public sealed class DynamicReachabilityWorkloadTests
 
     private static async Task<(long Received, long Sent)> SessionBytesAsync(
         NativeContext context,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = context
@@ -287,11 +289,11 @@ public sealed class DynamicReachabilityWorkloadTests
 
         command.Transaction = context.Database.CurrentTransaction!.GetDbTransaction();
         command.CommandText = "SHOW SESSION STATUS WHERE Variable_name IN ('Bytes_received', 'Bytes_sent')";
-        await using var reader = await command.ExecuteReaderAsync(token);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         long received = 0;
         long sent = 0;
 
-        while (await reader.ReadAsync(token))
+        while (await reader.ReadAsync(cancellationToken))
         {
             var value = Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture);
 
@@ -310,7 +312,7 @@ public sealed class DynamicReachabilityWorkloadTests
 
     private static async Task<(long Data, long Index)> StorageBytesAsync(
         NativeContext context,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = context
@@ -319,11 +321,13 @@ public sealed class DynamicReachabilityWorkloadTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = "SELECT COALESCE(SUM(DATA_LENGTH),0),COALESCE(SUM(INDEX_LENGTH),0) "
-            + "FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()";
+        command.CommandText = """
+        SELECT COALESCE(SUM(DATA_LENGTH),0),COALESCE(SUM(INDEX_LENGTH),0) FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA=DATABASE()
+        """;
 
-        await using var reader = await command.ExecuteReaderAsync(token);
-        await reader.ReadAsync(token);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync(cancellationToken);
 
         return (Convert.ToInt64(reader.GetValue(0), CultureInfo.InvariantCulture),
             Convert.ToInt64(reader.GetValue(1), CultureInfo.InvariantCulture));

@@ -119,6 +119,8 @@ internal static class GraphRelationalWorkspaceCommand
                 command.CommandTimeout = timeout;
             }
 
+            // WHY: Create native command parameters sequentially from the indexed parameter description.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < parameters.Count; index++)
             {
                 command.Parameters.Add(
@@ -184,14 +186,11 @@ internal static class GraphRelationalWorkspaceCommand
                 cleanup);
         }
 
-        var owned = "(SELECT 1 AS "
-            + sql.DelimitIdentifier("Witness")
-            + " FROM "
-            + population.Address
-            + " WHERE "
-            + population.Predicate
-            + ") AS "
-            + sql.DelimitIdentifier("dgp_owned_count");
+        var owned = $$"""
+            (SELECT 1 AS {{sql.DelimitIdentifier("Witness")}} FROM {{population.Address}} WHERE {{
+                population.Predicate
+            }}) AS {{sql.DelimitIdentifier("dgp_owned_count")}}
+            """;
 
         var cardinality = new GraphRelationalWorkspaceCardinality(
             dialect.CountInputSql(owned),
@@ -232,7 +231,7 @@ internal static class GraphRelationalWorkspaceCommand
         await using var command = Create(session, text, parameters);
         DbDataReader? reader = null;
         Exception? failure = null;
-        var completionToken = cleanup
+        var completionCancellationToken = cleanup
             ? cancellationToken
             : CancellationToken.None;
 
@@ -246,10 +245,10 @@ internal static class GraphRelationalWorkspaceCommand
             // independently of forward cancellation; native commands retain the Host timeout.
             if (reader.FieldCount != 0
                 || await reader
-                    .ReadAsync(completionToken)
+                    .ReadAsync(completionCancellationToken)
                     .ConfigureAwait(false)
                 || await reader
-                    .NextResultAsync(completionToken)
+                    .NextResultAsync(completionCancellationToken)
                     .ConfigureAwait(false))
             {
                 throw new GraphQueryException(
@@ -273,7 +272,7 @@ internal static class GraphRelationalWorkspaceCommand
                 cardinality.CountSql,
                 parameters,
                 cleanup: true,
-                cancellationToken: completionToken)
+                cancellationToken: completionCancellationToken)
             .ConfigureAwait(false);
 
         var changed = cardinality.Changed(before, after);
@@ -418,6 +417,5 @@ internal sealed record GraphRelationalWorkspaceParameter(
 {
     internal DbParameter Create(
         DbCommand command
-    ) =>
-        Mapping.CreateParameter(command, "@" + Name, Value, Nullable);
+    ) => Mapping.CreateParameter(command, $$"""@{{Name}}""", Value, Nullable);
 }

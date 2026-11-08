@@ -466,6 +466,8 @@ public sealed class GraphFailureContractTests
 
         cancellation.Cancel();
         var primary = Assert.IsType<OperationCanceledException>(
+            // WHY: Record.Exception observes cancellation synchronously before the cancellation source is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             Record.Exception(() => ThrowCancellation(cancellation)));
 
         var originalStack = primary.StackTrace;

@@ -22,10 +22,9 @@ internal static class MySqlGraphBinaryProjection
 
     internal static RelationalTypeMapping Mapping(
         RelationalTypeMapping source
-    ) =>
-        source is BinaryReadMapping || !IsCandidate(source)
-            ? source
-            : s_mappings.GetValue(source, static mapping => new BinaryReadMapping(mapping));
+    ) => source is BinaryReadMapping || !IsCandidate(source)
+        ? source
+        : s_mappings.GetValue(source, static mapping => new BinaryReadMapping(mapping));
 
     /// <summary>Changes only the Graph materializer mapping; native operators and operands are preserved.</summary>
     internal static SqlExpression Remap(
@@ -77,8 +76,7 @@ internal static class MySqlGraphBinaryProjection
 
     private static bool IsCandidate(
         RelationalTypeMapping mapping
-    ) =>
-        (mapping.Converter?.ProviderClrType ?? mapping.ClrType) == typeof(byte[])
+    ) => (mapping.Converter?.ProviderClrType ?? mapping.ClrType) == typeof(byte[])
         && mapping.StoreTypeNameBase.ToLowerInvariant() is "binary" or "varbinary"
         && mapping.Size == 16;
 
@@ -153,8 +151,7 @@ internal static class MySqlGraphBinaryProjection
 
         protected override RelationalTypeMapping Clone(
             RelationalTypeMappingParameters parameters
-        ) =>
-            new BinaryReadMapping(_source, parameters);
+        ) => new BinaryReadMapping(_source, parameters);
 
         public override DbParameter CreateParameter(
             DbCommand command,
@@ -162,13 +159,11 @@ internal static class MySqlGraphBinaryProjection
             object? value,
             bool? nullable = null,
             ParameterDirection direction = ParameterDirection.Input
-        ) =>
-            _source.CreateParameter(command, name, value, nullable, direction);
+        ) => _source.CreateParameter(command, name, value, nullable, direction);
 
         public override string GenerateProviderValueSqlLiteral(
             object? value
-        ) =>
-            _source.GenerateProviderValueSqlLiteral(value);
+        ) => _source.GenerateProviderValueSqlLiteral(value);
 
         public override Expression CustomizeDataReaderExpression(
             Expression expression

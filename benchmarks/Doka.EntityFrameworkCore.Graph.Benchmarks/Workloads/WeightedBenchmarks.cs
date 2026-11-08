@@ -30,7 +30,7 @@ public class WeightedBenchmarks : NativeBenchmarkCase
     [Params("long", "decimal", "signed-long", "signed-cycle", "decimal-promotion")]
     public string Domain { get; set; } = "long";
 
-    /// <summary>Gets or sets bounded raw-source prefetch independently from the cost solver choice.</summary>
+    /// <summary>Gets or sets bounded raw-source prefetch independently of the cost solver choice.</summary>
     [Params(0, 2)]
     public int PrefetchSources { get; set; }
 
@@ -84,26 +84,25 @@ public class WeightedBenchmarks : NativeBenchmarkCase
             );
         }
 
-        var edges = Domain == "decimal-promotion"
-            ? new[]
-            {
+        (long, long, long, decimal)[] edges = Domain == "decimal-promotion"
+            ?
+            [
                 (1L, 1L, 2L, decimal.MaxValue),
                 (2L, 2L, 3L, 0.0000000000000000000000000001m),
                 (3L, 3L, 4L, -decimal.MaxValue),
-            }
-            : new[]
-            {
+            ]
+            :
+            [
                 (1L, 1L, 2L, 9m),
                 (2L, 2L, 4L, 3m),
                 (3L, 1L, 4L, 5m),
                 (4L, 1L, 3L, 1m),
                 (5L, 3L, 3L, 1m),
                 (6L, 3L, 2L, 1m),
-            };
+            ];
 
-        for (var index = 0; index < edges.Length; index++)
+        foreach (var row in edges)
         {
-            var row = edges[index];
             await BenchmarkSeed.InsertAsync(
                 host,
                 "BenchmarkEdges",
@@ -141,7 +140,7 @@ public class WeightedBenchmarks : NativeBenchmarkCase
     private Task<CostObservation> RunAsync(
         CancellationToken cancellationToken
     ) => InFrameAsync(
-        async (host, callbackToken) =>
+        async (host, callbackCancellationToken) =>
         {
             var graph = host
                 .Graph<BenchmarkGraph>()
@@ -162,7 +161,7 @@ public class WeightedBenchmarks : NativeBenchmarkCase
                     .WithCosts(GraphBenchmarkModel.LongCost)
                     .PathsBetween(1L, 4L)
                     .MinimumAsync(
-                        cancellationToken: callbackToken);
+                        cancellationToken: callbackCancellationToken);
 
                 return new CostObservation(
                     result.Path is null
@@ -178,7 +177,7 @@ public class WeightedBenchmarks : NativeBenchmarkCase
                     .WithCosts(GraphBenchmarkModel.DecimalCost)
                     .PathsBetween(1L, 4L)
                     .MinimumAsync(
-                        cancellationToken: callbackToken);
+                        cancellationToken: callbackCancellationToken);
 
                 return new CostObservation(
                     result.Path is null
@@ -194,7 +193,7 @@ public class WeightedBenchmarks : NativeBenchmarkCase
                     .WithCosts(GraphBenchmarkModel.SignedDecimalCost)
                     .PathsBetween(1L, 4L)
                     .MinimumAsync(
-                        cancellationToken: callbackToken);
+                        cancellationToken: callbackCancellationToken);
 
                 return new CostObservation(
                     result.Path is null
@@ -216,7 +215,7 @@ public class WeightedBenchmarks : NativeBenchmarkCase
                         ? 3L
                         : 4L)
                 .MinimumAsync(
-                    cancellationToken: callbackToken);
+                    cancellationToken: callbackCancellationToken);
 
             return new CostObservation(signed.Outcome, signed.Path?.Cost, signed.Path?.Path.Count ?? 0);
         },

@@ -75,7 +75,7 @@ public sealed class GraphCleanupTimeoutContractTests
             timeout => Assert.Equal(configuredTimeout ?? RecordingConnection.NativeDefaultTimeout, timeout));
 
         Assert.Equal(2, connection.CompletionTokens.Count);
-        Assert.All(connection.CompletionTokens, token => Assert.False(token.CanBeCanceled));
+        Assert.All(connection.CompletionTokens, cancellationToken => Assert.False(cancellationToken.CanBeCanceled));
     }
 
     private sealed class RecordingSession
@@ -109,8 +109,7 @@ public sealed class GraphCleanupTimeoutContractTests
 
         internal override void ValidateCleanup(
             CancellationToken cancellationToken
-        ) =>
-            cancellationToken.ThrowIfCancellationRequested();
+        ) => cancellationToken.ThrowIfCancellationRequested();
 
         internal override ValueTask<GraphNativeValueFacts> QualifyWorkspaceCoordinateAsync(
             GraphModelDescriptor definition,
@@ -152,8 +151,7 @@ public sealed class GraphCleanupTimeoutContractTests
 
         protected override DbTransaction BeginDbTransaction(
             IsolationLevel isolationLevel
-        ) =>
-            throw new NotSupportedException();
+        ) => throw new NotSupportedException();
 
         protected override DbCommand CreateDbCommand() => new RecordingCommand(this);
     }
@@ -382,8 +380,7 @@ public sealed class GraphCleanupTimeoutContractTests
             byte[]? buffer,
             int bufferOffset,
             int length
-        ) =>
-            throw new NotSupportedException();
+        ) => throw new NotSupportedException();
 
         public override long GetChars(
             int ordinal,
@@ -391,8 +388,7 @@ public sealed class GraphCleanupTimeoutContractTests
             char[]? buffer,
             int bufferOffset,
             int length
-        ) =>
-            throw new NotSupportedException();
+        ) => throw new NotSupportedException();
 
         protected override void Dispose(
             bool disposing

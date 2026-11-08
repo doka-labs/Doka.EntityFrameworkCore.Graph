@@ -191,6 +191,8 @@ internal static class GraphJourneyWitnessOracle
         int key
     )
     {
+        // WHY: Search the indexed original edges directly until the requested witness key is found.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < graph.Edges.Count; index++)
         {
             if (graph.Edges[index].Key == key)
@@ -211,6 +213,8 @@ internal static class GraphJourneyWitnessOracle
         BigInteger? numerator = null;
         long denominator = 1;
 
+        // WHY: Inspect indexed sections directly to compute the witness duration independently.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < edge.Sections.Count; index++)
         {
             var section = edge.Sections[index];
@@ -249,6 +253,9 @@ internal static class GraphJourneyWitnessOracle
             return true;
         }
 
+        // WHY: Search the indexed literal windows directly until one contains the witness instant.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < windows.Count; index++)
         {
             if (windows[index].StartInclusive <= instant

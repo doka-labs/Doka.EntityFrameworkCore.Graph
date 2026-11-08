@@ -54,7 +54,7 @@ public class MutationInputBenchmarks : NativeBenchmarkCase
     private Task<long> Execute(
         CancellationToken cancellationToken
     ) => InFrameAsync(
-        async (host, callbackToken) =>
+        async (host, callbackCancellationToken) =>
         {
             var graph = host
                 .Graph<BenchmarkGraph>()
@@ -88,9 +88,9 @@ public class MutationInputBenchmarks : NativeBenchmarkCase
                 }
                 else
                 {
-                    var rows = await query.ToArrayAsync(cancellationToken: callbackToken);
+                    var rows = await query.ToArrayAsync(cancellationToken: callbackCancellationToken);
                     operation = Source == "async"
-                        ? dataWriter.CreateEdges(Stream(rows, callbackToken))
+                        ? dataWriter.CreateEdges(Stream(rows, callbackCancellationToken))
                         : dataWriter.CreateEdges(rows);
                 }
             }
@@ -104,14 +104,14 @@ public class MutationInputBenchmarks : NativeBenchmarkCase
                 }
                 else
                 {
-                    var rows = await query.ToArrayAsync(cancellationToken: callbackToken);
+                    var rows = await query.ToArrayAsync(cancellationToken: callbackCancellationToken);
                     operation = Source == "async"
-                        ? writer.CreateEdges(Stream(rows, callbackToken))
+                        ? writer.CreateEdges(Stream(rows, callbackCancellationToken))
                         : writer.CreateEdges(rows);
                 }
             }
 
-            return (await operation.ExecuteAsync(cancellationToken: callbackToken)).Created;
+            return (await operation.ExecuteAsync(cancellationToken: callbackCancellationToken)).Created;
         },
         cancellationToken
     );
@@ -178,7 +178,7 @@ public class GeneratedReadbackBenchmarks : NativeBenchmarkCase
     private Task<long> Execute(
         CancellationToken cancellationToken
     ) => InFrameAsync(
-        async (host, callbackToken) =>
+        async (host, callbackCancellationToken) =>
         {
             var writer = host
                 .Graph<BenchmarkGraph>()
@@ -204,11 +204,11 @@ public class GeneratedReadbackBenchmarks : NativeBenchmarkCase
             var receipt = await writer
                 .CreateCorrelatedEdges(rows)
                 .ExecuteWithReferencesAsync(
-                    async (created, token) =>
+                    async (created, innerCancellationToken) =>
                     {
-                        references = await created.LongCountAsync(token);
+                        references = await created.LongCountAsync(innerCancellationToken);
                     },
-                    cancellationToken: callbackToken);
+                    cancellationToken: callbackCancellationToken);
 
             return receipt.Created + references;
         },
@@ -257,7 +257,7 @@ public class DeltaBenchmarks : NativeBenchmarkCase
     private Task<long> Execute(
         CancellationToken cancellationToken
     ) => InFrameAsync(
-        async (host, callbackToken) =>
+        async (host, callbackCancellationToken) =>
         {
             var writer = host
                 .Graph<BenchmarkGraph>()
@@ -279,20 +279,20 @@ public class DeltaBenchmarks : NativeBenchmarkCase
             await writer
                 .WithReachabilityDelta(selection)
                 .ExecuteAsync(
-                    async (group, token) =>
+                    async (group, innerCancellationToken) =>
                     {
                         await group
                             .Edge(2L)
-                            .RemoveAsync(token);
+                            .RemoveAsync(innerCancellationToken);
 
-                        await group.AddNamedEdgeAsync(99L, new EdgeInput<long>(1, 8), token);
+                        await group.AddNamedEdgeAsync(99L, new EdgeInput<long>(1, 8), innerCancellationToken);
                     },
-                    async (effects, token) =>
+                    async (effects, innerCancellationToken) =>
                     {
-                        pairs = await effects.Reachability!.Added.LongCountAsync(token)
-                            + await effects.Reachability.Removed.LongCountAsync(token);
+                        pairs = await effects.Reachability!.Added.LongCountAsync(innerCancellationToken)
+                            + await effects.Reachability.Removed.LongCountAsync(innerCancellationToken);
                     },
-                    cancellationToken: callbackToken);
+                    cancellationToken: callbackCancellationToken);
 
             return pairs;
         },

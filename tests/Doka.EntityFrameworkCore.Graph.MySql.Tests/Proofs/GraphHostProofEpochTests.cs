@@ -21,8 +21,13 @@ public sealed class GraphHostProofEpochTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -37,8 +42,13 @@ public sealed class GraphHostProofEpochTests
         {
             var cases = new TheoryData<string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false, false);
                 cases.Add(target.Alias, false, true);
                 cases.Add(target.Alias, true, false);
@@ -55,8 +65,13 @@ public sealed class GraphHostProofEpochTests
         {
             var cases = new TheoryData<string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false, false);
                 cases.Add(target.Alias, false, true);
                 cases.Add(target.Alias, true, false);
@@ -73,8 +88,13 @@ public sealed class GraphHostProofEpochTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "sync");
                 cases.Add(target.Alias, "async-complete");
                 cases.Add(target.Alias, "async-pending");
@@ -421,7 +441,7 @@ public sealed class GraphHostProofEpochTests
         Assert.True(facts.GatesReleased);
         Assert.Empty(facts.CleanupFailures);
         Assert.Null(facts.PrimaryFailure);
-        Assert.Null(GraphFailures.Inspect(duplicate!));
+        Assert.Null(GraphFailures.Inspect(duplicate));
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
@@ -695,6 +715,9 @@ public sealed class GraphHostProofEpochTests
         await host.RollbackToSavepointAsync("graph_owned_epoch_point", cancellationToken);
         await host.ReleaseSavepointAsync("graph_owned_epoch_point", cancellationToken);
         current.Dispose();
+
+        // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var validation = Record.Exception(() => frame.Validate(cancellationToken));
         await frame.CompleteAsync(cancellationToken);
         await frame.DisposeAsync();
@@ -880,6 +903,8 @@ public sealed class GraphHostProofEpochTests
         using var observations = database.Probe.Observe();
 
         // Act
+        // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var rejected = Record.Exception(() => authority.Join(lease, foreignRental));
         var commands = database.Probe.Commands;
         await lease.DisposeAsync();
@@ -1604,7 +1629,7 @@ public sealed class GraphHostProofEpochTests
         Assert.True(facts.MarkerReleased);
         Assert.True(facts.FinalTransactionActive);
         Assert.True(facts.GatesReleased);
-        Assert.Null(GraphFailures.Inspect(error!));
+        Assert.Null(GraphFailures.Inspect(error));
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
@@ -1690,8 +1715,10 @@ public sealed class GraphHostProofEpochTests
 
         await context.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (7)", cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeNodes` (`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`,`Payload`)"
-            + " VALUES (1,7,1,0,1,'before')",
+            """
+            INSERT INTO `NativeNodes` (`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`,`Payload`)
+            VALUES (1,7,1,0,1,'before')
+            """,
             cancellationToken);
 
         await using var host = await context.Database.BeginTransactionAsync(
@@ -1747,9 +1774,13 @@ public sealed class GraphHostProofEpochTests
             : await MySqlTestDeadlock.AbortHostAsync(
                 context,
                 writer,
-                async (sql, token) =>
+                async (sql, callbackCancellationToken) =>
                 {
-                    _ = await MySqlGraphCommand.ExecuteAsync(frame.Lease, execution, sql, null, token);
+                    _ = await MySqlGraphCommand.ExecuteAsync(frame.Lease,
+                        execution,
+                        sql,
+                        null,
+                        callbackCancellationToken);
                 },
                 cancellationToken);
 
@@ -1790,7 +1821,7 @@ public sealed class GraphHostProofEpochTests
                     .Number));
 
         Assert.True(facts.GatesReleased);
-        Assert.Null(GraphFailures.Inspect(error!));
+        Assert.Null(GraphFailures.Inspect(error));
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
@@ -2007,10 +2038,9 @@ public sealed class GraphHostProofEpochTests
             DbCommand command,
             CommandEventData eventData,
             InterceptionResult<DbDataReader> result
-        ) =>
-            command.CommandText == Trigger && !_entered
-                ? Transfer()
-                : result;
+        ) => command.CommandText == Trigger && !_entered
+            ? Transfer()
+            : result;
 
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command,
@@ -2128,8 +2158,7 @@ public sealed class GraphHostProofEpochTests
             byte[]? buffer,
             int bufferOffset,
             int length
-        ) =>
-            Inner.GetBytes(ordinal, offset, buffer, bufferOffset, length);
+        ) => Inner.GetBytes(ordinal, offset, buffer, bufferOffset, length);
 
         public override char GetChar(
             int ordinal
@@ -2141,8 +2170,7 @@ public sealed class GraphHostProofEpochTests
             char[]? buffer,
             int bufferOffset,
             int length
-        ) =>
-            Inner.GetChars(ordinal, offset, buffer, bufferOffset, length);
+        ) => Inner.GetChars(ordinal, offset, buffer, bufferOffset, length);
 
         public override string GetDataTypeName(
             int ordinal
@@ -2315,8 +2343,7 @@ public sealed class GraphHostProofEpochTests
             TransactionEventData eventData,
             InterceptionResult result,
             CancellationToken cancellationToken
-        ) =>
-            ValueTask.FromResult(RollingBackToSavepoint(transaction, eventData, result));
+        ) => ValueTask.FromResult(RollingBackToSavepoint(transaction, eventData, result));
 
         public override InterceptionResult ReleasingSavepoint(
             DbTransaction transaction,
@@ -2339,8 +2366,7 @@ public sealed class GraphHostProofEpochTests
             TransactionEventData eventData,
             InterceptionResult result,
             CancellationToken cancellationToken
-        ) =>
-            ValueTask.FromResult(ReleasingSavepoint(transaction, eventData, result));
+        ) => ValueTask.FromResult(ReleasingSavepoint(transaction, eventData, result));
     }
 
     /// <summary>Uses the real EF pool's reset protocol with the selected proof model.</summary>

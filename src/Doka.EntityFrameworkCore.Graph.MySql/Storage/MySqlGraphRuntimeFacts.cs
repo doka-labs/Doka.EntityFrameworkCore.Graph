@@ -76,7 +76,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
     internal static async ValueTask<(bool Active, string? Database)?> TryReadCleanupTransactionStateAsync(
         MySqlGraphSessionLease lease,
         MySqlGraphMutationBoundary boundary,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         var previous = boundary.CleanupFailures.Count;
@@ -86,11 +86,11 @@ internal sealed partial class MySqlGraphRuntimeFacts
         try
         {
             RequireCleanupBoundary(lease, boundary);
-            var dispatched = await ReadTransactionMetadataAsync(lease, null, cleanupToken)
+            var dispatched = await ReadTransactionMetadataAsync(lease, null, cleanupCancellationToken)
                 .ConfigureAwait(false);
 
             reader = dispatched.Reader;
-            state = await ReadTransactionStateRowAsync(reader.DbDataReader, cleanupToken)
+            state = await ReadTransactionStateRowAsync(reader.DbDataReader, cleanupCancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception failure)
@@ -119,7 +119,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
     internal static async ValueTask<(bool Active, string? Database)?> TryReadFinalCleanupTransactionStateAsync(
         MySqlGraphSessionLease lease,
         MySqlGraphMutationBoundary boundary,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         DbCommand? command = null;
@@ -149,7 +149,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
 
         // WHY: A wrong DATABASE() is a fact to sample before address classification. This
         // constant native command cannot reopen EF or invoke arbitrary Host command callbacks.
-        return await TryReadFinalCleanupTransactionStateAsync(lease, boundary, command, cleanupToken)
+        return await TryReadFinalCleanupTransactionStateAsync(lease, boundary, command, cleanupCancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -158,7 +158,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
         MySqlGraphSessionLease lease,
         MySqlGraphMutationBoundary boundary,
         DbCommand command,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         var previous = boundary.CleanupFailures.Count;
@@ -181,7 +181,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
             try
             {
                 reader = await command
-                    .ExecuteReaderAsync(cleanupToken)
+                    .ExecuteReaderAsync(cleanupCancellationToken)
                     .ConfigureAwait(false);
             }
             catch (MySqlException failure) when (command is MySqlCommand && MissingHealthMarker(lease, failure))
@@ -199,11 +199,11 @@ internal sealed partial class MySqlGraphRuntimeFacts
                 command.CommandTimeout = timeout;
                 lease.ValidateCleanupIdentity();
                 reader = await command
-                    .ExecuteReaderAsync(cleanupToken)
+                    .ExecuteReaderAsync(cleanupCancellationToken)
                     .ConfigureAwait(false);
             }
 
-            state = await ReadTransactionStateRowAsync(reader, cleanupToken)
+            state = await ReadTransactionStateRowAsync(reader, cleanupCancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception failure)
@@ -245,7 +245,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
             return await ReadAsync(
                     TransactionStateSql(lease),
                     failure => nativeFailure = failure,
-                    operationToken: cancellationToken)
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception failure) when (nativeFailure is { } observed
@@ -255,24 +255,25 @@ internal sealed partial class MySqlGraphRuntimeFacts
         {
             // WHY: Only the sealed metadata producer's actual ADO error can qualify the missing
             // private marker. An Executing/Error callback throwing or replacing 1305 remains a failure.
-            return await ReadAsync(MySqlInactiveTransactionStateSql, null, operationToken: cancellationToken)
+            return await ReadAsync(MySqlInactiveTransactionStateSql,
+                    null,
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
 
         ValueTask<(RelationalDataReader Reader, MySqlDataReader? NativeReader)> ReadAsync(
             string sql,
             Action<MySqlGraphNativeCommandFailure>? failed,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         ) => execution is null
-            ? MySqlGraphCommand.ReadNativeMetadataCleanupAsync(lease, sql, operationToken, failed)
-            : MySqlGraphCommand.ReadNativeMetadataAsync(lease, execution, sql, [], operationToken, failed);
+            ? MySqlGraphCommand.ReadNativeMetadataCleanupAsync(lease, sql, operationCancellationToken, failed)
+            : MySqlGraphCommand.ReadNativeMetadataAsync(lease, execution, sql, [], operationCancellationToken, failed);
     }
 
     private static bool MissingHealthMarker(
         MySqlGraphSessionLease lease,
         Exception failure
-    ) =>
-        !lease.NativeConnection.ServerVersion.Contains("MariaDB", StringComparison.OrdinalIgnoreCase)
+    ) => !lease.NativeConnection.ServerVersion.Contains("MariaDB", StringComparison.OrdinalIgnoreCase)
         && failure is MySqlException { Number: 1305 };
 
     /// <summary>Uses the actual handshake family without asking MySQL for a MariaDB-only system variable.</summary>
@@ -288,13 +289,12 @@ internal sealed partial class MySqlGraphRuntimeFacts
         // WHY: MySQL has no @@in_transaction. With autocommit=1, releasing a private savepoint
         // proves a multi-statement transaction. Autocommit=0 permits savepoints from transaction MODE
         // alone; return unknown there rather than certifying activity. No Host data/marker is changed.
-        var marker = "`" + lease.NativeHealthSavepoint + "`";
+        var marker = $$"""`{{lease.NativeHealthSavepoint}}`""";
 
-        return "SAVEPOINT "
-            + marker
-            + "; RELEASE SAVEPOINT "
-            + marker
-            + "; SELECT CASE WHEN @@autocommit = 1 THEN TRUE ELSE NULL END, DATABASE()";
+        return $$"""
+            SAVEPOINT {{marker}}; RELEASE SAVEPOINT {{marker}}; SELECT CASE WHEN @@autocommit = 1 THEN TRUE
+             ELSE NULL END, DATABASE()
+            """;
     }
 
     private static void RequireCleanupBoundary(
@@ -327,11 +327,11 @@ internal sealed partial class MySqlGraphRuntimeFacts
 
     private static async ValueTask<(bool Active, string? Database)> ReadTransactionStateRowAsync(
         DbDataReader reader,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         if (!await reader
-            .ReadAsync(cleanupToken)
+            .ReadAsync(cleanupCancellationToken)
             .ConfigureAwait(false))
         {
             throw new GraphQueryException(
@@ -352,7 +352,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
             : reader.GetString(1);
 
         if (await reader
-            .ReadAsync(cleanupToken)
+            .ReadAsync(cleanupCancellationToken)
             .ConfigureAwait(false))
         {
             throw new GraphQueryException(
@@ -534,9 +534,11 @@ internal sealed partial class MySqlGraphRuntimeFacts
             }
 
             sql.Append(
-                ") AS requested LEFT JOIN information_schema.TABLES AS actual ON "
-                + "actual.TABLE_SCHEMA = COALESCE(requested.RequestedSchema, DATABASE()) "
-                + "AND actual.TABLE_NAME = requested.RequestedTable ORDER BY requested.Ordinal");
+                """
+                ) AS requested LEFT JOIN information_schema.TABLES AS actual ON actual.TABLE_SCHEMA =
+                 COALESCE(requested.RequestedSchema, DATABASE()) AND actual.TABLE_NAME =
+                 requested.RequestedTable ORDER BY requested.Ordinal
+                """);
 
             var observed = 0;
 
@@ -598,10 +600,9 @@ internal sealed partial class MySqlGraphRuntimeFacts
         }
     }
 
-    private static GraphQueryException UnqualifiedTable() =>
-        new(
-            GraphQueryFailureReason.IncompatibleReadView,
-            "A consumed graph table has no qualified transactional InnoDB read view.");
+    private static GraphQueryException UnqualifiedTable() => new(
+        GraphQueryFailureReason.IncompatibleReadView,
+        "A consumed graph table has no qualified transactional InnoDB read view.");
 
     /// <summary>Adapts the borrowed native owner without another SQL builder, closure or lifetime.</summary>
     private readonly struct Access
@@ -642,10 +643,9 @@ internal sealed partial class MySqlGraphRuntimeFacts
         internal ValueTask<Exception?> DisposeAsync(
             IAsyncDisposable? owner,
             Exception? primary
-        ) =>
-            _lease?.MutationBoundary is { } boundary
-                ? MySqlGraphMutationCleanup.DisposeAsync(boundary, owner, primary)
-                : GraphReadCleanup.CaptureAsync(owner, primary);
+        ) => _lease?.MutationBoundary is { } boundary
+            ? MySqlGraphMutationCleanup.DisposeAsync(boundary, owner, primary)
+            : GraphReadCleanup.CaptureAsync(owner, primary);
 
         internal void Validate(
             CancellationToken cancellationToken

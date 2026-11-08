@@ -22,8 +22,13 @@ public sealed class GraphReadScopeTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -38,8 +43,13 @@ public sealed class GraphReadScopeTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -365,14 +375,14 @@ public sealed class GraphReadScopeTests
                 discoveredB = Convert.ToInt64(
                     await GraphTemporaryWorksetTests.ScalarAsync(
                         context,
-                        "SELECT COUNT(*) FROM " + barrier.VisitedTable + " WHERE `G0` = 7 AND `K0` = 2",
+                        $$"""SELECT COUNT(*) FROM {{barrier.VisitedTable}} WHERE `G0` = 7 AND `K0` = 2""",
                         cancellationToken),
                     CultureInfo.InvariantCulture);
 
                 visitedAtPause = Convert.ToInt64(
                     await GraphTemporaryWorksetTests.ScalarAsync(
                         context,
-                        "SELECT COUNT(*) FROM " + barrier.VisitedTable,
+                        $$"""SELECT COUNT(*) FROM {{barrier.VisitedTable}}""",
                         cancellationToken),
                     CultureInfo.InvariantCulture);
 
@@ -519,14 +529,15 @@ public sealed class GraphReadScopeTests
         await using var replacementCleanup = replacement;
 
         _output.WriteLine(error?.ToString() ?? "No execution failure.");
-        var failures = error is AggregateException aggregate
-            ? aggregate
+        var failures = true switch
+        {
+            _ when error is AggregateException aggregate => aggregate
                 .Flatten()
                 .InnerExceptions
-                .ToArray()
-            : error is null
-                ? []
-                : new[] { error };
+                .ToArray(),
+            _ when error is null => [],
+            _ => new[] { error },
+        };
 
         foreach (var failure in failures)
         {
@@ -777,7 +788,7 @@ public sealed class GraphReadScopeTests
             {
                 var rows = await GraphTemporaryWorksetTests.ScalarAsync(
                     context,
-                    "SELECT COUNT(*) FROM `ReadOnlyWork" + role + "`",
+                    $$"""SELECT COUNT(*) FROM `ReadOnlyWork{{role}}`""",
                     cancellationToken);
 
                 installedRows += Convert.ToInt64(rows, CultureInfo.InvariantCulture);
@@ -797,7 +808,7 @@ public sealed class GraphReadScopeTests
                     await Record.ExceptionAsync(async () =>
                         await GraphTemporaryWorksetTests.ScalarAsync(
                             context,
-                            "SELECT COUNT(*) FROM " + table,
+                            $$"""SELECT COUNT(*) FROM {{table}}""",
                             cancellationToken)));
             }
         }
@@ -813,9 +824,14 @@ public sealed class GraphReadScopeTests
 
         if (error is AggregateException aggregate)
         {
-            foreach (var failure in aggregate.Flatten()
-                .InnerExceptions)
+            var innerFailures = aggregate.Flatten()
+                .InnerExceptions;
+
+            // WHY: Capture the flattened failures once and report them in their recorded order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var failureIndex = 0; failureIndex < innerFailures.Count; failureIndex++)
             {
+                var failure = innerFailures[failureIndex];
                 _output.WriteLine(
                     "Read-only failure="
                     + failure.GetType()
@@ -1234,8 +1250,7 @@ internal sealed class NativeReadBoundaryInterceptor : DbCommandInterceptor
             byte[]? buffer,
             int index,
             int length
-        ) =>
-            _reader.GetBytes(ordinal, offset, buffer, index, length);
+        ) => _reader.GetBytes(ordinal, offset, buffer, index, length);
 
         public override char GetChar(
             int ordinal
@@ -1247,8 +1262,7 @@ internal sealed class NativeReadBoundaryInterceptor : DbCommandInterceptor
             char[]? buffer,
             int index,
             int length
-        ) =>
-            _reader.GetChars(ordinal, offset, buffer, index, length);
+        ) => _reader.GetChars(ordinal, offset, buffer, index, length);
 
         public override string GetDataTypeName(
             int ordinal
@@ -1346,8 +1360,7 @@ internal sealed class NativeReadBoundaryInterceptor : DbCommandInterceptor
 
         public override Task<bool> NextResultAsync(
             CancellationToken cancellationToken
-        ) =>
-            _reader.NextResultAsync(cancellationToken);
+        ) => _reader.NextResultAsync(cancellationToken);
 
         protected override void CloseReader()
         {

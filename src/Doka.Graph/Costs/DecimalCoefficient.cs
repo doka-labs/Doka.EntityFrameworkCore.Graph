@@ -54,15 +54,9 @@ internal static class DecimalCoefficient
     internal static decimal ToDecimal(
         BigInteger coefficient,
         byte scale
-    )
-    {
-        if (!TryToDecimal(coefficient, scale, out var value))
-        {
-            throw new GraphCostRangeException();
-        }
-
-        return value;
-    }
+    ) => TryToDecimal(coefficient, scale, out var value)
+        ? value
+        : throw new GraphCostRangeException();
 
     /// <summary>Tests exact result representability without using exceptions for provisional search labels.</summary>
     internal static bool TryToDecimal(
@@ -72,7 +66,7 @@ internal static class DecimalCoefficient
     )
     {
         ValidateScale(scale);
-        value = default;
+        value = 0;
 
         if (coefficient.IsZero)
         {
@@ -148,6 +142,7 @@ internal static class DecimalCoefficient
         var values = new Int128[MaximumScale + 1];
         values[0] = 1;
 
+        // WHY: Each scale depends on the immediately preceding stored power, so both positions stay coupled.
         for (var index = 1; index < values.Length; index++)
         {
             values[index] = checked(values[index - 1] * 10);
@@ -161,6 +156,7 @@ internal static class DecimalCoefficient
     {
         var values = new BigInteger[MaximumScale + 1];
 
+        // WHY: Preserve the same exponent position in the compact and exact lookup arrays.
         for (var index = 0; index < values.Length; index++)
         {
             values[index] = s_smallPowers[index];

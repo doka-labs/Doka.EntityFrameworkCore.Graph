@@ -20,64 +20,68 @@ public sealed class ProviderTemporalTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = ProviderSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var edge = ProviderSeed
             .Writer(host)
             .Edge(11);
 
-        await edge.Availability.ReplaceAsync(ProviderSeed.Windows(epoch, epoch.AddHours(1)), token);
+        await edge.Availability.ReplaceAsync(ProviderSeed.Windows(epoch, epoch.AddHours(1)), cancellationToken);
 
         // Act
-        await edge.Availability.ExtendAsync(ProviderSeed.Windows(epoch.AddHours(1), epoch.AddHours(3)), token);
-        await edge.Availability.WithdrawAsync(ProviderSeed.Windows(epoch.AddHours(1), epoch.AddHours(2)), token);
+        await edge.Availability.ExtendAsync(ProviderSeed.Windows(epoch.AddHours(1), epoch.AddHours(3)),
+            cancellationToken);
+
+        await edge.Availability.WithdrawAsync(ProviderSeed.Windows(epoch.AddHours(1), epoch.AddHours(2)),
+            cancellationToken);
+
         var split = await host
             .EdgeWindows
             .AsNoTracking()
             .OrderBy(row => row.StartUtc)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var firstStart = await ProviderSeed
             .Scope(host)
             .AsOf(epoch)
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var firstEnd = await ProviderSeed
             .Scope(host)
             .AsOf(epoch.AddHours(1))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var secondStart = await ProviderSeed
             .Scope(host)
             .AsOf(epoch.AddHours(2))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
-        await edge.Availability.ReplaceAsync(GraphWindowSet.Empty, token);
+        await edge.Availability.ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
         var unavailable = await ProviderSeed
             .Scope(host)
             .AsOf(epoch)
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var structural = await ProviderSeed
             .Scope(host)
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var owner = await host
             .Edges
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(2, split.Count);
@@ -103,54 +107,54 @@ public sealed class ProviderTemporalTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = ProviderSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
             ProviderSeed.Edge(12, 2, 4),
             ProviderSeed.Edge(13, 1, 4, cost: 9));
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         await ProviderSeed
             .Writer(host)
             .Node(2)
             .Availability
-            .ReplaceAsync(GraphWindowSet.Empty, token);
+            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
 
         var view = ProviderSeed
             .Scope(host)
             .AsOf(epoch);
 
         // Act
-        var nodes = await view.Nodes.ToListAsync(token);
-        var edges = await view.Edges.ToListAsync(token);
+        var nodes = await view.Nodes.ToListAsync(cancellationToken);
+        var edges = await view.Edges.ToListAsync(cancellationToken);
         var reachable = await view
             .ReachableFrom(1)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var minimum = await view
             .WithCosts(ProviderGraph.Cost)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var structural = await view
             .Structural()
             .WithCosts(ProviderGraph.Cost)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var retainedNodes = await host
             .Nodes
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.DoesNotContain(nodes, node => node.Key == 2);
@@ -179,20 +183,20 @@ public sealed class ProviderTemporalTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = ProviderSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         await ProviderSeed
             .Writer(host)
             .Edge(11)
             .Availability
-            .ReplaceAsync(GraphWindowSet.Empty, token);
+            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
 
         host.UtcRules.AddRange(
             new ProviderUtcRule
@@ -222,7 +226,7 @@ public sealed class ProviderTemporalTests
                 EndUtc = epoch.AddMinutes(50),
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var graph = ProviderSeed.Scope(host);
 
@@ -230,12 +234,12 @@ public sealed class ProviderTemporalTests
         var cut = await graph
             .AsOf(epoch.AddMinutes(12))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var sibling = await graph
             .AsOf(epoch.AddMinutes(20))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var nextDay = await graph
             .AsOf(
@@ -243,7 +247,7 @@ public sealed class ProviderTemporalTests
                     .AddDays(1)
                     .AddMinutes(5))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         await ProviderSeed
             .Writer(host)
@@ -251,27 +255,27 @@ public sealed class ProviderTemporalTests
             .Availability
             .ReplaceAsync(
                 ProviderSeed.Windows(epoch.AddHours(2), epoch.AddHours(3)),
-                token);
+                cancellationToken);
 
         var rules = await host
             .UtcRules
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var oldTime = await graph
             .AsOf(epoch.AddMinutes(5))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var newTime = await graph
             .AsOf(epoch.AddHours(2))
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var retainedEdges = await host
             .Edges
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(0L, cut);

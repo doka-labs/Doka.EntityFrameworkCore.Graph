@@ -54,6 +54,8 @@ internal static class MySqlGraphSourceQuery
         var row = Expression.Parameter(source.Metadata.ClrType, "sourceFilter");
         Expression predicate = Expression.Constant(true);
 
+        // WHY: SourceFilters folds source.Roles operands into the native expression tree in their current order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < source.Roles.Count; index++)
         {
             var role = source.Roles[index];
@@ -132,24 +134,21 @@ internal static class MySqlGraphSourceQuery
     /// <summary>Escapes literal SQL text before separately constructed FromSql parameter slots are added.</summary>
     internal static string SqlRootLiteral(
         string text
-    ) =>
-        text
-            .Replace("{", "{{", StringComparison.Ordinal)
-            .Replace("}", "}}", StringComparison.Ordinal);
+    ) => text
+        .Replace("{", "{{", StringComparison.Ordinal)
+        .Replace("}", "}}", StringComparison.Ordinal);
 
     /// <summary>Renders only the intrinsic row presence selected by the shared physical mapping authority.</summary>
     internal static string? IntrinsicPresenceSqlRoot(
         MySqlGraphMutationTable table,
         string alias
-    ) =>
-        IntrinsicPresenceCore(table, alias, indexed: true);
+    ) => IntrinsicPresenceCore(table, alias, indexed: true);
 
     /// <summary>Uses native SQL literals for the same qualified intrinsic row-presence condition.</summary>
     internal static string? IntrinsicPresenceSql(
         MySqlGraphMutationTable table,
         string alias
-    ) =>
-        IntrinsicPresenceCore(table, alias, indexed: false);
+    ) => IntrinsicPresenceCore(table, alias, indexed: false);
 
     private static string? IntrinsicPresenceCore(
         MySqlGraphMutationTable table,
@@ -173,13 +172,14 @@ internal static class MySqlGraphSourceQuery
 
         var any = condition.AnyNonNull.Count == 0
             ? null
-            : "(" + string.Join(" OR ", condition.AnyNonNull.Select(NotNull)) + ")";
+            : $$"""({{string.Join(" OR ", condition.AnyNonNull.Select(NotNull))}})""";
 
-        return required is null
-            ? any
-            : any is null
-                ? required
-                : "(" + required + ") AND " + any;
+        return true switch
+        {
+            _ when required is null => any,
+            _ when any is null => required,
+            _ => $$"""({{required}}) AND {{any}}""",
+        };
 
         string NotNull(
             IReadOnlyProperty property
@@ -187,10 +187,13 @@ internal static class MySqlGraphSourceQuery
         {
             var column = table.Column((IProperty)property, alias);
 
-            return (indexed
-                    ? SqlRootLiteral(column)
-                    : column)
-                + " IS NOT NULL";
+            return $$"""
+                {{
+                    (indexed
+                        ? SqlRootLiteral(column)
+                        : column)
+                }} IS NOT NULL
+                """;
         }
     }
 
@@ -225,23 +228,34 @@ internal static class MySqlGraphSourceQuery
 
         if (IntrinsicPresenceSqlRoot(table, "p") is { } presence)
         {
-            predicate = "(" + presence + ") AND (" + predicate + ")";
+            predicate = $$"""({{presence}}) AND ({{predicate}})""";
         }
 
-        var sql = SqlRootLiteral(
-                MySqlGraphWriterSourceQuery
-                    .SelectSql(table, table.Properties)
-                    .ToString())
-            + " WHERE "
-            + predicate;
+        var sqlRootLiteralSql = SqlRootLiteral(
+            MySqlGraphWriterSourceQuery
+                .SelectSql(table, table.Properties)
+                .ToString());
+
+        var predicateSql = predicate;
+
+        var sql = $$"""
+            {{sqlRootLiteralSql}} WHERE {{predicateSql}}
+            """;
 
         var native = SqlRoot(binding.Context, source.Metadata, sql, NativeParameters(frame.Lease, parameters));
         var row = Expression.Parameter(ordinaryRoot.ElementType, "ordinaryNativeInput");
         var point = Expression.Parameter(native.ElementType, "nativeInputPoint");
         Expression match = Expression.Constant(true);
 
-        foreach (var property in Locator(source))
+        var locatorProperties = Locator(source);
+
+        // WHY: Fold native input locator equalities in declared physical key order while retaining the native query
+        // root.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
+        for (var propertyIndex = 0; propertyIndex < locatorProperties.Count; propertyIndex++)
         {
+            var property = locatorProperties[propertyIndex];
+
             match = Expression.AndAlso(
                 match,
                 MySqlGraphProjection.Equal(
@@ -261,6 +275,8 @@ internal static class MySqlGraphSourceQuery
     {
         RequireObservedInputs(relation, inputs);
 
+        // WHY: Match each declared observed-input use to its copied field before building the native input query.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < uses.Count; index++)
         {
             _ = ObservedInputField(relation, inputs, uses[index]);
@@ -370,8 +386,7 @@ internal static class MySqlGraphSourceQuery
         MySqlGraphNativeReadDependency.RowInputs inputs,
         IReadOnlyList<(int Input, IProperty Property)> uses,
         List<MySqlGraphParameter> parameters
-    ) =>
-        NativeInputCore(table, alias, inputs, uses, parameters, indexed: false);
+    ) => NativeInputCore(table, alias, inputs, uses, parameters, indexed: false);
 
     /// <summary>Uses indexed FromSql slots for the same native coordinate constraints.</summary>
     internal static string NativeInputSqlRootPredicate(
@@ -434,13 +449,13 @@ internal static class MySqlGraphSourceQuery
         }
 
         // WHY: These are native comparison recipes, not decoded model values or CLR identity.
-        return "("
-            + column
-            + " <=> "
-            + (indexed
-                ? "{" + ordinal + "}"
-                : "@" + name)
-            + ")";
+        return $$"""
+            ({{column}} <=> {{
+                (indexed
+                    ? $$"""{{{ordinal}}}"""
+                    : $$"""@{{name}}""")
+            }})
+            """;
     }
 
     internal static IQueryable Where(
@@ -514,14 +529,13 @@ internal static class MySqlGraphSourceQuery
     internal static IQueryable Ordered(
         IQueryable source,
         LambdaExpression selector
-    ) =>
-        source.Provider.CreateQuery(
-            Expression.Call(
-                typeof(Queryable),
-                nameof(Queryable.OrderBy),
-                [source.ElementType, selector.ReturnType],
-                source.Expression,
-                Expression.Quote(selector)));
+    ) => source.Provider.CreateQuery(
+        Expression.Call(
+            typeof(Queryable),
+            nameof(Queryable.OrderBy),
+            [source.ElementType, selector.ReturnType],
+            source.Expression,
+            Expression.Quote(selector)));
 
     internal static IReadOnlyList<IProperty> Locator(
         GraphSourceDescriptor source
@@ -582,6 +596,8 @@ internal static class MySqlGraphSourceQuery
         var row = Expression.Parameter(source.ElementType, "original");
         Expression predicate = Expression.Constant(false);
 
+        // WHY: Addresses folds candidates operands into the native expression tree in their current order.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var candidateIndex = 0; candidateIndex < candidates.Count; candidateIndex++)
         {
             predicate = Expression.OrElse(predicate, Address(row, properties, candidates[candidateIndex]));
@@ -689,8 +705,7 @@ internal static class MySqlGraphSourceQuery
 
     private static GraphQueryException ObservedOperandFailure(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     private sealed class ObservedOperands : ExpressionVisitor
     {
@@ -829,7 +844,7 @@ internal static class MySqlGraphSourceQuery
 
         internal Expression Shape(
             Expression value
-        ) => PerRow(Visit(value)!);
+        ) => PerRow(Visit(value));
 
         protected override Expression VisitNew(
             NewExpression node
@@ -844,7 +859,7 @@ internal static class MySqlGraphSourceQuery
 
             for (var index = 0; index < arguments.Length; index++)
             {
-                arguments[index] = PerRow(Visit(node.Arguments[index])!);
+                arguments[index] = PerRow(Visit(node.Arguments[index]));
             }
 
             return node.Update(arguments);
@@ -862,7 +877,7 @@ internal static class MySqlGraphSourceQuery
             // WHY: A TIME literal inside SQL CASE is a string-valued result and can discard
             // sub-microsecond ticks. Typed client branches keep constants exact while mapped
             // property branches still materialize through their actual native scalar mapping.
-            return node.Update(Visit(node.Test)!, PerRow(Visit(node.IfTrue)!), PerRow(Visit(node.IfFalse)!));
+            return node.Update(Visit(node.Test), PerRow(Visit(node.IfTrue)), PerRow(Visit(node.IfFalse)));
         }
 
         protected override Expression VisitUnary(
@@ -875,7 +890,7 @@ internal static class MySqlGraphSourceQuery
             {
                 // WHY: EF can translate the lift before visiting its literal operand. Binding
                 // that typed operand to the current row keeps exact ticks out of a SQL TIME literal.
-                return node.Update(PerRow(Visit(node.Operand)!));
+                return node.Update(PerRow(Visit(node.Operand)));
             }
 
             return base.VisitUnary(node);
@@ -1045,8 +1060,7 @@ internal static class MySqlGraphSourceQuery
         {
             var method = typeof(DbContext)
                 .GetMethods()
-                .Single(candidate => candidate.Name == nameof(DbContext.Set)
-                    && candidate.IsGenericMethodDefinition
+                .Single(candidate => candidate is { Name: nameof(DbContext.Set), IsGenericMethodDefinition: true }
                     && candidate.GetParameters()
                         .Length
                     == (_metadata.HasSharedClrType

@@ -9,18 +9,18 @@ public sealed class GraphTelemetryPublicTests
     public async Task ListenerDoesNotChangePublicMembershipSQLOrDiscloseGraphValues()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await GraphTelemetryDatabase.CreateAsync(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await GraphTelemetryDatabase.CreateAsync(cancellationToken);
         await using var transaction = await database.Context.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
-            token);
+            cancellationToken);
 
         // Act
-        var unobserved = await database.Scope.ContainsNodeAsync(1, token);
+        var unobserved = await database.Scope.ContainsNodeAsync(1, cancellationToken);
         var originalSql = database.Commands.Sql.ToArray();
         database.Commands.Sql.Clear();
         using var listener = new GraphTelemetryProbe();
-        var observed = await database.Scope.ContainsNodeAsync(1, token);
+        var observed = await database.Scope.ContainsNodeAsync(1, cancellationToken);
 
         // Assert
         Assert.True(unobserved);
@@ -47,11 +47,11 @@ public sealed class GraphTelemetryPublicTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await GraphTelemetryDatabase.CreateAsync(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await GraphTelemetryDatabase.CreateAsync(cancellationToken);
         await using var transaction = await database.Context.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
-            token);
+            cancellationToken);
 
         var query = database
             .Scope
@@ -64,11 +64,12 @@ public sealed class GraphTelemetryPublicTests
         // Act
         object result = terminal switch
         {
-            "list" => await query.ToListAsync(token),
-            "any" => await query.AnyAsync(token),
-            "count" => await query.LongCountAsync(token),
-            "page" => await query.ToPageAsync(new GraphPageRequest.Offset(0, 1, IncludeCount: true), token),
-            "empty-page" => await query.ToPageAsync(new GraphPageRequest.Offset(20, 1, IncludeCount: true), token),
+            "list" => await query.ToListAsync(cancellationToken),
+            "any" => await query.AnyAsync(cancellationToken),
+            "count" => await query.LongCountAsync(cancellationToken),
+            "page" => await query.ToPageAsync(new GraphPageRequest.Offset(0, 1, IncludeCount: true), cancellationToken),
+            "empty-page" => await query.ToPageAsync(new GraphPageRequest.Offset(20, 1, IncludeCount: true),
+                cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(terminal)),
         };
 
@@ -87,17 +88,17 @@ public sealed class GraphTelemetryPublicTests
     public async Task PublicStreamIsLazyAndEarlyDisposalFinishesItsOwnedLifetime()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await GraphTelemetryDatabase.CreateAsync(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await GraphTelemetryDatabase.CreateAsync(cancellationToken);
         await using var transaction = await database.Context.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
-            token);
+            cancellationToken);
 
         using var consumer = new Activity("consumer").Start();
         using var listener = new GraphTelemetryProbe();
         database.Commands.ActivityNames.Clear();
-        var sequence = database.Scope.Nodes.AsAsyncEnumerable(token);
-        var reader = sequence.GetAsyncEnumerator(token);
+        var sequence = database.Scope.Nodes.AsAsyncEnumerable(cancellationToken);
+        var reader = sequence.GetAsyncEnumerator(cancellationToken);
         var beforeDemand = listener.Activities.Count;
 
         // Act
@@ -125,17 +126,25 @@ public sealed class GraphTelemetryPublicTests
     public async Task PublicStreamEOFFinishesOnceAfterConsumption()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await GraphTelemetryDatabase.CreateAsync(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await GraphTelemetryDatabase.CreateAsync(cancellationToken);
         await using var transaction = await database.Context.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
-            token);
+            cancellationToken);
 
         using var listener = new GraphTelemetryProbe();
         var values = new List<long>();
 
         // Act
-        await foreach (var node in database.Scope.Nodes.AsAsyncEnumerable(token))
+        await foreach (var node in database
+            .Scope
+            .Nodes
+            .AsAsyncEnumerable(cancellationToken)
+
+            // WHY: AsAsyncEnumerable already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken))
         {
             values.Add(node.Key);
         }
@@ -156,13 +165,13 @@ public sealed class GraphTelemetryPublicTests
     public async Task PublicStreamCancellationRetainsItsTokenAndFailedLifetime()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await GraphTelemetryDatabase.CreateAsync(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await GraphTelemetryDatabase.CreateAsync(cancellationToken);
         await using var transaction = await database.Context.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
-            token);
+            cancellationToken);
 
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         using var listener = new GraphTelemetryProbe();
         await using var reader = database
             .Scope
@@ -198,11 +207,11 @@ public sealed class GraphTelemetryPublicTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await GraphTelemetryDatabase.CreateAsync(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await GraphTelemetryDatabase.CreateAsync(cancellationToken);
         await using var transaction = await database.Context.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
-            token);
+            cancellationToken);
 
         var writer = database.Scope.Mutations();
         using var listener = new GraphTelemetryProbe();
@@ -211,8 +220,8 @@ public sealed class GraphTelemetryPublicTests
         object receipt = bulk
             ? await writer
                 .AddNamedEdges([new NamedEdgeInput<long, long>(12, new EdgeInput<long>(2, 3))])
-                .ExecuteAsync(token)
-            : await writer.AddNamedEdgeAsync(12, new EdgeInput<long>(2, 3), token);
+                .ExecuteAsync(cancellationToken)
+            : await writer.AddNamedEdgeAsync(12, new EdgeInput<long>(2, 3), cancellationToken);
 
         // Assert
         Assert.NotNull(receipt);
@@ -227,23 +236,23 @@ public sealed class GraphTelemetryPublicTests
     public async Task PublicAtomicGroupSuppressesChildMutationSpans()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await GraphTelemetryDatabase.CreateAsync(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await GraphTelemetryDatabase.CreateAsync(cancellationToken);
         await using var transaction = await database.Context.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
-            token);
+            cancellationToken);
 
         var writer = database.Scope.Mutations();
         using var listener = new GraphTelemetryProbe();
 
         // Act
         var receipt = await writer.ExecuteAsync(
-            async (group, innerToken) =>
+            async (group, innerCancellationToken) =>
             {
-                await group.AddNamedEdgeAsync(12, new EdgeInput<long>(2, 3), innerToken);
-                await group.AddNamedEdgeAsync(13, new EdgeInput<long>(1, 3), innerToken);
+                await group.AddNamedEdgeAsync(12, new EdgeInput<long>(2, 3), innerCancellationToken);
+                await group.AddNamedEdgeAsync(13, new EdgeInput<long>(1, 3), innerCancellationToken);
             },
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(2, receipt.CompletedOperationCount);
@@ -259,18 +268,18 @@ public sealed class GraphTelemetryPublicTests
     public async Task PublicValidationEmitsTheActualMaintenanceOperationOnly()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await GraphTelemetryDatabase.CreateAsync(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await GraphTelemetryDatabase.CreateAsync(cancellationToken);
         await using var transaction = await database.Context.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
-            token);
+            cancellationToken);
 
         using var listener = new GraphTelemetryProbe();
         var maintenance = database.Scope.Maintenance();
         var beforeExecution = listener.Activities.Count;
 
         // Act
-        var result = await maintenance.ValidateAsync(token);
+        var result = await maintenance.ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Equal(0, beforeExecution);
@@ -291,11 +300,11 @@ public sealed class GraphTelemetryPublicTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await GraphTelemetryDatabase.CreateAsync(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await GraphTelemetryDatabase.CreateAsync(cancellationToken);
         await using var transaction = await database.Context.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
-            token);
+            cancellationToken);
 
         using var host = new Activity("Host native query").Start();
         using var listener = new GraphTelemetryProbe();
@@ -303,7 +312,7 @@ public sealed class GraphTelemetryPublicTests
         database.Commands.ActivityNames.Clear();
 
         // Act
-        var found = await database.Scope.ContainsNodeAsync(1, token);
+        var found = await database.Scope.ContainsNodeAsync(1, cancellationToken);
 
         // Assert
         Assert.True(found);
@@ -335,11 +344,11 @@ public sealed class GraphTelemetryPublicTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await GraphTelemetryDatabase.CreateAsync(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await GraphTelemetryDatabase.CreateAsync(cancellationToken);
         await using var transaction = await database.Context.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
-            token);
+            cancellationToken);
 
         using var host = new Activity("Host stream consumer").Start();
         using var listener = new GraphTelemetryProbe();
@@ -347,8 +356,8 @@ public sealed class GraphTelemetryPublicTests
         var reader = database
             .Scope
             .Nodes
-            .AsAsyncEnumerable(token)
-            .GetAsyncEnumerator(token);
+            .AsAsyncEnumerable(cancellationToken)
+            .GetAsyncEnumerator(cancellationToken);
 
         database.Commands.ActivityNames.Clear();
 

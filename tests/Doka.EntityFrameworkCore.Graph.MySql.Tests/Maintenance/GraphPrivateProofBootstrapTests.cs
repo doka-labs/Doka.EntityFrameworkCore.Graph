@@ -18,8 +18,13 @@ public sealed class GraphPrivateProofBootstrapTests
         get
         {
             var result = new TheoryData<string, bool>();
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, false);
                 result.Add(target.Alias, true);
             }
@@ -37,23 +42,26 @@ public sealed class GraphPrivateProofBootstrapTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         await host.Database.ExecuteSqlRawAsync(
             "INSERT INTO `BootstrapPolicies` (`Id`, `Enabled`) VALUES (1, 1)",
-            token);
+            cancellationToken);
 
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `BootstrapNodes` (`Id`, `PolicyId`) VALUES (1, 1)", token);
-        await host.Database.OpenConnectionAsync(token);
-        var strictSnapshot = await MySqlTestSessionFacts.ReadSnapshotProfileAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await host.Database.ExecuteSqlRawAsync("INSERT INTO `BootstrapNodes` (`Id`, `PolicyId`) VALUES (1, 1)",
+            cancellationToken);
+
+        await host.Database.OpenConnectionAsync(cancellationToken);
+        var strictSnapshot = await MySqlTestSessionFacts.ReadSnapshotProfileAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         if (oldSnapshot)
         {
@@ -61,12 +69,12 @@ public sealed class GraphPrivateProofBootstrapTests
                 await host
                     .Set<BootstrapPolicy>()
                     .Select(row => row.Enabled)
-                    .SingleAsync(token));
+                    .SingleAsync(cancellationToken));
         }
 
         await using (var other = database.CreateContext())
         {
-            await other.Database.ExecuteSqlRawAsync("UPDATE `BootstrapPolicies` SET `Enabled` = 0", token);
+            await other.Database.ExecuteSqlRawAsync("UPDATE `BootstrapPolicies` SET `Enabled` = 0", cancellationToken);
         }
 
         var graph = host
@@ -80,18 +88,18 @@ public sealed class GraphPrivateProofBootstrapTests
         var failure = await Record.ExceptionAsync(async () =>
             receipt = await graph
                 .Maintenance()
-                .InitializePrivateProofsAsync(token));
+                .InitializePrivateProofsAsync(cancellationToken));
 
         await using var oracle = database.CreateContext();
         var current = await oracle
             .Set<BootstrapNode>()
-            .CountAsync(row => row.Policy.Enabled, token);
+            .CountAsync(row => row.Policy.Enabled, cancellationToken);
 
         var initialized = await oracle
             .Database
             .SqlQueryRaw<long>(
                 "SELECT COUNT(*) AS Value FROM `BootstrapNodeProofs`")
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         // WHY: Strict snapshot checks are a session setting, not a MariaDB family guarantee.
@@ -103,7 +111,7 @@ public sealed class GraphPrivateProofBootstrapTests
                 Assert.IsType<MySqlException>(failure)
                     .Number);
 
-            Assert.Equal(GraphRollbackDisposition.HostAlreadyRolledBack, GraphFailures.Inspect(failure!)!.Disposition);
+            Assert.Equal(GraphRollbackDisposition.HostAlreadyRolledBack, GraphFailures.Inspect(failure)!.Disposition);
             Assert.Null(receipt);
         }
         else
@@ -127,17 +135,19 @@ public sealed class GraphPrivateProofBootstrapTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedParticipatingAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedParticipatingAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<BootstrapGraph>()
             .InGraph(7L)
@@ -146,19 +156,21 @@ public sealed class GraphPrivateProofBootstrapTests
         // Act
         var receipt = await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var sameEpoch = await Record.ExceptionAsync(() => graph
             .Mutations()
             .Node(1L)
-            .ReadVersionAsync(token));
+            .ReadVersionAsync(cancellationToken));
 
-        await transaction.CommitAsync(token);
-        await using var renewed = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await transaction.CommitAsync(cancellationToken);
+        await using var renewed =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var version = await graph
             .Mutations()
             .Node(1L)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         // Assert
         Assert.Equal(2L, receipt.InitializedOwners.Value);
@@ -179,19 +191,21 @@ public sealed class GraphPrivateProofBootstrapTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var expected = new InvalidOperationException("Injected initialized-owner validation failure.");
         var interceptor = new FailInitializedValidation(expected);
         await using var host = database.CreateContext(interceptor: interceptor);
-        await SeedParticipatingAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedParticipatingAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<BootstrapGraph>()
             .InGraph(7L)
@@ -200,21 +214,21 @@ public sealed class GraphPrivateProofBootstrapTests
         // Act
         var failure = await Record.ExceptionAsync(() => graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token));
+            .InitializePrivateProofsAsync(cancellationToken));
 
         var remaining = await MaintenanceFixture.ScalarAsync(
             host,
             "SELECT COUNT(*) FROM `BootstrapInstanceProofs`",
-            token);
+            cancellationToken);
 
         var retry = await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var sameEpoch = await Record.ExceptionAsync(() => graph
             .Mutations()
             .Node(1L)
-            .ReadVersionAsync(token));
+            .ReadVersionAsync(cancellationToken));
 
         // Assert
         Assert.Same(expected, failure);
@@ -232,14 +246,15 @@ public sealed class GraphPrivateProofBootstrapTests
 
     private static async Task SeedParticipatingAsync(
         NativeContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await host.Database.ExecuteSqlRawAsync(
             "INSERT INTO `BootstrapPolicies` (`Id`, `Enabled`) VALUES (1, 1)",
-            token);
+            cancellationToken);
 
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `BootstrapNodes` (`Id`, `PolicyId`) VALUES (1, 1)", token);
+        await host.Database.ExecuteSqlRawAsync("INSERT INTO `BootstrapNodes` (`Id`, `PolicyId`) VALUES (1, 1)",
+            cancellationToken);
     }
 
     private static void Configure(

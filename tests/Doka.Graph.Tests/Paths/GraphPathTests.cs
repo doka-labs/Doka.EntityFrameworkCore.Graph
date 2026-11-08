@@ -56,6 +56,8 @@ public sealed class GraphPathTests
         Assert.Equal(2, path.End.Key);
         var previous = 0;
 
+        // WHY: Validate indexed path steps in order while carrying the preceding endpoint.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < path.Count; index++)
         {
             var step = path[index];
@@ -443,6 +445,8 @@ public sealed class GraphPathTests
         int key
     )
     {
+        // WHY: Search the indexed original edge list directly for the requested stored identity.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < edges.Count; index++)
         {
             if (edges[index].Key == key)
@@ -471,6 +475,8 @@ public sealed class GraphPathTests
             }
         }
 
+        // WHY: Read indexed edges directly while initializing the independent distance matrix.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < edges.Count; index++)
         {
             var edge = edges[index];

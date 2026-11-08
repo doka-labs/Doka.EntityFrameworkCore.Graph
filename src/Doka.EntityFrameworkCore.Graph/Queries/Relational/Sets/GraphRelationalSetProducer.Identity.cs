@@ -43,6 +43,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     {
         Expression match = Expression.Constant(false);
 
+        // WHY: Build principal identity alternatives from the indexed node-source description.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < Identity.Nodes.Count; sourceIndex++)
         {
             var source = Identity.Nodes[sourceIndex];
@@ -87,11 +89,15 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             return false;
         }
 
-        var source = column[0] == 'E'
-            ? EdgeSources.Count == 0
-                ? null
-                : EdgeSources[0]
-            : Identity.Nodes[0];
+        var source = true switch
+        {
+            _ when column[0] == 'E' => true switch
+            {
+                _ when EdgeSources.Count == 0 => null,
+                _ => EdgeSources[0],
+            },
+            _ => Identity.Nodes[0],
+        };
 
         var component = source?.Key?.Components[index].Property;
 
@@ -110,10 +116,14 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             yield break;
         }
 
+        // WHY: Build effective ordering from the indexed node-source description and its declared terms.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < Identity.Nodes.Count; sourceIndex++)
         {
             var source = Identity.Nodes[sourceIndex];
 
+            // WHY: Inspect indexed source order terms while tracking which keys already supply result coordinates.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var orderIndex = 0; orderIndex < source.Order.Count; orderIndex++)
             {
                 var order = source.Order[orderIndex];
@@ -209,13 +219,15 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             : columns).ToArray();
     }
 
-    private string[] OutputIdentity() => Request.Kind is GraphSetKind.Connections
-        ? Columns("O")
+    private string[] OutputIdentity() => true switch
+    {
+        _ when Request.Kind is GraphSetKind.Connections => Columns("O")
             .Concat(Columns("K"))
-            .ToArray()
-        : Request.Kind is GraphSetKind.Edges or GraphSetKind.OrientedEdges
-            ? EdgeColumns(Request.Kind is GraphSetKind.OrientedEdges)
-            : Columns("K");
+            .ToArray(),
+        _ when Request.Kind is GraphSetKind.Edges or GraphSetKind.OrientedEdges => EdgeColumns(
+            Request.Kind is GraphSetKind.OrientedEdges),
+        _ => Columns("K"),
+    };
 
     private Expression Field(
         Expression row,
@@ -254,8 +266,7 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         GraphKeyDescriptor key,
         string prefix,
         Expression row
-    ) =>
-        BuildResultKey(key, prefix, row, RowMetadata);
+    ) => BuildResultKey(key, prefix, row, RowMetadata);
 
     /// <summary>Reconstructs complete canonical result coordinates, including stored literal components.</summary>
     internal Expression BuildResultKey(
@@ -285,21 +296,19 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
     private IEnumerable<Expression> KeyParts(
         Expression value,
         GraphKeyDescriptor key
-    ) =>
-        key.Components.Select(component => NativeValue(
-            GraphKeyExpressionShape.ReadComponent(value, component.Path),
-            component.NativeMapping!));
+    ) => key.Components.Select(component => NativeValue(
+        GraphKeyExpressionShape.ReadComponent(value, component.Path),
+        component.NativeMapping!));
 
     private static NewExpression Node(
         Expression graph,
         Expression key
-    ) =>
-        Expression.New(
-            typeof(NodeReference<TGraphKey, TNodeKey>)
-                .GetConstructors()
-                .Single(),
-            graph,
-            key);
+    ) => Expression.New(
+        typeof(NodeReference<TGraphKey, TNodeKey>)
+            .GetConstructors()
+            .Single(),
+        graph,
+        key);
 
     private static IQueryable OrderOriginal(
         IQueryable root,
@@ -310,6 +319,8 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         var then = false;
         var locators = GraphRelationalSourceQuery.Locator(source);
 
+        // WHY: Apply indexed locator ordering sequentially so each term extends the preceding native order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < locators.Count; index++)
         {
             root = Order(root, row, GraphRelationalProjection.Property(row, locators[index]), then);
@@ -324,16 +335,15 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         ParameterExpression row,
         Expression key,
         bool then
-    ) =>
-        root.Provider.CreateQuery(
-            Expression.Call(
-                typeof(Queryable),
-                then
-                    ? nameof(Queryable.ThenBy)
-                    : nameof(Queryable.OrderBy),
-                [root.ElementType, key.Type],
-                root.Expression,
-                Expression.Quote(Expression.Lambda(key, row))));
+    ) => root.Provider.CreateQuery(
+        Expression.Call(
+            typeof(Queryable),
+            then
+                ? nameof(Queryable.ThenBy)
+                : nameof(Queryable.OrderBy),
+            [root.ElementType, key.Type],
+            root.Expression,
+            Expression.Quote(Expression.Lambda(key, row))));
 
     private void ValidateEdge(
         object?[] row,

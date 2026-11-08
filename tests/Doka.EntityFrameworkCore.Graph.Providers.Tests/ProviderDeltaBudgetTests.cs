@@ -20,19 +20,19 @@ public sealed class ProviderDeltaBudgetTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
             ProviderSeed.Edge(12, 2, 4));
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = ProviderSeed.Writer(host);
         var delta = writer
@@ -59,21 +59,21 @@ public sealed class ProviderDeltaBudgetTests
 
                     return Task.CompletedTask;
                 },
-                token));
+                cancellationToken));
 
         var stored = await host
             .Edges
             .AsNoTracking()
             .OrderBy(edge => edge.Id)
             .Select(edge => edge.Id)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var recovered = await ProviderSeed
             .Scope(host)
             .ReachableFrom(1)
             .OrderBy(node => node.Key)
             .Select(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(

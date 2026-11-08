@@ -172,6 +172,8 @@ public sealed class GraphSharedSourceAcceptanceTests
         });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => OfflineModelFixture.Descriptor<BasicGraph>(context));
 
         // Assert
@@ -254,6 +256,8 @@ public sealed class GraphSharedSourceAcceptanceTests
         });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => OfflineModelFixture.Descriptor<BasicGraph>(context));
 
         // Assert
@@ -343,6 +347,8 @@ public sealed class GraphSharedSourceAcceptanceTests
         using var context = fixture.Create(model => ConfigureTemporal(model, missingFeature));
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => OfflineModelFixture.Descriptor<RouteGraph>(context));
 
         // Assert

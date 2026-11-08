@@ -7,24 +7,23 @@ internal static partial class MySqlGraphAdjacencyRebuild
         GraphMutationBinding<TGraphKey> binding,
         GraphOnlineRebuildOperation operation,
         GraphRebuildPhaseKind phase,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphMutationBoundaryRunner.RunAsync(
-            new OnlineUnit<TGraphKey, TNodeKey, TEdgeKey>(
-                binding,
-                operation,
-                phase,
-                token),
-            token);
+        where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
+        new OnlineUnit<TGraphKey, TNodeKey, TEdgeKey>(
+            binding,
+            operation,
+            phase,
+            cancellationToken),
+        cancellationToken);
 
     /// <summary>Deletes at most 64 retired physical rows, with dependencies before their owners.</summary>
     private static async ValueTask<bool> ClearOnlineRetiredBatchAsync(
         MySqlGraphWriteProtection.MaintenanceScope scope,
         ulong active,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var protection = scope.Protection;
@@ -35,7 +34,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
         }
 
         return await GraphAdjacencyMaintenance
-            .CleanupOnlineAsync(new NativeCleanupRows(scope, active), token)
+            .CleanupOnlineAsync(new NativeCleanupRows(scope, active), cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -43,11 +42,11 @@ internal static partial class MySqlGraphAdjacencyRebuild
     private static async ValueTask ClearOnlineGenerationAsync(
         MySqlGraphWriteProtection.MaintenanceScope scope,
         ulong generation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await MySqlGraphAdjacencyStore
-            .RetireGenerationAsync(scope.Protection, generation, token)
+            .RetireGenerationAsync(scope.Protection, generation, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -67,13 +66,12 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
         public bool HasRole(
             GraphAdjacencyTableRole role
-        ) =>
-            _scope.Protection.Descriptor.Adjacency!.Tables.Any(table => table.Role == role);
+        ) => _scope.Protection.Descriptor.Adjacency!.Tables.Any(table => table.Role == role);
 
         public async ValueTask<long> DeleteRetiredRoleAsync(
             GraphAdjacencyTableRole role,
             int maximum,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var protection = _scope.Protection;
@@ -84,7 +82,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
                     protection.Frame,
                     table,
                     values.Keys.ToArray(),
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             var parameters = new List<MySqlGraphParameter>();
@@ -103,16 +101,14 @@ internal static partial class MySqlGraphAdjacencyRebuild
                 .ExecuteAsync(
                     protection.Frame.Lease,
                     protection.Frame.Execution,
-                    "DELETE FROM "
-                    + table.Address
-                    + " WHERE ("
-                    + predicate
-                    + ") AND "
-                    + table.Column(table.Property("Generation"))
-                    + " <> @active LIMIT "
-                    + maximum.ToString(CultureInfo.InvariantCulture),
+                    $$"""
+                    DELETE FROM {{table.Address}} WHERE ({{predicate}}) AND
+                     {{table.Column(table.Property("Generation"))}} <> @active LIMIT {{
+                         maximum.ToString(CultureInfo.InvariantCulture)
+                     }}
+                    """,
                     parameters,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
     }
@@ -130,14 +126,14 @@ internal static partial class MySqlGraphAdjacencyRebuild
             GraphMutationBinding<TGraphKey> request,
             GraphOnlineRebuildOperation operation,
             GraphRebuildPhaseKind phase,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
             : base(
                 request,
                 phase is GraphRebuildPhaseKind.Abort
                     ? null
                     : operation.Execution?.Current,
-                token)
+                cancellationToken)
         {
             _operation = operation;
             _phase = phase;
@@ -228,36 +224,35 @@ internal static partial class MySqlGraphAdjacencyRebuild
             }
 
             public ValueTask<bool> BuildAsync(
-                CancellationToken token
-            ) =>
-                PopulateOnlineBatchAsync(_scope, _unit._operation.Generation, token);
+                CancellationToken cancellationToken
+            ) => PopulateOnlineBatchAsync(_scope, _unit._operation.Generation, cancellationToken);
 
             public async ValueTask ActivateAsync(
-                CancellationToken token
+                CancellationToken cancellationToken
             )
             {
                 var protection = _scope.Protection;
                 await protection
-                    .AcquireOnlineActivationBarrierAsync(token)
+                    .AcquireOnlineActivationBarrierAsync(cancellationToken)
                     .ConfigureAwait(false);
 
                 using var inspection = await MySqlGraphAdjacencyValidation
-                    .ValidateRebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(_unit.Request, _scope, token)
+                    .ValidateRebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(_unit.Request, _scope, cancellationToken)
                     .ConfigureAwait(false);
 
                 inspection.RequireCandidate(_scope);
                 await _scope
-                    .RecheckInstanceAsync(token)
+                    .RecheckInstanceAsync(cancellationToken)
                     .ConfigureAwait(false);
 
                 inspection.ClaimCandidate(_scope);
-                await PublishAsync(_scope, token)
+                await PublishAsync(_scope, cancellationToken)
                     .ConfigureAwait(false);
             }
 
             public ValueTask WriteStageAsync(
                 GraphOnlineRebuildStage stage,
-                CancellationToken token
+                CancellationToken cancellationToken
             )
             {
                 var protection = _scope.Protection;
@@ -268,24 +263,23 @@ internal static partial class MySqlGraphAdjacencyRebuild
                         new MySqlGraphAdjacencyColumns(protection.Table(GraphAdjacencyTableRole.Scope)),
                         stage),
                     false,
-                    token);
+                    cancellationToken);
             }
 
             public ValueTask RetireTargetAsync(
-                CancellationToken token
-            ) =>
-                ClearOnlineGenerationAsync(_scope, _unit._operation.Generation, token);
+                CancellationToken cancellationToken
+            ) => ClearOnlineGenerationAsync(_scope, _unit._operation.Generation, cancellationToken);
 
             public ValueTask<bool> CleanupAsync(
-                CancellationToken token
-            ) =>
-                ClearOnlineRetiredBatchAsync(_scope, _unit._operation.Generation, token);
+                CancellationToken cancellationToken
+            ) => ClearOnlineRetiredBatchAsync(_scope, _unit._operation.Generation, cancellationToken);
 
             public ValueTask AdvanceRevisionAsync(
                 ulong previous,
-                CancellationToken token
-            ) =>
-                _scope.Protection.GenerationState.AdvanceOnlineRevisionAsync(_unit._operation, previous, token);
+                CancellationToken cancellationToken
+            ) => _scope.Protection.GenerationState.AdvanceOnlineRevisionAsync(_unit._operation,
+                previous,
+                cancellationToken);
 
             public Exception Failure(
                 string message

@@ -133,26 +133,24 @@ internal static class ScimMembershipDemo
         byte kind,
         string id,
         string display
-    ) =>
-        new()
-        {
-            DirectoryId = directory,
-            Kind = kind,
-            Id = id,
-            DisplayName = display,
-        };
+    ) => new()
+    {
+        DirectoryId = directory,
+        Kind = kind,
+        Id = id,
+        DisplayName = display,
+    };
 
     private static ScimMembership Membership(
         Guid directory,
         byte kind,
         string subject,
         string group
-    ) =>
-        new()
-        {
-            DirectoryId = directory,
-            SubjectKind = kind,
-            SubjectId = subject,
-            GroupId = group,
-        };
+    ) => new()
+    {
+        DirectoryId = directory,
+        SubjectKind = kind,
+        SubjectId = subject,
+        GroupId = group,
+    };
 }

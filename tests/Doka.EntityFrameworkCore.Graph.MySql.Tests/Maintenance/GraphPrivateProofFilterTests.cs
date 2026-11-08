@@ -22,8 +22,13 @@ public sealed class GraphPrivateProofFilterTests
         {
             var result = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, false);
                 result.Add(target.Alias, true);
             }
@@ -53,8 +58,10 @@ public sealed class GraphPrivateProofFilterTests
         await bootstrap.Database.OpenConnectionAsync(cancellationToken);
         await MaintenanceFixture.ExecuteAsync(
             bootstrap,
-            "INSERT INTO `PairedProofOwners` (`Id`,`Visible`,`SourceVisible`)"
-            + " VALUES (1,1,1),(2,0,1),(3,1,0),(4,1,1)",
+            """
+            INSERT INTO `PairedProofOwners` (`Id`,`Visible`,`SourceVisible`)
+            VALUES (1,1,1),(2,0,1),(3,1,0),(4,1,1)
+            """,
             cancellationToken);
 
         var definition = GraphBinding.Create(bootstrap, typeof(PairedFilterGraph))
@@ -82,7 +89,7 @@ public sealed class GraphPrivateProofFilterTests
             for (var index = 0; index < properties.Length; index++)
             {
                 var name = "privateSeed" + index.ToString(CultureInfo.InvariantCulture);
-                parameters[index] = "@" + name;
+                parameters[index] = $$"""@{{name}}""";
                 command.Parameters.Add(
                     MySqlGraphCommand.BindNativeParameter(
                         command,
@@ -94,13 +101,11 @@ public sealed class GraphPrivateProofFilterTests
                             false)));
             }
 
-            command.CommandText = "INSERT INTO "
-                + table.Address
-                + " ("
-                + string.Join(',', properties.Select(property => table.Column(property)))
-                + ") VALUES ("
-                + string.Join(',', parameters)
-                + ")";
+            command.CommandText = $$"""
+                INSERT INTO {{table.Address}} ({{
+                    string.Join(',', properties.Select(property => table.Column(property)))
+                }}) VALUES ({{string.Join(',', parameters)}})
+                """;
 
             Assert.Equal(1, await command.ExecuteNonQueryAsync(cancellationToken));
         }
@@ -154,9 +159,9 @@ public sealed class GraphPrivateProofFilterTests
             database.Probe.Commands,
             command =>
                 s_expectedStringPairedProofOwnersPairedProofStorage.Any(name =>
-                    command.Sql.StartsWith("INSERT INTO `" + name + "`", StringComparison.Ordinal)
-                    || command.Sql.StartsWith("UPDATE `" + name + "`", StringComparison.Ordinal)
-                    || command.Sql.StartsWith("DELETE FROM `" + name + "`", StringComparison.Ordinal)));
+                    command.Sql.StartsWith($$"""INSERT INTO `{{name}}`""", StringComparison.Ordinal)
+                    || command.Sql.StartsWith($$"""UPDATE `{{name}}`""", StringComparison.Ordinal)
+                    || command.Sql.StartsWith($$"""DELETE FROM `{{name}}`""", StringComparison.Ordinal)));
 
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);

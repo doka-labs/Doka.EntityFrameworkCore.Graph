@@ -123,19 +123,19 @@ public sealed class GraphEntityProjectionSingleRootTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, token);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<ProjectionGraph>()
@@ -147,12 +147,12 @@ public sealed class GraphEntityProjectionSingleRootTests
         // Act
         var entities = await CaptureFailureSqlAsync(
             database,
-            operationToken => scope
+            operationCancellationToken => scope
                 .Nodes
                 .SelectEntities<ProjectedHost>()
                 .OrderBy(_ => 0)
-                .ToListAsync(operationToken),
-            operationToken: token);
+                .ToListAsync(operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         // Assert
         Assert.Equal(new long[] { 92, 11 }, entities.Select(entity => entity.Id));
@@ -208,19 +208,19 @@ public sealed class GraphEntityProjectionSingleRootTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, token, overlappingClaim: true);
+        await SeedAsync(database, cancellationToken, overlappingClaim: true);
         await using var context = HostOnly(database);
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = OrdinaryQuery(context, projectWithinSource: false);
         _output.WriteLine(query.ToQueryString());
@@ -230,7 +230,7 @@ public sealed class GraphEntityProjectionSingleRootTests
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            entities = await query.ToListAsync(token);
+            entities = await query.ToListAsync(cancellationToken);
         });
 
         // Assert
@@ -269,19 +269,19 @@ public sealed class GraphEntityProjectionSingleRootTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, token, overlappingClaim: true);
+        await SeedAsync(database, cancellationToken, overlappingClaim: true);
         await using var context = HostOnly(database);
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = OrdinaryQuery(context, projectWithinSource: true);
         _output.WriteLine(query.ToQueryString());
@@ -290,8 +290,8 @@ public sealed class GraphEntityProjectionSingleRootTests
         // Act
         var entities = await CaptureFailureSqlAsync(
             database,
-            operationToken => query.ToListAsync(operationToken),
-            operationToken: token);
+            operationCancellationToken => query.ToListAsync(operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         // Assert
         Assert.Equal(new long[] { 92, 11 }, entities.Select(entity => entity.Id));
@@ -415,17 +415,22 @@ public sealed class GraphEntityProjectionSingleRootTests
     private async Task<List<ProjectedHost>> CaptureFailureSqlAsync(
         NativeDatabase database,
         Func<CancellationToken, Task<List<ProjectedHost>>> read,
-        CancellationToken operationToken
+        CancellationToken operationCancellationToken
     )
     {
         try
         {
-            return await read(operationToken);
+            return await read(operationCancellationToken);
         }
         catch
         {
-            foreach (var command in database.Probe.Commands)
+            var commands = database.Probe.Commands;
+
+            // WHY: Report one captured command snapshot without taking a new snapshot per entry.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var commandIndex = 0; commandIndex < commands.Count; commandIndex++)
             {
+                var command = commands[commandIndex];
                 _output.WriteLine(command.Kind + Environment.NewLine + command.Sql);
             }
 
@@ -435,7 +440,7 @@ public sealed class GraphEntityProjectionSingleRootTests
 
     private static async Task SeedAsync(
         NativeDatabase database,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool overlappingClaim = false
     )
     {
@@ -499,7 +504,7 @@ public sealed class GraphEntityProjectionSingleRootTests
                 .Add(Source(2, 66));
         }
 
-        await seed.SaveChangesAsync(token);
+        await seed.SaveChangesAsync(cancellationToken);
     }
 
     private static ProjectionSource Source(

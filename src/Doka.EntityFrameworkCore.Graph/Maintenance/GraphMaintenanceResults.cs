@@ -480,8 +480,7 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
     /// <returns>A report limited to its explicitly stated inspected scope and observation.</returns>
     public Task<GraphValidationReport<TGraphKey, TNodeKey, TEdgeKey>> ValidateAsync(
         CancellationToken cancellationToken
-    ) =>
-        ValidateAsync(new GraphValidationOptions(), cancellationToken);
+    ) => ValidateAsync(new GraphValidationOptions(), cancellationToken);
 
     /// <summary>Validates requested configured areas and retains the requested bounded issue sample.</summary>
     /// <param name="options">The requested coverage and retained sample size.</param>
@@ -500,11 +499,11 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.MaintenanceValidate,
             Binding.Descriptor.ProviderName,
             (Executor: executor, Binding, Options: options),
-            static (state, operationToken) =>
+            static (state, operationCancellationToken) =>
                 state.Executor.ValidateAsync<TGraphKey, TNodeKey, TEdgeKey>(
                     state.Binding,
                     state.Options,
-                    operationToken),
+                    operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -542,11 +541,11 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.MaintenancePlan,
             Binding.Descriptor.ProviderName,
             (Executor: executor, Binding, Mode: mode),
-            static (state, operationToken) =>
+            static (state, operationCancellationToken) =>
                 state.Executor.PlanRebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
                     state.Binding,
                     state.Mode,
-                    operationToken),
+                    operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -565,8 +564,8 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.MaintenanceRebuild,
             Binding.Descriptor.ProviderName,
             (Executor: executor, Binding),
-            static (state, operationToken) =>
-                state.Executor.RebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(state.Binding, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.RebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(state.Binding, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -582,31 +581,27 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
         Binding.Validate();
         var executor = Binding.FindExecutor();
 
-        if (operation is GraphMaintenanceOperation.RebuildOnline
-            or GraphMaintenanceOperation.InspectOnlineRebuild
-            or GraphMaintenanceOperation.RecoverOnlineRebuild)
+        return operation switch
         {
-            return executor is IGraphOnlineRebuildExecutor online
-                ? online.InspectOnlineRebuildSupport<TGraphKey, TNodeKey, TEdgeKey>(Binding)
+            GraphMaintenanceOperation.RebuildOnline
+                or GraphMaintenanceOperation.InspectOnlineRebuild
+                or GraphMaintenanceOperation.RecoverOnlineRebuild => executor is IGraphOnlineRebuildExecutor online
+                    ? online.InspectOnlineRebuildSupport<TGraphKey, TNodeKey, TEdgeKey>(Binding)
+                    : new GraphSupport(
+                        GraphSupportStatus.Unsupported,
+                        [new GraphSupportRequirement("OnlineRebuildExecutorRequired")]),
+            GraphMaintenanceOperation.InitializePrivateProofs =>
+                executor is IGraphPrivateProofInitializationExecutor initialization
+                    ? initialization.InspectPrivateProofInitializationSupport<TGraphKey, TNodeKey, TEdgeKey>(Binding)
+                    : new GraphSupport(
+                        GraphSupportStatus.Unsupported,
+                        [new GraphSupportRequirement("PrivateProofInitializationExecutorRequired")]),
+            _ => executor is IGraphAdjacencyMaintenanceExecutor maintenance
+                ? maintenance.InspectMaintenanceSupport<TGraphKey, TNodeKey, TEdgeKey>(Binding, operation)
                 : new GraphSupport(
                     GraphSupportStatus.Unsupported,
-                    [new GraphSupportRequirement("OnlineRebuildExecutorRequired")]);
-        }
-
-        if (operation is GraphMaintenanceOperation.InitializePrivateProofs)
-        {
-            return executor is IGraphPrivateProofInitializationExecutor initialization
-                ? initialization.InspectPrivateProofInitializationSupport<TGraphKey, TNodeKey, TEdgeKey>(Binding)
-                : new GraphSupport(
-                    GraphSupportStatus.Unsupported,
-                    [new GraphSupportRequirement("PrivateProofInitializationExecutorRequired")]);
-        }
-
-        return executor is IGraphAdjacencyMaintenanceExecutor maintenance
-            ? maintenance.InspectMaintenanceSupport<TGraphKey, TNodeKey, TEdgeKey>(Binding, operation)
-            : new GraphSupport(
-                GraphSupportStatus.Unsupported,
-                [new GraphSupportRequirement("MaintenanceExecutorRequired")]);
+                    [new GraphSupportRequirement("MaintenanceExecutorRequired")])
+        };
     }
 
     private IGraphAdjacencyMaintenanceExecutor Prepare(
@@ -690,9 +685,8 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
     /// <returns>The completed work receipt without an outer-commit claim.</returns>
     public Task<GraphRebuildReceipt<TGraphKey>> RebuildAsync(
         CancellationToken cancellationToken
-    ) =>
-        Maintenance()
-            .RebuildAsync(cancellationToken);
+    ) => Maintenance()
+        .RebuildAsync(cancellationToken);
 }
 
 /// <summary>Shares the actual native mutation registration with the separate maintenance responsibilities.</summary>

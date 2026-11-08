@@ -245,8 +245,7 @@ internal static class MySqlGraphPrivateProofAddressAgreement
 
         PrincipalQuery PrincipalRows(
             GraphKeyDescriptor key
-        ) =>
-            PrincipalQuery.Observed(observed(owner, key), owner, key);
+        ) => PrincipalQuery.Observed(observed(owner, key), owner, key);
     }
 
     private static Scalar Direct(
@@ -314,8 +313,7 @@ internal static class MySqlGraphPrivateProofAddressAgreement
 
     private static GraphQueryException Invalid(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     private sealed record Scalar(
         Expression Value,
@@ -370,8 +368,7 @@ internal static class MySqlGraphPrivateProofAddressAgreement
 
         internal Expression Map(
             Expression expression
-        ) =>
-            MySqlGraphSourceQuery.RemapObserved(_layout, Row, Carrier, expression);
+        ) => MySqlGraphSourceQuery.RemapObserved(_layout, Row, Carrier, expression);
 
         internal LambdaExpression Lambda(
             Expression expression
@@ -379,8 +376,7 @@ internal static class MySqlGraphPrivateProofAddressAgreement
 
         internal Expression Multiplicity(
             IQueryable query
-        ) =>
-            MySqlGraphPrivateProofAddressAgreement.Multiplicity(_layout, query, Carrier);
+        ) => MySqlGraphPrivateProofAddressAgreement.Multiplicity(_layout, query, Carrier);
     }
 
     /// <summary>

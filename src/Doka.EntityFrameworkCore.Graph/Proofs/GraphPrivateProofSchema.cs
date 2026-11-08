@@ -10,6 +10,8 @@ internal static class GraphPrivateProofSchema
     {
         List<GraphSourceDescriptor>? selected = null;
 
+        // WHY: Keep ordered index access to select required sources and owner chains in their existing indexed order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < descriptor.Sources.Count; index++)
         {
             var source = descriptor.Sources[index];
@@ -45,6 +47,8 @@ internal static class GraphPrivateProofSchema
             return null;
         }
 
+        // WHY: Keep ordered index access to resolve the literal anchor in the existing definition order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < definition.Sources.Count; index++)
         {
             var owner = definition.Sources[index];
@@ -113,11 +117,12 @@ internal static class GraphPrivateProofSchema
     )
     {
         var metadata = model.FindEntityType(GraphConstraintReconciler.ProofEntityName(definitionIdentity, sourcePath));
-        var prefix = coordinateName.StartsWith("GraphAddress", StringComparison.Ordinal)
-            ? "GraphAddress"
-            : coordinateName.StartsWith("OwnerAddress", StringComparison.Ordinal)
-                ? "OwnerAddress"
-                : null;
+        var prefix = true switch
+        {
+            _ when coordinateName.StartsWith("GraphAddress", StringComparison.Ordinal) => "GraphAddress",
+            _ when coordinateName.StartsWith("OwnerAddress", StringComparison.Ordinal) => "OwnerAddress",
+            _ => null,
+        };
 
         var suffix = prefix is null
             ? ReadOnlySpan<char>.Empty
@@ -209,7 +214,7 @@ internal static class GraphPrivateProofSchema
 
         var template = ownerScope
                 ?.Select(source => source.GraphKey)
-                .FirstOrDefault(key => key is not null)
+                .FirstOrDefault(candidateKey => candidateKey is not null)
             ?? owner?.GraphKey
             ?? (instances.Length == 0
                 ? null
@@ -222,8 +227,9 @@ internal static class GraphPrivateProofSchema
             ?? throw Invalid("A private auxiliary proof requires its complete actual physical primary key.")
             : [];
 
-        var ownerComponents = auxiliary
-            ? locator
+        var ownerComponents = auxiliary switch
+        {
+            true => locator
                 .Select((property, index) => new Coordinate<IProperty>(
                     string.Empty,
                     property,
@@ -232,28 +238,27 @@ internal static class GraphPrivateProofSchema
                     null,
                     5,
                     index))
-                .ToArray()
-            : owner?.Key is { } named
-                ? Components(named, 1)
-                : owner?.Kind is GraphSourceKind.Edge
-                    ? Components(owner.SourceKey, 2)
-                        .Concat(Components(owner.TargetKey, 3))
-                        .Concat(
-                            owner.EdgeKind is { } kind
-                                ? new[]
-                                {
-                                    new Coordinate<IProperty>(
-                                        string.Empty,
-                                        kind.Metadata,
-                                        kind.ClrType,
-                                        null,
-                                        null,
-                                        4,
-                                        0),
-                                }
-                                : [])
-                        .ToArray()
-                    : [];
+                .ToArray(),
+            _ when owner?.Key is { } named => Components(named, 1),
+            _ when owner?.Kind is GraphSourceKind.Edge => Components(owner.SourceKey, 2)
+                .Concat(Components(owner.TargetKey, 3))
+                .Concat(
+                    owner.EdgeKind is { } kind
+                        ? new[]
+                        {
+                            new Coordinate<IProperty>(
+                                string.Empty,
+                                kind.Metadata,
+                                kind.ClrType,
+                                null,
+                                null,
+                                4,
+                                0),
+                        }
+                        : [])
+                .ToArray(),
+            _ => [],
+        };
 
         var identity = auxiliary
             ? locator.ToArray()
@@ -415,8 +420,14 @@ internal static class GraphPrivateProofSchema
 
                         if (endpoint.BindingKind is GraphEndpointBindingKind.Direct)
                         {
-                            foreach (var component in endpoint.Components)
+                            // WHY: Visit canonical components by index and append every matching direct endpoint origin
+                            // in stored order.
+                            // ReSharper disable once ForCanBeConvertedToForeach
+                            // ReSharper disable once LoopCanBeConvertedToQuery
+                            for (var componentIndex = 0; componentIndex < endpoint.Components.Count; componentIndex++)
                             {
+                                var component = endpoint.Components[componentIndex];
+
                                 if (ReferenceEquals(component.Property?.Metadata, property))
                                 {
                                     uses.Add(new EndpointOrigin(stored, endpoint, component));
@@ -447,11 +458,11 @@ internal static class GraphPrivateProofSchema
         {
             if (coordinate.Name.StartsWith("GraphAddress", StringComparison.Ordinal))
             {
-                var key = definition.FixedInstanceKey is null
+                var originGraphKey = definition.FixedInstanceKey is null
                     ? template
                     : null;
 
-                return new GraphOrigin(stored, key, key?.Components[coordinate.Index]);
+                return new GraphOrigin(stored, originGraphKey, originGraphKey?.Components[coordinate.Index]);
             }
 
             if (auxiliary)
@@ -464,15 +475,15 @@ internal static class GraphPrivateProofSchema
 
             if (simple && owner is not null)
             {
-                var key = coordinate.Slot switch
+                var endpointKey = coordinate.Slot switch
                 {
                     2 => owner.SourceKey,
                     3 => owner.TargetKey,
                     _ => null,
                 };
 
-                var component = key is not null && coordinate.Index >= 0
-                    ? key.Components[coordinate.Index]
+                var component = endpointKey is not null && coordinate.Index >= 0
+                    ? endpointKey.Components[coordinate.Index]
                     : null;
 
                 if (coordinate.Slot == 1
@@ -485,11 +496,13 @@ internal static class GraphPrivateProofSchema
                         && path[0] is nameof(SimpleEdgeKey<int>.First)
                             or nameof(SimpleEdgeKey<int>.Second))
                     {
-                        key = path[0] == nameof(SimpleEdgeKey<int>.First)
+                        endpointKey = path[0] == nameof(SimpleEdgeKey<int>.First)
                             ? owner.SourceKey
                             : owner.TargetKey;
 
-                        component = key?.Components.Single(candidate => candidate.Path.SequenceEqual(path.Skip(1)));
+                        component = endpointKey
+                            ?.Components
+                            .Single(candidate => candidate.Path.SequenceEqual(path.Skip(1)));
                     }
                 }
 
@@ -508,10 +521,10 @@ internal static class GraphPrivateProofSchema
                     }
                 }
 
-                if (key is not null
+                if (endpointKey is not null
                     && component is not null)
                 {
-                    return new EndpointOrigin(stored, key, component);
+                    return new EndpointOrigin(stored, endpointKey, component);
                 }
 
                 if (coordinate.Property is { } kind
@@ -577,20 +590,20 @@ internal static class GraphPrivateProofSchema
             : throw Invalid("A private proof projection lost an actual physical owner coordinate.");
 
         GraphKeyDescriptor Remap(
-            GraphKeyDescriptor key,
+            GraphKeyDescriptor declaredKey,
             int slot
         )
         {
-            var components = new GraphKeyComponentDescriptor[key.Components.Count];
-            var joined = key.BindingKind is GraphEndpointBindingKind.PrincipalJoin
-                && !key.Components.All(component => Array.Exists(
+            var components = new GraphKeyComponentDescriptor[declaredKey.Components.Count];
+            var joined = declaredKey.BindingKind is GraphEndpointBindingKind.PrincipalJoin
+                && !declaredKey.Components.All(component => Array.Exists(
                     coordinates,
                     coordinate => coordinate.Slot == slot
                         && coordinate.Index == component.Index));
 
             for (var index = 0; index < components.Length; index++)
             {
-                var component = key.Components[index];
+                var component = declaredKey.Components[index];
 
                 if (joined)
                 {
@@ -626,11 +639,12 @@ internal static class GraphPrivateProofSchema
                             && coordinate.Index == original.Index);
                 }
 
-                var mapped = position >= 0
-                    ? address[position]
-                    : component.Property is { } originalProperty
-                        ? MapProperty(originalProperty.Metadata)
-                        : throw Invalid("A private proof projection lost a declared literal owner coordinate.");
+                var mapped = true switch
+                {
+                    _ when position >= 0 => address[position],
+                    _ when component.Property is { } originalProperty => MapProperty(originalProperty.Metadata),
+                    _ => throw Invalid("A private proof projection lost a declared literal owner coordinate."),
+                };
 
                 components[index] = new GraphKeyComponentDescriptor(
                     index,
@@ -641,9 +655,9 @@ internal static class GraphPrivateProofSchema
             }
 
             return new GraphKeyDescriptor(
-                key.CanonicalType,
+                declaredKey.CanonicalType,
                 joined
-                    ? key
+                    ? declaredKey
                         .Properties
                         .Select(property => Property(MapProperty(property.Metadata)))
                         .ToArray()
@@ -651,33 +665,33 @@ internal static class GraphPrivateProofSchema
                         .Select(component => component.Property!)
                         .ToArray(),
                 null,
-                key.Split,
-                key.Compose,
+                declaredKey.Split,
+                declaredKey.Compose,
                 joined
-                    ? key.NavigationName
+                    ? declaredKey.NavigationName
                     : null,
                 joined
-                    ? key.PrincipalEntityName
+                    ? declaredKey.PrincipalEntityName
                     : null,
                 joined
                     ? GraphEndpointBindingKind.PrincipalJoin
                     : GraphEndpointBindingKind.Direct,
                 joined
-                    ? key
+                    ? declaredKey
                         .DependentForeignKey
                         .Select(property => Property(MapProperty(property.Metadata)))
                         .ToArray()
                     : [],
                 joined
-                    ? key.PrincipalKey
+                    ? declaredKey.PrincipalKey
                     : [],
                 joined
-                    ? key.CanonicalPrincipalKey
+                    ? declaredKey.CanonicalPrincipalKey
                     : [],
                 joined
-                    ? key.PrincipalSourcePath
+                    ? declaredKey.PrincipalSourcePath
                     : null,
-                key.CanonicalPaths,
+                declaredKey.CanonicalPaths,
                 components);
         }
     }
@@ -753,17 +767,16 @@ internal static class GraphPrivateProofSchema
     internal static GraphKeyDescriptor Opposite(
         Binding binding,
         GraphKeyDescriptor endpoint
-    ) =>
-        binding.Owner is { } source && ReferenceEquals(endpoint, source.SourceKey)
-            ? source.TargetKey!
-            : binding.Owner is { } owner && ReferenceEquals(endpoint, owner.TargetKey)
-                ? owner.SourceKey!
-                : throw Invalid("The endpoint is not one of this actual private owner's declared endpoints.");
+    ) => true switch
+    {
+        _ when binding.Owner is { } source && ReferenceEquals(endpoint, source.SourceKey) => source.TargetKey!,
+        _ when binding.Owner is { } owner && ReferenceEquals(endpoint, owner.TargetKey) => owner.SourceKey!,
+        _ => throw Invalid("The endpoint is not one of this actual private owner's declared endpoints."),
+    };
 
     private static IProperty[] Properties(
         GraphKeyDescriptor? key
-    ) =>
-        key
+    ) => key
             ?.Properties
             .Select(property => property.Metadata)
             .ToArray()
@@ -788,15 +801,14 @@ internal static class GraphPrivateProofSchema
     private static Coordinate<IConventionProperty> BoundCoordinate(
         GraphBoundKeyComponent component,
         int slot
-    ) =>
-        new(
-            string.Empty,
-            component.Property,
-            component.ClrType,
-            component.Literal,
-            component.NativeValue,
-            slot,
-            component.Index);
+    ) => new(
+        string.Empty,
+        component.Property,
+        component.ClrType,
+        component.Literal,
+        component.NativeValue,
+        slot,
+        component.Index);
 
     private static Layout<TProperty> Create<TProperty>(
         bool fixedInstance,
@@ -809,8 +821,9 @@ internal static class GraphPrivateProofSchema
     )
         where TProperty : class, IReadOnlyProperty
     {
-        var graph = fixedInstance
-            ? new[]
+        var graph = fixedInstance switch
+        {
+            true => new[]
             {
                 new Coordinate<TProperty>(
                     "GraphAddress0",
@@ -820,12 +833,12 @@ internal static class GraphPrivateProofSchema
                     null,
                     0,
                     0),
-            }
-            : instanceFamily is { Count: > 0 }
-                ? Name(instanceFamily, "GraphAddress")
-                : graphComponents?.Any(component => component.Literal is not null) is true
-                    ? Name(graphComponents, "GraphAddress")
-                    : Physical(graphProperties, graphComponents, "GraphAddress");
+            },
+            _ when instanceFamily is { Count: > 0 } => Name(instanceFamily, "GraphAddress"),
+            _ when graphComponents?.Any(component => component.Literal is not null) is true => Name(graphComponents,
+                "GraphAddress"),
+            _ => Physical(graphProperties, graphComponents, "GraphAddress"),
+        };
 
         var owner = ownerComponents?.Any(component => component.Literal is not null) is true
             ? Name(
@@ -846,13 +859,12 @@ internal static class GraphPrivateProofSchema
         static Coordinate<TProperty>[] Name(
             IReadOnlyList<Coordinate<TProperty>> components,
             string prefix
-        ) =>
-            components
-                .Select((component, index) => component with
-                {
-                    Name = prefix + index.ToString(CultureInfo.InvariantCulture),
-                })
-                .ToArray();
+        ) => components
+            .Select((component, index) => component with
+            {
+                Name = prefix + index.ToString(CultureInfo.InvariantCulture),
+            })
+            .ToArray();
 
         static Coordinate<TProperty>[] Physical(
             IReadOnlyList<TProperty> selected,
@@ -878,8 +890,7 @@ internal static class GraphPrivateProofSchema
 
     private static GraphMappingException Invalid(
         string message
-    ) =>
-        new(GraphMappingFailureReason.InvalidManifest, message);
+    ) => new(GraphMappingFailureReason.InvalidManifest, message);
 
     /// <summary>Retains one ordered address coordinate and its original mapped or literal origin.</summary>
     internal sealed record Coordinate<TProperty>(

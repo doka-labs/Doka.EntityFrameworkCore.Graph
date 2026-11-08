@@ -26,6 +26,5 @@ internal sealed class GraphRelationalAdjacencyShape
     /// <summary>Returns model-owned buffers; command parameters must use independent snapshots.</summary>
     internal static GraphRelationalAdjacencyShape For(
         GraphStorageShape shape
-    ) =>
-        s_encodings.GetValue(shape, static value => new GraphRelationalAdjacencyShape(value));
+    ) => s_encodings.GetValue(shape, static value => new GraphRelationalAdjacencyShape(value));
 }

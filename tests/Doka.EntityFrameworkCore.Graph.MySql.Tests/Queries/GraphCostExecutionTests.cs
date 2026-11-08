@@ -27,29 +27,32 @@ public sealed class GraphCostExecutionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
+        await SeedAsync(host, cancellationToken);
         await host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `CostEdges` "
-            + "(`Id`,`FromId`,`ToId`,`LongCost`,`DecimalCost`) VALUES "
-            + "(1,1,2,9007199254740993,0.1),(2,2,4,0,0.2),"
-            + "(3,1,4,9007199254740992,0.30000000000000000001),"
-            + "(4,1,3,9223372036854775807,5),(5,3,4,9223372036854775807,5)",
-            token);
+            """
+            INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`,`LongCost`,`DecimalCost`)
+            VALUES
+            (1,1,2,9007199254740993,0.1),(2,2,4,0,0.2),(3,1,4,9007199254740992,0.30000000000000000001),(4,1,
+            3,9223372036854775807,5),(5,3,4,9223372036854775807,5)
+            """,
+            cancellationToken);
 
         await host.Database.ExecuteSqlRawAsync(
             "UPDATE `CostEdges` SET `SignedLong` = 0, `SignedDecimal` = 0 WHERE `Id` = 1",
-            token);
+            cancellationToken);
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = host
             .Graph<CostGraph>()
             .InGraph(7L)
@@ -61,32 +64,32 @@ public sealed class GraphCostExecutionTests
         var integer = await scope
             .WithCosts(s_longCosts)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var fraction = await scope
             .WithCosts(s_decimalCosts)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var signedInteger = await scope
             .WithCosts(s_signedLongCosts)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var signedFraction = await scope
             .WithCosts(s_signedDecimalCosts)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var self = await scope
             .WithCosts(s_longCosts)
             .PathsBetween(1, 1)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var absent = await scope
             .WithCosts(s_longCosts)
             .PathsBetween(4, 1)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         // Assert
         Assert.True(integer.TryGetPath(out var integerPath));
@@ -121,22 +124,23 @@ public sealed class GraphCostExecutionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
+        await SeedAsync(host, cancellationToken);
         await host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`,`LongCost`) "
-            + "VALUES (1,1,2,0),(2,3,4,-1)",
-            token);
+            """INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`,`LongCost`) VALUES (1,1,2,0),(2,3,4,-1)""",
+            cancellationToken);
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = host
             .Graph<CostGraph>()
             .InGraph(7L)
@@ -148,24 +152,26 @@ public sealed class GraphCostExecutionTests
         var negative = await Assert.ThrowsAsync<GraphCostContractException>(() => scope
             .WithCosts(s_longCosts)
             .PathsBetween(1, 2)
-            .MinimumAsync(token));
+            .MinimumAsync(cancellationToken));
 
         await Assert.ThrowsAsync<GraphCostContractException>(() => scope
             .WithCosts(s_longCosts)
             .PathsBetween(1, 1)
-            .MinimumAsync(token));
+            .MinimumAsync(cancellationToken));
 
-        await host.Database.ExecuteSqlRawAsync("UPDATE `CostEdges` SET `LongCost` = NULL WHERE `Id` = 2", token);
+        await host.Database.ExecuteSqlRawAsync("UPDATE `CostEdges` SET `LongCost` = NULL WHERE `Id` = 2",
+            cancellationToken);
+
         var missing = await Assert.ThrowsAsync<GraphCostContractException>(() => scope
             .WithCosts(s_longCosts)
             .PathsBetween(1, 2)
-            .MinimumAsync(token));
+            .MinimumAsync(cancellationToken));
 
         var filtered = await scope
             .WhereTraversalEdges(edge => edge.Key == 1L)
             .WithCosts(s_longCosts)
             .PathsBetween(1, 2)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphCostFailureReason.NegativeValue, negative.CostReason);
@@ -182,22 +188,26 @@ public sealed class GraphCostExecutionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
+        await SeedAsync(host, cancellationToken);
         await host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`,`SignedLong`) "
-            + "VALUES (1,1,2,5),(2,1,3,0),(3,3,3,-1),(4,2,4,9223372036854775807)",
-            token);
+            """
+            INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`,`SignedLong`)
+            VALUES (1,1,2,5),(2,1,3,0),(3,3,3,-1),(4,2,4,9223372036854775807)
+            """,
+            cancellationToken);
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = host
             .Graph<CostGraph>()
             .InGraph(7L)
@@ -209,17 +219,17 @@ public sealed class GraphCostExecutionTests
         var finite = await scope
             .WithCosts(s_signedLongCosts)
             .PathsBetween(1, 2)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var cycle = await scope
             .WithCosts(s_signedLongCosts)
             .PathsBetween(1, 3)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var range = await Assert.ThrowsAsync<GraphCostRangeException>(() => scope
             .WithCosts(s_signedLongCosts)
             .PathsBetween(1, 4)
-            .MinimumAsync(token));
+            .MinimumAsync(cancellationToken));
 
         // Assert
         Assert.Equal(GraphSignedCostOutcome.Found, finite.Outcome);
@@ -239,18 +249,22 @@ public sealed class GraphCostExecutionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)", token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
+            cancellationToken);
+
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = host
             .Graph<CostGraph>()
             .InGraph(7L)
@@ -266,8 +280,8 @@ public sealed class GraphCostExecutionTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var explored = await query.ExploreMinimumAsync(token);
-        await Assert.ThrowsAsync<GraphBudgetExceededException>(() => query.MinimumAsync(token));
+        var explored = await query.ExploreMinimumAsync(cancellationToken);
+        await Assert.ThrowsAsync<GraphBudgetExceededException>(() => query.MinimumAsync(cancellationToken));
         var cancellation =
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => query.MinimumAsync(canceled.Token));
 
@@ -287,18 +301,22 @@ public sealed class GraphCostExecutionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)", token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
+            cancellationToken);
+
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = host
             .Graph<CostGraph>()
             .InGraph(7L)
@@ -306,12 +324,12 @@ public sealed class GraphCostExecutionTests
 
         await scope
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var writer = scope.Mutations();
         var before = await writer
             .Edge(1)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         GraphDirectEdgeChangeKind? effect = null;
 
@@ -320,58 +338,58 @@ public sealed class GraphCostExecutionTests
             .Edge(1)
             .IfVersion(before)
             .WithCosts(s_longCosts)
-            .SetAsync(1L, token);
+            .SetAsync(1L, cancellationToken);
 
         var same = await writer
             .Edge(1)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         await writer
             .WithDirectChanges()
             .ExecuteAsync(
-                async (group, ct) =>
+                async (group, callbackCancellationToken) =>
                 {
                     await group
                         .Edge(1)
                         .IfVersion(before)
                         .WithCosts(s_longCosts)
-                        .SetAsync(9007199254740993L, ct);
+                        .SetAsync(9007199254740993L, callbackCancellationToken);
 
                     await group
                         .Edge(1)
                         .WithCosts(s_decimalCosts)
-                        .SetAsync(0.1234567890123456789m, ct);
+                        .SetAsync(0.1234567890123456789m, callbackCancellationToken);
                 },
-                async (effects, ct) =>
+                async (effects, callbackCancellationToken) =>
                 {
-                    var rows = await effects.DirectEdges!.ToListAsync(ct);
+                    var rows = await effects.DirectEdges!.ToListAsync(callbackCancellationToken);
                     Assert.Equal(2, rows.Count);
                     Assert.All(rows, row => Assert.Equal(GraphDirectEdgeChangeKind.DataChanged, row.Kind));
                     effect = rows[0].Kind;
                 },
-                token);
+                cancellationToken);
 
         var after = await writer
             .Edge(1)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         await Assert.ThrowsAsync<GraphMutationRejectedException>(() => writer
             .Edge(1)
             .IfVersion(before)
             .WithCosts(s_longCosts)
-            .SetAsync(9007199254740993L, token));
+            .SetAsync(9007199254740993L, cancellationToken));
 
         var integer = await scope
             .WithCosts(s_longCosts)
             .PathsBetween(1, 2)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var fraction = await scope
             .WithCosts(s_decimalCosts)
             .PathsBetween(1, 2)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
-        await transaction.RollbackAsync(token);
+        await transaction.RollbackAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Unchanged, unchanged.Outcome);
@@ -385,14 +403,14 @@ public sealed class GraphCostExecutionTests
             await host
                 .Set<CostEdge>()
                 .Select(row => row.LongCost)
-                .SingleAsync(token));
+                .SingleAsync(cancellationToken));
 
         Assert.Equal(
             1m,
             await host
                 .Set<CostEdge>()
                 .Select(row => row.DecimalCost)
-                .SingleAsync(token));
+                .SingleAsync(cancellationToken));
 
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -406,13 +424,13 @@ public sealed class GraphCostExecutionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         using var observation = database.Probe.Observe();
@@ -459,9 +477,9 @@ public sealed class GraphCostExecutionTests
             .WithCosts(GraphCosts.Int64("absent"))
             .InspectSupport();
 
-        await Assert.ThrowsAsync<GraphQueryException>(() => wrongSign.MinimumAsync(token));
-        await Assert.ThrowsAsync<GraphQueryException>(() => wrongType.MinimumAsync(token));
-        await Assert.ThrowsAsync<GraphQueryException>(() => missing.MinimumAsync(token));
+        await Assert.ThrowsAsync<GraphQueryException>(() => wrongSign.MinimumAsync(cancellationToken));
+        await Assert.ThrowsAsync<GraphQueryException>(() => wrongType.MinimumAsync(cancellationToken));
+        await Assert.ThrowsAsync<GraphQueryException>(() => missing.MinimumAsync(cancellationToken));
 
         // Assert
         Assert.Equal(GraphSupportStatus.Conditional, supported.Status);
@@ -486,20 +504,24 @@ public sealed class GraphCostExecutionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        using var canceled = CancellationTokenSource.CreateLinkedTokenSource(token);
+        using var canceled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var interceptor = new CancelCostProjection(canceled);
         await using var host = database.CreateContext(interceptor: interceptor);
-        await SeedAsync(host, token);
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)", token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
+            cancellationToken);
+
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = host
             .Graph<CostGraph>()
             .InGraph(7L)
@@ -528,18 +550,22 @@ public sealed class GraphCostExecutionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)", token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
+            cancellationToken);
+
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = host
             .Graph<CostGraph>()
             .InGraph(7L)
@@ -547,57 +573,57 @@ public sealed class GraphCostExecutionTests
 
         await scope
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var writer = scope.Mutations();
         var before = await writer
             .Edge(1)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         // Act
         await writer
             .Edge(1)
-            .RemoveAsync(token);
+            .RemoveAsync(cancellationToken);
 
         await writer
             .Edge(1)
-            .EnsureAsync(new EdgeInput<long>(1, 2), token);
+            .EnsureAsync(new EdgeInput<long>(1, 2), cancellationToken);
 
         var after = await writer
             .Edge(1)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         await Assert.ThrowsAsync<GraphMutationRejectedException>(() => writer
             .Edge(1)
             .IfVersion(before)
             .WithCosts(s_longCosts)
-            .SetAsync(1L, token));
+            .SetAsync(1L, cancellationToken));
 
         var valid = await writer
             .Edge(1)
             .IfVersion(after)
             .WithCosts(s_longCosts)
-            .SetAsync(1L, token);
+            .SetAsync(1L, cancellationToken);
 
         await writer
             .Edge(1)
             .WithCosts(s_signedLongCosts)
-            .SetAsync(-3L, token);
+            .SetAsync(-3L, cancellationToken);
 
         await writer
             .Edge(1)
             .WithCosts(s_signedDecimalCosts)
-            .SetAsync(-0.1234567890123456789m, token);
+            .SetAsync(-0.1234567890123456789m, cancellationToken);
 
         var signed = await scope
             .WithCosts(s_signedLongCosts)
             .PathsBetween(1, 2)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var fraction = await scope
             .WithCosts(s_signedDecimalCosts)
             .PathsBetween(1, 2)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         // Assert
         Assert.NotEqual(before.Export(), after.Export());
@@ -616,22 +642,26 @@ public sealed class GraphCostExecutionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigurePartial,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)", token);
+        await SeedAsync(host, cancellationToken);
+        await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostEdges` (`Id`,`FromId`,`ToId`) VALUES (1,1,2)",
+            cancellationToken);
+
         await host.Database.ExecuteSqlRawAsync(
             "INSERT INTO `UnpricedEdges` (`Id`,`FromId`,`ToId`) VALUES (100,3,4)",
-            token);
+            cancellationToken);
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var scope = host
             .Graph<CostGraph>()
             .InGraph(7L)
@@ -648,23 +678,23 @@ public sealed class GraphCostExecutionTests
         var missing = await Assert.ThrowsAsync<GraphCostContractException>(() => scope
             .WithCosts(s_longCosts)
             .PathsBetween(1, 2)
-            .MinimumAsync(token));
+            .MinimumAsync(cancellationToken));
 
         var filtered = await scope
             .WhereTraversalEdges(edge => edge.Key < 10)
             .WithCosts(s_longCosts)
             .PathsBetween(1, 2)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var signed = await scope
             .WithCosts(s_signedLongCosts)
             .PathsBetween(1, 2)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var relevant = await Assert.ThrowsAsync<GraphCostContractException>(() => scope
             .WithCosts(s_signedLongCosts)
             .PathsBetween(3, 4)
-            .MinimumAsync(token));
+            .MinimumAsync(cancellationToken));
 
         // Assert
         Assert.Equal(GraphSupportStatus.Conditional, support.Status);
@@ -677,8 +707,9 @@ public sealed class GraphCostExecutionTests
 
     private static async Task SeedAsync(
         NativeContext host,
-        CancellationToken token
-    ) => await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostNodes` (`Id`) VALUES (1),(2),(3),(4)", token);
+        CancellationToken cancellationToken
+    ) => await host.Database.ExecuteSqlRawAsync("INSERT INTO `CostNodes` (`Id`) VALUES (1),(2),(3),(4)",
+        cancellationToken);
 
     private static void AssertOwnership(
         NativeDatabase database,

@@ -46,7 +46,7 @@ internal static partial class MySqlGraphAdjacencyStore
 
         public async ValueTask<GraphAdjacencyWithdrawal<NativeOriginalAddress>> ReadAddressAsync(
             bool retiring,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var compact = Has(_protection.Descriptor.Adjacency!, GraphAdjacencyTableRole.CompactOriginal);
@@ -60,14 +60,14 @@ internal static partial class MySqlGraphAdjacencyStore
                             _protection,
                             _generation,
                             _captured,
-                            token)
+                            cancellationToken)
                         .ConfigureAwait(false)
                     : await MySqlGraphCompactReferences
                         .FindBeforeOriginalAsync(
                             _protection,
                             _generation,
                             _captured,
-                            token)
+                            cancellationToken)
                         .ConfigureAwait(false);
             }
 
@@ -100,13 +100,12 @@ internal static partial class MySqlGraphAdjacencyStore
 
         public ValueTask<bool> OwnerExistsAsync(
             NativeOriginalAddress state,
-            CancellationToken token
-        ) =>
-            ExistsAsync(_protection, Owner, state.Owner, token);
+            CancellationToken cancellationToken
+        ) => ExistsAsync(_protection, Owner, state.Owner, cancellationToken);
 
         public async ValueTask<GraphAdjacencyContributionProof> ReadOrientationsAsync(
             NativeOriginalAddress state,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var evidence = await ReadOrientationEvidenceAsync(
@@ -118,7 +117,7 @@ internal static partial class MySqlGraphAdjacencyStore
                     _captured.Values,
                     _shape.Kind,
                     _shape.Arcs,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             return new GraphAdjacencyContributionProof(_shape.Arcs.Count, evidence);
@@ -128,20 +127,20 @@ internal static partial class MySqlGraphAdjacencyStore
             NativeOriginalAddress state,
             GraphAdjacencyTableRole role,
             bool observeAbsence,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var table = _protection.Table(role);
             var address = Address(state, role);
             var removed = await table
-                .DeleteAsync(_protection, address, token)
+                .DeleteAsync(_protection, address, cancellationToken)
                 .ConfigureAwait(false);
 
             var proof = GraphAdjacencyEffectProof.ExactProtectedStatement;
 
             if (observeAbsence)
             {
-                proof = await ExistsAsync(_protection, table, address, token)
+                proof = await ExistsAsync(_protection, table, address, cancellationToken)
                     .ConfigureAwait(false)
                     ? GraphAdjacencyEffectProof.Unproven
                     : GraphAdjacencyEffectProof.Readback;
@@ -156,13 +155,13 @@ internal static partial class MySqlGraphAdjacencyStore
 
         public ValueTask<bool> MapReferencedAsync(
             NativeOriginalAddress state,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var identity = Scope(_protection, Owner, _generation);
             identity.Add(Owner.Property("Original"), state.Original!.Value);
 
-            return ExistsAsync(_protection, Owner, identity, token);
+            return ExistsAsync(_protection, Owner, identity, cancellationToken);
         }
 
         private Dictionary<IProperty, object?> Address(

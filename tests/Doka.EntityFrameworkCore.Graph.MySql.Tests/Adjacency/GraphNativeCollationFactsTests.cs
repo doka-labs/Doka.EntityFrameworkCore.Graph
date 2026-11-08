@@ -20,6 +20,8 @@ public sealed class GraphNativeCollationFactsTests
             var cases = new TheoryData<string, string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 foreach (var layout in new[] { "native", "nodes", "originals", "both" })
@@ -41,6 +43,8 @@ public sealed class GraphNativeCollationFactsTests
             var cases = new TheoryData<string, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, "guid-char");
@@ -60,6 +64,8 @@ public sealed class GraphNativeCollationFactsTests
             var cases = new TheoryData<string, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, "column");
@@ -220,8 +226,11 @@ public sealed class GraphNativeCollationFactsTests
                 .GetDbConnection()
                 .CreateCommand();
 
-            command.CommandText = "SELECT CHARACTER_SET_NAME, COLLATION_NAME FROM INFORMATION_SCHEMA.COLUMNS "
-                + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'FacetNodes' AND COLUMN_NAME = 'Id'";
+            command.CommandText = """
+            SELECT CHARACTER_SET_NAME, COLLATION_NAME
+            FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'FacetNodes' AND COLUMN_NAME = 'Id'
+            """;
 
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
@@ -268,17 +277,19 @@ public sealed class GraphNativeCollationFactsTests
             : typeof(SimpleFacetGraph);
 
         var descriptor = GraphModelMapping.Get(context.Model, access);
-        var tables = string.Join(", ", descriptor.Adjacency!.Tables.Select(table => "'" + table.TableName + "'"));
+        var tables = string.Join(", ", descriptor.Adjacency!.Tables.Select(table => $$"""'{{table.TableName}}'"""));
         await context.Database.OpenConnectionAsync(cancellationToken);
         await using var command = context
             .Database
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, CHARACTER_SET_NAME, COLLATION_NAME "
-            + "FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ("
-            + tables
-            + ") ORDER BY TABLE_NAME, ORDINAL_POSITION";
+        command.CommandText = $$"""
+            SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, CHARACTER_SET_NAME, COLLATION_NAME
+            FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ({{tables}})
+            ORDER BY TABLE_NAME, ORDINAL_POSITION
+            """;
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 

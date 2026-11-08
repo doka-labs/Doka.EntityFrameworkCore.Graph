@@ -128,6 +128,10 @@ internal static partial class MySqlGraphEdgeWriter
                     locators,
                     Own,
                     cancellationToken)
+                // WHY: ReadGeneratedBatchAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 var index = pending.FindIndex(item => item.Ordinal == captured.Ordinal);
@@ -172,7 +176,7 @@ internal static partial class MySqlGraphEdgeWriter
                             input.Ordinal,
                             GraphDirectEdgeChangeKind.Added,
                             reference),
-                        operationToken: cancellationToken)
+                        operationCancellationToken: cancellationToken)
                     .ConfigureAwait(false);
 
                 output.Add((input.Ordinal, reference));

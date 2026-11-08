@@ -6,11 +6,11 @@ internal static partial class MySqlGraphNativeColumnFacts
     internal static string BulkType(
         Column column,
         MySqlGraphMutationScope frame,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sql = new StringBuilder();
-        AppendStageType(sql, column, frame, token);
+        AppendStageType(sql, column, frame, cancellationToken);
 
         return sql.ToString();
     }

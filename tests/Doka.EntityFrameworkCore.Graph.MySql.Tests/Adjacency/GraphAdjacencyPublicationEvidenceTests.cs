@@ -18,8 +18,13 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
         {
             var cases = new TheoryData<string, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, 0);
                 cases.Add(target.Alias, -1);
                 cases.Add(target.Alias, 2);
@@ -36,33 +41,35 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
         int reported
     )
     {
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await MaintenanceFixture.CreateAsync(_servers, target, "native", true, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database =
+            await MaintenanceFixture.CreateAsync(_servers, target, "native", true, cancellationToken);
+
         var probe = new PublicationReports { Reported = reported };
         await using var context = database.CreateContext(interceptor: probe);
-        await context.Database.OpenConnectionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
         await using var transaction =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         var graph = context
             .Graph<MaintenanceFixture.NamedGraph>()
             .InGraph(7L)
             .Structural();
 
-        await graph.RebuildAsync(token);
+        await graph.RebuildAsync(cancellationToken);
         var original = await context
             .Set<MaintenanceFixture.Original>()
-            .SingleAsync(row => row.StorageId == Guid.Parse("AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA"), token);
+            .SingleAsync(row => row.StorageId == Guid.Parse("AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA"), cancellationToken);
 
         original.From = "lonely";
         probe.Enabled = true;
 
-        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, token);
+        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         probe.Enabled = false;
         var report = await graph
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         Assert.Equal(1, saved);
         Assert.True(probe.Completed > 0);
@@ -78,30 +85,33 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await MaintenanceFixture.CreateAsync(_servers, target, "native", true, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database =
+            await MaintenanceFixture.CreateAsync(_servers, target, "native", true, cancellationToken);
+
         var primary = new InvalidOperationException("The native publication proof reader failed.");
         var probe = new PublicationReports { ReaderFailure = primary };
         await using var context = database.CreateContext(interceptor: probe);
-        await context.Database.OpenConnectionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
         await using var transaction =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         var graph = context
             .Graph<MaintenanceFixture.NamedGraph>()
             .InGraph(7L)
             .Structural();
 
-        await graph.RebuildAsync(token);
+        await graph.RebuildAsync(cancellationToken);
         var original = await context
             .Set<MaintenanceFixture.Original>()
-            .SingleAsync(row => row.StorageId == Guid.Parse("AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA"), token);
+            .SingleAsync(row => row.StorageId == Guid.Parse("AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA"), cancellationToken);
 
         original.From = "lonely";
         probe.Enabled = true;
 
         var failure =
-            await Record.ExceptionAsync(() => context.SaveGraphHostChangesAsync(context.SaveChangesAsync, token));
+            await Record.ExceptionAsync(() =>
+                context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken));
 
         probe.Enabled = false;
         Assert.Same(primary, failure);
@@ -118,25 +128,27 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await MaintenanceFixture.CreateAsync(_servers, target, "native", true, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database =
+            await MaintenanceFixture.CreateAsync(_servers, target, "native", true, cancellationToken);
+
         var probe = new PublicationReports { Enabled = true };
         await using var context = database.CreateContext(interceptor: probe);
-        await context.Database.OpenConnectionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
         await using var transaction =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         var graph = context
             .Graph<MaintenanceFixture.NamedGraph>()
             .InGraph(7L)
             .Structural();
 
-        var receipt = await graph.RebuildAsync(token);
+        var receipt = await graph.RebuildAsync(cancellationToken);
 
         probe.Enabled = false;
         var report = await graph
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         Assert.True(probe.Completed > 0);
         Assert.NotEmpty(receipt.Targets);
@@ -151,8 +163,10 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await MaintenanceFixture.CreateAsync(_servers, target, "native", true, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database =
+            await MaintenanceFixture.CreateAsync(_servers, target, "native", true, cancellationToken);
+
         var probe = new PublicationReports
         {
             Enabled = true,
@@ -160,14 +174,14 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
         };
 
         await using var context = database.CreateContext(interceptor: probe);
-        await context.Database.OpenConnectionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
         await using var transaction =
-            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         var failure = await Record.ExceptionAsync(() => context
             .Graph<MaintenanceFixture.NamedGraph>()
             .InGraph(7L)
-            .RebuildAsync(token));
+            .RebuildAsync(cancellationToken));
 
         probe.Enabled = false;
         Assert.Equal(
@@ -181,9 +195,9 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
             await MaintenanceFixture.ScalarAsync(
                 context,
                 "SELECT COUNT(*) FROM `Maint_Generation` WHERE `CoverageValidated` = 1",
-                token));
+                cancellationToken));
 
-        Assert.NotNull(GraphFailures.Inspect(failure!));
+        Assert.NotNull(GraphFailures.Inspect(failure));
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Same(transaction, context.Database.CurrentTransaction);
     }
@@ -258,7 +272,6 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
 
         private static bool IsArcInsert(
             string sql
-        ) =>
-            sql.StartsWith("INSERT INTO `Maint_MultiArc`", StringComparison.Ordinal);
+        ) => sql.StartsWith("INSERT INTO `Maint_MultiArc`", StringComparison.Ordinal);
     }
 }

@@ -23,10 +23,10 @@ public sealed class GraphFixtureCleanupDiagnosticsTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         await using var context = database.CreateContext();
-        await context.Database.OpenConnectionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
 
         // WHY: Removing only this test's uniquely owned database triggers the real cleanup failure branch.
         await using (var command = context
@@ -34,12 +34,13 @@ public sealed class GraphFixtureCleanupDiagnosticsTests
             .GetDbConnection()
             .CreateCommand())
         {
-            command.CommandText = "DROP DATABASE "
-                + context
+            command.CommandText = $$"""
+                DROP DATABASE {{context
                     .GetService<ISqlGenerationHelper>()
-                    .DelimitIdentifier(database.Name);
+                    .DelimitIdentifier(database.Name)}}
+                """;
 
-            await command.ExecuteNonQueryAsync(token);
+            await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
         string? directory = null;

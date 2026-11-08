@@ -205,9 +205,9 @@ public sealed class GraphDatabaseFixture : IAsyncLifetime, INotifyTestAssemblyLi
         await using (var command = connection.CreateCommand())
         {
             // WHY: Unconditional CREATE success is the database ownership claim; existing databases are never adopted.
-            command.CommandText = "CREATE DATABASE `"
-                + name
-                + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci";
+            command.CommandText = $$"""
+                CREATE DATABASE `{{name}}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+                """;
 
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -325,7 +325,7 @@ internal sealed class NativeDatabase : IAsyncDisposable
         {
             await using var connection = await _server.OpenAdministrationAsync(CancellationToken.None);
             await using var command = connection.CreateCommand();
-            command.CommandText = "DROP DATABASE `" + Name + "`";
+            command.CommandText = $$"""DROP DATABASE `{{Name}}`""";
             await command.ExecuteNonQueryAsync(CancellationToken.None);
             _removed(this);
         }
@@ -498,13 +498,10 @@ internal sealed class NativeDatabase : IAsyncDisposable
 
             // WHY: Initial/adversarial rows precede the independently constructed coverage oracle.
             // Ordinary EF saves intentionally cannot establish or alter that private relation.
-            command.CommandText = "INSERT INTO "
-                + helper.DelimitIdentifier(table.Name, table.Schema)
-                + " ("
-                + string.Join(", ", columns)
-                + ") VALUES ("
-                + string.Join(", ", values)
-                + ")";
+            command.CommandText = $$"""
+                INSERT INTO {{helper.DelimitIdentifier(table.Name, table.Schema)}} ({{string.Join(", ", columns)}})
+                VALUES ({{string.Join(", ", values)}})
+                """;
 
             if (await command.ExecuteNonQueryAsync(cancellationToken) != 1)
             {

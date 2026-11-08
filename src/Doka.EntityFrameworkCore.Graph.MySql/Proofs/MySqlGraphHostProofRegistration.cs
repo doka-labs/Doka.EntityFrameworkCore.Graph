@@ -42,10 +42,8 @@ internal sealed class MySqlGraphHostProofRegistration : IGraphHostProofRegistrat
 
         // WHY: Descriptor identity makes repeat installation idempotent without constructing scoped
         // observers. The transaction observer's ordinary final bridge supplies its only callbacks.
-        for (var index = 0; index < s_observers.Length; index++)
+        foreach (var descriptor in s_observers)
         {
-            var descriptor = s_observers[index];
-
             if (!services.Any(item => ReferenceEquals(item, descriptor)))
             {
                 services.Add(descriptor);

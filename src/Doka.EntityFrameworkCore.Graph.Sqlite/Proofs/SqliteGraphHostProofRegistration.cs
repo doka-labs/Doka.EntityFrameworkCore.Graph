@@ -33,17 +33,14 @@ internal sealed class SqliteGraphHostProofRegistration : IGraphHostProofRegistra
 
         internal override bool IsNativeCommand(
             DbCommand command
-        ) =>
-            command.GetType() == typeof(SqliteCommand);
+        ) => command.GetType() == typeof(SqliteCommand);
 
         internal override bool IsNativeParameter(
             DbParameter parameter
-        ) =>
-            parameter.GetType() == typeof(SqliteParameter);
+        ) => parameter.GetType() == typeof(SqliteParameter);
 
         internal override bool IsNativeReader(
             DbDataReader reader
-        ) =>
-            reader.GetType() == typeof(SqliteDataReader);
+        ) => reader.GetType() == typeof(SqliteDataReader);
     }
 }

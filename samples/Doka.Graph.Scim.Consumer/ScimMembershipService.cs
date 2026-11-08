@@ -104,36 +104,42 @@ public sealed class ScimMembershipService
             .WithReachabilityDelta(delta)
             .WithDirectChanges()
             .ExecuteAsync(
-                async (children, token) =>
+                async (children, callbackCancellationToken) =>
                 {
                     if (add)
                     {
                         await children
-                            .AddEdgeAsync(subject, group, token)
+                            .AddEdgeAsync(subject, group, callbackCancellationToken)
                             .ConfigureAwait(false);
                     }
                     else
                     {
                         await children
                             .Edge(subject, group)
-                            .RemoveAsync(token)
+                            .RemoveAsync(callbackCancellationToken)
                             .ConfigureAwait(false);
                     }
                 },
-                async (effects, token) =>
+                async (effects, callbackCancellationToken) =>
                 {
                     // WHY: The declared nopad binary ID collation has the same equality as these opaque keys.
                     var affected = new HashSet<ScimResourceKey>();
-                    await CollectSubjectsAsync(effects.Reachability!.Added, affected, token)
+                    await CollectSubjectsAsync(effects.Reachability!.Added, affected, callbackCancellationToken)
                         .ConfigureAwait(false);
 
-                    await CollectSubjectsAsync(effects.Reachability.Removed, affected, token)
+                    await CollectSubjectsAsync(effects.Reachability.Removed, affected, callbackCancellationToken)
                         .ConfigureAwait(false);
 
                     await foreach (var batch in effects.DirectEdges!
-                        .ReadBatchesAsync(256, token)
+                        .ReadBatchesAsync(256, callbackCancellationToken)
+                        // WHY: ReadBatchesAsync already receives the same token;
+                        // keep the enumeration cancellation contract explicit.
+                        // ReSharper disable once RedundantWithCancellation
+                        .WithCancellation(callbackCancellationToken)
                         .ConfigureAwait(false))
                     {
+                        // WHY: Consume the current indexed change batch before advancing its owning stream.
+                        // ReSharper disable once ForCanBeConvertedToForeach
                         for (var index = 0; index < batch.Count; index++)
                         {
                             var change = batch[index];
@@ -147,17 +153,17 @@ public sealed class ScimMembershipService
                         }
                     }
 
-                    await StageRevisionsAsync(directory, operationId, affected, token)
+                    await StageRevisionsAsync(directory, operationId, affected, callbackCancellationToken)
                         .ConfigureAwait(false);
 
                     if (beforeSave is { } validate)
                     {
-                        await validate(token)
+                        await validate(callbackCancellationToken)
                             .ConfigureAwait(false);
                     }
 
                     await _context
-                        .SaveGraphHostChangesAsync(_context.SaveChangesAsync, token)
+                        .SaveGraphHostChangesAsync(_context.SaveChangesAsync, callbackCancellationToken)
                         .ConfigureAwait(false);
                 },
                 cancellationToken);
@@ -167,7 +173,7 @@ public sealed class ScimMembershipService
         Guid directory,
         Guid operationId,
         HashSet<ScimResourceKey> affected,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (affected.Count == 0)
@@ -192,7 +198,7 @@ public sealed class ScimMembershipService
             var resources = await _context
                 .Resources
                 .Where(row => row.DirectoryId == directory && ids.Contains(row.Id))
-                .ToListAsync(token)
+                .ToListAsync(cancellationToken)
                 .ConfigureAwait(false);
 
             if (resources.Count != ids.Count)
@@ -200,6 +206,8 @@ public sealed class ScimMembershipService
                 throw new InvalidOperationException("The Host view does not contain every affected SCIM resource.");
             }
 
+            // WHY: Update and journal each materialized resource in the same indexed Host batch.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < resources.Count; index++)
             {
                 var resource = resources[index];
@@ -228,15 +236,21 @@ public sealed class ScimMembershipService
     private static async Task CollectSubjectsAsync(
         GraphEffectSet<GraphReachabilityChange<Guid, ScimResourceKey>> changes,
         HashSet<ScimResourceKey> affected,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         // WHY: Retain each affected representation once instead of buffering every changed reachability pair.
         await foreach (var batch in changes
             .Select(pair => pair.Source.Key)
-            .ReadBatchesAsync(256, token)
+            .ReadBatchesAsync(256, cancellationToken)
+            // WHY: ReadBatchesAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
+            // WHY: Read the current indexed batch completely before the cursor can advance.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < batch.Count; index++)
             {
                 affected.Add(batch[index]);

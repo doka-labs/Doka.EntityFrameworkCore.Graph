@@ -32,8 +32,13 @@ public sealed class GraphNativePhysicalSourceTests
         {
             var cases = new TheoryData<string, string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var mode in new[]
                     {
                         "wrap",
@@ -60,8 +65,13 @@ public sealed class GraphNativePhysicalSourceTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var stage in new[] { "initialized", "executing" })
                 {
                     cases.Add(target.Alias, stage, false);
@@ -80,8 +90,13 @@ public sealed class GraphNativePhysicalSourceTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -97,8 +112,13 @@ public sealed class GraphNativePhysicalSourceTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var mode in new[] { "retained", "examined", "elapsed", "cancel" })
                 {
                     cases.Add(target.Alias, mode);
@@ -116,8 +136,13 @@ public sealed class GraphNativePhysicalSourceTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -133,8 +158,13 @@ public sealed class GraphNativePhysicalSourceTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var mode in new[]
                     {
                         "wrap",
@@ -159,8 +189,13 @@ public sealed class GraphNativePhysicalSourceTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "initialized");
                 cases.Add(target.Alias, "executing");
             }
@@ -176,8 +211,13 @@ public sealed class GraphNativePhysicalSourceTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -599,8 +639,10 @@ public sealed class GraphNativePhysicalSourceTests
 
         await using var insert = competing.CreateCommand();
         insert.Transaction = competingTransaction;
-        insert.CommandText = "INSERT INTO `PhysicalRows` (`Scope`, `Ordinal`, `Token`, `Id`, `Code`, `Kind`) "
-            + "VALUES (@scope, 9, X'09', '00000000-0000-0000-0000-000000000009', 'waiting', 'D')";
+        insert.CommandText = """
+        INSERT INTO `PhysicalRows` (`Scope`, `Ordinal`, `Token`, `Id`, `Code`, `Kind`)
+        VALUES (@scope, 9, X'09', '00000000-0000-0000-0000-000000000009', 'waiting', 'D')
+        """;
 
         insert.Parameters.AddWithValue("@scope", requested);
         var failure = await Record.ExceptionAsync(async () => await insert.ExecuteNonQueryAsync(cancellationToken));
@@ -1183,17 +1225,13 @@ public sealed class GraphNativePhysicalSourceTests
         byte[] caller = [1];
         var table = new MySqlGraphMutationTable(metadata, context.GetService<ISqlGenerationHelper>());
         var scope = Property(metadata, nameof(PhysicalRow.Scope));
-        var sql = "SELECT "
-            + table.Column(token)
-            + " FROM "
-            + table.Address
-            + " WHERE "
-            + table.Column(scope)
-            + " = @ownedScope AND "
-            + table.Column(token)
-            + " = @ownedBinary ORDER BY "
-            + string.Join(", ", metadata.FindPrimaryKey()!.Properties.Select(property => table.Column(property)))
-            + " LIMIT 1 FOR UPDATE";
+        var sql = $$"""
+            SELECT {{table.Column(token)}} FROM {{table.Address}}
+            WHERE {{table.Column(scope)}} = @ownedScope AND {{table.Column(token)}} = @ownedBinary
+            ORDER BY {{
+                string.Join(", ", metadata.FindPrimaryKey()!.Properties.Select(property => table.Column(property)))
+            }} LIMIT 1 FOR UPDATE
+            """;
 
         bool found;
         bool extra;
@@ -1362,8 +1400,10 @@ public sealed class GraphNativePhysicalSourceTests
         await using (var seed = database.CreateContext())
         {
             await seed.Database.ExecuteSqlRawAsync(
-                "INSERT INTO `PhysicalConvertedRows` (`Scope`, `Id`, `Payload`) "
-                + "VALUES ('alpha', 101, 'one'), ('alpha', 102, 'two'), ('alpha', 103, 'three')",
+                """
+                INSERT INTO `PhysicalConvertedRows` (`Scope`, `Id`, `Payload`)
+                VALUES ('alpha', 101, 'one'), ('alpha', 102, 'two'), ('alpha', 103, 'three')
+                """,
                 cancellationToken);
         }
 
@@ -1512,9 +1552,11 @@ public sealed class GraphNativePhysicalSourceTests
         await using (var seed = database.CreateContext())
         {
             await seed.Database.ExecuteSqlRawAsync(
-                "INSERT INTO `PhysicalCharacterRows` (`Scope`, `Id`, `Payload`) VALUES ('alpha', 'A', 'letter'), "
-                + "('alpha', CONVERT(X'F09F9880' USING utf8mb4), 'face'), "
-                + "('alpha', CONVERT(X'F09F9881' USING utf8mb4), 'grin')",
+                """
+                INSERT INTO `PhysicalCharacterRows` (`Scope`, `Id`, `Payload`)
+                VALUES ('alpha', 'A', 'letter'), ('alpha', CONVERT(X'F09F9880' USING utf8mb4), 'face'),
+                ('alpha', CONVERT(X'F09F9881' USING utf8mb4), 'grin')
+                """,
                 cancellationToken);
         }
 
@@ -1584,10 +1626,14 @@ public sealed class GraphNativePhysicalSourceTests
             "FROM `PhysicalCharacterRows`",
             StringComparison.Ordinal));
 
+        // WHY: The captured command snapshot is repeatable; maximum and payload reads need separate assertions.
+        // ReSharper disable once PossibleMultipleEnumeration
         var maximumReads = physical
             .Where(command => IsMaximum(command.Sql))
             .ToArray();
 
+        // WHY: The captured command snapshot is repeatable; maximum and payload reads need separate assertions.
+        // ReSharper disable once PossibleMultipleEnumeration
         var payloadReads = physical
             .Where(command => IsPayload(command.Sql))
             .ToArray();
@@ -1648,8 +1694,10 @@ public sealed class GraphNativePhysicalSourceTests
         await using (var seed = database.CreateContext())
         {
             await seed.Database.ExecuteSqlRawAsync(
-                "INSERT INTO `PhysicalTinyRows` (`Scope`, `Id`, `Payload`) "
-                + "VALUES ('alpha', 0, 'zero'), ('alpha', 2, 'two'), ('alpha', 3, 'three')",
+                """
+                INSERT INTO `PhysicalTinyRows` (`Scope`, `Id`, `Payload`)
+                VALUES ('alpha', 0, 'zero'), ('alpha', 2, 'two'), ('alpha', 3, 'three')
+                """,
                 cancellationToken);
         }
 
@@ -1719,10 +1767,14 @@ public sealed class GraphNativePhysicalSourceTests
             "FROM `PhysicalTinyRows`",
             StringComparison.Ordinal));
 
+        // WHY: The captured command snapshot is repeatable; maximum and payload reads need separate assertions.
+        // ReSharper disable once PossibleMultipleEnumeration
         var maximumReads = physical
             .Where(command => IsMaximum(command.Sql))
             .ToArray();
 
+        // WHY: The captured command snapshot is repeatable; maximum and payload reads need separate assertions.
+        // ReSharper disable once PossibleMultipleEnumeration
         var payloadReads = physical
             .Where(command => IsPayload(command.Sql))
             .ToArray();
@@ -1781,8 +1833,10 @@ public sealed class GraphNativePhysicalSourceTests
         await using (var seed = database.CreateContext())
         {
             await seed.Database.ExecuteSqlRawAsync(
-                "INSERT INTO `PhysicalTinyRows` (`Scope`, `Id`, `Payload`) "
-                + "VALUES ('alpha', 0, 'zero'), ('alpha', 2, 'two'), ('alpha', 3, 'three')",
+                """
+                INSERT INTO `PhysicalTinyRows` (`Scope`, `Id`, `Payload`)
+                VALUES ('alpha', 0, 'zero'), ('alpha', 2, 'two'), ('alpha', 3, 'three')
+                """,
                 cancellationToken);
         }
 
@@ -1794,8 +1848,9 @@ public sealed class GraphNativePhysicalSourceTests
             .CreateCommand();
 
         command.Transaction = host.GetDbTransaction();
-        command.CommandText = "SELECT `Id`, CAST(`Id` AS SIGNED) FROM `PhysicalTinyRows` "
-            + "WHERE `Scope` = 'alpha' ORDER BY `Id`";
+        command.CommandText = """
+        SELECT `Id`, CAST(`Id` AS SIGNED) FROM `PhysicalTinyRows` WHERE `Scope` = 'alpha' ORDER BY `Id`
+        """;
 
         var model = new List<bool>();
         var provider = new List<long>();
@@ -2657,8 +2712,10 @@ public sealed class GraphNativePhysicalSourceTests
         await using (var seed = database.CreateContext())
         {
             await seed.Database.ExecuteSqlRawAsync(
-                "INSERT INTO `PhysicalConvertedRows` (`Scope`, `Id`, `Payload`) "
-                + "VALUES ('alpha', 101, 'one'), ('alpha', 102, 'two')",
+                """
+                INSERT INTO `PhysicalConvertedRows` (`Scope`, `Id`, `Payload`)
+                VALUES ('alpha', 101, 'one'), ('alpha', 102, 'two')
+                """,
                 cancellationToken);
         }
 
@@ -2734,8 +2791,7 @@ public sealed class GraphNativePhysicalSourceTests
         Assert.Contains(
             point.Parameters,
             parameter => parameter.Name.StartsWith("@point", StringComparison.Ordinal)
-                && parameter.Value is long value
-                && value == 101);
+                && parameter.Value is 101L);
 
         Assert.DoesNotContain("LIMIT", point.Sql, StringComparison.Ordinal);
         Assert.All(database.Probe.Commands, command => Assert.Equal(0, command.OpenReadersAtStart));
@@ -3101,15 +3157,14 @@ public sealed class GraphNativePhysicalSourceTests
         GraphExecutionScope execution,
         MySqlGraphMutationBoundary boundary,
         CancellationToken cancellationToken
-    ) =>
-        MySqlGraphMutationScope.OpenAsync(
-            context
-                .Graph<NativeDirectedGraph>()
-                .InGraph(702L)
-                .Binding,
-            execution,
-            boundary,
-            cancellationToken);
+    ) => MySqlGraphMutationScope.OpenAsync(
+        context
+            .Graph<NativeDirectedGraph>()
+            .InGraph(702L)
+            .Binding,
+        execution,
+        boundary,
+        cancellationToken);
 
     private static bool IsPhysical(
         string sql
@@ -3330,8 +3385,7 @@ public sealed class GraphNativePhysicalSourceTests
         string scope,
         byte token,
         int id
-    ) =>
-        [scope, 1, new[] { token }, new Guid(id, 0, 0, new byte[8])];
+    ) => [scope, 1, new[] { token }, new Guid(id, 0, 0, new byte[8])];
 
     private static bool IsPoint(
         string sql
@@ -3913,8 +3967,8 @@ public sealed class GraphNativePhysicalSourceTests
         internal int PayloadCalls { get; private set; }
         internal int ManagedReads => _observations.Sum(observation => observation.ReadCalls);
 
-        internal bool WrapperDisposed =>
-            _observations.Count > 0 && _observations.All(observation => observation.Disposed);
+        internal bool WrapperDisposed => _observations.Count
+            > 0 && _observations.All(observation => observation.Disposed);
 
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command,
@@ -4062,8 +4116,7 @@ public sealed class GraphNativePhysicalSourceTests
 
         public override bool GetBoolean(
             int ordinal
-        ) =>
-            throw new InvalidOperationException("Fabricated wrapper value.");
+        ) => throw new InvalidOperationException("Fabricated wrapper value.");
 
         public override byte GetByte(
             int ordinal
@@ -4075,8 +4128,7 @@ public sealed class GraphNativePhysicalSourceTests
             byte[]? buffer,
             int bufferOffset,
             int length
-        ) =>
-            _inner.GetBytes(ordinal, offset, buffer, bufferOffset, length);
+        ) => _inner.GetBytes(ordinal, offset, buffer, bufferOffset, length);
 
         public override char GetChar(
             int ordinal
@@ -4088,8 +4140,7 @@ public sealed class GraphNativePhysicalSourceTests
             char[]? buffer,
             int bufferOffset,
             int length
-        ) =>
-            _inner.GetChars(ordinal, offset, buffer, bufferOffset, length);
+        ) => _inner.GetChars(ordinal, offset, buffer, bufferOffset, length);
 
         public override string GetDataTypeName(
             int ordinal
@@ -4141,25 +4192,21 @@ public sealed class GraphNativePhysicalSourceTests
 
         public override string GetString(
             int ordinal
-        ) =>
-            throw new InvalidOperationException("Fabricated wrapper value.");
+        ) => throw new InvalidOperationException("Fabricated wrapper value.");
 
         public override object GetValue(
             int ordinal
-        ) =>
-            throw new InvalidOperationException("Fabricated wrapper value.");
+        ) => throw new InvalidOperationException("Fabricated wrapper value.");
 
         public override int GetValues(
             object[] values
-        ) =>
-            throw new InvalidOperationException("Fabricated wrapper value.");
+        ) => throw new InvalidOperationException("Fabricated wrapper value.");
 
         public override bool IsDBNull(
             int ordinal
         ) => _inner.IsDBNull(ordinal);
 
-        public override IEnumerator GetEnumerator() =>
-            ((IEnumerable)_inner).GetEnumerator();
+        public override IEnumerator GetEnumerator() => ((IEnumerable)_inner).GetEnumerator();
 
         public override async ValueTask DisposeAsync()
         {

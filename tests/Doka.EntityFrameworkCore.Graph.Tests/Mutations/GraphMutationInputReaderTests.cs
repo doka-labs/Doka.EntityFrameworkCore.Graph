@@ -97,8 +97,7 @@ public sealed class GraphMutationInputReaderTests
             byte[]? buffer,
             int bufferOffset,
             int length
-        ) =>
-            _inner.GetBytes(ordinal, dataOffset, buffer, bufferOffset, length);
+        ) => _inner.GetBytes(ordinal, dataOffset, buffer, bufferOffset, length);
 
         public override char GetChar(
             int ordinal
@@ -110,8 +109,7 @@ public sealed class GraphMutationInputReaderTests
             char[]? buffer,
             int bufferOffset,
             int length
-        ) =>
-            _inner.GetChars(ordinal, dataOffset, buffer, bufferOffset, length);
+        ) => _inner.GetChars(ordinal, dataOffset, buffer, bufferOffset, length);
 
         public override string GetDataTypeName(
             int ordinal

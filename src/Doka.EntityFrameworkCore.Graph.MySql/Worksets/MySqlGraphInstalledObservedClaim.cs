@@ -92,11 +92,7 @@ internal sealed class MySqlGraphInstalledObservedClaim : IAsyncDisposable
                     // retains its Host/native command timeout without another timer.
                     var removed = await _context
                         .ExecuteCleanupAsync(
-                            "DELETE FROM "
-                            + table
-                            + " WHERE "
-                            + column
-                            + " = @observedCleanup",
+                            $$"""DELETE FROM {{table}} WHERE {{column}} = @observedCleanup""",
                             [parameter],
                             CancellationToken.None)
                         .ConfigureAwait(false);
@@ -205,11 +201,7 @@ internal sealed class MySqlGraphInstalledObservedClaim : IAsyncDisposable
         _uncertain = true;
         await _context
             .ExecuteAsync(
-                "INSERT INTO "
-                + _owner
-                + " ("
-                + _ownerOperation
-                + ") VALUES (@observedOperation)",
+                $$"""INSERT INTO {{_owner}} ({{_ownerOperation}}) VALUES (@observedOperation)""",
                 [parameter],
                 affected =>
                 {
@@ -246,6 +238,5 @@ internal sealed class MySqlGraphInstalledObservedClaim : IAsyncDisposable
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

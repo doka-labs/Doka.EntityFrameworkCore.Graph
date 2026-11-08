@@ -42,11 +42,11 @@ public sealed class GraphHostDomainProtectionTests
 
             var result = new TheoryData<string, string>();
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var item = 0; item < cases.Length; item++)
+                foreach (var caseValue in cases)
                 {
-                    result.Add(targets[target].Alias, cases[item]);
+                    result.Add(targetValue.Alias, caseValue);
                 }
             }
 
@@ -77,11 +77,11 @@ public sealed class GraphHostDomainProtectionTests
 
             var result = new TheoryData<string, string>();
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var mode = 0; mode < modes.Length; mode++)
+                foreach (var modeValue in modes)
                 {
-                    result.Add(targets[target].Alias, modes[mode]);
+                    result.Add(targetValue.Alias, modeValue);
                 }
             }
 
@@ -100,10 +100,10 @@ public sealed class GraphHostDomainProtectionTests
 
             var result = new TheoryData<string, bool>();
 
-            for (var index = 0; index < targets.Length; index++)
+            foreach (var targetValue in targets)
             {
-                result.Add(targets[index].Alias, false);
-                result.Add(targets[index].Alias, true);
+                result.Add(targetValue.Alias, false);
+                result.Add(targetValue.Alias, true);
             }
 
             return result;
@@ -130,11 +130,11 @@ public sealed class GraphHostDomainProtectionTests
 
             var result = new TheoryData<string, string>();
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var change = 0; change < changes.Length; change++)
+                foreach (var changeValue in changes)
                 {
-                    result.Add(targets[target].Alias, changes[change]);
+                    result.Add(targetValue.Alias, changeValue);
                 }
             }
 
@@ -154,11 +154,11 @@ public sealed class GraphHostDomainProtectionTests
             var profiles = new[] { "inherited-stale", "on-stale", "off-stale", "on-unchanged" };
             var result = new TheoryData<string, string>();
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var profile = 0; profile < profiles.Length; profile++)
+                foreach (var profileValue in profiles)
                 {
-                    result.Add(targets[target].Alias, profiles[profile]);
+                    result.Add(targetValue.Alias, profileValue);
                 }
             }
 
@@ -177,10 +177,10 @@ public sealed class GraphHostDomainProtectionTests
 
             var result = new TheoryData<string, bool>();
 
-            for (var index = 0; index < targets.Length; index++)
+            foreach (var targetValue in targets)
             {
-                result.Add(targets[index].Alias, false);
-                result.Add(targets[index].Alias, true);
+                result.Add(targetValue.Alias, false);
+                result.Add(targetValue.Alias, true);
             }
 
             return result;
@@ -199,11 +199,11 @@ public sealed class GraphHostDomainProtectionTests
             var modes = new[] { "none", "later-fault", "anchor-change" };
             var result = new TheoryData<string, string>();
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var mode = 0; mode < modes.Length; mode++)
+                foreach (var modeValue in modes)
                 {
-                    result.Add(targets[target].Alias, modes[mode]);
+                    result.Add(targetValue.Alias, modeValue);
                 }
             }
 
@@ -223,11 +223,11 @@ public sealed class GraphHostDomainProtectionTests
             var stages = new[] { "catalog", "owner", "range" };
             var result = new TheoryData<string, string>();
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var stage = 0; stage < stages.Length; stage++)
+                foreach (var stageValue in stages)
                 {
-                    result.Add(targets[target].Alias, stages[stage]);
+                    result.Add(targetValue.Alias, stageValue);
                 }
             }
 
@@ -247,11 +247,11 @@ public sealed class GraphHostDomainProtectionTests
             var stages = new[] { "read-reader-command", "reader-command", "command" };
             var result = new TheoryData<string, string>();
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var stage = 0; stage < stages.Length; stage++)
+                foreach (var stageValue in stages)
                 {
-                    result.Add(targets[target].Alias, stages[stage]);
+                    result.Add(targetValue.Alias, stageValue);
                 }
             }
 
@@ -270,10 +270,10 @@ public sealed class GraphHostDomainProtectionTests
 
             var result = new TheoryData<string, bool>();
 
-            for (var index = 0; index < targets.Length; index++)
+            foreach (var targetValue in targets)
             {
-                result.Add(targets[index].Alias, false);
-                result.Add(targets[index].Alias, true);
+                result.Add(targetValue.Alias, false);
+                result.Add(targetValue.Alias, true);
             }
 
             return result;
@@ -292,14 +292,14 @@ public sealed class GraphHostDomainProtectionTests
             var stages = new[] { "facts", "engine" };
             var result = new TheoryData<string, string, bool, bool>();
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var stage = 0; stage < stages.Length; stage++)
+                foreach (var stageValue in stages)
                 {
-                    result.Add(targets[target].Alias, stages[stage], false, false);
-                    result.Add(targets[target].Alias, stages[stage], false, true);
-                    result.Add(targets[target].Alias, stages[stage], true, false);
-                    result.Add(targets[target].Alias, stages[stage], true, true);
+                    result.Add(targetValue.Alias, stageValue, false, false);
+                    result.Add(targetValue.Alias, stageValue, false, true);
+                    result.Add(targetValue.Alias, stageValue, true, false);
+                    result.Add(targetValue.Alias, stageValue, true, true);
                 }
             }
 
@@ -319,11 +319,11 @@ public sealed class GraphHostDomainProtectionTests
             var modes = new[] { "ordinary", "anchor-change", "cancel", "large" };
             var result = new TheoryData<string, string>();
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var mode = 0; mode < modes.Length; mode++)
+                foreach (var modeValue in modes)
                 {
-                    result.Add(targets[target].Alias, modes[mode]);
+                    result.Add(targetValue.Alias, modeValue);
                 }
             }
 
@@ -343,11 +343,11 @@ public sealed class GraphHostDomainProtectionTests
             var modes = new[] { "foreign-witness", "foreign-source", "released" };
             var result = new TheoryData<string, string>();
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var mode = 0; mode < modes.Length; mode++)
+                foreach (var modeValue in modes)
                 {
-                    result.Add(targets[target].Alias, modes[mode]);
+                    result.Add(targetValue.Alias, modeValue);
                 }
             }
 
@@ -394,8 +394,10 @@ public sealed class GraphHostDomainProtectionTests
             .CreateCommand())
         {
             command.Transaction = host.GetDbTransaction();
-            command.CommandText = "SHOW VARIABLES WHERE Variable_name IN "
-                + "('innodb_snapshot_isolation','transaction_isolation','tx_isolation')";
+            command.CommandText = """
+            SHOW VARIABLES
+            WHERE Variable_name IN ('innodb_snapshot_isolation','transaction_isolation','tx_isolation')
+            """;
 
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
@@ -751,24 +753,44 @@ public sealed class GraphHostDomainProtectionTests
             switch (scenario)
             {
                 case "widen":
+                    // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     scope.BindHostDefinitions(callerOwned);
+                    // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     scope.BindHostDefinitions([primary, secondary]);
                     break;
                 case "replacement":
+                    // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     scope.BindHostDefinitions(callerOwned);
+                    // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     scope.RequireHostBinding(replacement);
                     break;
                 case "foreign-context":
+                    // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     scope.BindHostDefinitions([other]);
                     break;
                 case "after-effect":
+                    // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     scope.Boundary.RecordPossibleEffect();
+                    // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     scope.BindHostDefinitions(callerOwned);
                     break;
                 case "caller-mutation":
+                    // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     scope.BindHostDefinitions(callerOwned);
                     callerOwned[0] = replacement;
+                    // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     scope.RequireHostBinding(primary);
+                    // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     scope.RequireHostBinding(replacement);
                     break;
                 default:
@@ -963,20 +985,24 @@ public sealed class GraphHostDomainProtectionTests
             await connection.OpenAsync(cancellationToken);
             await ExecuteAsync(
                 connection,
-                "INSERT INTO `CompositeOwners` (`TenantId`,`Id`,`Revision`,`Incarnation`) VALUES "
-                + "(1,7,17,UNHEX('01010101010101010101010101010101')),"
-                + "(2,"
-                + secondId.ToString(CultureInfo.InvariantCulture)
-                + ",27,UNHEX('02020202020202020202020202020202')),"
-                + "(1,8,18,UNHEX('03030303030303030303030303030303'))",
+                $$"""
+                INSERT INTO `CompositeOwners` (`TenantId`,`Id`,`Revision`,`Incarnation`)
+                VALUES
+                (1,7,17,UNHEX('01010101010101010101010101010101')),(2,
+                {{secondId.ToString(CultureInfo.InvariantCulture)}},27,
+                UNHEX('02020202020202020202020202020202')),(1,8,18,
+                UNHEX('03030303030303030303030303030303'))
+                """,
                 cancellationToken);
 
             await ExecuteAsync(
                 connection,
-                "INSERT INTO `CompositeNodes` (`Id`,`TenantId`,`GraphId`,`Enabled`) VALUES (11,1,7,1),(21,2,7,"
-                + (literal
+                $$"""
+                INSERT INTO `CompositeNodes` (`Id`,`TenantId`,`GraphId`,`Enabled`)
+                VALUES (11,1,7,1),(21,2,7,{{(literal
                     ? "1)"
-                    : "0)"),
+                    : "0)")}}
+                """,
                 cancellationToken);
         }
 
@@ -1057,8 +1083,10 @@ public sealed class GraphHostDomainProtectionTests
             await connection.OpenAsync(cancellationToken);
             await ExecuteAsync(
                 connection,
-                "INSERT INTO `HostProofOwners` (`Id`,`Revision`,`Incarnation`) VALUES "
-                + "(7,0,UNHEX('01010101010101010101010101010101'))",
+                """
+                INSERT INTO `HostProofOwners` (`Id`,`Revision`,`Incarnation`)
+                VALUES (7,0,UNHEX('01010101010101010101010101010101'))
+                """,
                 cancellationToken);
 
             await ExecuteAsync(
@@ -1209,10 +1237,10 @@ public sealed class GraphHostDomainProtectionTests
     )
     {
         // Arrange
-        var cleanupToken = TestContext.Current.CancellationToken;
-        using var provided = CancellationTokenSource.CreateLinkedTokenSource(cleanupToken);
+        var cleanupCancellationToken = TestContext.Current.CancellationToken;
+        using var provided = CancellationTokenSource.CreateLinkedTokenSource(cleanupCancellationToken);
         var cancellationToken = provided.Token;
-        await using var database = await CreateDatabaseAsync(target, cleanupToken);
+        await using var database = await CreateDatabaseAsync(target, cleanupCancellationToken);
         var managedReadFailure = new InvalidOperationException("A managed wrapper cannot supply catalog values.");
         var cleanupFailure = new IOException("Injected independent catalog reader disposal failure.");
         var fault = new CatalogReaderFault(
@@ -1223,7 +1251,7 @@ public sealed class GraphHostDomainProtectionTests
                 : null);
 
         await using var context = database.CreateContext(interceptor: fault);
-        await using var host = await context.Database.BeginTransactionAsync(cleanupToken);
+        await using var host = await context.Database.BeginTransactionAsync(cleanupCancellationToken);
         var binding = GraphBinding.Create(context, typeof(HostGraph));
         var execution = new GraphExecutionScope(
             binding.QueryOptions with { MaxRetainedSearchStates = 1000 },
@@ -1246,7 +1274,7 @@ public sealed class GraphHostDomainProtectionTests
         var recorded = facts.CleanupFailures.ToArray();
         await scope.CompensateAsync(
             primary ?? new InvalidOperationException("Expected actual catalog failure."),
-            cleanupToken);
+            cleanupCancellationToken);
 
         await scope.DisposeAsync();
         await using var probe = context
@@ -1256,7 +1284,7 @@ public sealed class GraphHostDomainProtectionTests
 
         probe.Transaction = host.GetDbTransaction();
         probe.CommandText = "SELECT 1";
-        var native = await probe.ExecuteScalarAsync(cleanupToken);
+        var native = await probe.ExecuteScalarAsync(cleanupCancellationToken);
 
         // Assert
         Assert.Same(primary, facts.PrimaryFailure);
@@ -1452,10 +1480,10 @@ public sealed class GraphHostDomainProtectionTests
     )
     {
         // Arrange
-        var cleanupToken = TestContext.Current.CancellationToken;
-        using var provided = CancellationTokenSource.CreateLinkedTokenSource(cleanupToken);
+        var cleanupCancellationToken = TestContext.Current.CancellationToken;
+        using var provided = CancellationTokenSource.CreateLinkedTokenSource(cleanupCancellationToken);
         var cancellationToken = provided.Token;
-        await using var database = await CreateDatabaseAsync(target, cleanupToken);
+        await using var database = await CreateDatabaseAsync(target, cleanupCancellationToken);
         var readFailure = new InvalidOperationException("Injected catalog read failure.");
         var cleanupFailure = new IOException("Injected independent catalog reader disposal failure.");
         var prefix = stage switch
@@ -1475,7 +1503,7 @@ public sealed class GraphHostDomainProtectionTests
                 : null);
 
         await using var context = database.CreateContext(interceptor: fault);
-        await using var host = await context.Database.BeginTransactionAsync(cleanupToken);
+        await using var host = await context.Database.BeginTransactionAsync(cleanupCancellationToken);
         var binding = GraphBinding.Create(context, typeof(HostGraph));
         var execution = new GraphExecutionScope(
             binding.QueryOptions with { MaxRetainedSearchStates = 1000 },
@@ -1498,7 +1526,7 @@ public sealed class GraphHostDomainProtectionTests
         var recorded = facts.CleanupFailures.ToArray();
         await scope.CompensateAsync(
             primary ?? new InvalidOperationException("Expected injected catalog failure."),
-            cleanupToken);
+            cleanupCancellationToken);
 
         await scope.DisposeAsync();
         await using var probe = context
@@ -1508,7 +1536,7 @@ public sealed class GraphHostDomainProtectionTests
 
         probe.Transaction = host.GetDbTransaction();
         probe.CommandText = "SELECT 1";
-        var native = await probe.ExecuteScalarAsync(cleanupToken);
+        var native = await probe.ExecuteScalarAsync(cleanupCancellationToken);
 
         // Assert
         // WHY: All three producers consume the genuine reader; only EF cleanup uses the wrapper.
@@ -1597,11 +1625,15 @@ public sealed class GraphHostDomainProtectionTests
         // Assert
         Assert.Null(observed);
         Assert.Equal(
-            readFailure is null
-                ? readerFailure is null
-                    ? 1
-                    : 2
-                : 3,
+            readFailure switch
+            {
+                null => true switch
+                {
+                    _ when readerFailure is null => 1,
+                    _ => 2,
+                },
+                _ => 3,
+            },
             ordered.Length);
 
         Assert.Same(readFailure ?? (Exception?)readerFailure ?? commandFailure, ordered[0]);
@@ -1665,8 +1697,10 @@ public sealed class GraphHostDomainProtectionTests
         var witness = await MySqlGraphMutationWitness.CaptureAsync(scope, cancellationToken)
             ?? throw new InvalidOperationException("The original native epoch has no usable cleanup witness.");
 
+        // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var forward = Record.Exception(() => scope.Lease.ValidateNativeTransaction());
-        route.CommandText = "USE `" + database.Name + "`";
+        route.CommandText = $$"""USE `{{database.Name}}`""";
         await route.ExecuteNonQueryAsync(cancellationToken);
         fault.Armed = false;
         await scope.CompensateAsync(new InvalidOperationException("End real routing control."), cancellationToken);
@@ -1797,6 +1831,8 @@ public sealed class GraphHostDomainProtectionTests
             ?? throw new InvalidOperationException("The original native epoch has no usable cleanup witness.");
 
         var result = await protection.ReconcileRollbackAsync(scope, boundary, witness, cancellationToken);
+        // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var forward = Record.Exception(() => protection.Validate());
         var scalar = Record.Exception(() => _ = forwardWitness.CurrentVersion);
         var held = !boundary.GatesReleased;
@@ -1964,6 +2000,8 @@ public sealed class GraphHostDomainProtectionTests
 
         // Act
         var result = await protection.ReconcileRollbackAsync(scope, boundary, witness, cancellationToken);
+        // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var forward = Record.Exception(() => protection.Validate());
         var scalar = Record.Exception(() => _ = forwardWitness.CurrentVersion);
         var rolledBack = boundary.MarkerRolledBack;
@@ -2046,10 +2084,10 @@ public sealed class GraphHostDomainProtectionTests
     )
     {
         // Arrange
-        var cleanupToken = TestContext.Current.CancellationToken;
-        using var provided = CancellationTokenSource.CreateLinkedTokenSource(cleanupToken);
+        var cleanupCancellationToken = TestContext.Current.CancellationToken;
+        using var provided = CancellationTokenSource.CreateLinkedTokenSource(cleanupCancellationToken);
         var cancellationToken = provided.Token;
-        await using var database = await CreateDatabaseAsync(target, cleanupToken);
+        await using var database = await CreateDatabaseAsync(target, cleanupCancellationToken);
         var managedReadFailure = new InvalidOperationException("A managed wrapper cannot supply runtime facts.");
         var cleanupFailure = new IOException("Injected independent runtime-facts reader disposal failure.");
         var prefix = stage is "facts"
@@ -2067,7 +2105,7 @@ public sealed class GraphHostDomainProtectionTests
         await using var context = database.CreateContext(interceptor: fault);
         await using var host = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            cleanupToken);
+            cleanupCancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(HostGraph));
         var execution = new GraphExecutionScope(
@@ -2141,7 +2179,7 @@ public sealed class GraphHostDomainProtectionTests
         {
             await scope.CompensateAsync(
                 observed ?? new InvalidOperationException("Expected parser failure."),
-                cleanupToken);
+                cleanupCancellationToken);
 
             await scope.DisposeAsync();
         }
@@ -2158,7 +2196,7 @@ public sealed class GraphHostDomainProtectionTests
 
         probe.Transaction = host.GetDbTransaction();
         probe.CommandText = "SELECT 1";
-        var native = await probe.ExecuteScalarAsync(cleanupToken);
+        var native = await probe.ExecuteScalarAsync(cleanupCancellationToken);
 
         // Assert
         Assert.True(fault.Reader is { InnerDisposed: true, ManagedReadCalls: 0 });
@@ -2551,10 +2589,12 @@ public sealed class GraphHostDomainProtectionTests
         // admission is tested elsewhere; setup must not fabricate its still-separate coordinator.
         await ExecuteAsync(
             connection,
-            "INSERT INTO `HostProofOwners` (`Id`,`Revision`,`Incarnation`) VALUES "
-            + "(7,0,UNHEX('01010101010101010101010101010101')),"
-            + "(8,0,UNHEX('02020202020202020202020202020202')),"
-            + "(9,0,UNHEX('03030303030303030303030303030303'))",
+            """
+            INSERT INTO `HostProofOwners` (`Id`,`Revision`,`Incarnation`)
+            VALUES
+            (7,0,UNHEX('01010101010101010101010101010101')),(8,0,UNHEX('02020202020202020202020202020202')),
+            (9,0,UNHEX('03030303030303030303030303030303'))
+            """,
             cancellationToken);
 
         await ExecuteAsync(

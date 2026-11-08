@@ -9,16 +9,25 @@ internal static class MySqlGraphAdjacencyModelPolicy
         MySqlGraphModelPolicy policy
     )
     {
-        foreach (var original in adjacency.Originals)
+        // WHY: Validate indexed original witnesses against their actual InnoDB principal tables before native adjacency
+        // use.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
+        for (var originalIndex = 0; originalIndex < adjacency.Originals.Count; originalIndex++)
         {
+            var original = adjacency.Originals[originalIndex];
+
             if (!MySqlGraphIdentityFacts.IsInnoDb(original.PrincipalEntity.Model, original.PrincipalTable))
             {
                 throw Unsupported("A native original witness requires a qualified InnoDB principal table.");
             }
         }
 
-        foreach (var endpoint in adjacency.Endpoints)
+        // WHY: Require an actual InnoDB principal-table mapping for each indexed endpoint witness.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var endpointIndex = 0; endpointIndex < adjacency.Endpoints.Count; endpointIndex++)
         {
+            var endpoint = adjacency.Endpoints[endpointIndex];
+
             if (StoreObjectIdentifier.Create(endpoint.PrincipalEntity, StoreObjectType.Table) is not { } table
                 || !MySqlGraphIdentityFacts.IsInnoDb(endpoint.PrincipalEntity.Model, table))
             {
@@ -84,8 +93,12 @@ internal static class MySqlGraphAdjacencyModelPolicy
             }
         }
 
-        foreach (var binding in adjacency.Columns)
+        // WHY: Qualify each copied adjacency binding against its single actual physical source column.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var bindingIndex = 0; bindingIndex < adjacency.Columns.Count; bindingIndex++)
         {
+            var binding = adjacency.Columns[bindingIndex];
+
             var source = binding.Source;
             var entity = (IConventionEntityType)source.DeclaringType;
             var tables = MySqlGraphIdentityFacts

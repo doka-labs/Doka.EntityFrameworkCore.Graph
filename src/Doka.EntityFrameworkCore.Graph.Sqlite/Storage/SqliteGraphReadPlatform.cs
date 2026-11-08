@@ -17,13 +17,11 @@ internal sealed partial class SqliteGraphReadPlatform : GraphRelationalReadPlatf
         GraphSourceDescriptor source,
         IReadOnlyList<IProperty> locator,
         IReadOnlyList<object?> last
-    ) =>
-        GraphRelationalSeek.After(root, source, locator, last, context);
+    ) => GraphRelationalSeek.After(root, source, locator, last, context);
 
     internal override IEqualityComparer<T> CanonicalComparer<T>(
         GraphKeyDescriptor key
-    ) =>
-        GraphRelationalCanonicalComparer<T>.Get(key);
+    ) => GraphRelationalCanonicalComparer<T>.Get(key);
 
     internal override async ValueTask<GraphRelationalReadSession> OpenSessionAsync(
         GraphBinding binding,

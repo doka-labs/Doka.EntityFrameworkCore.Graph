@@ -114,7 +114,7 @@ internal static partial class GraphRelationalMutationState
         internal async ValueTask<bool> ContainsAsync(
             GraphRelationalMutationRow? before,
             GraphRelationalMutationRow? after,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             if (!_completed
@@ -129,6 +129,8 @@ internal static partial class GraphRelationalMutationState
             GraphRelationalMutationRow? first = null;
             GraphRelationalMutationRow? last = null;
 
+            // WHY: Keep ordered index access to resolve retained transitions in their recorded order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _transitions.Count; index++)
             {
                 var candidate = _transitions[index];
@@ -148,22 +150,14 @@ internal static partial class GraphRelationalMutationState
                 last = candidate.After;
             }
 
-            if (!found
-                || before is null != first is null
-                || after is null != last is null)
-            {
-                return false;
-            }
-
-            if (after is not null
-                && last is not null)
-            {
-                return await _store
-                    .MatchAsync(after, last.Values, token)
-                    .ConfigureAwait(false);
-            }
-
-            return before is not null && first is not null && SameStoredPoint(before, first);
+            return found
+                && (before is null) == (first is null)
+                && (after is null) == (last is null)
+                && (after is not null && last is not null
+                    ? await _store
+                        .MatchAsync(after, last.Values, cancellationToken)
+                        .ConfigureAwait(false)
+                    : before is not null && first is not null && SameStoredPoint(before, first));
         }
 
         internal void Record(
@@ -214,6 +208,9 @@ internal static partial class GraphRelationalMutationState
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
+            // WHY: Keep ordered index access to stop at the first retirement matching this stored owner.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var index = 0; index < _retirements.Count; index++)
             {
                 if (SameStoredPoint(owner, _retirements[index]))
@@ -273,6 +270,8 @@ internal static partial class GraphRelationalMutationState
             // WHY: Both coordinates are genuine detached stored before-images from this
             // same protected frame. Exact representation proves reuse; caller aliases are
             // never compared here, and a different representation grants no reuse authority.
+            // WHY: Keep ordered index access to compare native stored coordinates in their existing order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < coordinates.Count; index++)
             {
                 var coordinate = coordinates[index];
@@ -296,11 +295,10 @@ internal static partial class GraphRelationalMutationState
         private static object? Provider(
             IProperty property,
             object? value
-        ) =>
-            property.GetRelationalTypeMapping()
-                .Converter is { } converter
-                ? converter.ConvertToProvider(value)
-                : value;
+        ) => property.GetRelationalTypeMapping()
+            .Converter is { } converter
+            ? converter.ConvertToProvider(value)
+            : value;
 
         private sealed record Transition(
             GraphRelationalMutationRow? Before,

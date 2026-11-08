@@ -64,19 +64,13 @@ public readonly struct NodeReference<TGraphKey, TNodeKey> : IEquatable<NodeRefer
     public static bool operator ==(
         NodeReference<TGraphKey, TNodeKey> left,
         NodeReference<TGraphKey, TNodeKey> right
-    )
-    {
-        return left.Equals(right);
-    }
+    ) => left.Equals(right);
 
     /// <summary>Compares complete node addresses for inequality using CLR key equality.</summary>
     public static bool operator !=(
         NodeReference<TGraphKey, TNodeKey> left,
         NodeReference<TGraphKey, TNodeKey> right
-    )
-    {
-        return !left.Equals(right);
-    }
+    ) => !left.Equals(right);
 }
 
 /// <summary>Creates mapping-qualified equality for complete node references.</summary>

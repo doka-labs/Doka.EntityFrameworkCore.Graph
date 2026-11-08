@@ -17,8 +17,7 @@ internal sealed class GraphRelationalPagingPostprocessorFactory : IQueryTranslat
 
     public QueryTranslationPostprocessor Create(
         QueryCompilationContext queryCompilationContext
-    ) =>
-        new Postprocessor(_services, _inner.Create(queryCompilationContext), queryCompilationContext);
+    ) => new Postprocessor(_services, _inner.Create(queryCompilationContext), queryCompilationContext);
 
     private sealed class Postprocessor : QueryTranslationPostprocessor
     {

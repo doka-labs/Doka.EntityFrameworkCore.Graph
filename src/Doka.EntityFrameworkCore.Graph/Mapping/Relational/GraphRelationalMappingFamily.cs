@@ -12,6 +12,9 @@ internal static class GraphRelationalMappingFamily
         var prototype = mappings[0];
         var width = 0;
 
+        // WHY: Keep ordered index access to qualify size facets in coordinate order before producing the common
+        // mapping.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < mappings.Count; index++)
         {
             if (mappings[index].Size is not { } size
@@ -25,10 +28,7 @@ internal static class GraphRelationalMappingFamily
         }
 
         return prototype.WithStoreTypeAndSize(
-            storeBase
-            + "("
-            + width.ToString(CultureInfo.InvariantCulture)
-            + ")",
+            $"{storeBase}({width.ToString(CultureInfo.InvariantCulture)})",
             width);
     }
 
@@ -42,17 +42,17 @@ internal static class GraphRelationalMappingFamily
         var integral = 0;
         var fractional = 0;
 
+        // WHY: Keep ordered index access to qualify decimal facets in coordinate order before producing the common
+        // mapping.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < mappings.Count; index++)
         {
             if (mappings[index].Precision is not { } digits)
             {
-                if (unboundedStoreType is not null)
-                {
-                    return mappings[index]
-                        .WithStoreTypeAndSize(unboundedStoreType, null);
-                }
-
-                throw Unsupported("A decimal address requires its resolved native precision.");
+                return unboundedStoreType is not null
+                    ? mappings[index]
+                        .WithStoreTypeAndSize(unboundedStoreType, null)
+                    : throw Unsupported("A decimal address requires its resolved native precision.");
             }
 
             var scale = mappings[index].Scale ?? 0;
@@ -70,12 +70,7 @@ internal static class GraphRelationalMappingFamily
         return mappings[0]
             .WithPrecisionAndScale(precision, fractional)
             .WithStoreTypeAndSize(
-                storeBase
-                + "("
-                + precision.ToString(CultureInfo.InvariantCulture)
-                + ","
-                + fractional.ToString(CultureInfo.InvariantCulture)
-                + ")",
+                $"{storeBase}({precision.ToString(CultureInfo.InvariantCulture)},{fractional.ToString(CultureInfo.InvariantCulture)})",
                 mappings[0].Size);
     }
 
@@ -113,6 +108,5 @@ internal static class GraphRelationalMappingFamily
 
     private static GraphMappingException Unsupported(
         string message
-    ) =>
-        new(GraphMappingFailureReason.NativeFacetUnsupported, message);
+    ) => new(GraphMappingFailureReason.NativeFacetUnsupported, message);
 }

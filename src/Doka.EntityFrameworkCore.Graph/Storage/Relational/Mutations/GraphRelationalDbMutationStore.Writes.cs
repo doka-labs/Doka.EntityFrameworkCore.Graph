@@ -14,13 +14,14 @@ internal sealed partial class GraphRelationalDbMutationStore
         await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
         var address = table.Match(command, table.AddressValues(row));
         var desired = table.Match(command, claims);
-        command.CommandText = "SELECT CASE WHEN EXISTS (SELECT 1 FROM "
-            + table.Address
-            + " WHERE ("
-            + address
-            + ") AND ("
-            + desired
-            + ")) THEN 1 ELSE 0 END";
+        command.CommandText = $$"""
+            SELECT CASE WHEN EXISTS (SELECT 1
+            FROM {{table.Address}}
+            WHERE ({{address}})
+            AND ({{desired}}))
+            THEN 1
+            ELSE 0 END
+            """;
 
         var result = await command
             .ExecuteScalarAsync(cancellationToken)
@@ -94,10 +95,13 @@ internal sealed partial class GraphRelationalDbMutationStore
 
                 // WHY: OUTPUT INTO variables otherwise inherit the database default codepage.
                 // A qualified physical varchar can contain values that that unrelated default loses.
-                declaration = _dialect.ImageColumnType(facts.Value)
-                    + ReadPlatform.WorkspaceDialect.CollationSql(
-                        facts.Value,
-                        Binding.Context.GetService<ISqlGenerationHelper>());
+                declaration = $$"""
+                    {{_dialect.ImageColumnType(facts.Value)}}{{
+                        ReadPlatform.WorkspaceDialect.CollationSql(
+                            facts.Value,
+                            Binding.Context.GetService<ISqlGenerationHelper>())
+                    }}
+                    """;
             }
 
             outputColumns[index] = (table.Column(property), declaration);
@@ -183,9 +187,13 @@ internal sealed partial class GraphRelationalDbMutationStore
         await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
         var assignments = new List<string>(values.Count);
 
+        // WHY: Bind dictionary values to native parameters while constructing the corresponding assignment clauses.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var pair in values)
         {
-            assignments.Add(table.Column(pair.Key) + " = " + table.Bind(command, pair.Key, pair.Value));
+            assignments.Add($$"""
+                {{table.Column(pair.Key)}} = {{table.Bind(command, pair.Key, pair.Value)}}
+                """);
         }
 
         command.CommandText = _dialect.UpdateCountSql(
@@ -405,6 +413,8 @@ internal sealed partial class GraphRelationalDbMutationStore
             return null;
         }
 
+        // WHY: Compare indexed before-images using their physical stores and complete native locator domains.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < bucket.Count; index++)
         {
             var previous = bucket[index];
@@ -438,16 +448,17 @@ internal sealed partial class GraphRelationalDbMutationStore
                             pair.Value,
                             false));
 
-                parts.Add(table.Column(counterpart) + " = " + sql.GenerateParameterName(name));
+                parts.Add($$"""{{table.Column(counterpart)}} = {{sql.GenerateParameterName(name)}}""");
             }
 
-            command.CommandText = "SELECT CASE WHEN EXISTS (SELECT 1 FROM "
-                + table.Address
-                + " WHERE ("
-                + current
-                + ") AND ("
-                + string.Join(" AND ", parts)
-                + ")) THEN 1 ELSE 0 END";
+            command.CommandText = $$"""
+                SELECT CASE WHEN EXISTS (SELECT 1
+                FROM {{table.Address}}
+                WHERE ({{current}})
+                AND ({{string.Join(" AND ", parts)}}))
+                THEN 1
+                ELSE 0 END
+                """;
 
             var result = await command
                 .ExecuteScalarAsync(cancellationToken)
@@ -472,6 +483,8 @@ internal sealed partial class GraphRelationalDbMutationStore
     {
         var hash = new HashCode();
 
+        // WHY: Bind each indexed locator property through its native mapping before constructing the identity hash.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < table.Locator.Count; index++)
         {
             var property = table.Locator[index];
@@ -589,9 +602,8 @@ internal sealed partial class GraphRelationalDbMutationStore
 
     private ValueTask<bool> VerifyBeforeAsync(
         BeforeImage image,
-        CancellationToken cleanupToken
-    ) =>
-        PhysicalMatchAsync(image.Source, image.Locator, image.Values, true, cleanupToken);
+        CancellationToken cleanupCancellationToken
+    ) => PhysicalMatchAsync(image.Source, image.Locator, image.Values, true, cleanupCancellationToken);
 
     private async ValueTask<bool> PhysicalMatchAsync(
         GraphSourceDescriptor source,
@@ -609,13 +621,15 @@ internal sealed partial class GraphRelationalDbMutationStore
         var address = table.Match(command, locator);
         var predicate = values is null
             ? address
-            : "(" + address + ") AND (" + table.Match(command, values) + ")";
+            : $$"""({{address}}) AND ({{table.Match(command, values)}})""";
 
-        command.CommandText = "SELECT CASE WHEN EXISTS (SELECT 1 FROM "
-            + table.Address
-            + " WHERE "
-            + predicate
-            + ") THEN 1 ELSE 0 END";
+        command.CommandText = $$"""
+            SELECT CASE WHEN EXISTS (SELECT 1
+            FROM {{table.Address}}
+            WHERE {{predicate}})
+            THEN 1
+            ELSE 0 END
+            """;
 
         var value = await command
             .ExecuteScalarAsync(cancellationToken)

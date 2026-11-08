@@ -46,6 +46,9 @@ internal static class GraphVersionTransport
             }
 
             writer.WriteStartArray();
+
+            // WHY: Keep ordered index access to write logical identities in their transported order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < state.LogicalIdentity.Count; index++)
             {
                 writer.WriteStartArray();
@@ -173,6 +176,9 @@ internal static class GraphVersionTransport
     )
     {
         writer.WriteStartArray();
+
+        // WHY: Keep ordered index access to write transported fields in their stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < fields.Count; index++)
         {
             writer.WriteStartArray();

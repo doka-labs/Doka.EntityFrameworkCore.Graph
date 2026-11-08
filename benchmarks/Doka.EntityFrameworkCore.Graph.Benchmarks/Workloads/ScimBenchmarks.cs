@@ -94,9 +94,8 @@ public class ScimBenchmarks
             Group("D"),
         };
 
-        for (var index = 0; index < resources.Length; index++)
+        foreach (var resource in resources)
         {
-            var resource = resources[index];
             await BenchmarkSeed.InsertAsync(
                 host,
                 "Resources",
@@ -211,8 +210,8 @@ public class ScimBenchmarks
         }
     }
 
-    private ScimGraphContext Context() =>
-        Database.CreateContext<ScimGraphContext>(static options => new ScimGraphContext(options));
+    private ScimGraphContext Context() => Database.CreateContext<ScimGraphContext>(
+        static options => new ScimGraphContext(options));
 
     private static ScimResourceKey Group(
         string id

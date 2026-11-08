@@ -21,6 +21,8 @@ internal sealed class GraphUnionAvailabilitySource : IGraphJourneyAvailabilitySo
     {
         get
         {
+            // WHY: Stop at the first unbounded source without evaluating later source contracts.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var source in _sources)
             {
                 if (source.IsUnbounded)
@@ -287,6 +289,8 @@ internal sealed class GraphUnionAvailabilitySource : IGraphJourneyAvailabilitySo
 
         private bool IsEnded()
         {
+            // WHY: The owned end flags determine completion directly without reading source coverage again.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var ended in _ended)
             {
                 if (!ended)
@@ -300,6 +304,8 @@ internal sealed class GraphUnionAvailabilitySource : IGraphJourneyAvailabilitySo
 
         private bool IsExhausted()
         {
+            // WHY: Stop on the first missing or unexhausted cursor while preserving coverage access order.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var source in Sources)
             {
                 if (source is null

@@ -19,8 +19,15 @@ public sealed class ProviderVirtualGraphDomainTests
         {
             var data = new TheoryData<string, string>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 data.Add(target.Alias, "ALPHA");
                 data.Add(target.Alias, "alpha");
             }
@@ -38,32 +45,34 @@ public sealed class ProviderVirtualGraphDomainTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<DomainContext>(options => new DomainContext(options));
-        await InitializeAsync(host, database.Target, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await InitializeAsync(host, database.Target, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var graph = host
             .Graph<DomainGraph>()
             .InGraph(new DomainScope(scope, 7));
 
         // Act
-        var native = await CompareAsync(host, database.Target, true, token);
-        var defaultComparison = await CompareAsync(host, database.Target, false, token);
-        var present = await graph.ContainsNodeAsync(1L, token);
+        var native = await CompareAsync(host, database.Target, true, cancellationToken);
+        var defaultComparison = await CompareAsync(host, database.Target, false, cancellationToken);
+        var present = await graph.ContainsNodeAsync(1L, cancellationToken);
         var nodes = await graph
             .Nodes
             .Select(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var reached = await graph
             .ReachableFrom(1L)
             .Select(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var path = await graph
             .PathsBetween(1L, 2L)
-            .FindAsync(token);
+            .FindAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1L, native);
@@ -89,11 +98,13 @@ public sealed class ProviderVirtualGraphDomainTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<DomainContext>(options => new DomainContext(options));
-        await InitializeAsync(host, database.Target, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await InitializeAsync(host, database.Target, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var alpha = host
             .Graph<DomainGraph>()
             .InGraph(new DomainScope("alpha", 7));
@@ -107,13 +118,13 @@ public sealed class ProviderVirtualGraphDomainTests
             .Nodes
             .WhereExists(beta.Nodes, (left, right) => left.Key == right.Key)
             .Select(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var reverse = await beta
             .Nodes
             .WhereExists(alpha.Nodes, (left, right) => left.Key == right.Key)
             .Select(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new long[] { 1, 2 }, forward.Order());
@@ -130,17 +141,19 @@ public sealed class ProviderVirtualGraphDomainTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<DomainContext>(options => new DomainContext(options));
-        await InitializeAsync(host, database.Target, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await InitializeAsync(host, database.Target, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var graph = host
             .Graph<DomainGraph>()
             .InGraph(new DomainScope("other", 7));
 
         // Act
-        var failure = await Record.ExceptionAsync(() => graph.ContainsNodeAsync(1L, token));
+        var failure = await Record.ExceptionAsync(() => graph.ContainsNodeAsync(1L, cancellationToken));
 
         // Assert
         Assert.Equal(
@@ -160,11 +173,13 @@ public sealed class ProviderVirtualGraphDomainTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<DomainContext>(options => new DomainContext(options));
-        await InitializeAsync(host, database.Target, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await InitializeAsync(host, database.Target, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var unknown = host.Database.SqlQueryRaw<long>("SELECT 7 AS \"Value\"");
         var joined = host
             .Set<DomainNode>()
@@ -179,7 +194,7 @@ public sealed class ProviderVirtualGraphDomainTests
             .GraphWhereExists(graph.Nodes, (row, node) => row.Id == node.Key);
 
         // Act
-        var failure = await Record.ExceptionAsync(() => query.LongCountAsync(token));
+        var failure = await Record.ExceptionAsync(() => query.LongCountAsync(cancellationToken));
 
         // Assert
         Assert.Equal(
@@ -193,11 +208,11 @@ public sealed class ProviderVirtualGraphDomainTests
     private static async Task InitializeAsync(
         DomainContext host,
         ProviderTarget target,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await host.Database.EnsureCreatedAsync(token);
-        await host.Database.OpenConnectionAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await host.Database.OpenConnectionAsync(cancellationToken);
         var sql = host.GetService<ISqlGenerationHelper>();
 
         if (target.IsPostgres)
@@ -209,14 +224,13 @@ public sealed class ProviderVirtualGraphDomainTests
                 .GetDbConnection()
                 .CreateCommand();
 
-            alteration.CommandText = "ALTER TABLE "
-                + sql.DelimitIdentifier("DomainInstances")
-                + " ALTER COLUMN "
-                + sql.DelimitIdentifier("Family")
-                + " TYPE text COLLATE "
-                + sql.DelimitIdentifier("domain_ci", "graph_domain");
+            alteration.CommandText = $$"""
+                ALTER TABLE {{sql.DelimitIdentifier("DomainInstances")}}
+                ALTER COLUMN {{sql.DelimitIdentifier("Family")}} TYPE text COLLATE
+                {{sql.DelimitIdentifier("domain_ci", "graph_domain")}}
+                """;
 
-            await alteration.ExecuteNonQueryAsync(token);
+            await alteration.ExecuteNonQueryAsync(cancellationToken);
         }
 
         await using var command = host
@@ -228,64 +242,59 @@ public sealed class ProviderVirtualGraphDomainTests
         family.ParameterName = "family";
         family.Value = "Alpha";
         command.Parameters.Add(family);
-        command.CommandText = "INSERT INTO "
-            + sql.DelimitIdentifier("DomainInstances")
-            + " ("
-            + sql.DelimitIdentifier("Family")
-            + ", "
-            + sql.DelimitIdentifier("Id")
-            + ") VALUES (@family, 7), ('Beta', 7)";
+        command.CommandText = $$"""
+            INSERT INTO {{sql.DelimitIdentifier("DomainInstances")}}
+            ({{sql.DelimitIdentifier("Family")}}, {{sql.DelimitIdentifier("Id")}})
+            VALUES (@family, 7), ('Beta', 7)
+            """;
 
-        await command.ExecuteNonQueryAsync(token);
+        await command.ExecuteNonQueryAsync(cancellationToken);
         command.Parameters.Clear();
-        command.CommandText = "INSERT INTO "
-            + sql.DelimitIdentifier("DomainNodes")
-            + " ("
-            + sql.DelimitIdentifier("GraphId")
-            + ", "
-            + sql.DelimitIdentifier("Id")
-            + ") VALUES (7, 1), (7, 2)";
+        command.CommandText = $$"""
+            INSERT INTO {{sql.DelimitIdentifier("DomainNodes")}}
+            ({{sql.DelimitIdentifier("GraphId")}}, {{sql.DelimitIdentifier("Id")}})
+            VALUES (7, 1), (7, 2)
+            """;
 
-        await command.ExecuteNonQueryAsync(token);
-        command.CommandText = "INSERT INTO "
-            + sql.DelimitIdentifier("DomainOtherNodes")
-            + " ("
-            + sql.DelimitIdentifier("GraphId")
-            + ", "
-            + sql.DelimitIdentifier("Id")
-            + ") VALUES (7, 1), (7, 2)";
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        command.CommandText = $$"""
+            INSERT INTO {{sql.DelimitIdentifier("DomainOtherNodes")}}
+            ({{sql.DelimitIdentifier("GraphId")}}, {{sql.DelimitIdentifier("Id")}})
+            VALUES (7, 1), (7, 2)
+            """;
 
-        await command.ExecuteNonQueryAsync(token);
-        command.CommandText = "INSERT INTO "
-            + sql.DelimitIdentifier("DomainEdges")
-            + " ("
-            + sql.DelimitIdentifier("GraphId")
-            + ", "
-            + sql.DelimitIdentifier("FromId")
-            + ", "
-            + sql.DelimitIdentifier("ToId")
-            + ") VALUES (7, 1, 2)";
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        command.CommandText = $$"""
+            INSERT INTO {{sql.DelimitIdentifier("DomainEdges")}}
+            ({{sql.DelimitIdentifier("GraphId")}}, {{sql.DelimitIdentifier("FromId")}},
+                {{sql.DelimitIdentifier("ToId")}})
+            VALUES (7, 1, 2)
+            """;
 
-        await command.ExecuteNonQueryAsync(token);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static async Task<long> CompareAsync(
         DomainContext host,
         ProviderTarget target,
         bool qualified,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sql = host.GetService<ISqlGenerationHelper>();
         var collation = !qualified
             ? string.Empty
-            : " COLLATE "
-            + (target.IsPostgres
-                ? sql.DelimitIdentifier("domain_ci", "graph_domain")
-                : sql.DelimitIdentifier(
-                    target.IsSqlite
-                        ? "NOCASE"
-                        : "Latin1_General_100_CI_AS"));
+            : $$"""
+
+            COLLATE {{
+                (target.IsPostgres
+                    ? sql.DelimitIdentifier("domain_ci", "graph_domain")
+                    : sql.DelimitIdentifier(
+                        target.IsSqlite
+                            ? "NOCASE"
+                            : "Latin1_General_100_CI_AS"))
+            }}
+            """;
 
         await using var command = host
             .Database
@@ -293,11 +302,10 @@ public sealed class ProviderVirtualGraphDomainTests
             .CreateCommand();
 
         command.Transaction = host.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = "SELECT CAST(CASE WHEN @literal"
-            + collation
-            + " = @scope"
-            + collation
-            + " THEN 1 ELSE 0 END AS bigint)";
+        command.CommandText = $$"""
+            SELECT CAST(CASE WHEN @literal{{collation}} = @scope{{collation}} THEN 1 ELSE 0
+            END AS bigint)
+            """;
 
         var literal = command.CreateParameter();
         literal.ParameterName = "literal";
@@ -307,7 +315,7 @@ public sealed class ProviderVirtualGraphDomainTests
         scope.ParameterName = "scope";
         scope.Value = "alpha";
         command.Parameters.Add(scope);
-        var actual = await command.ExecuteScalarAsync(token);
+        var actual = await command.ExecuteScalarAsync(cancellationToken);
 
         return Convert.ToInt64(actual, CultureInfo.InvariantCulture);
     }

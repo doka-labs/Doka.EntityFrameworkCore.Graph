@@ -33,8 +33,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, string, bool, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in new[] { "native", "nodes", "originals", "both" })
                 {
                     foreach (var named in new[] { false, true })
@@ -79,8 +84,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in new[] { "native", "nodes", "originals", "both" })
                 {
                     foreach (var named in new[] { false, true })
@@ -102,8 +112,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in new[] { "native", "nodes", "originals", "both" })
                 {
                     foreach (var named in new[] { false, true })
@@ -125,8 +140,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, string, bool, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in new[] { "native", "nodes", "originals", "both" })
                 {
                     foreach (var named in new[] { false, true })
@@ -158,8 +178,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var stage in new[] { "drain", "header-unique", "header-row", "generations" })
                 {
                     cases.Add(target.Alias, stage, false);
@@ -178,8 +203,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var stage in new[] { "same-physical", "same-node" })
                 {
                     cases.Add(target.Alias, stage, false);
@@ -198,8 +228,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias);
             }
 
@@ -214,8 +249,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -231,8 +271,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -248,8 +293,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -265,8 +315,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, string, long>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "alpha", 1L);
                 cases.Add(target.Alias, "BETA", 1L);
                 cases.Add(target.Alias, "alpha", 99L);
@@ -283,8 +338,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, string, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "standalone", 4);
                 cases.Add(target.Alias, "protected", 8);
                 cases.Add(target.Alias, "dependent", 14);
@@ -301,8 +361,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -318,8 +383,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var mode in new[] { "current", "foreign", "missing" })
                 {
                     cases.Add(target.Alias, mode);
@@ -337,8 +407,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -354,8 +429,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var scenario in new[]
                     {
                         "empty",
@@ -381,8 +461,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var path in new[]
                     {
                         "maintenance",
@@ -408,8 +493,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -425,8 +515,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, true);
                 cases.Add(target.Alias, false);
             }
@@ -442,8 +537,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var mode in new[]
                     {
                         "named",
@@ -468,8 +568,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var mode in new[]
                     {
                         "covered-nav",
@@ -496,8 +601,13 @@ public sealed class GraphGuardCoverageTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -541,23 +651,26 @@ public sealed class GraphGuardCoverageTests
 
         var active = await MaintenanceFixture.ScalarAsync(
             context,
-            "SELECT COUNT(*) FROM `Maint_Scope` "
-            + "WHERE `S0` = 7 AND `ActiveGeneration` = 1 AND `ActiveProof` = 1",
+            """SELECT COUNT(*) FROM `Maint_Scope` WHERE `S0` = 7 AND `ActiveGeneration` = 1 AND `ActiveProof` = 1""",
             cancellationToken);
 
         var covered = await MaintenanceFixture.ScalarAsync(
             context,
-            "SELECT COUNT(*) FROM `Maint_Generation` "
-            + "WHERE `S0` = 7 AND `Generation` = 1 AND `CoverageValidated` = 1",
+            """
+            SELECT COUNT(*)
+            FROM `Maint_Generation`
+            WHERE `S0` = 7 AND `Generation` = 1 AND `CoverageValidated` = 1
+            """,
             cancellationToken);
 
         // Assert
         Assert.Equal(
-            coverage
-                ? 1451
-                : MySqlTestSessionFacts.IsMariaDb(context)
-                    ? 4025
-                    : 3819,
+            coverage switch
+            {
+                true => 1451,
+                _ when MySqlTestSessionFacts.IsMariaDb(context) => 4025,
+                _ => 3819,
+            },
             Assert.IsType<MySqlException>(failure)
                 .Number);
 
@@ -875,10 +988,11 @@ public sealed class GraphGuardCoverageTests
             _ => arc,
         };
 
-        fault.Prefix = (stage is "insert-arc"
+        fault.Prefix = $$"""
+            {{(stage is "insert-arc"
                 ? "INSERT INTO "
-                : "DELETE FROM ")
-            + selected.Address;
+                : "DELETE FROM ")}}{{selected.Address}}
+            """;
 
         fault.Armed = true;
 
@@ -914,7 +1028,7 @@ public sealed class GraphGuardCoverageTests
 
         var restored = await MaintenanceFixture.ScalarAsync(
             context,
-            "SELECT COUNT(*) FROM " + arc.Address + " WHERE `S0` = 7 AND `Generation` = 1",
+            $$"""SELECT COUNT(*) FROM {{arc.Address}} WHERE `S0` = 7 AND `Generation` = 1""",
             cancellationToken);
 
         var prefix = await MaintenanceFixture.ScalarAsync(
@@ -1002,7 +1116,7 @@ public sealed class GraphGuardCoverageTests
 
             return new ProtectedOriginalOperation(
                 binding.HostBinding,
-                (frame, token) => MySqlGraphWriteProtection.LocalAsync(frame, request, token));
+                (frame, cancellationToken) => MySqlGraphWriteProtection.LocalAsync(frame, request, cancellationToken));
         }
 
         var simple = context
@@ -1016,7 +1130,7 @@ public sealed class GraphGuardCoverageTests
 
         return new ProtectedOriginalOperation(
             simple.HostBinding,
-            (frame, token) => MySqlGraphWriteProtection.LocalAsync(frame, addition, token));
+            (frame, cancellationToken) => MySqlGraphWriteProtection.LocalAsync(frame, addition, cancellationToken));
     }
 
     /// <summary>
@@ -1039,8 +1153,8 @@ public sealed class GraphGuardCoverageTests
             true,
             cancellationToken);
 
-        var token = new CancellationToken(canceled: true);
-        var primary = new OperationCanceledException("Actual acquisition read failed.", token);
+        var localCancellationToken = new CancellationToken(canceled: true);
+        var primary = new OperationCanceledException("Actual acquisition read failed.", localCancellationToken);
         var cleanup = new IOException("Actual acquisition reader cleanup failed.");
         var fault = new AcquisitionReaderFault(
             stage,
@@ -1098,7 +1212,7 @@ public sealed class GraphGuardCoverageTests
                 : primary,
             failure);
 
-        Assert.Equal(token, primary.CancellationToken);
+        Assert.Equal(localCancellationToken, primary.CancellationToken);
 
         if (nativeRead)
         {
@@ -1142,8 +1256,10 @@ public sealed class GraphGuardCoverageTests
             ? await CreateAliasDatabaseAsync(target, cancellationToken)
             : await MaintenanceFixture.CreateAsync(_servers, target, "both", true, cancellationToken);
 
-        var token = new CancellationToken(canceled: true);
-        var primary = new OperationCanceledException("Actual protected endpoint comparison failed.", token);
+        var localCancellationToken = new CancellationToken(canceled: true);
+        var primary =
+            new OperationCanceledException("Actual protected endpoint comparison failed.", localCancellationToken);
+
         var cleanup = new IOException("Actual protected endpoint reader cleanup failed.");
         var fault = new AcquisitionReaderFault(
             stage,
@@ -1273,11 +1389,10 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "ALTER TABLE "
-            + table.Address
-            + " ADD UNIQUE INDEX `extra_native_header_constraint` ("
-            + string.Join(", ", primary.Properties.Select(property => table.Column(property)))
-            + ")",
+            $$"""
+            ALTER TABLE {{table.Address}} ADD UNIQUE INDEX `extra_native_header_constraint`
+            ({{string.Join(", ", primary.Properties.Select(property => table.Column(property)))}})
+            """,
             cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -1359,24 +1474,24 @@ public sealed class GraphGuardCoverageTests
         {
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "CREATE INDEX `Maint_TestLocator` ON "
-                + table.Address
-                + " (`StorageId`)",
+                $$"""CREATE INDEX `Maint_TestLocator` ON {{table.Address}} (`StorageId`)""",
                 cancellationToken);
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "ALTER TABLE "
-                + table.Address
-                + " DROP PRIMARY KEY, ADD PRIMARY KEY (`GraphId`, `Id`, `StorageId`)",
+                $$"""
+                ALTER TABLE {{table.Address}} DROP PRIMARY KEY, ADD PRIMARY KEY (`GraphId`, `Id`,
+                `StorageId`)
+                """,
                 cancellationToken);
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO `MaintNodes` "
-                + "(`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`) VALUES "
-                + "(UNHEX('11111111111111111111111111111111'), 7, 'first', 1, 'ok'), "
-                + "(UNHEX('11111111111111111111111111111111'), 7, 'second', 1, 'ok')",
+                """
+                INSERT INTO `MaintNodes` (`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`)
+                VALUES (UNHEX('11111111111111111111111111111111'), 7, 'first', 1, 'ok'),
+                (UNHEX('11111111111111111111111111111111'), 7, 'second', 1, 'ok')
+                """,
                 cancellationToken);
         }
         else
@@ -1406,25 +1521,17 @@ public sealed class GraphGuardCoverageTests
 
                 await MaintenanceFixture.ExecuteAsync(
                     context,
-                    "DROP INDEX "
-                    + helper.DelimitIdentifier(name)
-                    + " ON "
-                    + table.Address,
+                    $$"""DROP INDEX {{helper.DelimitIdentifier(name)}} ON {{table.Address}}""",
                     cancellationToken);
 
                 await MaintenanceFixture.ExecuteAsync(
                     context,
-                    "CREATE "
-                    + (index.IsUnique
+                    $$"""
+                    CREATE {{(index.IsUnique
                         ? "UNIQUE "
-                        : string.Empty)
-                    + "INDEX "
-                    + helper.DelimitIdentifier(name)
-                    + " ON "
-                    + table.Address
-                    + " ("
-                    + string.Join(", ", changed.Select(property => table.Column(property)))
-                    + ")",
+                        : string.Empty)}}INDEX {{helper.DelimitIdentifier(name)}} ON {{table.Address}}
+                    ({{string.Join(", ", changed.Select(property => table.Column(property)))}})
+                    """,
                     cancellationToken);
             }
 
@@ -1438,8 +1545,12 @@ public sealed class GraphGuardCoverageTests
             context,
             primary
                 ? "SELECT COUNT(*) FROM `MaintNodes` WHERE `GraphId` = 7"
-                : "SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() "
-                + "AND TABLE_NAME = 'MaintNodes' AND SEQ_IN_INDEX = 1 AND COLUMN_NAME = 'GraphId'",
+                : """
+                SELECT COUNT(*)
+                FROM information_schema.STATISTICS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'MaintNodes' AND SEQ_IN_INDEX = 1 AND
+                COLUMN_NAME = 'GraphId'
+                """,
             cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -1547,16 +1658,14 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "CREATE INDEX `Maint_TestLocator` ON "
-            + table.Address
-            + " (`StorageId`)",
+            $$"""CREATE INDEX `Maint_TestLocator` ON {{table.Address}} (`StorageId`)""",
             cancellationToken);
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "ALTER TABLE "
-            + table.Address
-            + " DROP PRIMARY KEY, ADD PRIMARY KEY (`GraphId`, `Id`, `StorageId`)",
+            $$"""
+            ALTER TABLE {{table.Address}} DROP PRIMARY KEY, ADD PRIMARY KEY (`GraphId`, `Id`, `StorageId`)
+            """,
             cancellationToken);
 
         var enabled = visible
@@ -1565,14 +1674,11 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `MaintNodes` "
-            + "(`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`) VALUES "
-            + "(UNHEX('11111111111111111111111111111111'), 7, 'first', "
-            + enabled
-            + ", 'ok'), "
-            + "(UNHEX('11111111111111111111111111111111'), 7, 'second', "
-            + enabled
-            + ", 'ok')",
+            $$"""
+            INSERT INTO `MaintNodes` (`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`)
+            VALUES (UNHEX('11111111111111111111111111111111'), 7, 'first', {{enabled}}, 'ok'),
+            (UNHEX('11111111111111111111111111111111'), 7, 'second', {{enabled}}, 'ok')
+            """,
             cancellationToken);
 
         var actual = await MaintenanceFixture.ScalarAsync(
@@ -1665,8 +1771,7 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlNodes` "
-            + "(`Tenant`, `Id`, `Enabled`) VALUES ('Alpha',1,1)",
+            """INSERT INTO `SourceControlNodes` (`Tenant`, `Id`, `Enabled`) VALUES ('Alpha',1,1)""",
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -1761,8 +1866,7 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlNodes` "
-            + "(`Tenant`, `Id`, `Enabled`) VALUES ('Alpha',1,1),('BETA',1,1)",
+            """INSERT INTO `SourceControlNodes` (`Tenant`, `Id`, `Enabled`) VALUES ('Alpha',1,1),('BETA',1,1)""",
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -1772,8 +1876,11 @@ public sealed class GraphGuardCoverageTests
             .CreateCommand();
 
         oracle.Transaction = transaction.GetDbTransaction();
-        oracle.CommandText = "SELECT COUNT(*) FROM `SourceControlNodes` "
-            + "WHERE `Tenant` = 'ALPHA' AND `Tenant` = @address AND `Id` = @id AND `Enabled` = 1";
+        oracle.CommandText = """
+        SELECT COUNT(*)
+        FROM `SourceControlNodes`
+        WHERE `Tenant` = 'ALPHA' AND `Tenant` = @address AND `Id` = @id AND `Enabled` = 1
+        """;
 
         var nativeAddress = oracle.CreateParameter();
         nativeAddress.ParameterName = "address";
@@ -1880,8 +1987,7 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlNodes` "
-            + "(`Tenant`, `Id`, `Enabled`) VALUES ('ALPHA',1,1),('ALPHA',2,1)",
+            """INSERT INTO `SourceControlNodes` (`Tenant`, `Id`, `Enabled`) VALUES ('ALPHA',1,1),('ALPHA',2,1)""",
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -2010,8 +2116,7 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlNodes` "
-            + "(`Tenant`, `Id`, `Enabled`) VALUES ('ALPHA',1,1),('ALPHA',2,1)",
+            """INSERT INTO `SourceControlNodes` (`Tenant`, `Id`, `Enabled`) VALUES ('ALPHA',1,1),('ALPHA',2,1)""",
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -2165,8 +2270,7 @@ public sealed class GraphGuardCoverageTests
         {
             await MaintenanceFixture.ExecuteAsync(
                 host,
-                "INSERT INTO `SourceControlNodes` "
-                + "(`Tenant`, `Id`, `Enabled`) VALUES ('Alpha',1,0)",
+                """INSERT INTO `SourceControlNodes` (`Tenant`, `Id`, `Enabled`) VALUES ('Alpha',1,0)""",
                 cancellationToken);
         }
 
@@ -2216,6 +2320,9 @@ public sealed class GraphGuardCoverageTests
             cancellationToken));
 
         await frame.CompensateAsync(new IOException("End the metadata-only control."), CancellationToken.None);
+
+        // WHY: Record.Exception completes this stale-authority check before the frame is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var stale = Record.Exception(() => locator.RequireCurrent(frame, table));
         var retained = await Record.ExceptionAsync(() => MaintenanceFixture.ExecuteAsync(
             competitor,
@@ -2281,8 +2388,7 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlNodes` "
-            + "(`Tenant`, `Id`, `Enabled`) VALUES ('ALPHA',1,1),('BETA',2,1)",
+            """INSERT INTO `SourceControlNodes` (`Tenant`, `Id`, `Enabled`) VALUES ('ALPHA',1,1),('BETA',2,1)""",
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -2366,20 +2472,17 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlNodes` "
-            + "(`Tenant`, `Id`, `Enabled`) VALUES ('ALPHA',1,1)",
+            """INSERT INTO `SourceControlNodes` (`Tenant`, `Id`, `Enabled`) VALUES ('ALPHA',1,1)""",
             cancellationToken);
 
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlEdges` "
-            + "(`Tenant`, `Id`, `From`, `To`) VALUES ('ALPHA',10,1,1)",
+            """INSERT INTO `SourceControlEdges` (`Tenant`, `Id`, `From`, `To`) VALUES ('ALPHA',10,1,1)""",
             cancellationToken);
 
         var nativeSelf = await MaintenanceFixture.ScalarAsync(
             host,
-            "SELECT (`From` <=> `To`) "
-            + "FROM `SourceControlEdges` WHERE `Tenant` = 'ALPHA' AND `Id` = 10",
+            """SELECT (`From` <=> `To`) FROM `SourceControlEdges` WHERE `Tenant` = 'ALPHA' AND `Id` = 10""",
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -2448,8 +2551,10 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlNodes` "
-            + "(`Partition`, `Id`, `Tenant`, `Enabled`) VALUES (1,10,'ALPHA',1),(2,20,'BETA',1)",
+            """
+            INSERT INTO `SourceControlNodes` (`Partition`, `Id`, `Tenant`, `Enabled`)
+            VALUES (1,10,'ALPHA',1),(2,20,'BETA',1)
+            """,
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -2514,11 +2619,11 @@ public sealed class GraphGuardCoverageTests
             database.Probe.Commands,
             command =>
                 command.Sql.Contains(
-                    "FROM `SourceControlNodes` "
-                    + (database.Target.IsMariaDb
+                    $$"""
+                    FROM `SourceControlNodes` {{(database.Target.IsMariaDb
                         ? "FORCE INDEX"
-                        : "USE INDEX")
-                    + " (`PRIMARY`)",
+                        : "USE INDEX")}} (`PRIMARY`)
+                    """,
                     StringComparison.Ordinal)
                 && command.Sql.Contains("`Tenant`", StringComparison.Ordinal)
                 && command.Sql.Contains("`Partition`", StringComparison.Ordinal)
@@ -2645,7 +2750,7 @@ public sealed class GraphGuardCoverageTests
                 .Commands
                 .Skip(commands)
                 .Take(afterRejected - commands),
-            command => command.Sql.Contains("FROM " + table.Address, StringComparison.Ordinal));
+            command => command.Sql.Contains($$"""FROM {{table.Address}}""", StringComparison.Ordinal));
 
         Assert.True(accepted);
         Assert.Equal(0L, execution.RetainedRecords);
@@ -2679,8 +2784,7 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlNodes` "
-            + "(`Tenant`, `Id`, `Enabled`) VALUES ('ALPHA',1,1),('ALPHA',2,1)",
+            """INSERT INTO `SourceControlNodes` (`Tenant`, `Id`, `Enabled`) VALUES ('ALPHA',1,1),('ALPHA',2,1)""",
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -2918,8 +3022,10 @@ public sealed class GraphGuardCoverageTests
         // Act
         var scope = maintenance.Protection.TryRequireSourceScope(source);
         var foreignRows = await competitor.Database.ExecuteSqlRawAsync(
-            "UPDATE `SourceControlWindows` SET `End` = DATE_ADD(`End`, INTERVAL 1 SECOND) "
-            + "WHERE `Tenant` = 'BETA' AND `StorageId` = 22",
+            """
+            UPDATE `SourceControlWindows` SET `End` = DATE_ADD(`End`, INTERVAL 1 SECOND)
+            WHERE `Tenant` = 'BETA' AND `StorageId` = 22
+            """,
             cancellationToken);
 
         var metadata = await Record.ExceptionAsync(() => MaintenanceFixture.ExecuteAsync(
@@ -2933,8 +3039,10 @@ public sealed class GraphGuardCoverageTests
         {
             sameScope = await Record.ExceptionAsync(() => MaintenanceFixture.ExecuteAsync(
                 competitor,
-                "UPDATE `SourceControlWindows` SET `End` = DATE_ADD(`End`, INTERVAL 1 SECOND) "
-                + "WHERE `Tenant` = 'ALPHA' AND `StorageId` = 11",
+                """
+                UPDATE `SourceControlWindows` SET `End` = DATE_ADD(`End`, INTERVAL 1 SECOND)
+                WHERE `Tenant` = 'ALPHA' AND `StorageId` = 11
+                """,
                 cancellationToken));
         }
 
@@ -2997,8 +3105,7 @@ public sealed class GraphGuardCoverageTests
         await SeedAuxiliaryScopesAsync(host, includeAlphaParent: true, cancellationToken);
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlEdges` "
-            + "(`Tenant`, `Id`, `From`, `To`) VALUES ('ALPHA',20,1,2)",
+            """INSERT INTO `SourceControlEdges` (`Tenant`, `Id`, `From`, `To`) VALUES ('ALPHA',20,1,2)""",
             cancellationToken);
 
         await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
@@ -3031,43 +3138,42 @@ public sealed class GraphGuardCoverageTests
             .Match(frame, table, parameters, "p");
 
         var mariaDb = MySqlTestSessionFacts.IsMariaDb(host);
-        var maximumQuery = "SELECT `p`.`Id` FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`) "
-            + "WHERE ("
-            + prefix
-            + ") ORDER BY `p`.`Tenant` DESC, `p`.`Id` DESC LIMIT 1 FOR UPDATE";
+        var maximumQuery = $$"""
+            SELECT `p`.`Id`
+            FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`)
+            WHERE ({{prefix}})
+            ORDER BY `p`.`Tenant` DESC, `p`.`Id` DESC LIMIT 1 FOR UPDATE
+            """;
 
         var maximum = mariaDb
             ? "v_max"
-            : "(" + maximumQuery + ")";
+            : $$"""({{maximumQuery}})""";
 
-        var suffix = "SELECT q.`Tenant`, q.`Id` FROM ((SELECT `p`.`Tenant`, `p`.`Id` "
-            + "FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`) WHERE ("
-            + prefix
-            + ") "
-            + "AND (`p`.`Tenant` > @guard0 OR (`p`.`Tenant` = @guard0 AND `p`.`Id` > 10)) "
-            + "AND (`p`.`Tenant` < @guard0 OR (`p`.`Tenant` = @guard0 AND `p`.`Id` < "
-            + maximum
-            + ")) "
-            + "ORDER BY `p`.`Tenant`, `p`.`Id` LIMIT 64 FOR UPDATE) "
-            + "UNION ALL (SELECT `p`.`Tenant`, `p`.`Id` FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`) "
-            + "WHERE ("
-            + prefix
-            + ") AND `p`.`Id` = "
-            + maximum
-            + " AND `p`.`Id` > 10 FOR UPDATE)) AS q "
-            + "ORDER BY q.`Tenant`, q.`Id` LIMIT 64";
+        var suffix = $$"""
+            SELECT q.`Tenant`, q.`Id`
+            FROM ((SELECT `p`.`Tenant`, `p`.`Id`
+            FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`)
+            WHERE ({{prefix}}) AND (`p`.`Tenant` > @guard0 OR (`p`.`Tenant` = @guard0 AND `p`.`Id` > 10)) AND
+            (`p`.`Tenant` < @guard0 OR (`p`.`Tenant` = @guard0 AND `p`.`Id` < {{maximum}}))
+            ORDER BY `p`.`Tenant`, `p`.`Id` LIMIT 64 FOR UPDATE)
+            UNION ALL (SELECT `p`.`Tenant`, `p`.`Id`
+            FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`)
+            WHERE ({{prefix}}) AND `p`.`Id` = {{maximum}} AND `p`.`Id` > 10 FOR UPDATE)) AS q
+            ORDER BY q.`Tenant`, q.`Id` LIMIT 64
+            """;
 
         // WHY: MySQL has no anonymous BEGIN NOT ATOMIC block. Both actual SELECT results retain
         // native locking/current reads; scalar subqueries keep the maximum native without user variables.
         var statement = mariaDb
-            ? "BEGIN NOT ATOMIC DECLARE v_max BIGINT; SELECT `p`.`Id` INTO v_max "
-            + "FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`) WHERE ("
-            + prefix
-            + ") "
-            + "ORDER BY `p`.`Tenant` DESC, `p`.`Id` DESC LIMIT 1 FOR UPDATE; SELECT v_max; "
-            + suffix
-            + "; END"
-            : maximumQuery + "; " + suffix;
+            ? $$"""
+            BEGIN NOT ATOMIC DECLARE v_max BIGINT;
+            SELECT `p`.`Id` INTO v_max
+            FROM `SourceControlEdges` AS p FORCE INDEX (`PRIMARY`)
+            WHERE ({{prefix}})
+            ORDER BY `p`.`Tenant` DESC, `p`.`Id` DESC LIMIT 1 FOR UPDATE;
+            SELECT v_max; {{suffix}}; END
+            """
+            : $$"""{{maximumQuery}}; {{suffix}}""";
 
         // Act
         using (var observation = frame.BeginNativeScalarObservation(cancellationToken))
@@ -3114,8 +3220,10 @@ public sealed class GraphGuardCoverageTests
             cancellationToken);
 
         var foreignWindow = await competitor.Database.ExecuteSqlRawAsync(
-            "UPDATE `SourceControlWindows` SET `End` = DATE_ADD(`End`, INTERVAL 1 SECOND) "
-            + "WHERE `Tenant` = 'BETA' AND `StorageId` = 22",
+            """
+            UPDATE `SourceControlWindows` SET `End` = DATE_ADD(`End`, INTERVAL 1 SECOND)
+            WHERE `Tenant` = 'BETA' AND `StorageId` = 22
+            """,
             cancellationToken);
 
         var foreignParent = await competitor.Database.ExecuteSqlRawAsync(
@@ -3180,11 +3288,7 @@ public sealed class GraphGuardCoverageTests
             : " USE INDEX (`PRIMARY`)";
 
         const string columns = "`p`.`Tenant`, `p`.`Id`, `p`.`Tenant` AS __doka_raw0, `p`.`Id` AS __doka_raw1";
-        var source = "SELECT "
-            + columns
-            + " FROM `SourceControlEdges` AS p"
-            + hint
-            + " WHERE (`p`.`Tenant` = @guard0)";
+        var source = $$"""SELECT {{columns}} FROM `SourceControlEdges` AS p{{hint}} WHERE (`p`.`Tenant` = @guard0)""";
 
         var maxima = new List<(string Tenant, long Id)[]>();
         var advances = new List<bool>();
@@ -3195,7 +3299,7 @@ public sealed class GraphGuardCoverageTests
             other,
             null,
             "SET SESSION innodb_lock_wait_timeout = 1",
-            operationToken: cancellationToken);
+            operationCancellationToken: cancellationToken);
 
         var isolation = await ScalarNativeAsync(
             connection,
@@ -3203,14 +3307,12 @@ public sealed class GraphGuardCoverageTests
             database.Target.IsMariaDb
                 ? "SELECT @@tx_isolation"
                 : "SELECT @@transaction_isolation",
-            operationToken: cancellationToken);
+            operationCancellationToken: cancellationToken);
 
         var guardRows = 0;
 
         await using (var command = ParentCommand(
-            "SELECT 1 FROM `SourceControlEdges`"
-            + hint
-            + " WHERE `Tenant` = @guard0 FOR UPDATE"))
+            $$"""SELECT 1 FROM `SourceControlEdges`{{hint}} WHERE `Tenant` = @guard0 FOR UPDATE"""))
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {
             while (await reader.ReadAsync(cancellationToken))
@@ -3219,45 +3321,53 @@ public sealed class GraphGuardCoverageTests
             }
         }
 
-        var first = await MaximumAsync(null, operationToken: cancellationToken);
-        batches.Add(await BoundedAsync(null, first[0], 1, operationToken: cancellationToken));
-        await InsertNativeAsync(20, operationToken: cancellationToken);
-        var second = await MaximumAsync(first[0], operationToken: cancellationToken);
-        batches.Add(await BoundedAsync(first[0], second[0], 1, operationToken: cancellationToken));
-        _ = await MaximumAsync(second[0], operationToken: cancellationToken);
-        await InsertNativeAsync(30, operationToken: cancellationToken);
-        var fresh = await MaximumAsync(null, operationToken: cancellationToken);
-        batches.Add(await BoundedAsync(null, fresh[0], 64, operationToken: cancellationToken));
+        var first = await MaximumAsync(null, operationCancellationToken: cancellationToken);
+        batches.Add(await BoundedAsync(null, first[0], 1, operationCancellationToken: cancellationToken));
+        await InsertNativeAsync(20, operationCancellationToken: cancellationToken);
+        var second = await MaximumAsync(first[0], operationCancellationToken: cancellationToken);
+        batches.Add(await BoundedAsync(first[0], second[0], 1, operationCancellationToken: cancellationToken));
+        _ = await MaximumAsync(second[0], operationCancellationToken: cancellationToken);
+        await InsertNativeAsync(30, operationCancellationToken: cancellationToken);
+        var fresh = await MaximumAsync(null, operationCancellationToken: cancellationToken);
+        batches.Add(await BoundedAsync(null, fresh[0], 64, operationCancellationToken: cancellationToken));
         var outsideOwnRows = await ScalarNativeAsync(
             other,
             null,
             "SELECT COUNT(*) FROM `SourceControlEdges` WHERE `Tenant` = 'ALPHA' AND `Id` IN (20,30)",
-            operationToken: cancellationToken);
+            operationCancellationToken: cancellationToken);
 
-        const string windowUpdate = "UPDATE `SourceControlWindows` "
-            + "SET `End` = DATE_ADD(`End`, INTERVAL 1 SECOND) WHERE `Tenant` = 'BETA' AND `StorageId` = 22";
+        const string windowUpdate = """
+            UPDATE `SourceControlWindows` SET `End` = DATE_ADD(`End`, INTERVAL 1 SECOND)
+            WHERE `Tenant` = 'BETA' AND `StorageId` = 22
+            """;
 
-        const string parentUpdate = "UPDATE `SourceControlEdges` SET `From` = 2 "
-            + "WHERE `Tenant` = 'BETA' AND `Id` = 10";
+        const string parentUpdate = """
+            UPDATE `SourceControlEdges` SET `From` = 2
+            WHERE `Tenant` = 'BETA' AND `Id` = 10
+            """;
 
-        var windowAttempt = await ObserveNativeUpdateAsync(windowUpdate, operationToken: cancellationToken);
-        var parentAttempt = await ObserveNativeUpdateAsync(parentUpdate, operationToken: cancellationToken);
+        var windowAttempt = await ObserveNativeUpdateAsync(windowUpdate, operationCancellationToken: cancellationToken);
+        var parentAttempt = await ObserveNativeUpdateAsync(parentUpdate, operationCancellationToken: cancellationToken);
         await ExecuteNativeAsync(
             connection,
             transaction,
             "SAVEPOINT `native_parent_control_alive`",
-            operationToken: cancellationToken);
+            operationCancellationToken: cancellationToken);
 
         await ExecuteNativeAsync(
             connection,
             transaction,
             "RELEASE SAVEPOINT `native_parent_control_alive`",
-            operationToken: cancellationToken);
+            operationCancellationToken: cancellationToken);
 
         var activeConnection = transaction.Connection;
         await transaction.RollbackAsync(cancellationToken);
-        var windowAfter = await ExecuteNativeAsync(other, null, windowUpdate, operationToken: cancellationToken);
-        var parentAfter = await ExecuteNativeAsync(other, null, parentUpdate, operationToken: cancellationToken);
+        var windowAfter =
+            await ExecuteNativeAsync(other, null, windowUpdate, operationCancellationToken: cancellationToken);
+
+        var parentAfter =
+            await ExecuteNativeAsync(other, null, parentUpdate, operationCancellationToken: cancellationToken);
+
         _output.WriteLine(
             "Plain native parent control: "
             + JsonSerializer.Serialize(
@@ -3345,12 +3455,12 @@ public sealed class GraphGuardCoverageTests
         async Task<(int? Affected, Exception? Failure, WriterLockWaitObservation? Wait)>
             ObserveNativeUpdateAsync(
                 string sql,
-                CancellationToken operationToken
+                CancellationToken operationCancellationToken
             )
         {
             await using var command = other.CreateCommand();
             command.CommandText = sql;
-            var pending = command.ExecuteNonQueryAsync(operationToken);
+            var pending = command.ExecuteNonQueryAsync(operationCancellationToken);
             WriterLockWaitObservation? wait = null;
             int? affected = null;
 
@@ -3360,7 +3470,7 @@ public sealed class GraphGuardCoverageTests
                     observer,
                     other.ServerThread,
                     connection.ServerThread,
-                    operationToken);
+                    operationCancellationToken);
 
                 if (wait is not null)
                 {
@@ -3378,41 +3488,42 @@ public sealed class GraphGuardCoverageTests
 
         Task<int> InsertNativeAsync(
             long id,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         ) => ExecuteNativeAsync(
             connection,
             transaction,
-            "INSERT INTO `SourceControlEdges` (`Tenant`,`Id`,`From`,`To`) VALUES ('ALPHA',"
-            + id.ToString(CultureInfo.InvariantCulture)
-            + ",1,2)",
-            operationToken: operationToken);
+            $$"""
+            INSERT INTO `SourceControlEdges` (`Tenant`,`Id`,`From`,`To`)
+            VALUES ('ALPHA',{{id.ToString(CultureInfo.InvariantCulture)}},1,2)
+            """,
+            operationCancellationToken: operationCancellationToken);
 
         async Task<int> ExecuteNativeAsync(
             MySqlConnection owner,
             MySqlTransaction? unit,
             string sql,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             await using var command = owner.CreateCommand();
             command.Transaction = unit;
             command.CommandText = sql;
 
-            return await command.ExecuteNonQueryAsync(operationToken);
+            return await command.ExecuteNonQueryAsync(operationCancellationToken);
         }
 
         async Task<object?> ScalarNativeAsync(
             MySqlConnection owner,
             MySqlTransaction? unit,
             string sql,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             await using var command = owner.CreateCommand();
             command.Transaction = unit;
             command.CommandText = sql;
 
-            return await command.ExecuteScalarAsync(operationToken);
+            return await command.ExecuteScalarAsync(operationCancellationToken);
         }
 
         MySqlCommand ParentCommand(
@@ -3422,6 +3533,9 @@ public sealed class GraphGuardCoverageTests
         )
         {
             var command = connection.CreateCommand();
+
+            // WHY: The local command factory is consumed by awaited reads before the native transaction ends.
+            // ReSharper disable once AccessToDisposedClosure
             command.Transaction = transaction;
             command.CommandText = sql;
             command.Parameters.Add(new MySqlParameter("@guard0", MySqlDbType.VarChar) { Value = "ALPHA" });
@@ -3443,12 +3557,15 @@ public sealed class GraphGuardCoverageTests
                     : "4";
 
                 command.Parameters.Add(
-                    new MySqlParameter("@upper" + start, MySqlDbType.VarChar)
+                    new MySqlParameter($$"""@upper{{start}}""", MySqlDbType.VarChar)
                     {
                         Value = last.Tenant,
                     });
 
-                command.Parameters.Add(new MySqlParameter("@upper" + end, MySqlDbType.Int64) { Value = last.Id });
+                command.Parameters.Add(new MySqlParameter($$"""
+                    @upper{{end}}
+                    """,
+                    MySqlDbType.Int64) { Value = last.Id });
             }
 
             return command;
@@ -3456,25 +3573,24 @@ public sealed class GraphGuardCoverageTests
 
         async Task<(string Tenant, long Id)[]> MaximumAsync(
             (string Tenant, long Id)? after,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             var advance = after is null
                 ? "TRUE"
-                : "((`maximum`.`Tenant` > @after1) "
-                + "OR (`maximum`.`Tenant` = @after1 AND `maximum`.`Id` > @after2))";
+                : """((`maximum`.`Tenant` > @after1) OR (`maximum`.`Tenant` = @after1 AND `maximum`.`Id` > @after2))""";
 
-            var sql = "SELECT `maximum`.*, (CASE WHEN "
-                + advance
-                + " THEN TRUE ELSE FALSE END) AS __doka_advance FROM ("
-                + source
-                + " ORDER BY `p`.`Tenant` DESC, `p`.`Id` DESC LIMIT 1 FOR UPDATE) AS `maximum`";
+            var sql = $$"""
+                SELECT `maximum`.*, (CASE WHEN {{advance}} THEN TRUE ELSE FALSE END) AS __doka_advance
+                FROM ({{source}}
+                ORDER BY `p`.`Tenant` DESC, `p`.`Id` DESC LIMIT 1 FOR UPDATE) AS `maximum`
+                """;
 
             await using var command = ParentCommand(sql, after);
-            await using var reader = await command.ExecuteReaderAsync(operationToken);
+            await using var reader = await command.ExecuteReaderAsync(operationCancellationToken);
             var rows = new List<(string Tenant, long Id)>();
 
-            while (await reader.ReadAsync(operationToken))
+            while (await reader.ReadAsync(operationCancellationToken))
             {
                 rows.Add((reader.GetString(0), reader.GetInt64(1)));
                 advances.Add(reader.GetBoolean(4));
@@ -3490,14 +3606,14 @@ public sealed class GraphGuardCoverageTests
             (string Tenant, long Id)? after,
             (string Tenant, long Id) upper,
             int maximum,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
-            var selected = source
-                + (after is null
+            var selected = $$"""
+                {{source}}{{(after is null
                     ? string.Empty
-                    : " AND ((`p`.`Tenant` > @after1) "
-                    + "OR (`p`.`Tenant` = @after1 AND `p`.`Id` > @after2))");
+                    : """ AND ((`p`.`Tenant` > @after1) OR (`p`.`Tenant` = @after1 AND `p`.`Id` > @after2))""")}}
+                """;
 
             var tenant = after is null
                 ? "@upper1"
@@ -3508,30 +3624,25 @@ public sealed class GraphGuardCoverageTests
                 : "@upper4";
 
             var limit = maximum.ToString(CultureInfo.InvariantCulture);
-            var strict = selected
-                + " AND ((`p`.`Tenant` < "
-                + tenant
-                + ") OR (`p`.`Tenant` = "
-                + tenant
-                + " AND `p`.`Id` < "
-                + id
-                + ")) ORDER BY `p`.`Tenant`, `p`.`Id` LIMIT "
-                + limit
-                + " FOR UPDATE";
+            var strict = $$"""
+                {{selected}} AND ((`p`.`Tenant` < {{tenant}}) OR (`p`.`Tenant` = {{tenant}} AND `p`.`Id` <
+                {{id}}))
+                ORDER BY `p`.`Tenant`, `p`.`Id` LIMIT {{limit}} FOR UPDATE
+                """;
 
-            var point = selected + " AND (`p`.`Tenant` = " + tenant + " AND `p`.`Id` = " + id + ") FOR UPDATE";
-            var sql = "SELECT `bounded`.* FROM (("
-                + strict
-                + ") UNION ALL ("
-                + point
-                + ")) AS `bounded` ORDER BY `bounded`.`Tenant`, `bounded`.`Id` LIMIT "
-                + limit;
+            var point = $$"""{{selected}} AND (`p`.`Tenant` = {{tenant}} AND `p`.`Id` = {{id}}) FOR UPDATE""";
+            var sql = $$"""
+                SELECT `bounded`.*
+                FROM (({{strict}})
+                UNION ALL ({{point}})) AS `bounded`
+                ORDER BY `bounded`.`Tenant`, `bounded`.`Id` LIMIT {{limit}}
+                """;
 
             await using var command = ParentCommand(sql, after, upper);
-            await using var reader = await command.ExecuteReaderAsync(operationToken);
+            await using var reader = await command.ExecuteReaderAsync(operationCancellationToken);
             var rows = new List<(string Tenant, long Id)>();
 
-            while (await reader.ReadAsync(operationToken))
+            while (await reader.ReadAsync(operationCancellationToken))
             {
                 rows.Add((reader.GetString(0), reader.GetInt64(1)));
             }
@@ -3567,21 +3678,20 @@ public sealed class GraphGuardCoverageTests
         {
             await MaintenanceFixture.ExecuteAsync(
                 host,
-                "INSERT INTO `SourceControlNodes` "
-                + "(`Tenant`, `Id`, `Enabled`) VALUES ('ALPHA',1,1),('ALPHA',2,1)",
+                """INSERT INTO `SourceControlNodes` (`Tenant`, `Id`, `Enabled`) VALUES ('ALPHA',1,1),('ALPHA',2,1)""",
                 cancellationToken);
         }
 
         if (scenario is "short" or "batches" or "delete")
         {
-            await InsertAsync(20, operationToken: cancellationToken);
+            await InsertAsync(20, operationCancellationToken: cancellationToken);
         }
 
         if (scenario is "batches")
         {
-            await InsertAsync(30, operationToken: cancellationToken);
-            await InsertAsync(40, operationToken: cancellationToken);
-            await InsertAsync(50, operationToken: cancellationToken);
+            await InsertAsync(30, operationCancellationToken: cancellationToken);
+            await InsertAsync(40, operationCancellationToken: cancellationToken);
+            await InsertAsync(50, operationCancellationToken: cancellationToken);
         }
 
         await using var observer = GraphWriteReadBasisTests.Observer(database);
@@ -3626,7 +3736,7 @@ public sealed class GraphGuardCoverageTests
             switch (scenario)
             {
                 case "empty":
-                    await ReadAsync(cursor, 2, null, operationToken: cancellationToken);
+                    await ReadAsync(cursor, 2, null, operationCancellationToken: cancellationToken);
                     var absent = await Record.ExceptionAsync(() => competitor.Database.ExecuteSqlRawAsync(
                         "INSERT INTO `SourceControlEdges` (`Tenant`,`Id`,`From`,`To`) VALUES ('ALPHA',90,1,2)",
                         cancellationToken));
@@ -3636,26 +3746,26 @@ public sealed class GraphGuardCoverageTests
                         Assert.IsType<MySqlException>(absent)
                             .Number);
 
-                    await InsertAsync(10, operationToken: cancellationToken);
-                    await ReadAsync(cursor, 2, null, operationToken: cancellationToken);
+                    await InsertAsync(10, operationCancellationToken: cancellationToken);
+                    await ReadAsync(cursor, 2, null, operationCancellationToken: cancellationToken);
                     break;
                 case "batches":
-                    await ReadAsync(cursor, 2, [10, 20], operationToken: cancellationToken);
-                    await ReadAsync(cursor, 2, [30, 40], operationToken: cancellationToken);
-                    await ReadAsync(cursor, 2, [50], operationToken: cancellationToken);
-                    await ReadAsync(cursor, 2, null, operationToken: cancellationToken);
+                    await ReadAsync(cursor, 2, [10, 20], operationCancellationToken: cancellationToken);
+                    await ReadAsync(cursor, 2, [30, 40], operationCancellationToken: cancellationToken);
+                    await ReadAsync(cursor, 2, [50], operationCancellationToken: cancellationToken);
+                    await ReadAsync(cursor, 2, null, operationCancellationToken: cancellationToken);
                     break;
                 case "short":
-                    await ReadAsync(cursor, 64, [10, 20], operationToken: cancellationToken);
-                    await ReadAsync(cursor, 64, null, operationToken: cancellationToken);
+                    await ReadAsync(cursor, 64, [10, 20], operationCancellationToken: cancellationToken);
+                    await ReadAsync(cursor, 64, null, operationCancellationToken: cancellationToken);
                     break;
                 default:
-                    await ReadAsync(cursor, 1, [10], operationToken: cancellationToken);
+                    await ReadAsync(cursor, 1, [10], operationCancellationToken: cancellationToken);
 
                     if (scenario is "insert")
                     {
-                        await InsertAsync(20, operationToken: cancellationToken);
-                        await ReadAsync(cursor, 1, [20], operationToken: cancellationToken);
+                        await InsertAsync(20, operationCancellationToken: cancellationToken);
+                        await ReadAsync(cursor, 1, [20], operationCancellationToken: cancellationToken);
                     }
                     else if (scenario is "delete")
                     {
@@ -3665,15 +3775,15 @@ public sealed class GraphGuardCoverageTests
                             cancellationToken);
                     }
 
-                    await ReadAsync(cursor, 1, null, operationToken: cancellationToken);
+                    await ReadAsync(cursor, 1, null, operationCancellationToken: cancellationToken);
 
                     if (scenario is "insert")
                     {
-                        await InsertAsync(30, operationToken: cancellationToken);
+                        await InsertAsync(30, operationCancellationToken: cancellationToken);
                     }
 
                     var beforeTerminal = database.Probe.Commands.Count;
-                    await ReadAsync(cursor, 1, null, operationToken: cancellationToken);
+                    await ReadAsync(cursor, 1, null, operationCancellationToken: cancellationToken);
                     Assert.Equal(beforeTerminal, database.Probe.Commands.Count);
                     break;
             }
@@ -3691,7 +3801,7 @@ public sealed class GraphGuardCoverageTests
                     "insert" => [10, 20, 30],
                     _ => [10],
                 },
-                operationToken: cancellationToken);
+                operationCancellationToken: cancellationToken);
         }
 
         var maximumReads = database.Probe.Commands.Count(command =>
@@ -3700,30 +3810,38 @@ public sealed class GraphGuardCoverageTests
         var payloadReads = database.Probe.Commands.Count(command =>
             command.Sql.StartsWith("SELECT `bounded`.*", StringComparison.Ordinal));
 
-        var expectedMaximum = scenario is "batches"
-            ? 5
-            : scenario is "insert"
-                ? 4
-                : scenario is "empty"
-                    ? 2
-                    : 3;
+        var expectedMaximum = scenario switch
+        {
+            "batches" => 5,
+            "insert" => 4,
+            "empty" => 2,
+            _ => 3,
+        };
 
-        var expectedPayload = scenario is "batches"
-            ? 4
-            : scenario is "insert"
-                ? 3
-                : scenario is "empty"
-                    ? 1
-                    : 2;
+        var expectedPayload = scenario switch
+        {
+            "batches" => 4,
+            "insert" => 3,
+            "empty" => 1,
+            _ => 2,
+        };
 
-        const string windowUpdate = "UPDATE `SourceControlWindows` "
-            + "SET `End` = DATE_ADD(`End`, INTERVAL 1 SECOND) WHERE `Tenant` = 'BETA' AND `StorageId` = 22";
+        const string windowUpdate = """
+            UPDATE `SourceControlWindows` SET `End` = DATE_ADD(`End`, INTERVAL 1 SECOND)
+            WHERE `Tenant` = 'BETA' AND `StorageId` = 22
+            """;
 
-        const string parentUpdate = "UPDATE `SourceControlEdges` SET `From` = 2 "
-            + "WHERE `Tenant` = 'BETA' AND `Id` = 10";
+        const string parentUpdate = """
+            UPDATE `SourceControlEdges` SET `From` = 2
+            WHERE `Tenant` = 'BETA' AND `Id` = 10
+            """;
 
-        var windowAttempt = await ObserveForeignUpdateAsync(windowUpdate, operationToken: cancellationToken);
-        var parentAttempt = await ObserveForeignUpdateAsync(parentUpdate, operationToken: cancellationToken);
+        var windowAttempt =
+            await ObserveForeignUpdateAsync(windowUpdate, operationCancellationToken: cancellationToken);
+
+        var parentAttempt =
+            await ObserveForeignUpdateAsync(parentUpdate, operationCancellationToken: cancellationToken);
+
         var nativeInsertFootprint = !database.Target.IsMariaDb && scenario is "insert";
         int? windowAfter = null;
         int? parentAfter = null;
@@ -3798,22 +3916,23 @@ public sealed class GraphGuardCoverageTests
 
         Task InsertAsync(
             long value,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         ) => MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlEdges` (`Tenant`,`Id`,`From`,`To`) VALUES ('ALPHA',"
-            + value.ToString(CultureInfo.InvariantCulture)
-            + ",1,2)",
-            operationToken);
+            $$"""
+            INSERT INTO `SourceControlEdges` (`Tenant`,`Id`,`From`,`To`)
+            VALUES ('ALPHA',{{value.ToString(CultureInfo.InvariantCulture)}},1,2)
+            """,
+            operationCancellationToken);
 
         async Task ReadAsync(
             MySqlGraphPhysicalSource.Cursor cursor,
             int maximum,
             IReadOnlyList<long>? expected,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
-            using var page = await cursor.ReadAsync(maximum, operationToken);
+            using var page = await cursor.ReadAsync(maximum, operationCancellationToken);
 
             if (expected is null)
             {
@@ -3833,16 +3952,19 @@ public sealed class GraphGuardCoverageTests
         async Task<(int? Affected, Exception? Failure, WriterLockWaitObservation? Wait)>
             ObserveForeignUpdateAsync(
                 string sql,
-                CancellationToken operationToken
+                CancellationToken operationCancellationToken
             )
         {
-            var pending = competitor.Database.ExecuteSqlRawAsync(sql, operationToken);
+            var pending = competitor.Database.ExecuteSqlRawAsync(sql, operationCancellationToken);
             WriterLockWaitObservation? wait = null;
             int? affected = null;
 
             while (!pending.IsCompleted)
             {
-                wait = await WriterReadBasisFixture.ReadLockWaitAsync(observer, waiterId, holderId, operationToken);
+                wait = await WriterReadBasisFixture.ReadLockWaitAsync(observer,
+                    waiterId,
+                    holderId,
+                    operationCancellationToken);
 
                 if (wait is not null)
                 {
@@ -4026,8 +4148,12 @@ public sealed class GraphGuardCoverageTests
                         var last = await MySqlGraphCommand.ReadProtectionAsync(
                             frame.Lease,
                             execution,
-                            "SELECT 1 FROM `SourceControlEdges` FORCE INDEX (`PRIMARY`) "
-                            + "WHERE `Tenant` = 'ALPHA' AND `Id` > 10 ORDER BY `Tenant`, `Id` LIMIT 1 FOR UPDATE",
+                            """
+                            SELECT 1
+                            FROM `SourceControlEdges` FORCE INDEX (`PRIMARY`)
+                            WHERE `Tenant` = 'ALPHA' AND `Id` > 10
+                            ORDER BY `Tenant`, `Id` LIMIT 1 FOR UPDATE
+                            """,
                             [],
                             cancellationToken);
 
@@ -4073,8 +4199,10 @@ public sealed class GraphGuardCoverageTests
             }
 
             pending = competitor.Database.ExecuteSqlRawAsync(
-                "UPDATE `SourceControlWindows` SET `End` = DATE_ADD(`End`, INTERVAL 1 SECOND) "
-                + "WHERE `Tenant` = 'BETA' AND `StorageId` = 22",
+                """
+                UPDATE `SourceControlWindows` SET `End` = DATE_ADD(`End`, INTERVAL 1 SECOND)
+                WHERE `Tenant` = 'BETA' AND `StorageId` = 22
+                """,
                 watchdog.Token);
 
             while (!pending.IsCompleted)
@@ -4168,21 +4296,20 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlNodes` "
-            + "(`Tenant`, `Id`, `Enabled`) VALUES ('BETA',1,1),('BETA',2,1)",
+            """INSERT INTO `SourceControlNodes` (`Tenant`, `Id`, `Enabled`) VALUES ('BETA',1,1),('BETA',2,1)""",
             cancellationToken);
 
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlEdges` "
-            + "(`Tenant`, `Id`, `From`, `To`) VALUES ('BETA',10,1,2)",
+            """INSERT INTO `SourceControlEdges` (`Tenant`, `Id`, `From`, `To`) VALUES ('BETA',10,1,2)""",
             cancellationToken);
 
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlWindows` "
-            + "(`Tenant`, `StorageId`, `Edge`, `Start`, `End`) "
-            + "VALUES ('BETA',22,10,'2026-01-01 00:00:00','2026-01-01 12:00:00')",
+            """
+            INSERT INTO `SourceControlWindows` (`Tenant`, `StorageId`, `Edge`, `Start`, `End`)
+            VALUES ('BETA',22,10,'2026-01-01 00:00:00','2026-01-01 12:00:00')
+            """,
             cancellationToken);
 
         if (!includeAlphaParent)
@@ -4192,21 +4319,20 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlNodes` "
-            + "(`Tenant`, `Id`, `Enabled`) VALUES ('ALPHA',1,1),('ALPHA',2,1)",
+            """INSERT INTO `SourceControlNodes` (`Tenant`, `Id`, `Enabled`) VALUES ('ALPHA',1,1),('ALPHA',2,1)""",
             cancellationToken);
 
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlEdges` "
-            + "(`Tenant`, `Id`, `From`, `To`) VALUES ('ALPHA',10,1,2)",
+            """INSERT INTO `SourceControlEdges` (`Tenant`, `Id`, `From`, `To`) VALUES ('ALPHA',10,1,2)""",
             cancellationToken);
 
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "INSERT INTO `SourceControlWindows` "
-            + "(`Tenant`, `StorageId`, `Edge`, `Start`, `End`) "
-            + "VALUES ('ALPHA',11,10,'2026-01-01 00:00:00','2026-01-01 12:00:00')",
+            """
+            INSERT INTO `SourceControlWindows` (`Tenant`, `StorageId`, `Edge`, `Start`, `End`)
+            VALUES ('ALPHA',11,10,'2026-01-01 00:00:00','2026-01-01 12:00:00')
+            """,
             cancellationToken);
     }
 
@@ -4472,10 +4598,11 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `MaintNodes` "
-            + "(`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`) VALUES "
-            + "(UNHEX('11111111111111111111111111111111'), 7, 'first', 1, 'ok'), "
-            + "(UNHEX('22222222222222222222222222222222'), 7, 'second', 1, 'ok')",
+            """
+            INSERT INTO `MaintNodes` (`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`)
+            VALUES (UNHEX('11111111111111111111111111111111'), 7, 'first', 1, 'ok'),
+            (UNHEX('22222222222222222222222222222222'), 7, 'second', 1, 'ok')
+            """,
             cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -4561,17 +4688,19 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `MaintNodes` "
-            + "(`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`) VALUES "
-            + "(UNHEX('11111111111111111111111111111111'), 7, 'first', 1, 'ok'), "
-            + "(UNHEX('22222222222222222222222222222222'), 7, 'second', 1, 'ok')",
+            """
+            INSERT INTO `MaintNodes` (`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`)
+            VALUES (UNHEX('11111111111111111111111111111111'), 7, 'first', 1, 'ok'),
+            (UNHEX('22222222222222222222222222222222'), 7, 'second', 1, 'ok')
+            """,
             cancellationToken);
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `MaintOriginals` "
-            + "(`StorageId`, `GraphId`, `From`, `To`, `Kind`, `Enabled`) VALUES "
-            + "(UNHEX('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'), 7, 'first', 'second', 'D', 1)",
+            """
+            INSERT INTO `MaintOriginals` (`StorageId`, `GraphId`, `From`, `To`, `Kind`, `Enabled`)
+            VALUES (UNHEX('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'), 7, 'first', 'second', 'D', 1)
+            """,
             cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -4804,21 +4933,21 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `MaintNodes` "
-            + "(`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`) VALUES "
-            + "(UNHEX('11111111111111111111111111111111'), 7, "
-            + "CONVERT(0x52C3A973756DC3A9 USING utf8mb4), 1, 'ok')",
+            """
+            INSERT INTO `MaintNodes` (`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`)
+            VALUES (UNHEX('11111111111111111111111111111111'), 7, CONVERT(0x52C3A973756DC3A9 USING utf8mb4),
+            1, 'ok')
+            """,
             cancellationToken);
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `OtherNodes` "
-            + "(`Partition`, `StorageId`, `GraphId`, `Id`, `Enabled`) VALUES "
-            + "(5, UNHEX('22222222222222222222222222222222'), "
-            + (sameScope
+            $$"""
+            INSERT INTO `OtherNodes` (`Partition`, `StorageId`, `GraphId`, `Id`, `Enabled`)
+            VALUES (5, UNHEX('22222222222222222222222222222222'), {{(sameScope
                 ? "7"
-                : "99")
-            + ", 'RESUME', 1)",
+                : "99")}}, 'RESUME', 1)
+            """,
             cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -4896,11 +5025,12 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `MaintNodes` "
-            + "(`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`) VALUES "
-            + "(UNHEX('11111111111111111111111111111111'), 7, 'first', 1, 'ok'), "
-            + "(UNHEX('22222222222222222222222222222222'), 7, 'second', 1, 'ok'), "
-            + "(UNHEX('99999999999999999999999999999999'), 99, 'first', 1, 'ok')",
+            """
+            INSERT INTO `MaintNodes` (`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`)
+            VALUES (UNHEX('11111111111111111111111111111111'), 7, 'first', 1, 'ok'),
+            (UNHEX('22222222222222222222222222222222'), 7, 'second', 1, 'ok'),
+            (UNHEX('99999999999999999999999999999999'), 99, 'first', 1, 'ok')
+            """,
             cancellationToken);
 
         var kind = mode is "reversed-undirected"
@@ -4909,11 +5039,10 @@ public sealed class GraphGuardCoverageTests
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "INSERT INTO `MaintOriginals` "
-            + "(`StorageId`, `GraphId`, `From`, `To`, `Kind`, `Enabled`) VALUES "
-            + "(UNHEX('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'), 7, 'first', 'second', '"
-            + kind
-            + "', 1)",
+            $$"""
+            INSERT INTO `MaintOriginals` (`StorageId`, `GraphId`, `From`, `To`, `Kind`, `Enabled`)
+            VALUES (UNHEX('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'), 7, 'first', 'second', '{{kind}}', 1)
+            """,
             cancellationToken);
 
         if (mode is not "alias")
@@ -4927,11 +5056,10 @@ public sealed class GraphGuardCoverageTests
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO `MaintOriginals` "
-                + "(`StorageId`, `GraphId`, `From`, `To`, `Kind`, `Enabled`) VALUES "
-                + "(UNHEX('BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'), "
-                + second
-                + ", 1)",
+                $$"""
+                INSERT INTO `MaintOriginals` (`StorageId`, `GraphId`, `From`, `To`, `Kind`, `Enabled`)
+                VALUES (UNHEX('BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB'), {{second}}, 1)
+                """,
                 cancellationToken);
         }
 
@@ -5411,17 +5539,19 @@ public sealed class GraphGuardCoverageTests
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO `MaintNodes` "
-                + "(`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`) VALUES "
-                + "(UNHEX('11111111111111111111111111111111'), 7, 'first', 1, 'ok'), "
-                + "(UNHEX('22222222222222222222222222222222'), 7, 'second', 1, 'ok')",
+                """
+                INSERT INTO `MaintNodes` (`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`)
+                VALUES (UNHEX('11111111111111111111111111111111'), 7, 'first', 1, 'ok'),
+                (UNHEX('22222222222222222222222222222222'), 7, 'second', 1, 'ok')
+                """,
                 cancellationToken);
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "INSERT INTO `MaintOriginals` "
-                + "(`StorageId`, `GraphId`, `From`, `To`, `Kind`, `Enabled`) VALUES "
-                + "(UNHEX('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'), 7, 'first', 'second', 'D', 1)",
+                """
+                INSERT INTO `MaintOriginals` (`StorageId`, `GraphId`, `From`, `To`, `Kind`, `Enabled`)
+                VALUES (UNHEX('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'), 7, 'first', 'second', 'D', 1)
+                """,
                 cancellationToken);
 
             return database;
@@ -5656,14 +5786,18 @@ public sealed class GraphGuardCoverageTests
         await DrainNodeScopeAsync(frame, node, table, wideReference, cancellationToken);
         var update = await Record.ExceptionAsync(() => MaintenanceFixture.ExecuteAsync(
             competitor,
-            "UPDATE `MaintNodes` SET `Payload` = 'competing' WHERE `StorageId` = "
-            + "UNHEX('11111111111111111111111111111111')",
+            """
+            UPDATE `MaintNodes` SET `Payload` = 'competing'
+            WHERE `StorageId` = UNHEX('11111111111111111111111111111111')
+            """,
             cancellationToken));
 
         var insertion = await Record.ExceptionAsync(() => MaintenanceFixture.ExecuteAsync(
             competitor,
-            "INSERT INTO `MaintNodes` (`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`) VALUES "
-            + "(UNHEX('55555555555555555555555555555555'), 7, 'absent', 1, 'competing')",
+            """
+            INSERT INTO `MaintNodes` (`StorageId`, `GraphId`, `Id`, `Enabled`, `Payload`)
+            VALUES (UNHEX('55555555555555555555555555555555'), 7, 'absent', 1, 'competing')
+            """,
             cancellationToken));
 
         var disjoint = await Record.ExceptionAsync(() => MaintenanceFixture.ExecuteAsync(
@@ -5677,8 +5811,10 @@ public sealed class GraphGuardCoverageTests
         await transaction.RollbackAsync(cancellationToken);
         var released = await Record.ExceptionAsync(() => MaintenanceFixture.ExecuteAsync(
             competitor,
-            "UPDATE `MaintNodes` SET `Payload` = 'released' WHERE `StorageId` = "
-            + "UNHEX('11111111111111111111111111111111')",
+            """
+            UPDATE `MaintNodes` SET `Payload` = 'released'
+            WHERE `StorageId` = UNHEX('11111111111111111111111111111111')
+            """,
             cancellationToken));
 
         // Assert
@@ -5905,7 +6041,7 @@ public sealed class GraphGuardCoverageTests
         {
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "DELETE FROM `" + arc + "` WHERE `S0` = 7 AND `Generation` = 1 LIMIT 1",
+                $$"""DELETE FROM `{{arc}}` WHERE `S0` = 7 AND `Generation` = 1 LIMIT 1""",
                 cancellationToken);
 
             return;
@@ -5917,8 +6053,11 @@ public sealed class GraphGuardCoverageTests
             // recoverable state first withdraws the complete nullable active relationship.
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "UPDATE `Maint_Scope` SET `ActiveGeneration` = NULL, "
-                + "`ActiveShape` = NULL, `ActiveProof` = NULL WHERE `S0` = 7",
+                """
+                UPDATE `Maint_Scope` SET `ActiveGeneration` = NULL, `ActiveShape` = NULL, `ActiveProof` =
+                NULL
+                WHERE `S0` = 7
+                """,
                 cancellationToken);
 
             if (corruption is "incomplete-coverage")
@@ -5956,7 +6095,7 @@ public sealed class GraphGuardCoverageTests
         {
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "DELETE FROM `" + arc + "` WHERE `S0` = 7 AND `Generation` = 1",
+                $$"""DELETE FROM `{{arc}}` WHERE `S0` = 7 AND `Generation` = 1""",
                 cancellationToken);
 
             if (named)
@@ -5985,7 +6124,11 @@ public sealed class GraphGuardCoverageTests
 
         var table = new MySqlGraphMutationTable(metadata, context.GetService<ISqlGenerationHelper>());
         var directed = corruption is "coherent-directed";
-        var compact = descriptor.Adjacency.Tables.Any(table => table.Role is GraphAdjacencyTableRole.CompactNode);
+        var compact = descriptor
+            .Adjacency
+            .Tables
+            .Any(adjacencyTable => adjacencyTable.Role is GraphAdjacencyTableRole.CompactNode);
+
         var originalHex = directed
             ? "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
             : "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB";
@@ -5994,7 +6137,7 @@ public sealed class GraphGuardCoverageTests
 
         if (named)
         {
-            originalPredicate = "`arc`.`L0` = UNHEX('" + originalHex + "')";
+            originalPredicate = $$"""`arc`.`L0` = UNHEX('{{originalHex}}')""";
         }
         else
         {
@@ -6016,32 +6159,30 @@ public sealed class GraphGuardCoverageTests
                     ?? throw new InvalidOperationException("The original-map role is absent.");
 
                 var map = new MySqlGraphMutationTable(mapMetadata, context.GetService<ISqlGenerationHelper>());
-                originalPredicate = "`arc`.`Original` = (SELECT `Original` FROM "
-                    + map.Address
-                    + " WHERE `S0` = 7 AND `Generation` = 1 AND "
-                    + map.Column(witness)
-                    + " = UNHEX('"
-                    + originalHex
-                    + "'))";
+                originalPredicate = $$"""
+                    `arc`.`Original` = (SELECT `Original`
+                    FROM {{map.Address}}
+                    WHERE `S0` = 7 AND `Generation` = 1 AND {{map.Column(witness)}} = UNHEX('{{originalHex}}'))
+                    """;
             }
             else
             {
-                originalPredicate = table.Column(witness, "arc") + " = UNHEX('" + originalHex + "')";
+                originalPredicate = $$"""{{table.Column(witness, "arc")}} = UNHEX('{{originalHex}}')""";
             }
         }
 
         var side = GraphAdjacencyEndpointSide.To;
-        await RewriteAsync(side, 0, operationToken: cancellationToken);
+        await RewriteAsync(side, 0, operationCancellationToken: cancellationToken);
 
         if (!directed)
         {
-            await RewriteAsync(GraphAdjacencyEndpointSide.From, 1, operationToken: cancellationToken);
+            await RewriteAsync(GraphAdjacencyEndpointSide.From, 1, operationCancellationToken: cancellationToken);
         }
 
         async Task RewriteAsync(
             GraphAdjacencyEndpointSide endpointSide,
             int orientation,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             var values = new List<string>();
@@ -6049,14 +6190,16 @@ public sealed class GraphGuardCoverageTests
             if (compact)
             {
                 values.Add(
-                    table.Column(
+                    $$"""
+                    {{table.Column(
                         table.Property(
                             endpointSide is GraphAdjacencyEndpointSide.From
                                 ? "FromNode"
                                 : "ToNode"),
-                        "arc")
-                    + " = (SELECT `Node` FROM `Maint_CompactNode` WHERE `S0` = 7 AND `Generation` = 1"
-                    + " AND `N0` = 'lonely')");
+                        "arc")}} = (SELECT `Node`
+                    FROM `Maint_CompactNode`
+                    WHERE `S0` = 7 AND `Generation` = 1 AND `N0` = 'lonely')
+                    """);
             }
             else
             {
@@ -6068,42 +6211,41 @@ public sealed class GraphGuardCoverageTests
                     var destination = endpoint.WitnessTuple[index].Metadata;
                     var source = endpoint.PrincipalTuple[index].Metadata;
                     values.Add(
-                        table.Column(destination, "arc")
-                        + " = `node`.`"
-                        + source.GetColumnName(StoreObjectIdentifier.Table("MaintNodes"))
-                        + "`");
+                        $$"""
+                        {{table.Column(destination, "arc")}} =
+                        `node`.`{{source.GetColumnName(StoreObjectIdentifier.Table("MaintNodes"))}}`
+                        """);
 
                     assigned.Add(destination);
                 }
 
+                // WHY: Deduplicate canonical destinations against the same assigned set used by the preceding tuple
+                // phase.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                // ReSharper disable once LoopCanBeConvertedToQuery
                 for (var index = 0; index < endpoint.CanonicalEqualityTuple.Count; index++)
                 {
                     var destination = endpoint.CanonicalEqualityTuple[index].Metadata;
 
                     if (assigned.Add(destination))
                     {
-                        values.Add(table.Column(destination, "arc") + " = `node`.`Id`");
+                        values.Add($$"""{{table.Column(destination, "arc")}} = `node`.`Id`""");
                     }
                 }
             }
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "UPDATE "
-                + table.Address
-                + " AS `arc`"
-                + " CROSS JOIN `MaintNodes` AS `node` SET "
-                + string.Join(", ", values)
-                + " WHERE `node`.`GraphId` = 7 AND `node`.`Id` = 'lonely' AND `arc`.`S0` = 7"
-                + " AND `arc`.`Generation` = 1 AND "
-                + originalPredicate
-                + " AND `arc`.`Orientation` = "
-                + orientation.ToString(CultureInfo.InvariantCulture)
-                + " AND `arc`.`Kind` = "
-                + ((byte)(directed
+                $$"""
+                UPDATE {{table.Address}} AS `arc` CROSS JOIN `MaintNodes` AS `node` SET
+                {{string.Join(", ", values)}}
+                WHERE `node`.`GraphId` = 7 AND `node`.`Id` = 'lonely' AND `arc`.`S0` = 7 AND
+                `arc`.`Generation` = 1 AND {{originalPredicate}} AND `arc`.`Orientation` =
+                {{orientation.ToString(CultureInfo.InvariantCulture)}} AND `arc`.`Kind` = {{((byte)(directed
                     ? EdgeKind.Directed
-                    : EdgeKind.Undirected)).ToString(CultureInfo.InvariantCulture),
-                operationToken);
+                    : EdgeKind.Undirected)).ToString(CultureInfo.InvariantCulture)}}
+                """,
+                operationCancellationToken);
         }
     }
 
@@ -6366,12 +6508,15 @@ public sealed class GraphGuardCoverageTests
         )
         {
             if (command.CommandText.StartsWith("SELECT ", StringComparison.Ordinal)
-                && command.CommandText.Contains(" FROM `MaintNodes` " + _indexHint + " (", StringComparison.Ordinal)
+                && command.CommandText.Contains($$"""
+                     FROM `MaintNodes` {{_indexHint}} (
+                    """,
+                    StringComparison.Ordinal)
                 && command.CommandText.EndsWith(" FOR UPDATE", StringComparison.Ordinal))
             {
                 if (_rewrite)
                 {
-                    command.CommandText = "SELECT " + WideColumns + command.CommandText[8..];
+                    command.CommandText = $$"""SELECT {{WideColumns}}{{command.CommandText[8..]}}""";
                     Rewritten = true;
                 }
 
@@ -6453,11 +6598,11 @@ public sealed class GraphGuardCoverageTests
             var match = _stage switch
             {
                 "drain" => sql.StartsWith(
-                        "SELECT 1 FROM `MaintNodes` "
-                        + (_isMariaDb
+                        $$"""
+                        SELECT 1 FROM `MaintNodes` {{(_isMariaDb
                             ? "FORCE INDEX"
-                            : "USE INDEX")
-                        + " (",
+                            : "USE INDEX")}} (
+                        """,
                         StringComparison.Ordinal)
                     && sql.EndsWith(" FOR UPDATE", StringComparison.Ordinal),
                 "header-unique" => _headerRead
@@ -6470,7 +6615,11 @@ public sealed class GraphGuardCoverageTests
                     && sql.EndsWith(" FOR UPDATE", StringComparison.Ordinal),
                 "generations" => sql.StartsWith("SELECT `Generation`, `ShapeFormat`", StringComparison.Ordinal),
                 "same-physical" => sql.StartsWith("SELECT 1 FROM `MaintNodes` WHERE", StringComparison.Ordinal),
-                "same-node" => sql.Contains("FROM `MaintNodes` AS `first` CROSS JOIN", StringComparison.Ordinal),
+
+                // WHY: Raw SQL can wrap between CROSS and JOIN; match both node aliases so layout cannot skip
+                // the intended reader failure injection.
+                "same-node" => sql.Contains("FROM `MaintNodes` AS `first`", StringComparison.Ordinal)
+                    && sql.Contains("JOIN `MaintNodes` AS `second`", StringComparison.Ordinal),
                 "literal" => IsLiteralEquality(sql),
                 _ => false,
             };
@@ -6508,8 +6657,7 @@ public sealed class GraphGuardCoverageTests
                 || !command
                     .Parameters
                     .Cast<DbParameter>()
-                    .Any(parameter => parameter.Value is string name
-                        && name == "MaintNodes"))
+                    .Any(parameter => parameter.Value is "MaintNodes"))
             {
                 return ValueTask.FromResult(result);
             }
@@ -6664,8 +6812,7 @@ public sealed class GraphGuardCoverageTests
         /// <inheritdoc />
         public override bool GetBoolean(
             int ordinal
-        ) =>
-            _booleans?.Invoke(ordinal) ?? _boolean ?? Inner.GetBoolean(ordinal);
+        ) => _booleans?.Invoke(ordinal) ?? _boolean ?? Inner.GetBoolean(ordinal);
 
         /// <inheritdoc />
         public override byte GetByte(
@@ -6679,8 +6826,7 @@ public sealed class GraphGuardCoverageTests
             byte[]? buffer,
             int start,
             int length
-        ) =>
-            Inner.GetBytes(ordinal, offset, buffer, start, length);
+        ) => Inner.GetBytes(ordinal, offset, buffer, start, length);
 
         /// <inheritdoc />
         public override char GetChar(
@@ -6694,8 +6840,7 @@ public sealed class GraphGuardCoverageTests
             char[]? buffer,
             int start,
             int length
-        ) =>
-            Inner.GetChars(ordinal, offset, buffer, start, length);
+        ) => Inner.GetChars(ordinal, offset, buffer, start, length);
 
         /// <inheritdoc />
         public override string GetDataTypeName(
@@ -6718,8 +6863,7 @@ public sealed class GraphGuardCoverageTests
         ) => Inner.GetDouble(ordinal);
 
         /// <inheritdoc />
-        public override IEnumerator GetEnumerator() =>
-            ((IEnumerable)Inner).GetEnumerator();
+        public override IEnumerator GetEnumerator() => ((IEnumerable)Inner).GetEnumerator();
 
         /// <inheritdoc />
         public override Type GetFieldType(
@@ -6787,8 +6931,7 @@ public sealed class GraphGuardCoverageTests
         /// <inheritdoc />
         public override Task<bool> NextResultAsync(
             CancellationToken cancellationToken
-        ) =>
-            Inner.NextResultAsync(cancellationToken);
+        ) => Inner.NextResultAsync(cancellationToken);
 
         /// <inheritdoc />
         public override DataTable? GetSchemaTable() => Inner.GetSchemaTable();
@@ -6897,8 +7040,10 @@ public sealed class GraphGuardCoverageTests
                 ?? throw new InvalidOperationException("The actual native publication connection is absent.");
 
             interference.Transaction = command.Transaction;
-            interference.CommandText = "UPDATE `Maint_Scope` SET `TargetGeneration` = NULL, `TargetShape` = NULL"
-                + " WHERE `S0` = 7";
+            interference.CommandText = """
+            UPDATE `Maint_Scope` SET `TargetGeneration` = NULL, `TargetShape` = NULL
+            WHERE `S0` = 7
+            """;
 
             await interference.ExecuteNonQueryAsync(cancellationToken);
 

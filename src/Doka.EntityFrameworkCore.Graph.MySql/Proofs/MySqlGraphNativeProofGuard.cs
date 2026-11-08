@@ -220,6 +220,8 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
         _ownerAbsences = ownerAbsences.ToArray();
         RequireDomainResolutions();
 
+        // WHY: Recheck the owner-held array on each iteration; disposal clears and replaces this proof state.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _ownerAbsences.Length; index++)
         {
             await _ownerAbsences[index]
@@ -280,6 +282,8 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
             _observations.Add(new Observation(request, progress, witness));
         }
 
+        // WHY: Recheck the owner-held array on each iteration; disposal clears and replaces this proof state.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _domainResolutions.Length; index++)
         {
             var resolution = _domainResolutions[index];
@@ -394,6 +398,7 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
         where TObservations : IReadOnlyList<Observation>
     {
         // WHY: Owned lists and borrowed read-only projections share this loop without casts or materialization.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < observations.Count; index++)
         {
             var observation = observations[index];
@@ -451,11 +456,13 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
     {
         RequireSourceBefore();
 
+        // WHY: Keep the List enumerator checks across native comparisons; disposing this guard clears _observations.
         foreach (var observation in _observations)
         {
             var progress = observation.Progress;
             var mask = _retirements.GetValueOrDefault(progress);
 
+            // WHY: Preserve the caller collection's enumeration checks across awaited native owner comparisons.
             foreach (var row in rows)
             {
                 var locator = MySqlGraphSourceQuery.Locator(row.Source);
@@ -525,8 +532,13 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
 
         var required = new HashSet<MySqlGraphHostProofAuthority.ProofProgress>(ReferenceEqualityComparer.Instance);
 
-        foreach (var observation in advancing)
+        // WHY: Require each advancing observation to belong to this guard before adding its progress to the required
+        // set.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var observationIndex = 0; observationIndex < advancing.Count; observationIndex++)
         {
+            var observation = advancing[observationIndex];
+
             if (!_observations.Contains(observation))
             {
                 throw Invariant("A lifecycle observation belongs to another actual proof guard.");
@@ -537,6 +549,8 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
 
         var verified = new HashSet<MySqlGraphHostProofAuthority.ProofProgress>(ReferenceEqualityComparer.Instance);
 
+        // WHY: Keep the List enumerator checks across native verification awaits; disposing this guard clears
+        // _observations.
         foreach (var observation in _observations)
         {
             var progress = observation.Progress;
@@ -661,8 +675,7 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
     /// <summary>Verifies a real protected no-op that executed no original Host source statement.</summary>
     internal ValueTask VerifyUnchangedAsync(
         CancellationToken cancellationToken
-    ) =>
-        VerifyAsync(Array.Empty<Observation>(), requireUnchanged: true, cancellationToken);
+    ) => VerifyAsync(Array.Empty<Observation>(), requireUnchanged: true, cancellationToken);
 
     private async ValueTask VerifyAsync(
         IReadOnlyList<Observation> advancing,
@@ -679,6 +692,8 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
 
         var required = new HashSet<MySqlGraphHostProofAuthority.ProofProgress>(ReferenceEqualityComparer.Instance);
 
+        // WHY: VerifyAsync checks advancing in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < advancing.Count; index++)
         {
             var observation = advancing[index];
@@ -693,6 +708,8 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
 
         var verified = new HashSet<MySqlGraphHostProofAuthority.ProofProgress>(ReferenceEqualityComparer.Instance);
 
+        // WHY: VerifyAsync walks _observations in stored order, completing each native operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _observations.Count; index++)
         {
             var observation = _observations[index];
@@ -708,6 +725,8 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
             }
         }
 
+        // WHY: Recheck the owner-held array on each iteration; disposal clears and replaces this proof state.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _ownerAbsences.Length; index++)
         {
             await _ownerAbsences[index]
@@ -724,7 +743,7 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
         MySqlGraphMutationScope scope,
         MySqlGraphMutationBoundary boundary,
         MySqlGraphMutationWitness witness,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         witness.RequireFor(scope);
@@ -762,7 +781,7 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
         if (_protection is not null)
         {
             var locks = await _protection
-                .ReconcileRollbackAsync(scope, boundary, witness, cleanupToken)
+                .ReconcileRollbackAsync(scope, boundary, witness, cleanupCancellationToken)
                 .ConfigureAwait(false);
 
             protection = locks is MySqlGraphHostProtectionRollback.NativeLocksRetained
@@ -770,6 +789,8 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
                 : MySqlGraphMutationReconciliation.Unverified;
         }
 
+        // WHY: Recheck the owner-held array on each iteration; disposal clears and replaces this proof state.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _domainResolutions.Length; index++)
         {
             var restored = _domainResolutions[index]
@@ -787,10 +808,12 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
             }
         }
 
+        // WHY: Recheck the owner-held array on each iteration; disposal clears and replaces this proof state.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _ownerAbsences.Length; index++)
         {
             var restored = await _ownerAbsences[index]
-                .ReconcileRollbackAsync(scope, boundary, witness, cleanupToken)
+                .ReconcileRollbackAsync(scope, boundary, witness, cleanupCancellationToken)
                 .ConfigureAwait(false);
 
             if (restored is not MySqlGraphHostProtectionRollback.NativeLocksRetained)
@@ -839,6 +862,8 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
 
     private void RequireDomainResolutions()
     {
+        // WHY: Recheck the owner-held array on each iteration; disposal clears and replaces this proof state.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _domainResolutions.Length; index++)
         {
             var resolution = _domainResolutions[index];
@@ -855,6 +880,9 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
     {
         var selected = new List<Observation>();
 
+        // WHY: SelectSourceObservationsAsync walks binding.Descriptor.HostReadProofs in stored order, completing each
+        // native operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var proofIndex = 0; proofIndex < binding.Descriptor.HostReadProofs.Count; proofIndex++)
         {
             var proof = binding.Descriptor.HostReadProofs[proofIndex];
@@ -868,6 +896,9 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
             var requested = MySqlGraphHostProofStore.Bind(binding, proof, graphOperand);
             var covered = false;
 
+            // WHY: SelectSourceObservationsAsync walks _observations in stored order, completing each native
+            // operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _observations.Count; index++)
             {
                 var observation = _observations[index];
@@ -1124,8 +1155,7 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     /// <summary>Borrows one actually protected request; callers cannot fabricate membership in a guard.</summary>
     internal sealed class Observation
@@ -1212,6 +1242,8 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
                 guard._scope.RequireHostBinding(binding);
                 _ = MySqlGraphWriterSourceQuery.InspectShape(binding, source);
 
+                // WHY: Reuse an existing source read only when it matches this binding and requested source.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < guard._sourceReads.Count; index++)
                 {
                     var cached = guard._sourceReads[index];
@@ -1229,6 +1261,8 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
                 var selected = new List<Observation>();
                 var seen = new HashSet<Observation>(ReferenceEqualityComparer.Instance);
 
+                // WHY: BindAsync walks required in stored order, completing each native operation before advancing.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < required.Count; index++)
                 {
                     var current = required[index];
@@ -1241,6 +1275,8 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
                             cancellationToken)
                         .ConfigureAwait(false);
 
+                    // WHY: BindAsync appends observations entries directly in their existing traversal order.
+                    // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
                     for (var ordinal = 0; ordinal < observations.Count; ordinal++)
                     {
                         if (seen.Add(observations[ordinal]))
@@ -1387,6 +1423,8 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
                 SourceRead? headers = null;
                 SourceRead? dependentHeaders = null;
 
+                // WHY: Search captured source reads before creating canonical-principal proof headers.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < guard._sourceReads.Count; index++)
                 {
                     var current = guard._sourceReads[index];
@@ -1447,6 +1485,8 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
                 {
                     read.ValidateOwner(owner);
 
+                    // WHY: BindAsync appends read.Observations entries directly in their existing traversal order.
+                    // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
                     for (var index = 0; index < read.Observations.Count; index++)
                     {
                         var observation = read.Observations[index];
@@ -1568,8 +1608,7 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
             CanonicalPrincipalProof proof,
             IReadOnlyList<MySqlGraphHostDomainProtection.SourceAddress> addresses,
             CancellationToken cancellationToken
-        ) =>
-            ReadCoreAsync(guard, proof.Headers, addresses, proof, cancellationToken);
+        ) => ReadCoreAsync(guard, proof.Headers, addresses, proof, cancellationToken);
 
         private static async ValueTask<SourceBeforePage> ReadCoreAsync(
             MySqlGraphNativeProofGuard guard,

@@ -19,6 +19,9 @@ internal sealed class GraphHostProofSavePlan
         Index = index;
         _entries = new Dictionary<IUpdateEntry, GraphHostProofEntryAdmission>(ReferenceEqualityComparer.Instance);
 
+        // WHY: Admit entries by index and reject the first foreign-context or duplicate identity immediately.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var position = 0; position < admissions.Count; position++)
         {
             var admission = admissions[position];
@@ -69,6 +72,9 @@ internal sealed class GraphHostProofSavePlan
                 continue;
             }
 
+            // WHY: Keep ordered index access to validate and capture the supplied coordinate lists in their existing
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var position = 0; position < selected.GeneratedOutputs.Count; position++)
             {
                 var property = selected.GeneratedOutputs[position].Metadata;
@@ -153,8 +159,7 @@ internal sealed class GraphHostProofSavePlan
     /// <summary>Creates the common admission-contract failure without claiming a native effect.</summary>
     internal static GraphQueryException Invalid(
         string message
-    ) =>
-        new(GraphQueryFailureReason.InvalidRequest, message);
+    ) => new(GraphQueryFailureReason.InvalidRequest, message);
 }
 
 /// <summary>Retains exact preflight entry, sharing, state and selected write-property identities.</summary>
@@ -283,6 +288,8 @@ internal sealed class GraphHostProofEntryAdmission
         IProperty property
     )
     {
+        // WHY: Keep ordered index access to resolve the first exact selected property identity.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < selection.Properties.Count; index++)
         {
             if (ReferenceEquals(selection.Properties[index].Metadata, property))
@@ -307,6 +314,8 @@ internal sealed class GraphHostProofEntryAdmission
             throw GraphHostProofSavePlan.Invalid("An admitted entry's identity, sharing or state changed.");
         }
 
+        // WHY: Keep ordered index access to validate actual EF commands and entries in their existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < selection.Properties.Count; index++)
         {
             var property = selection.Properties[index].Metadata;
@@ -342,9 +351,11 @@ internal sealed class GraphHostProofEntryAdmission
         EntityState state
     )
     {
-        for (var index = 0; index < _states.Length; index++)
+        // WHY: Check the frozen allowed states directly and stop at the first match.
+        // ReSharper disable once LoopCanBeConvertedToQuery
+        foreach (var allowedState in _states)
         {
-            if (_states[index] == state)
+            if (allowedState == state)
             {
                 return true;
             }
@@ -358,6 +369,9 @@ internal sealed class GraphHostProofEntryAdmission
         IProperty property
     )
     {
+        // WHY: Keep ordered index access to stop at the first matching unknown generated output.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < outputs.Count; index++)
         {
             var slot = outputs[index];
@@ -439,6 +453,8 @@ internal sealed class GraphHostProofOutputSlot
                 continue;
             }
 
+            // WHY: Match dependent and principal property identities at the same foreign-key position.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var index = 0; index < foreignKey.Properties.Count; index++)
             {
                 if (ReferenceEquals(foreignKey.Properties[index], property)
@@ -575,6 +591,8 @@ internal sealed class GraphHostProofSaveAttempt : IDisposable
             throw GraphHostProofSavePlan.Invalid("Preparation changed the actual bound write list.");
         }
 
+        // WHY: Keep ordered index access to validate actual EF entries in their existing command order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < entries.Count; index++)
         {
             Plan.CheckEntry(entries[index]);
@@ -591,10 +609,14 @@ internal sealed class GraphHostProofSaveAttempt : IDisposable
         _observedBatch = true;
 
         // WHY: Entries are public preparation facts. ColumnModifications can build lazy SQL state.
+        // WHY: Keep ordered index access to validate actual EF commands and entries in their existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var command = 0; command < batch.ModificationCommands.Count; command++)
         {
             var entries = batch.ModificationCommands[command].Entries;
 
+            // WHY: Keep ordered index access to validate actual EF commands and entries in their existing order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < entries.Count; index++)
             {
                 Plan.CheckEntry(entries[index]);
@@ -669,8 +691,7 @@ internal sealed class GraphHostProofSaveAttempt : IDisposable
                     throw GraphHostProofSavePlan.Invalid("A required generated output is still unresolved.");
                 }
 
-                if (slot.Principal is { } principal
-                    && slot.PrincipalProperty is { } principalProperty
+                if (slot is { Principal: { } principal, PrincipalProperty: { } principalProperty }
                     && (principal.HasTemporaryValue(principalProperty)
                         || principal.IsConceptualNull(principalProperty)
                         || !property

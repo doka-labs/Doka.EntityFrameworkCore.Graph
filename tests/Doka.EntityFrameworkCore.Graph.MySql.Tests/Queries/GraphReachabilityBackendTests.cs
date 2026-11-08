@@ -179,6 +179,8 @@ public sealed partial class GraphReachabilityBackendTests
         // Assert
         Assert.Equal(8, result.Matrix.Count);
 
+        // WHY: Assert every selected and reference result against its paired literal matrix entry.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < result.Matrix.Count; index++)
         {
             var item = result.Matrix[index];
@@ -223,7 +225,7 @@ public sealed partial class GraphReachabilityBackendTests
             Assert.Contains(
                 frontierReads,
                 command => command.Parameters
-                    .Any(parameter => parameter.Value is long sequence && sequence > 128));
+                    .Any(parameter => parameter.Value is long and > 128));
         }
 
         var originalPages = result
@@ -245,9 +247,7 @@ public sealed partial class GraphReachabilityBackendTests
             originalPages,
             command => command.Parameters.Any(parameter =>
                 parameter.Name.TrimStart('@') == "seek_l0"
-                && parameter.DbType is DbType.Int64
-                && parameter.NativeType == "Int64"
-                && parameter.Value is 128000L));
+                && parameter is { DbType: DbType.Int64, NativeType: "Int64", Value: 128000L }));
 
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Same(transaction, context.Database.CurrentTransaction);
@@ -524,6 +524,8 @@ public sealed partial class GraphReachabilityBackendTests
         // Assert
         Assert.NotEmpty(observations);
 
+        // WHY: Assert each captured selected and reference observation against its literal request.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < observations.Count; index++)
         {
             var item = observations[index];
@@ -589,8 +591,15 @@ public sealed partial class GraphReachabilityBackendTests
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync("SET SESSION max_error_count = 64", cancellationToken);
-        var nativeProbe = "WITH RECURSIVE native_limit_probe(n) AS (SELECT 1 UNION ALL "
-            + "SELECT n + 1 FROM native_limit_probe WHERE n < 8) SELECT MAX(n) FROM native_limit_probe";
+        var nativeProbe = """
+            WITH RECURSIVE native_limit_probe(n) AS (SELECT 1
+            UNION ALL
+            SELECT n + 1
+            FROM native_limit_probe
+            WHERE n < 8)
+            SELECT MAX(n)
+            FROM native_limit_probe
+            """;
 
         Exception? controlError = null;
 
@@ -674,12 +683,12 @@ public sealed partial class GraphReachabilityBackendTests
         {
             Assert.Equal(
                 3636,
-                Assert.IsType<MySqlException>(exactError!.InnerException)
+                Assert.IsType<MySqlException>(exactError.InnerException)
                     .Number);
 
             Assert.Equal(
                 3636,
-                Assert.IsType<MySqlException>(exploratoryError!.InnerException)
+                Assert.IsType<MySqlException>(exploratoryError.InnerException)
                     .Number);
         }
 
@@ -774,6 +783,8 @@ public sealed partial class GraphReachabilityBackendTests
     {
         var observations = new List<MatrixObservation>();
 
+        // WHY: Generate both traversal directions for each ordered request pair before advancing the pair list.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var pairIndex = 0; pairIndex < pairs.Count; pairIndex++)
         {
             var pair = pairs[pairIndex];
@@ -949,6 +960,8 @@ public sealed partial class GraphReachabilityBackendTests
 
         var originals = GraphDirectReadTests.LiteralEdges;
 
+        // WHY: Seed the supplied original edge list in its declared fixture order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < originals.Count; index++)
         {
             var original = originals[index];
@@ -1015,8 +1028,11 @@ public sealed partial class GraphReachabilityBackendTests
         var constraints = Convert.ToInt64(
             await GraphTemporaryWorksetTests.ScalarAsync(
                 setup,
-                "SELECT COUNT(*) FROM information_schema.REFERENTIAL_CONSTRAINTS "
-                + "WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'NativeEdges'",
+                """
+                SELECT COUNT(*)
+                FROM information_schema.REFERENTIAL_CONSTRAINTS
+                WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'NativeEdges'
+                """,
                 cancellationToken),
             CultureInfo.InvariantCulture);
 
@@ -1027,8 +1043,7 @@ public sealed partial class GraphReachabilityBackendTests
         try
         {
             await setup.Database.ExecuteSqlRawAsync(
-                "INSERT INTO `NativeEdges` "
-                + "(`GraphId`,`FromId`,`ToId`,`TenantId`,`Enabled`) VALUES (7,1,999,0,1)",
+                """INSERT INTO `NativeEdges` (`GraphId`,`FromId`,`ToId`,`TenantId`,`Enabled`) VALUES (7,1,999,0,1)""",
                 cancellationToken);
         }
         finally
@@ -1095,11 +1110,11 @@ public sealed partial class GraphReachabilityBackendTests
     private static bool IsLargeOriginal(
         long from,
         long to
-    ) => (from == 1 && to >= 2 && to <= WideLeaves + 1)
+    ) => (from == 1 && to is >= 2 and <= WideLeaves + 1)
         || ((from == WideLeaves || from == WideLeaves + 1) && to == MergeNode)
         || (from == 2 && to == 3)
         || (from == 3 && to == 2)
-        || (from >= MergeNode && from < LastDeepNode && to == from + 1)
+        || (from is >= MergeNode and < LastDeepNode && to == from + 1)
         || (from == LastDeepNode && to == MergeNode)
         || (from == MergeNode && to == MergeNode);
 
@@ -1573,6 +1588,8 @@ public sealed partial class GraphReachabilityBackendTests
 
             var originals = GraphDirectReadTests.LiteralEdges;
 
+            // WHY: Apply the exclusion profile while seeding originals in their declared fixture order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < originals.Count; index++)
             {
                 var original = originals[index];

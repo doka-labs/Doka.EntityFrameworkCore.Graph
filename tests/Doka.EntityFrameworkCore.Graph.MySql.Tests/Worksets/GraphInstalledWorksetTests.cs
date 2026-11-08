@@ -20,8 +20,13 @@ public sealed class GraphInstalledWorksetTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -360,8 +365,10 @@ public sealed class GraphInstalledWorksetTests
 
         await using var context = database.CreateContext();
         await context.Database.ExecuteSqlRawAsync(
-            "ALTER TABLE `NativeWorkVisited` DROP PRIMARY KEY, "
-            + "ADD PRIMARY KEY (`OperationId`,`G0`,`G1`,`Sequence`)",
+            """
+            ALTER TABLE `NativeWorkVisited` DROP PRIMARY KEY, ADD PRIMARY KEY (`OperationId`,`G0`,`G1`,
+            `Sequence`)
+            """,
             cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
@@ -521,7 +528,7 @@ public sealed class GraphInstalledWorksetTests
         {
             var count = await GraphTemporaryWorksetTests.ScalarAsync(
                 context,
-                "SELECT COUNT(*) FROM `" + table + "`",
+                $$"""SELECT COUNT(*) FROM `{{table}}`""",
                 cancellationToken);
 
             total += Convert.ToInt64(count, CultureInfo.InvariantCulture);
@@ -541,8 +548,9 @@ public sealed class GraphInstalledWorksetTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
-        command.CommandText = "SELECT CONCAT(G0,':',G1,':',COUNT(*)) FROM NativeWorkOwner "
-            + "GROUP BY G0,G1 ORDER BY G0,G1";
+        command.CommandText = """
+        SELECT CONCAT(G0,':',G1,':',COUNT(*)) FROM NativeWorkOwner GROUP BY G0,G1 ORDER BY G0,G1
+        """;
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var values = new List<string>();

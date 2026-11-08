@@ -11,11 +11,11 @@ internal interface IGraphAdjacencyCompactRows
 {
     ValueTask<ulong?> ReadAsync(
         Exception? conflict,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     ValueTask<GraphAdjacencyCompactAllocation> AllocateAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     Exception Failure(
@@ -30,12 +30,12 @@ internal static partial class GraphAdjacencyMaintenance
     internal static async ValueTask<ulong> ResolveCompactAsync<TRows>(
         TRows rows,
         bool allowAllocation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TRows : struct, IGraphAdjacencyCompactRows
     {
         var found = await rows
-            .ReadAsync(null, token)
+            .ReadAsync(null, cancellationToken)
             .ConfigureAwait(false);
 
         if (found is { } existing)
@@ -49,7 +49,7 @@ internal static partial class GraphAdjacencyMaintenance
         }
 
         var allocation = await rows
-            .AllocateAsync(token)
+            .AllocateAsync(cancellationToken)
             .ConfigureAwait(false);
 
         if (allocation.Expected is { } expected)
@@ -58,7 +58,7 @@ internal static partial class GraphAdjacencyMaintenance
         }
 
         found = await rows
-            .ReadAsync(allocation.Conflict, token)
+            .ReadAsync(allocation.Conflict, cancellationToken)
             .ConfigureAwait(false);
 
         if (found is not { } actual)

@@ -39,13 +39,17 @@ internal sealed class GraphRelationalMutationTable
     internal string Column(
         IProperty property,
         string? alias = null
-    ) =>
-        (alias is null
-            ? string.Empty
-            : _sql.DelimitIdentifier(alias) + ".")
-        + _sql.DelimitIdentifier(
-            property.GetColumnName(Store)
-            ?? throw Invariant("A mutation component is not mapped to its actual native table."));
+    ) => $$"""
+        {{
+            (alias is null
+                ? string.Empty
+                : $$"""{{_sql.DelimitIdentifier(alias)}}.""")
+        }}{{
+            _sql.DelimitIdentifier(
+                property.GetColumnName(Store)
+                ?? throw Invariant("A mutation component is not mapped to its actual native table."))
+        }}
+        """;
 
     /// <summary>Captures complete physical locator values independently of canonical identity.</summary>
     internal IReadOnlyDictionary<IProperty, object?> AddressValues(
@@ -54,6 +58,8 @@ internal sealed class GraphRelationalMutationTable
     {
         var values = new Dictionary<IProperty, object?>(Locator.Count);
 
+        // WHY: Capture locator values directly from the indexed complete physical locator description.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Locator.Count; index++)
         {
             values.Add(Locator[index], row.Value(Locator[index]));
@@ -97,12 +103,14 @@ internal sealed class GraphRelationalMutationTable
     {
         var parts = new List<string>(values.Count);
 
+        // WHY: Bind nonnull dictionary claims while constructing their matching native equality clauses.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var pair in values)
         {
             parts.Add(
                 pair.Value is null
-                    ? Column(pair.Key) + " IS NULL"
-                    : Column(pair.Key) + " = " + Bind(command, pair.Key, pair.Value));
+                    ? $$"""{{Column(pair.Key)}} IS NULL"""
+                    : $$"""{{Column(pair.Key)}} = {{Bind(command, pair.Key, pair.Value)}}""");
         }
 
         return parts.Count == 0
@@ -112,6 +120,5 @@ internal sealed class GraphRelationalMutationTable
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

@@ -141,13 +141,10 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey> : GraphWorkse
                 .ToArray();
 
             await ExecuteAsync(
-                    "INSERT INTO "
-                    + _owner
-                    + " ("
-                    + Join(columns)
-                    + ") VALUES ("
-                    + string.Join(", ", columns.Select(ParameterName))
-                    + ")",
+                    $$"""
+                    INSERT INTO {{_owner}} ({{Join(columns)}})
+                    VALUES ({{string.Join(", ", columns.Select(ParameterName))}})
+                    """,
                     ScopeParameters(),
                     affected =>
                     {
@@ -212,19 +209,20 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey> : GraphWorkse
             {
                 _facts.TryGetValue(property.Name, out var native);
 
-                return Quote(property.Name)
-                    + " "
-                    + (native?.ColumnType
+                return $$"""
+                    {{Quote(property.Name)}} {{
+                        native?.ColumnType
                         ?? property.GetRelationalTypeMapping()
-                            .StoreType)
-                    + (native is null
-                        ? ""
-                        : _dialect.CollationSql(native, _sql))
-                    + (property.Name == "Sequence"
-                        ? " NOT NULL PRIMARY KEY"
-                        : property.IsNullable
-                            ? " NULL"
-                            : " NOT NULL");
+                            .StoreType
+                    }}{{(native is null ? "" : _dialect.CollationSql(native, _sql))}}{{
+                        (true switch
+                        {
+                            _ when property.Name == "Sequence" => " NOT NULL PRIMARY KEY",
+                            _ when property.IsNullable => " NULL",
+                            _ => " NOT NULL",
+                        })
+                    }}
+                    """;
             });
 
         var address = Quote(
@@ -320,7 +318,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey> : GraphWorkse
 
     private static string ParameterName(
         string name
-    ) => "@dgp_" + name;
+    ) => $$"""@dgp_{{name}}""";
 
     private string Scope(
         string? alias = null
@@ -328,17 +326,20 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey> : GraphWorkse
         " AND ",
         GraphColumns()
             .Prepend("OperationId")
-            .Select(name => (alias is null
-                    ? ""
-                    : Quote(alias) + ".")
-                + Quote(name)
-                + " = "
-                + ParameterName(name)));
+            .Select(name => $$"""
+                {{
+                    (alias is null
+                        ? ""
+                        : $$"""{{Quote(alias)}}.""")
+                }}{{Quote(name)}} = {{ParameterName(name)}}
+                """));
 
     private List<GraphRelationalWorkspaceParameter> ScopeParameters()
     {
         var values = new List<GraphRelationalWorkspaceParameter> { Parameter("OperationId", _operation) };
 
+        // WHY: Pair graph values with their exact positional SQL parameter names.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < _graphParts.Length; index++)
         {
             values.Add(Parameter("G" + index.ToString(CultureInfo.InvariantCulture), _graphParts[index]));
@@ -368,15 +369,14 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey> : GraphWorkse
         Action<long>? completed,
         CancellationToken cancellationToken,
         bool cleanup = false
-    ) =>
-        GraphRelationalWorkspaceCommand.ExecuteAsync(
-            _session,
-            Execution,
-            text,
-            parameters,
-            completed,
-            cancellationToken,
-            cleanup);
+    ) => GraphRelationalWorkspaceCommand.ExecuteAsync(
+        _session,
+        Execution,
+        text,
+        parameters,
+        completed,
+        cancellationToken,
+        cleanup);
 
     private ValueTask ExecuteChangedAsync(
         string text,

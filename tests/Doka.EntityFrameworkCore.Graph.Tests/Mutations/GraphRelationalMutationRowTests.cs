@@ -94,6 +94,8 @@ public sealed class GraphRelationalMutationRowTests
             execution);
 
         // Act
+        // WHY: This synchronous failure probe completes before the explicit row disposal below.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => row.CaptureKey(source.Key!, 17L));
         var found = row.TryGetKey(source.Key!, out _);
         var retained = execution.RetainedRecords;

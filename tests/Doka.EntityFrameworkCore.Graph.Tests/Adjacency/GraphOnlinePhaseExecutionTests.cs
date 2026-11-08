@@ -112,6 +112,8 @@ public sealed class GraphOnlinePhaseExecutionTests
         cancellation.Cancel();
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => { _ = owner.Begin(cancellation.Token); });
         var closure = owner.Seal();
 

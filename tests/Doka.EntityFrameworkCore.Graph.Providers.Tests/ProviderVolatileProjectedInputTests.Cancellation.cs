@@ -11,8 +11,15 @@ public sealed partial class ProviderVolatileProjectedInputTests
         {
             var data = new TheoryData<string>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 if (target.IsSqlite)
                 {
                     data.Add(target.Alias);
@@ -31,19 +38,19 @@ public sealed partial class ProviderVolatileProjectedInputTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        using var canceled = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var canceled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var tag = "cancel-before-native-capture-" + target;
         var interceptor = new CancelCompilation(tag, canceled);
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<VolatileContext>(options => new VolatileContext(
             new DbContextOptionsBuilder<VolatileContext>(options).AddInterceptors(interceptor)
                 .Options));
 
-        await PrepareAsync(host, token);
+        await PrepareAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var inputs = VolatileInputs(host)
             .TagWith(tag);
@@ -60,8 +67,8 @@ public sealed partial class ProviderVolatileProjectedInputTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => operation.ExecuteAsync(canceled.Token));
-        var edges = await host.Edges.LongCountAsync(token);
-        var privateTables = await CountInputTablesAsync(host, database.Target, token);
+        var edges = await host.Edges.LongCountAsync(cancellationToken);
+        var privateTables = await CountInputTablesAsync(host, database.Target, cancellationToken);
         _output.WriteLine("Captured cancellation-path failure:\n{0}", failure?.ToString() ?? "No exception.");
         var info = failure is null
             ? null
@@ -93,14 +100,14 @@ public sealed partial class ProviderVolatileProjectedInputTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        using var canceled = CancellationTokenSource.CreateLinkedTokenSource(token);
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var canceled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<VolatileContext>(options => new VolatileContext(options));
-        await PrepareAsync(host, token);
+        await PrepareAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var native = Assert.IsType<SqliteConnection>(host.Database.GetDbConnection());
         var calls = 0;
@@ -109,6 +116,9 @@ public sealed partial class ProviderVolatileProjectedInputTests
             () =>
             {
                 calls++;
+
+                // WHY: The SQLite connection owning this callback is disposed before the captured cancellation source.
+                // ReSharper disable once AccessToDisposedClosure
                 canceled.Cancel();
 
                 return 0.5d;
@@ -135,21 +145,21 @@ public sealed partial class ProviderVolatileProjectedInputTests
             .Mutations();
 
         var completedChildren = 0;
-        CancellationToken effectiveToken = default;
+        var effectiveCancellationToken = CancellationToken.None;
         Exception? childFailure = null;
 
         // Act
         var failure = await Record.ExceptionAsync(() => writer.ExecuteAsync(
-            async (group, ct) =>
+            async (group, callbackCancellationToken) =>
             {
-                effectiveToken = ct;
+                effectiveCancellationToken = callbackCancellationToken;
                 _ = await group
                     .WithData(VolatileGraph.Payload)
                     .AddNamedEdgeAsync(
                         99L,
                         new EdgeInput<long>(1, 2),
                         new VolatilePayload(0.125d, 0.125d),
-                        ct);
+                        callbackCancellationToken);
 
                 completedChildren++;
 
@@ -158,7 +168,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
                     _ = await group
                         .WithData(VolatileGraph.Payload)
                         .AddNamedEdgesFrom(inputs)
-                        .ExecuteAsync(ct);
+                        .ExecuteAsync(callbackCancellationToken);
                 }
                 catch (Exception original)
                 {
@@ -169,9 +179,11 @@ public sealed partial class ProviderVolatileProjectedInputTests
             },
             canceled.Token));
 
-        var nativeCancellation = await ObserveNativeCancellationAsync(host, effectiveToken, token);
-        var edges = await host.Edges.LongCountAsync(token);
-        var privateTables = await CountInputTablesAsync(host, database.Target, token);
+        var nativeCancellation =
+            await ObserveNativeCancellationAsync(host, effectiveCancellationToken, cancellationToken);
+
+        var edges = await host.Edges.LongCountAsync(cancellationToken);
+        var privateTables = await CountInputTablesAsync(host, database.Target, cancellationToken);
         _output.WriteLine("Captured cancellation-path failure:\n{0}", failure?.ToString() ?? "No exception.");
         var info = failure is null
             ? null
@@ -180,7 +192,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
         // Assert
         Assert.Equal(1, completedChildren);
         Assert.True(calls > 0);
-        Assert.Equal(canceled.Token, effectiveToken);
+        Assert.Equal(canceled.Token, effectiveCancellationToken);
         Assert.Same(childFailure, failure);
         var originalCancellation = Assert.IsAssignableFrom<OperationCanceledException>(failure);
         var driverCancellation = Assert.IsAssignableFrom<OperationCanceledException>(nativeCancellation);
@@ -217,7 +229,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
     private static async Task<long> CountInputTablesAsync(
         DbContext host,
         ProviderTarget target,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = host
@@ -230,24 +242,32 @@ public sealed partial class ProviderVolatileProjectedInputTests
                     "The input cleanup oracle requires its actual Host transaction."))
             .GetDbTransaction();
 
-        command.CommandText = target.IsSqlite
-            ? "SELECT COUNT(*) FROM sqlite_temp_master WHERE type = 'table' AND name GLOB 'dg_input_*'"
-            : target.IsPostgres
-                ? "SELECT COUNT(*) FROM pg_catalog.pg_class WHERE relnamespace = pg_my_temp_schema() "
-                + "AND relname LIKE 'dg_input_%'"
-                : "SELECT COUNT_BIG(*) FROM tempdb.sys.tables WHERE name LIKE '#dg[_]input[_]%' "
-                + "AND CHARINDEX('___', name) > 0 AND object_id = "
-                + "OBJECT_ID(N'tempdb..' + LEFT(name, CHARINDEX('___', name) - 1))";
+        command.CommandText = true switch
+        {
+            _ when target.IsSqlite =>
+                "SELECT COUNT(*) FROM sqlite_temp_master WHERE type = 'table' AND name GLOB 'dg_input_*'",
+            _ when target.IsPostgres => """
+            SELECT COUNT(*)
+            FROM pg_catalog.pg_class
+            WHERE relnamespace = pg_my_temp_schema() AND relname LIKE 'dg_input_%'
+            """,
+            _ => """
+                SELECT COUNT_BIG(*)
+                FROM tempdb.sys.tables
+                WHERE name LIKE '#dg[_]input[_]%' AND CHARINDEX('___', name) > 0 AND object_id =
+                OBJECT_ID(N'tempdb..' + LEFT(name, CHARINDEX('___', name) - 1))
+                """,
+        };
 
-        var count = await command.ExecuteScalarAsync(token);
+        var count = await command.ExecuteScalarAsync(cancellationToken);
 
         return Convert.ToInt64(count, CultureInfo.InvariantCulture);
     }
 
     private static async Task<Exception?> ObserveNativeCancellationAsync(
         DbContext host,
-        CancellationToken effectiveToken,
-        CancellationToken controlToken
+        CancellationToken effectiveCancellationToken,
+        CancellationToken controlCancellationToken
     )
     {
         await using var command = host
@@ -260,7 +280,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
             .GetDbTransaction();
 
         command.CommandText = "SELECT 1 WHERE 0";
-        await using var reader = await command.ExecuteReaderAsync(controlToken);
+        await using var reader = await command.ExecuteReaderAsync(controlCancellationToken);
 
         // WHY: The runtime's inherited DbDataReader cancellation task may retain a different
         // token than the caller supplied. Compare the actual native contract and exception identity;
@@ -268,7 +288,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
 
         return await Record.ExceptionAsync(async () =>
         {
-            _ = await reader.ReadAsync(effectiveToken);
+            _ = await reader.ReadAsync(effectiveCancellationToken);
         });
     }
 

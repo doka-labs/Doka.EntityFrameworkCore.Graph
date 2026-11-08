@@ -25,8 +25,13 @@ public sealed class GraphDirectReadTests
         {
             var data = new TheoryData<string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 data.Add(target.Alias);
             }
 
@@ -40,8 +45,13 @@ public sealed class GraphDirectReadTests
         {
             var data = new TheoryData<string, long, long, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 data.Add(target.Alias, 1, 4, true);
                 data.Add(target.Alias, 4, 1, false);
                 data.Add(target.Alias, 1, 6, false);
@@ -60,8 +70,13 @@ public sealed class GraphDirectReadTests
         {
             var data = new TheoryData<string, long, long, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 data.Add(target.Alias, 1, 4, 2);
                 data.Add(target.Alias, 1, 5, 2);
                 data.Add(target.Alias, 2, 5, 3);
@@ -136,8 +151,11 @@ public sealed class GraphDirectReadTests
         _output.WriteLine(JsonSerializer.Serialize(database.Target));
         _output.WriteLine(JsonSerializer.Serialize(database.ServerFacts));
 
-        foreach (var command in commands)
+        // WHY: Report the captured native command snapshot in its recorded order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var commandIndex = 0; commandIndex < commands.Count; commandIndex++)
         {
+            var command = commands[commandIndex];
             _output.WriteLine(command.Sql);
             _output.WriteLine(JsonSerializer.Serialize(command.Parameters));
         }
@@ -387,8 +405,11 @@ public sealed class GraphDirectReadTests
             command =>
                 command.Sql.Contains("`NativeNodes`", StringComparison.Ordinal));
 
-        foreach (var item in observed)
+        // WHY: Assert each captured graph and node observation against its paired commands.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var observationIndex = 0; observationIndex < observed.Count; observationIndex++)
         {
+            var item = observed[observationIndex];
             var graph = Assert.Single(
                 item.Commands,
                 command =>
@@ -466,8 +487,13 @@ public sealed class GraphDirectReadTests
                 });
         }
 
-        foreach (var edge in LiteralEdges)
+        var literalEdges = LiteralEdges;
+
+        // WHY: Seed the read-only literal edge list in its declared fixture order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var edgeIndex = 0; edgeIndex < literalEdges.Count; edgeIndex++)
         {
+            var edge = literalEdges[edgeIndex];
             seed.Add(
                 new NativeEdge
                 {

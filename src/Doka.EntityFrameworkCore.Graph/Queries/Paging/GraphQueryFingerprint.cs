@@ -20,15 +20,20 @@ internal static class GraphQueryFingerprint
             writer.WriteStringValue(rootBinding);
             var visitor = new FingerprintVisitor(writer);
 
-            foreach (var stage in stages)
+            // WHY: Visit the indexed stage description in its declared fingerprint order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < stages.Count; index++)
             {
-                visitor.Visit(stage);
+                visitor.Visit(stages[index]);
             }
 
             writer.WriteStartArray();
 
-            foreach (var term in order)
+            // WHY: Emit each indexed order term before its converter expressions in the same binding.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < order.Count; index++)
             {
+                var term = order[index];
                 writer.WriteStartArray();
                 writer.WriteBooleanValue(term.Descending);
                 writer.WriteBooleanValue(term.AscendingNullsFirst);
@@ -61,9 +66,10 @@ internal static class GraphQueryFingerprint
             writer.WriteStartArray();
             writer.WriteStringValue("doka-qualified-key-1");
 
-            foreach (var component in qualifiedComponents)
+            // WHY: Qualified key components enter the binding in their indexed coordinate order.
+            for (var index = 0; index < qualifiedComponents.Count; index++)
             {
-                GraphScalarValueCodec.Write(writer, component);
+                GraphScalarValueCodec.Write(writer, qualifiedComponents[index]);
             }
 
             writer.WriteEndArray();
@@ -195,9 +201,11 @@ internal static class GraphQueryFingerprint
         {
             if (node.Members is { } members)
             {
-                foreach (var member in members)
+                // WHY: Constructor member positions are part of the expression's fingerprint.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var index = 0; index < members.Count; index++)
                 {
-                    _writer.WriteStringValue(member.Name);
+                    _writer.WriteStringValue(members[index].Name);
                 }
             }
 
@@ -231,7 +239,7 @@ internal static class GraphQueryFingerprint
                 case ConstantExpression constant:
                     value = constant.Value;
                     return true;
-                case MemberExpression { Member: FieldInfo staticField, Expression: null } when staticField.IsStatic:
+                case MemberExpression { Member: FieldInfo { IsStatic: true } staticField, Expression: null }:
                     _ = GraphScalarValueCodec.TypeTag(staticField.FieldType);
                     value = staticField.GetValue(null);
                     return true;
@@ -277,9 +285,7 @@ internal static class GraphQueryFingerprint
                 throw new FormatException("A captured query requires an explicit qualified query composition.");
             }
 
-            if (value is IEnumerable sequence
-                && value is not string
-                && value is not byte[])
+            if (value is IEnumerable sequence and not (string or byte[]))
             {
                 var sequenceType = value.GetType();
                 var definition = sequenceType.IsGenericType
@@ -311,9 +317,11 @@ internal static class GraphQueryFingerprint
 
                         components.Sort(StringComparer.Ordinal);
 
-                        foreach (var component in components)
+                        // WHY: The private component list is emitted in its established ordinal sort order.
+                        // ReSharper disable once ForCanBeConvertedToForeach
+                        for (var index = 0; index < components.Count; index++)
                         {
-                            _writer.WriteRawValue(component, skipInputValidation: true);
+                            _writer.WriteRawValue(components[index], skipInputValidation: true);
                         }
                     }
                     else

@@ -463,9 +463,8 @@ internal sealed class GraphEdgeKindDeclaration<TEntity, TValue> : GraphEdgeKindD
         Expression<Func<TEntity, TValue>> property,
         TValue directed,
         TValue undirected
-    )
-        : base(
-            GraphPropertySelection.Create(property),
-            new GraphConstantDeclaration<TValue>(directed),
-            new GraphConstantDeclaration<TValue>(undirected)) { }
+    ) : base(
+        GraphPropertySelection.Create(property),
+        new GraphConstantDeclaration<TValue>(directed),
+        new GraphConstantDeclaration<TValue>(undirected)) { }
 }

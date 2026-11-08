@@ -125,7 +125,7 @@ internal sealed class ProviderNativeCommandProbe : IAsyncDisposable
     /// </summary>
     internal static async Task<ProviderNativeCommandProbe> OpenAsync(
         ProviderDatabase database,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var metadata = database.CreateContext();
@@ -157,7 +157,7 @@ internal sealed class ProviderNativeCommandProbe : IAsyncDisposable
 
         try
         {
-            await connection.OpenAsync(token);
+            await connection.OpenAsync(cancellationToken);
 
             if (connection is SqliteConnection sqlite)
             {
@@ -176,11 +176,12 @@ internal sealed class ProviderNativeCommandProbe : IAsyncDisposable
     }
 
     internal Sample Capture() => new(
-        Connection is SqliteConnection
-            ? "sqlite-statement-start"
-            : _dataSource is not null
-                ? "npgsql-command-execution"
-                : "unavailable",
+        true switch
+        {
+            _ when Connection is SqliteConnection => "sqlite-statement-start",
+            _ when _dataSource is not null => "npgsql-command-execution",
+            _ => "unavailable",
+        },
         Interlocked.Read(ref _starts),
         _dataSource is not null
             ? Interlocked.Read(ref _stops)
@@ -228,11 +229,11 @@ internal sealed class ProviderNativeCommandProbe : IAsyncDisposable
             return false;
         }
 
-        for (var index = 0; index < tags.Length; index++)
+        foreach (var tag in tags)
         {
-            if (tags[index].Key == "db.client.connection.pool.name")
+            if (tag.Key == "db.client.connection.pool.name")
             {
-                return tags[index].Value is string name
+                return tag.Value is string name
                     && string.Equals(
                         name,
                         _poolName,

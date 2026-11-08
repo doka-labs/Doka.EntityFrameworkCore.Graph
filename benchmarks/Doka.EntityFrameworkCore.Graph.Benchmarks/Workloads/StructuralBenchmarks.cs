@@ -57,7 +57,7 @@ public class StructuralBenchmarks : NativeBenchmarkCase
     private Task<long> Execute(
         CancellationToken cancellationToken
     ) => InFrameAsync<long>(
-        async (host, callbackToken) =>
+        async (host, callbackCancellationToken) =>
         {
             var graph = host
                 .Graph<BenchmarkGraph>()
@@ -77,14 +77,14 @@ public class StructuralBenchmarks : NativeBenchmarkCase
             // the database-frontier backend difference present in ordinary Boolean pair requests.
             if (Family == "discovery")
             {
-                return await graph.CanReachAsync(1L, 24L, cancellationToken: callbackToken)
+                return await graph.CanReachAsync(1L, 24L, cancellationToken: callbackCancellationToken)
                     ? 1
                     : 0;
             }
 
             var path = await graph
                 .PathsBetween(1L, 24L)
-                .ShortestAsync(cancellationToken: callbackToken);
+                .ShortestAsync(cancellationToken: callbackCancellationToken);
 
             return path.Path?.Count ?? 0;
         },

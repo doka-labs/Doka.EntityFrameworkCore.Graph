@@ -41,10 +41,7 @@ internal sealed class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> : IAsync
         _diagnostics = diagnostics;
         _translation = (reductions & GraphJourneyReduction.R4) != 0 && source.IsTimeTranslationInvariant;
 
-        if (diagnostics is not null)
-        {
-            diagnostics.TranslationUsed = _translation;
-        }
+        diagnostics?.TranslationUsed = _translation;
 
         State = new GraphJourneyStateStore<TNodeKey, TEdgeKey>(
             execution,
@@ -689,12 +686,9 @@ internal sealed class GraphJourneySearch<TGraphKey, TNodeKey, TEdgeKey> : IAsync
         var hops = State.Borrow(index)
             .Hops;
 
-        if (hops == long.MaxValue)
-        {
-            throw new GraphJourneyException(GraphJourneyFailureReason.WitnessNotRepresentable);
-        }
-
-        return hops + 1;
+        return hops == long.MaxValue
+            ? throw new GraphJourneyException(GraphJourneyFailureReason.WitnessNotRepresentable)
+            : hops + 1;
     }
 
     private sealed class StateWork : GraphJourneyWork<TNodeKey, TEdgeKey>

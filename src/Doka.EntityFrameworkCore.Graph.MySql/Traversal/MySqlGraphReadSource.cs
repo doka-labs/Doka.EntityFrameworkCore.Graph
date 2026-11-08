@@ -39,11 +39,14 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
             ? EdgeSources[0]
             : null;
 
-        EdgeComparer = request.Binding.Descriptor.IsMultigraph && edge?.Key is { } edgeKey
-            ? MySqlGraphCanonicalComparer<TEdgeKey>.Get(edgeKey)
-            : typeof(TEdgeKey) == typeof(SimpleEdgeKey<TNodeKey>)
-                ? (IEqualityComparer<TEdgeKey>)SimpleEdgeKey.CreateComparer<TNodeKey>(NodeComparer)
-                : EqualityComparer<TEdgeKey>.Default;
+        EdgeComparer = true switch
+        {
+            _ when request.Binding.Descriptor.IsMultigraph && edge?.Key is { } edgeKey =>
+                MySqlGraphCanonicalComparer<TEdgeKey>.Get(edgeKey),
+            _ when typeof(TEdgeKey) == typeof(SimpleEdgeKey<TNodeKey>) => (IEqualityComparer<TEdgeKey>)SimpleEdgeKey
+                .CreateComparer<TNodeKey>(NodeComparer),
+            _ => EqualityComparer<TEdgeKey>.Default,
+        };
     }
 
     internal MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey> Identity { get; }
@@ -70,8 +73,7 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
             Func<GraphSourceDescriptor, IReadOnlyList<GraphRoleDescriptor>> roles,
             GraphExecutionScope execution,
             CancellationToken cancellationToken
-        ) =>
-        OpenFeatureEdgesAsync(canonicalNode, direction, roles, execution, cancellationToken);
+        ) => OpenFeatureEdgesAsync(canonicalNode, direction, roles, execution, cancellationToken);
 
     public GraphReference<TGraphKey> Graph => _request.Binding.Graph;
     public GraphRules Rules => _request.Binding.Descriptor.Rules;
@@ -209,8 +211,7 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
     internal MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey> Features(
         GraphExecutionScope execution,
         CancellationToken cancellationToken
-    ) =>
-        new(_request, this, GetInitializedSession(execution, cancellationToken));
+    ) => new(_request, this, GetInitializedSession(execution, cancellationToken));
 
     /// <summary>Opens the ordinary original cursor with an explicit selected-role payload.</summary>
     internal async ValueTask<IGraphFeatureEdgeCursor<TNodeKey, TEdgeKey>> OpenFeatureEdgesAsync(
@@ -316,6 +317,8 @@ internal sealed partial class MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey
                 "Structural execution requires a mapped node population.");
         }
 
+        // WHY: ValidateShape checks descriptor.Sources in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < descriptor.Sources.Count; index++)
         {
             var source = descriptor.Sources[index];

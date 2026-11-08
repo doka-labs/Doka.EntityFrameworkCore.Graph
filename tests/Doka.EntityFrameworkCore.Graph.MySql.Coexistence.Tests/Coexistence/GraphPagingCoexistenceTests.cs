@@ -21,10 +21,10 @@ public sealed class GraphPagingCoexistenceTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         await using var context = GraphNestedSetCoexistenceContext.Create(database, nestedSetFirst);
-        await context.Database.EnsureCreatedAsync(token);
+        await context.Database.EnsureCreatedAsync(cancellationToken);
         context.Add(new NativeGraphInstance { Id = 7 });
         context.AddRange(
             new NativeNode
@@ -38,11 +38,11 @@ public sealed class GraphPagingCoexistenceTests
                 Id = 2,
             });
 
-        await context.SaveChangesAsync(token);
+        await context.SaveChangesAsync(cancellationToken);
         context.ChangeTracker.Clear();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = context
             .Graph<NativeDirectedGraph>()
@@ -54,7 +54,7 @@ public sealed class GraphPagingCoexistenceTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var page = await query.ToPageAsync(new GraphPageRequest.Offset(long.MaxValue, 2, true), token);
+        var page = await query.ToPageAsync(new GraphPageRequest.Offset(long.MaxValue, 2, true), cancellationToken);
 
         // Assert
         Assert.Empty(page.Items);
@@ -62,7 +62,7 @@ public sealed class GraphPagingCoexistenceTests
         Assert.Contains(
             database.Probe.Commands,
             command => command.Sql.Contains("OFFSET", StringComparison.Ordinal)
-                && command.Parameters.Any(parameter => parameter.Value is long value && value == long.MaxValue));
+                && command.Parameters.Any(parameter => parameter.Value is long.MaxValue));
 
         Assert.DoesNotContain(
             database.Probe.Commands,

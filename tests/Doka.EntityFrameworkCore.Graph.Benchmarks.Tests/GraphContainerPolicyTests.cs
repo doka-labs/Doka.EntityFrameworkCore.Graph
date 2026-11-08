@@ -89,9 +89,9 @@ public sealed class GraphContainerPolicyTests
             listener,
             pending,
             cancellation,
-            async (reader, token) =>
+            async (reader, cancellationToken) =>
             {
-                await reader.ReadLineAsync(token);
+                await reader.ReadLineAsync(cancellationToken);
 
                 throw primary;
             },
@@ -128,10 +128,16 @@ public sealed class GraphContainerPolicyTests
             listener,
             pending,
             cancellation,
-            async (reader, token) =>
+            async (reader, cancellationToken) =>
             {
-                await reader.ReadLineAsync(token);
+                await reader.ReadLineAsync(cancellationToken);
+                // WHY: ObserveAndDrainAsync awaits this observer before either cancellation source leaves its using
+                // scope.
+                // ReSharper disable once AccessToDisposedClosure
                 var incomplete = reader.ReadToEndAsync(headerCancellation.Token);
+                // WHY: ObserveAndDrainAsync awaits this observer before either cancellation source leaves its using
+                // scope.
+                // ReSharper disable once AccessToDisposedClosure
                 headerCancellation.Cancel();
                 await incomplete;
             },
@@ -398,6 +404,8 @@ public sealed class GraphContainerPolicyTests
             cleanup.Add(requestFailure);
         }
 
+        // WHY: Both disposal attempts run before failures are collected in their original cleanup order.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var failure in new[]
             {
                 Record.Exception(() => reader?.Dispose()), Record.Exception(() => accepted?.Dispose()),

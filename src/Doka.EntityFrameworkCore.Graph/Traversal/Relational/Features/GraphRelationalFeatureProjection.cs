@@ -9,15 +9,15 @@ internal static class GraphRelationalFeatureProjection
         Expression row
     )
     {
-        var value = role.Expression is { } expression
-            ? GraphRelationalProjection.Apply(expression, row)
-            : role.Constant is { } constant
-                ? Expression.Constant(constant.Value, constant.ValueType)
-                : role.Properties.Count == 1
-                    ? GraphRelationalProjection.Property(row, role.Properties[0])
-                    : throw new GraphMappingException(
-                        GraphMappingFailureReason.InvalidManifest,
-                        "A selected scalar feature role has no effective read binding.");
+        var value = true switch
+        {
+            _ when role.Expression is { } expression => GraphRelationalProjection.Apply(expression, row),
+            _ when role.Constant is { } constant => Expression.Constant(constant.Value, constant.ValueType),
+            _ when role.Properties.Count == 1 => GraphRelationalProjection.Property(row, role.Properties[0]),
+            _ => throw new GraphMappingException(
+                GraphMappingFailureReason.InvalidManifest,
+                "A selected scalar feature role has no effective read binding."),
+        };
 
         if (role.Kind is GraphRoleKind.CostRead or GraphRoleKind.DurationRead or GraphRoleKind.DurationConstant
             && value.Type.IsValueType

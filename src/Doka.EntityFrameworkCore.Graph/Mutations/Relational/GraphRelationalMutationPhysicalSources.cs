@@ -9,23 +9,21 @@ internal static class GraphRelationalMutationPhysicalSources
     internal static GraphSourceDescriptor Get(
         GraphModelDescriptor definition,
         IEntityType metadata
-    ) =>
-        s_captures
-            .GetValue(definition, static value => new Captured(value))
-            .Sources
-            .TryGetValue(
-                metadata,
-                out var source)
-            ? source
-            : throw GraphRelationalMutationRows.Invariant(
-                "An internal mutation table is outside this definition's captured physical closure.");
+    ) => s_captures
+        .GetValue(definition, static value => new Captured(value))
+        .Sources
+        .TryGetValue(
+            metadata,
+            out var source)
+        ? source
+        : throw GraphRelationalMutationRows.Invariant(
+            "An internal mutation table is outside this definition's captured physical closure.");
 
     /// <summary>Checks the actual cached wrapper, independently of caller-controlled names or paths.</summary>
     internal static bool IsCaptured(
         GraphModelDescriptor definition,
         GraphSourceDescriptor source
-    ) =>
-        definition.Sources.Any(candidate => ReferenceEquals(candidate, source))
+    ) => definition.Sources.Any(candidate => ReferenceEquals(candidate, source))
         || (s_captures
                 .GetValue(definition, static value => new Captured(value))
                 .Sources
@@ -37,9 +35,8 @@ internal static class GraphRelationalMutationPhysicalSources
     /// <summary>Gets the finite internal table closure protected before a marker can admit effects.</summary>
     internal static IReadOnlyCollection<GraphSourceDescriptor> All(
         GraphModelDescriptor definition
-    ) =>
-        s_captures.GetValue(definition, static value => new Captured(value))
-            .AllSources;
+    ) => s_captures.GetValue(definition, static value => new Captured(value))
+        .AllSources;
 
     private sealed class Captured
     {
@@ -49,6 +46,9 @@ internal static class GraphRelationalMutationPhysicalSources
         {
             var model = definition.Sources[0].Metadata.Model;
 
+            // WHY: Keep ordered index access to validate and capture the supplied coordinate lists in their existing
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < definition.Sources.Count; index++)
             {
                 var source = definition.Sources[index];
@@ -58,6 +58,9 @@ internal static class GraphRelationalMutationPhysicalSources
 
             var hostIndex = GraphModelMapping.GetHostSaveIndex(model);
 
+            // WHY: Keep ordered index access to validate and capture the supplied coordinate lists in their existing
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < hostIndex.Entities.Count; index++)
             {
                 var selected = hostIndex.Entities[index];
@@ -67,6 +70,10 @@ internal static class GraphRelationalMutationPhysicalSources
                     continue;
                 }
 
+                // WHY: Keep ordered index access to validate and capture the supplied coordinate lists in their
+                // existing order.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                // ReSharper disable once LoopCanBeConvertedToQuery
                 for (var bindingIndex = 0; bindingIndex < selected.AdjacencyBindings.Count; bindingIndex++)
                 {
                     var binding = selected.AdjacencyBindings[bindingIndex];
@@ -84,10 +91,16 @@ internal static class GraphRelationalMutationPhysicalSources
                 }
             }
 
+            // WHY: Keep ordered index access to validate and capture the supplied coordinate lists in their existing
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < definition.HostReadProofs.Count; index++)
             {
                 var proof = definition.HostReadProofs[index];
 
+                // WHY: Keep ordered index access to validate and capture the supplied coordinate lists in their
+                // existing order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var dependency = 0; dependency < proof.Dependencies.Count; dependency++)
                 {
                     Add(proof.Dependencies[dependency].Metadata);
@@ -101,6 +114,9 @@ internal static class GraphRelationalMutationPhysicalSources
                         .Source.Metadata);
             }
 
+            // WHY: Keep ordered index access to validate and capture the supplied coordinate lists in their existing
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < definition.Sources.Count; index++)
             {
                 if (definition.Sources[index].PrivateProofs is not null)
@@ -113,6 +129,9 @@ internal static class GraphRelationalMutationPhysicalSources
 
             if (definition.Adjacency is { } adjacency)
             {
+                // WHY: Keep ordered index access to validate and capture the supplied coordinate lists in their
+                // existing order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < adjacency.Tables.Count; index++)
                 {
                     Add(
@@ -171,6 +190,9 @@ internal static class GraphRelationalMutationPhysicalSources
                 return false;
             }
 
+            // WHY: Keep ordered index access to validate the exact physical coordinate correspondence in its stored
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < correspondence.Count; index++)
             {
                 var pair = correspondence[index];

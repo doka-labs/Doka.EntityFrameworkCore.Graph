@@ -18,23 +18,23 @@ public sealed class GraphSimpleTemporalHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await context.Database.ExecuteSqlRawAsync("INSERT INTO SimpleTemporalGraphs VALUES (7)", token);
+        await context.Database.ExecuteSqlRawAsync("INSERT INTO SimpleTemporalGraphs VALUES (7)", cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
             "INSERT INTO SimpleTemporalNodes (GraphId,Id) VALUES (7,1),(7,2)",
-            token);
+            cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var start = new DateTime(
             2026,
@@ -65,22 +65,25 @@ public sealed class GraphSimpleTemporalHostSaveTests
             });
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(save => context.SaveChangesAsync(save), token);
+        var saved = await context.SaveGraphHostChangesAsync(
+            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            cancellationToken);
+
         var edge = await context
             .Set<Edge>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var window = await context
             .Set<Window>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var reachable = await context
             .Graph<SimpleGraph>()
             .InGraph(7)
             .AsOf(start)
-            .CanReachAsync(1, 2, token);
+            .CanReachAsync(1, 2, cancellationToken);
 
         // Assert
         Assert.Equal(2, saved);

@@ -68,8 +68,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
 
     internal override ValueTask<string> CreateAsync(
         CancellationToken cancellationToken
-    ) =>
-        CreateLookupAsync([], cancellationToken);
+    ) => CreateLookupAsync([], cancellationToken);
 
     /// <inheritdoc />
     internal override async ValueTask<string> CreateLookupAsync(
@@ -113,38 +112,44 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
 
             foreach (var property in Metadata.GetProperties())
             {
-                var sql = Quote(property.Name)
-                    + " "
-                    + property.GetRelationalTypeMapping()
-                        .StoreType;
+                var identifierSql = Quote(property.Name);
+                var storeTypeSql = property.GetRelationalTypeMapping()
+                    .StoreType;
+
+                var sql = $$"""
+                    {{identifierSql}} {{storeTypeSql}}
+                    """;
 
                 if (property.Name.Length > 1
                     && int.TryParse(property.Name.AsSpan(1), out var index))
                 {
-                    var key = property.Name[0] == 'G'
-                        ? _graphKey!
-                        : property.Name[0] == 'E'
-                            ? Session.Descriptor.Sources.First(source => source.Kind is GraphSourceKind.Edge)
-                                .Key!
-                            : MySqlGraphWorksetModelPolicy.NodeKey(Session.Descriptor);
+                    var key = true switch
+                    {
+                        _ when property.Name[0] == 'G' => _graphKey!,
+                        _ when property.Name[0] == 'E' => Session.Descriptor.Sources
+                            .First(source => source.Kind is GraphSourceKind.Edge)
+                            .Key!,
+                        _ => MySqlGraphWorksetModelPolicy.NodeKey(Session.Descriptor),
+                    };
 
                     var native = MySqlGraphWorksetModelPolicy.Native(key.Components[index]);
 
                     if (native.Collation is { } collation)
                     {
-                        sql += " COLLATE " + Quote(collation);
+                        sql += $$""" COLLATE {{Quote(collation)}}""";
                     }
                     else if (native.CharacterSet is { } charset)
                     {
-                        sql += " CHARACTER SET " + Quote(charset.Value);
+                        sql += $$""" CHARACTER SET {{Quote(charset.Value)}}""";
                     }
                 }
 
-                sql += property.Name == "Sequence"
-                    ? " NOT NULL PRIMARY KEY"
-                    : property.IsNullable
-                        ? " NULL"
-                        : " NOT NULL";
+                sql += true switch
+                {
+                    _ when property.Name == "Sequence" => " NOT NULL PRIMARY KEY",
+                    _ when property.IsNullable => " NULL",
+                    _ => " NOT NULL",
+                };
 
                 fields.Add(sql);
             }
@@ -165,21 +170,27 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
 
                 if (!eligible[index])
                 {
-                    reference.Add(" /* unindexed reference lookup: " + string.Join(",", tuple) + " */");
+                    reference.Add($$""" /* unindexed reference lookup: {{string.Join(",", tuple)}} */""");
                 }
             }
 
-            foreach (var index in GraphResultLookupLayout.Covers(tuples, eligible))
+            var covers = GraphResultLookupLayout.Covers(tuples, eligible);
+
+            // WHY: Append each qualified covering tuple's KEY declaration using its original stable purpose position.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
+            for (var coverIndex = 0; coverIndex < covers.Count; coverIndex++)
             {
+                var index = covers[coverIndex];
+
                 fields.Add(
-                    "KEY "
-                    + Quote(GraphResultLookupLayout.Name(index))
-                    + " ("
-                    + string.Join(
-                        ", ",
-                        tuples[index]
-                            .Select(Quote))
-                    + ")");
+                    $$"""
+                    KEY {{Quote(GraphResultLookupLayout.Name(index))}} ({{
+                        string.Join(
+                            ", ",
+                            tuples[index]
+                                .Select(Quote))
+                    }})
+                    """);
             }
 
             var table = await _workspace
@@ -187,7 +198,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
                     _producerRole
                     + "_"
                     + _roles.Count.ToString(CultureInfo.InvariantCulture),
-                    string.Join(", ", fields) + string.Concat(reference),
+                    $$"""{{string.Join(", ", fields)}}{{string.Concat(reference)}}""",
                     cancellationToken)
                 .ConfigureAwait(false);
 
@@ -205,16 +216,15 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
     {
         RequireRole(table);
 
-        return "SELECT "
-            + string.Join(
-                ", ",
-                Metadata
-                    .GetProperties()
-                    .Select(property => Quote(property.Name)))
-            + " FROM "
-            + table
-            + " WHERE "
-            + ScopePredicate();
+        return $$"""
+            SELECT {{
+                string.Join(
+                    ", ",
+                    Metadata
+                        .GetProperties()
+                        .Select(property => Quote(property.Name)))
+            }} FROM {{table}} WHERE {{ScopePredicate()}}
+            """;
     }
 
     internal override IQueryable<Dictionary<string, object>> Root(
@@ -317,7 +327,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
             if (reusable)
             {
                 var name = _parameterPrefix + "u" + component.ToString(CultureInfo.InvariantCulture);
-                uniformNames[component] = "@" + name;
+                uniformNames[component] = $$"""@{{name}}""";
                 parameters.Add(new MySqlGraphParameter(name, mapping, uniform, property.IsNullable));
             }
         }
@@ -334,7 +344,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
                     checked(before + index + 1),
                     false));
 
-            var names = PrefixValues("@" + sequence)
+            var names = PrefixValues($$"""@{{sequence}}""")
                 .ToList();
 
             for (var component = 0; component < payload.Length; component++)
@@ -352,7 +362,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
                     + "c"
                     + component.ToString(CultureInfo.InvariantCulture);
 
-                names.Add("@" + name);
+                names.Add($$"""@{{name}}""");
                 var property = properties[component];
                 var value = component < columns.Count
                     ? rows[index][component]
@@ -366,16 +376,15 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
                         property.IsNullable));
             }
 
-            values[index] = "(" + string.Join(", ", names) + ")";
+            values[index] = $$"""({{string.Join(", ", names)}})""";
         }
 
         await ExecuteExactAsync(
-                "INSERT INTO "
-                + table
-                + " ("
-                + string.Join(", ", insertedColumns.Select(Quote))
-                + ") VALUES "
-                + string.Join(", ", values),
+                $$"""
+                INSERT INTO {{table}} ({{
+                    string.Join(", ", insertedColumns.Select(Quote))
+                }}) VALUES {{string.Join(", ", values)}}
+                """,
                 parameters,
                 affected =>
                 {
@@ -393,11 +402,12 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
 
     private static object DefaultValue(
         IProperty property
-    ) => property.ClrType.IsEnum
-        ? Enum.ToObject(property.ClrType, 0)
-        : property.ClrType == typeof(long)
-            ? (object)0L
-            : 0;
+    ) => true switch
+    {
+        _ when property.ClrType.IsEnum => Enum.ToObject(property.ClrType, 0),
+        _ when property.ClrType == typeof(long) => (object)0L,
+        _ => (object)0,
+    };
 
     internal override async ValueTask<long> CompactAsync(
         string source,
@@ -425,22 +435,20 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
                 false));
 
         var selected = identity
-            .Select(name => Quote("candidate") + "." + Quote(name))
+            .Select(name => $$"""{{Quote("candidate")}}.{{Quote(name)}}""")
             .ToArray();
 
         var selectedSql = string.Join(", ", selected);
         var excluded = except is null
             ? ""
-            : " WHERE NOT EXISTS (SELECT 1 FROM ("
-            + RelationSql(except)
-            + ") AS "
-            + Quote("known")
-            + " WHERE "
-            + string.Join(
-                " AND ",
-                identity.Select(name =>
-                    Quote("known") + "." + Quote(name) + " = " + Quote("candidate") + "." + Quote(name)))
-            + ")";
+            : $$"""
+             WHERE NOT EXISTS (SELECT 1 FROM ({{RelationSql(except)}}) AS {{Quote("known")}} WHERE {{
+                 string.Join(
+                     " AND ",
+                     identity.Select(name =>
+                         $$"""{{Quote("known")}}.{{Quote(name)}} = {{Quote("candidate")}}.{{Quote(name)}}"""))
+             }})
+            """;
 
         var originLimited = limitOrigins && except is not null;
         var from = originLimited
@@ -449,13 +457,13 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
                 RelationSql(except!),
                 identity,
                 Quote)
-            : "(" + RelationSql(source) + ") AS " + Quote("candidate");
+            : $$"""({{RelationSql(source)}}) AS {{Quote("candidate")}}""";
 
         excluded = originLimited
             ? GraphResultOriginLimit.Predicate(Quote)
             : excluded;
 
-        var sequence = "ROW_NUMBER() OVER (ORDER BY " + selectedSql + ") + @" + position;
+        var sequence = $$"""ROW_NUMBER() OVER (ORDER BY {{selectedSql}}) + @{{position}}""";
         var payload = CompleteColumns(identity);
         var values = PrefixValues(sequence)
             .Concat(selected)
@@ -463,29 +471,31 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
                 payload
                     .Skip(identity.Count)
                     .Select(column =>
-                        column == "Direct"
-                            ? originLimited
-                                ? Quote("candidate") + "." + Quote("Direct")
-                                : "MAX(" + Quote("candidate") + "." + Quote("Direct") + ")"
-                            : "0"));
+                        column switch
+                        {
+                            "Direct" => originLimited switch
+                            {
+                                true => $$"""{{Quote("candidate")}}.{{Quote("Direct")}}""",
+                                _ => $$"""MAX({{Quote("candidate")}}.{{Quote("Direct")}})""",
+                            },
+                            _ => "0",
+                        }));
 
         await ExecuteExactAsync(
-                "INSERT INTO "
-                + target
-                + " ("
-                + string.Join(
-                    ", ",
-                    PrefixColumns()
-                        .Concat(payload)
-                        .Select(Quote))
-                + ") SELECT "
-                + string.Join(", ", values)
-                + " FROM "
-                + from
-                + excluded
-                + (originLimited
-                    ? ""
-                    : " GROUP BY " + selectedSql),
+                $$"""
+                INSERT INTO {{target}} ({{
+                    string.Join(
+                        ", ",
+                        PrefixColumns()
+                            .Concat(payload)
+                            .Select(Quote))
+                }}) SELECT {{string.Join(", ", values)}}
+                 FROM {{from}}{{excluded}}{{
+                     (originLimited
+                         ? ""
+                         : $$""" GROUP BY {{selectedSql}}""")
+                 }}
+                """,
                 parameters,
                 affected =>
                 {
@@ -526,34 +536,17 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
 
         var match = string.Join(
             " AND ",
-            identity.Select(column => Quote("candidate")
-                + "."
-                + Quote(column)
-                + " = "
-                + target
-                + "."
-                + Quote(column)));
+            identity.Select(column => $$"""
+                {{Quote("candidate")}}.{{Quote(column)}} = {{target}}.{{Quote(column)}}
+                """));
 
         await ExecuteExactAsync(
-                "UPDATE "
-                + target
-                + " SET "
-                + Quote("Direct")
-                + " = 1 WHERE "
-                + ScopePredicate()
-                + " AND "
-                + Quote("Direct")
-                + " = 0 AND EXISTS (SELECT 1 FROM ("
-                + RelationSql(source)
-                + ") AS "
-                + Quote("candidate")
-                + " WHERE "
-                + match
-                + " AND "
-                + Quote("candidate")
-                + "."
-                + Quote("Direct")
-                + " = 1)",
+                $$"""
+                UPDATE {{target}} SET {{Quote("Direct")}} = 1 WHERE {{ScopePredicate()}} AND
+                 {{Quote("Direct")}} = 0 AND EXISTS (SELECT 1 FROM ({{RelationSql(source)}}) AS
+                 {{Quote("candidate")}} WHERE {{match}} AND {{Quote("candidate")}}.{{Quote("Direct")}}
+                 = 1)
+                """,
                 ScopeParameters(),
                 affected =>
                 {
@@ -591,7 +584,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
                 role.Sequence,
                 false));
 
-        var sequence = "ROW_NUMBER() OVER (ORDER BY " + Quote("Sequence") + ") + @" + position;
+        var sequence = $$"""ROW_NUMBER() OVER (ORDER BY {{Quote("Sequence")}}) + @{{position}}""";
         var payload = CompleteColumns(columns);
         var values = PrefixValues(sequence)
             .Concat(columns.Select(Quote))
@@ -603,20 +596,16 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
                         : "0"));
 
         await ExecuteExactAsync(
-                "INSERT INTO "
-                + target
-                + " ("
-                + string.Join(
-                    ", ",
-                    PrefixColumns()
-                        .Concat(payload)
-                        .Select(Quote))
-                + ") SELECT "
-                + string.Join(", ", values)
-                + " FROM ("
-                + RelationSql(source)
-                + ") AS "
-                + Quote("copy"),
+                $$"""
+                INSERT INTO {{target}} ({{
+                    string.Join(
+                        ", ",
+                        PrefixColumns()
+                            .Concat(payload)
+                            .Select(Quote))
+                }}) SELECT {{string.Join(", ", values)}}
+                 FROM ({{RelationSql(source)}}) AS {{Quote("copy")}}
+                """,
                 parameters,
                 affected =>
                 {
@@ -644,7 +633,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
     {
         var role = RequireRole(table);
         await ExecuteExactAsync(
-                "DELETE FROM " + table + " WHERE " + ScopePredicate(),
+                $$"""DELETE FROM {{table}} WHERE {{ScopePredicate()}}""",
                 ScopeParameters(),
                 affected =>
                 {
@@ -696,15 +685,12 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
             .Concat(GraphColumns())
             .ToArray();
 
-        var values = new[] { "@" + _parameterPrefix + "op" }.Concat(GraphValues());
+        var values = new[] { $$"""@{{_parameterPrefix}}op""" }.Concat(GraphValues());
         await ExecuteExactAsync(
-                "INSERT INTO "
-                + _ownerAddress
-                + " ("
-                + string.Join(", ", columns.Select(Quote))
-                + ") VALUES ("
-                + string.Join(", ", values)
-                + ")",
+                $$"""
+                INSERT INTO {{_ownerAddress}} ({{string.Join(", ", columns.Select(Quote))}}) VALUES
+                 ({{string.Join(", ", values)}})
+                """,
                 ScopeParameters(),
                 affected =>
                 {
@@ -730,10 +716,11 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
     private IEnumerable<string> GraphColumns() => _graphParts.Select((_, index) =>
         "G" + index.ToString(CultureInfo.InvariantCulture));
 
-    private IEnumerable<string> GraphValues() => _graphParts.Select((_, index) => "@"
-        + _parameterPrefix
-        + "g"
-        + index.ToString(CultureInfo.InvariantCulture));
+    private IEnumerable<string> GraphValues() => _graphParts.Select((_, index) => $$"""
+        @{{_parameterPrefix}}g{{
+            index.ToString(CultureInfo.InvariantCulture)
+        }}
+        """);
 
     private IEnumerable<string> PrefixColumns() => (_installed
             ? s_installedPrefixColumns
@@ -742,22 +729,25 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
 
     private IEnumerable<string> PrefixValues(
         string sequence
-    ) =>
-        (_installed
-            ? new[] { "@" + _parameterPrefix + "op", sequence }
-            : [sequence]).Concat(GraphValues());
+    ) => (_installed
+        ? new[] { $$"""@{{_parameterPrefix}}op""", sequence }
+        : [sequence]).Concat(GraphValues());
 
-    private string ScopePredicate() => (_installed
-            ? Quote("OperationId") + " = @" + _parameterPrefix + "op"
-            : "1 = 1")
-        + string.Concat(
-            GraphColumns()
-                .Select((column, index) => " AND "
-                    + Quote(column)
-                    + " = @"
-                    + _parameterPrefix
-                    + "g"
-                    + index.ToString(CultureInfo.InvariantCulture)));
+    private string ScopePredicate() => $$"""
+        {{
+            (_installed
+                ? $$"""{{Quote("OperationId")}} = @{{_parameterPrefix}}op"""
+                : "1 = 1")
+        }}{{
+            string.Concat(
+                GraphColumns()
+                    .Select((column, index) => $$"""
+                         AND {{Quote(column)}} = @{{_parameterPrefix}}g{{
+                             index.ToString(CultureInfo.InvariantCulture)
+                         }}
+                        """))
+        }}
+        """;
 
     private List<MySqlGraphParameter> ScopeParameters()
     {
@@ -774,6 +764,8 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
                     false));
         }
 
+        // WHY: ScopeParameters appends _graphParts entries directly in their existing traversal order.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < _graphParts.Length; index++)
         {
             result.Add(
@@ -873,7 +865,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
                         {
                             await _context
                                 .ExecuteCleanupAsync(
-                                    "DELETE FROM " + table + " WHERE " + ScopePredicate(),
+                                    $$"""DELETE FROM {{table}} WHERE {{ScopePredicate()}}""",
                                     ScopeParameters(),
                                     CancellationToken.None)
                                 .ConfigureAwait(false);
@@ -890,10 +882,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
                     {
                         var removed = await _context
                             .ExecuteCleanupAsync(
-                                "DELETE FROM "
-                                + _ownerAddress
-                                + " WHERE "
-                                + ScopePredicate(),
+                                $$"""DELETE FROM {{_ownerAddress}} WHERE {{ScopePredicate()}}""",
                                 ScopeParameters(),
                                 CancellationToken.None)
                             .ConfigureAwait(false);

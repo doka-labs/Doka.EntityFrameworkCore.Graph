@@ -12,8 +12,13 @@ internal sealed class BenchmarkSmokeSelection : IFilter
         BenchmarkCase benchmarkCase
     )
     {
-        foreach (var parameter in benchmarkCase.Parameters.Items)
+        var parameters = benchmarkCase.Parameters.Items;
+
+        // WHY: ParameterInstances exposes an ordered indexed list; stop at the first nonrepresentative value.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < parameters.Count; index++)
         {
+            var parameter = parameters[index];
             var first = parameter.Definition.Values[0];
 
             if (first is IParam wrapped)

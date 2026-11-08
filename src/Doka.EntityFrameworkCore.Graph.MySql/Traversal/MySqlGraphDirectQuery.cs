@@ -79,18 +79,17 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
         int maximum,
         MySqlGraphNativeReadDependency dependency = default,
         MySqlGraphNativeColumnFacts.ProtectedColumns? sourceColumns = null
-    ) =>
-        WithModels(
-            Create(
-                frame,
-                definition,
-                source,
-                ordinaryRoot,
-                rawProperties,
-                maximum,
-                dependency,
-                sourceColumns),
-            modelProperties);
+    ) => WithModels(
+        Create(
+            frame,
+            definition,
+            source,
+            ordinaryRoot,
+            rawProperties,
+            maximum,
+            dependency,
+            sourceColumns),
+        modelProperties);
 
     /// <summary>Projects one genuine current cursor or page without introducing an ordinary snapshot read.</summary>
     internal static MySqlGraphDirectQuery CreateCurrent(
@@ -119,8 +118,7 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
         IReadOnlyList<IProperty> modelProperties,
         IReadOnlyList<IProperty> rawProperties,
         int maximum
-    ) =>
-        WithModels(CreateCurrent(view, rawProperties, maximum), modelProperties);
+    ) => WithModels(CreateCurrent(view, rawProperties, maximum), modelProperties);
 
     /// <summary>Reads only a genuinely published copied population in its actual operation sequence.</summary>
     internal static MySqlGraphDirectQuery CreateObserved(
@@ -291,17 +289,16 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
         int maximum,
         MySqlGraphNativeReadDependency dependency = default,
         MySqlGraphNativeColumnFacts.ProtectedColumns? sourceColumns = null
-    ) =>
-        CreateCore(
-            frame,
-            definition,
-            source,
-            ordinaryRoot,
-            selected,
-            maximum,
-            dependency,
-            sourceColumns,
-            null);
+    ) => CreateCore(
+        frame,
+        definition,
+        source,
+        ordinaryRoot,
+        selected,
+        maximum,
+        dependency,
+        sourceColumns,
+        null);
 
     private static MySqlGraphDirectQuery CreateCore(
         MySqlGraphMutationScope frame,
@@ -427,7 +424,7 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
                 }
 
                 var origin = Origins[index];
-                var column = alias + "." + helper.DelimitIdentifier(origin.ExpectedName);
+                var column = $$"""{{alias}}.{{helper.DelimitIdentifier(origin.ExpectedName)}}""";
                 sql
                     .Append(
                         origin.Kind switch
@@ -437,7 +434,7 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
                                 IntegralWireSql(column, unsigned: false),
                             Carrier.Native when origin.WireType == typeof(ulong) =>
                                 IntegralWireSql(column, unsigned: true),
-                            Carrier.Text => "CONCAT(" + column + ", '')",
+                            Carrier.Text => $$"""CONCAT({{column}}, '')""",
                             _ => column,
                         })
                     .Append(" AS ")
@@ -457,8 +454,13 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
 
             var table = Table(Source);
 
-            foreach (var model in Models)
+            // WHY: Append model projections in captured layout order so native scalar columns match their expected
+            // names.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var modelIndex = 0; modelIndex < Models.Count; modelIndex++)
             {
+                var model = Models[modelIndex];
+
                 sql
                     .Append(", ")
                     .Append(modelAlias)
@@ -585,8 +587,12 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
 
             var domains = observed.Domains;
 
-            foreach (var property in Properties)
+            // WHY: Require each selected copied field against the same observed stage and native domain owner.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var propertyIndex = 0; propertyIndex < Properties.Count; propertyIndex++)
             {
+                var property = Properties[propertyIndex];
+
                 var field = observed.Layout.Fields.Single(value => ReferenceEquals(value.Origin, property));
                 _ = domains.RequireField(
                     Frame,
@@ -607,8 +613,12 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
             return;
         }
 
-        foreach (var origin in Origins)
+        // WHY: Require native columns for binary candidates in the captured raw-origin layout.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var originIndex = 0; originIndex < Origins.Count; originIndex++)
         {
+            var origin = Origins[originIndex];
+
             if (MySqlGraphNativeBinaryCarrier.IsCandidate(origin.Property))
             {
                 columns.RequireSource(Frame, Definition, Source, origin.Property);
@@ -639,13 +649,13 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
     {
         // WHY: MariaDB chooses integer CAST metadata from operand precision. The exact decimal
         // envelope preserves all 64-bit integers while fixing that width before native extraction.
-        return "CAST(CAST("
-            + expression
-            + " AS DECIMAL(20,0)) AS "
-            + (unsigned
-                ? "UNSIGNED"
-                : "SIGNED")
-            + ")";
+        return $$"""
+            CAST(CAST({{expression}} AS DECIMAL(20,0)) AS {{
+                (unsigned
+                    ? "UNSIGNED"
+                    : "SIGNED")
+            }})
+            """;
     }
 
     internal static (Carrier Kind, Type Wire) Wire(
@@ -733,17 +743,19 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
         var helper = frame.Lease.Context.GetService<ISqlGenerationHelper>();
 
         return MySqlGraphSourceQuery.SqlRootLiteral(
-            "SELECT "
-            + string.Join(
-                ", ",
-                fields.Select(field =>
-                    "p."
-                    + helper.DelimitIdentifier(field.Column)
-                    + " AS "
-                    + helper.DelimitIdentifier(field.Alias)))
-            + " FROM "
-            + helper.DelimitIdentifier(table.Name, table.Schema)
-            + " AS p");
+            $$"""
+            SELECT {{
+                string.Join(
+                    ", ",
+                    fields.Select(field =>
+                        $$"""
+                        p.{{helper.DelimitIdentifier(field.Column)}} AS
+                         {{helper.DelimitIdentifier(field.Alias)}}
+                        """))
+            }} FROM {{
+                helper.DelimitIdentifier(table.Name, table.Schema)
+            }} AS p
+            """);
     }
 
     private static Expression Match(
@@ -755,8 +767,14 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
     {
         Expression match = Expression.Constant(true);
 
-        foreach (var property in MySqlGraphSourceQuery.Locator(source))
+        var locatorProperties = MySqlGraphSourceQuery.Locator(source);
+
+        // WHY: Fold locator and copied-carrier equalities in physical key order without changing query composition.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var propertyIndex = 0; propertyIndex < locatorProperties.Count; propertyIndex++)
         {
+            var property = locatorProperties[propertyIndex];
+
             var carrier = fields.Single(field => ReferenceEquals(field.Origin, property))
                 .Carrier;
 
@@ -779,17 +797,16 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
         IQueryable ordinaryRoot,
         CancellationToken cancellationToken,
         MySqlGraphNativeReadDependency dependency = default
-    ) =>
-        await PointsCoreAsync(
-                frame,
-                definition,
-                source,
-                page,
-                ordinaryRoot,
-                dependency,
-                null,
-                cancellationToken)
-            .ConfigureAwait(false);
+    ) => await PointsCoreAsync(
+            frame,
+            definition,
+            source,
+            page,
+            ordinaryRoot,
+            dependency,
+            null,
+            cancellationToken)
+        .ConfigureAwait(false);
 
     /// <summary>Validates actual current page points without consulting an ordinary transaction snapshot.</summary>
     internal static ValueTask<PointRelation> PointsCurrentAsync(
@@ -846,13 +863,16 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
 
             string Column(
                 IProperty property
-            ) => "p."
-                + MySqlGraphSourceQuery.SqlRootLiteral(
-                    helper.DelimitIdentifier(
-                        currentView is null
-                            ? property.GetColumnName(table)!
-                            : fields.Single(field => ReferenceEquals(field.Origin, property))
-                                .Carrier.Name));
+            ) => $$"""
+                p.{{
+                    MySqlGraphSourceQuery.SqlRootLiteral(
+                        helper.DelimitIdentifier(
+                            currentView is null
+                                ? property.GetColumnName(table)!
+                                : fields.Single(field => ReferenceEquals(field.Origin, property))
+                                    .Carrier.Name))
+                }}
+                """;
 
             for (var row = 0; row < page.Count; row++)
             {
@@ -869,16 +889,16 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
 
                     // WHY: Nested native relations can rename these same parameters during EF preparation.
                     // Indexed placeholders bind each use to EF's actual name after that uniquification.
-                    var placeholder = "{" + parameters.Count.ToString(CultureInfo.InvariantCulture) + "}";
+                    var placeholder = $$"""{{{parameters.Count.ToString(CultureInfo.InvariantCulture)}}}""";
                     parameters.Add(
                         page
                             .ProviderOperand(row, property)
                             .Parameter(property, name));
 
-                    parts[component] = Column(property) + " = " + placeholder;
+                    parts[component] = $$"""{{Column(property)}} = {{placeholder}}""";
                 }
 
-                predicates[row] = "(" + string.Join(" AND ", parts) + ")";
+                predicates[row] = $$"""({{string.Join(" AND ", parts)}})""";
             }
 
             var sql = new StringBuilder("SELECT CAST(CASE ");
@@ -898,8 +918,12 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
                 .Append(
                     MySqlGraphSourceQuery.SqlRootLiteral(helper.DelimitIdentifier(sequence.Name)));
 
-            foreach (var property in locator)
+            // WHY: Append original locator columns and their copied aliases in physical key order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var propertyIndex = 0; propertyIndex < locator.Count; propertyIndex++)
             {
+                var property = locator[propertyIndex];
+
                 var carrier = fields.Single(field => ReferenceEquals(field.Origin, property))
                     .Carrier;
 
@@ -987,8 +1011,7 @@ internal sealed class MySqlGraphDirectQuery : IDisposable
 
     private static GraphQueryException Invalid(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     /// <summary>Names only the fixed native wire projections consumed by the sealed reader.</summary>
     internal enum Carrier { Native, Int64, Text }

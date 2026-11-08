@@ -225,6 +225,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
                 // WHY: These are actual stored before representatives, but user/native aliases still
                 // require the existing native physical comparison before absence may authorize a birth.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < baseline.Rows.Count; index++)
                 {
                     if (await _owner
@@ -245,9 +246,13 @@ internal sealed partial class MySqlGraphWriteProtection
 
             var table = _owner.SourceWitnesses.ModelTable(row.Source.Metadata);
             var parameters = new List<MySqlGraphParameter>();
-            var predicate = table.Match(absence?.Address ?? _owner.LifecycleAddress(row), parameters)
-                + " AND "
-                + table.Match(_owner.LifecycleAddress(row), parameters);
+            var predicate = $$"""
+                {{
+                    table.Match(absence?.Address ?? _owner.LifecycleAddress(row), parameters)
+                }} AND {{
+                    table.Match(_owner.LifecycleAddress(row), parameters)
+                }}
+                """;
 
             RelationalDataReader? reader = null;
             Exception? failure = null;
@@ -258,7 +263,7 @@ internal sealed partial class MySqlGraphWriteProtection
                     .ReadAsync(
                         _owner.Frame.Lease,
                         _owner.Frame.Execution,
-                        "SELECT 1 FROM " + table.Address + " WHERE " + predicate + " LOCK IN SHARE MODE",
+                        $$"""SELECT 1 FROM {{table.Address}} WHERE {{predicate}} LOCK IN SHARE MODE""",
                         parameters,
                         cancellationToken)
                     .ConfigureAwait(false);

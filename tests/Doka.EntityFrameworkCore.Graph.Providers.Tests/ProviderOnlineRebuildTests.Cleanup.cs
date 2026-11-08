@@ -12,8 +12,15 @@ public sealed partial class ProviderOnlineRebuildTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 cases.Add(target.Alias, "rollback");
                 cases.Add(target.Alias, "cancel");
                 cases.Add(target.Alias, "lost-response");
@@ -31,8 +38,8 @@ public sealed partial class ProviderOnlineRebuildTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token, compact: true);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken, compact: true);
         await using var caller = CleanupContext(database, true);
         RequireCompactCleanupTables(caller);
         var changed = false;
@@ -44,15 +51,15 @@ public sealed partial class ProviderOnlineRebuildTests
         await Scope(caller)
             .Maintenance()
             .RebuildOnlineAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
                     await using (var host = CleanupContext(database, true))
                     await using (var transaction = await host.Database.BeginTransactionAsync(
                         phase.RequiredIsolation,
-                        cancellation))
+                        callbackCancellationToken))
                     {
-                        await phase.ExecuteAsync(Scope(host), cancellation);
-                        await transaction.CommitAsync(cancellation);
+                        await phase.ExecuteAsync(Scope(host), callbackCancellationToken);
+                        await transaction.CommitAsync(callbackCancellationToken);
                     }
 
                     if (phase.Kind is GraphRebuildPhaseKind.Cleanup
@@ -60,29 +67,30 @@ public sealed partial class ProviderOnlineRebuildTests
                     {
                         changed = true;
                         await using var writer = CleanupContext(database, true);
-                        await writer.Database.OpenConnectionAsync(cancellation);
-                        var node = await RetiredCompactEndpointAsync(writer, cancellation);
+                        await writer.Database.OpenConnectionAsync(callbackCancellationToken);
+                        var node = await RetiredCompactEndpointAsync(writer, callbackCancellationToken);
                         await using var transaction = await writer.Database.BeginTransactionAsync(
                             ProviderTarget.MutationIsolation,
-                            cancellation);
+                            callbackCancellationToken);
 
                         detached = (await Scope(writer)
                             .Mutations()
                             .Node(node)
-                            .DetachAsync(cancellation)).Outcome;
+                            .DetachAsync(callbackCancellationToken)).Outcome;
 
                         validDuringCleanup = (await Scope(writer)
                             .Maintenance()
-                            .ValidateAsync(cancellation)).IsValid;
+                            .ValidateAsync(callbackCancellationToken)).IsValid;
 
-                        await transaction.CommitAsync(cancellation);
-                        incompleteRetired = (await CleanupStateAsync(database, cancellation, compact: true)).RetiredRows
+                        await transaction.CommitAsync(callbackCancellationToken);
+                        incompleteRetired =
+                            (await CleanupStateAsync(database, callbackCancellationToken, compact: true)).RetiredRows
                             > 0;
                     }
                 },
-                token);
+                cancellationToken);
 
-        var final = await CleanupStateAsync(database, token, compact: true);
+        var final = await CleanupStateAsync(database, cancellationToken, compact: true);
 
         // Assert
         Assert.True(changed);
@@ -101,8 +109,8 @@ public sealed partial class ProviderOnlineRebuildTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var caller = Context(database);
         var batches = new List<(CleanupState Before, CleanupState After)>();
         var validDuringCleanup = false;
@@ -113,18 +121,18 @@ public sealed partial class ProviderOnlineRebuildTests
         await Scope(caller)
             .Maintenance()
             .RebuildOnlineAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
                     if (phase.Kind is not GraphRebuildPhaseKind.Cleanup)
                     {
-                        await ExecuteAsync(database, phase, cancellation);
+                        await ExecuteAsync(database, phase, callbackCancellationToken);
 
                         return;
                     }
 
-                    var before = await CleanupStateAsync(database, cancellation);
-                    await ExecuteAsync(database, phase, cancellation);
-                    var after = await CleanupStateAsync(database, cancellation);
+                    var before = await CleanupStateAsync(database, callbackCancellationToken);
+                    await ExecuteAsync(database, phase, callbackCancellationToken);
+                    var after = await CleanupStateAsync(database, callbackCancellationToken);
                     batches.Add((before, after));
 
                     if (batches.Count == 1)
@@ -132,33 +140,35 @@ public sealed partial class ProviderOnlineRebuildTests
                         await using var writer = Context(database);
                         await using var transaction = await writer.Database.BeginTransactionAsync(
                             ProviderTarget.MutationIsolation,
-                            cancellation);
+                            callbackCancellationToken);
 
                         await Scope(writer)
                             .Mutations()
                             .Edge(20L)
-                            .RemoveAsync(cancellation);
+                            .RemoveAsync(callbackCancellationToken);
 
                         await Scope(writer)
                             .Mutations()
-                            .AddNamedEdgeAsync(500L, new EdgeInput<long>(1, 80), cancellation);
+                            .AddNamedEdgeAsync(500L, new EdgeInput<long>(1, 80), callbackCancellationToken);
 
-                        var changed = await writer.Edges.SingleAsync(row => row.Id == 30, cancellation);
+                        var changed = await writer.Edges.SingleAsync(row => row.Id == 30, callbackCancellationToken);
                         changed.Target = 75;
-                        hostSaved = await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync, cancellation);
+                        hostSaved = await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync,
+                            callbackCancellationToken);
+
                         validDuringCleanup = (await Scope(writer)
                             .Maintenance()
-                            .ValidateAsync(cancellation)).IsValid;
+                            .ValidateAsync(callbackCancellationToken)).IsValid;
 
                         readDuringCleanup = await Scope(writer)
-                            .CanReachAsync(1, 80, cancellation);
+                            .CanReachAsync(1, 80, callbackCancellationToken);
 
-                        await transaction.CommitAsync(cancellation);
+                        await transaction.CommitAsync(callbackCancellationToken);
                     }
                 },
-                token);
+                cancellationToken);
 
-        var final = await CleanupStateAsync(database, token);
+        var final = await CleanupStateAsync(database, cancellationToken);
 
         // Assert
         Assert.True(batches.Count >= 3);
@@ -188,9 +198,9 @@ public sealed partial class ProviderOnlineRebuildTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        using var forward = CancellationTokenSource.CreateLinkedTokenSource(token);
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var forward = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var caller = Context(database);
         var lost = new InvalidOperationException("A committed cleanup response was lost.");
         var cleanupCount = 0;
@@ -201,31 +211,43 @@ public sealed partial class ProviderOnlineRebuildTests
         var failure = await Record.ExceptionAsync(() => Scope(caller)
             .Maintenance()
             .RebuildOnlineAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
                     if (phase.Kind is GraphRebuildPhaseKind.Cleanup
                         && ++cleanupCount == 2
                         && scenario == "rollback")
                     {
+                        // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer
+                        // resource is disposed.
+                        // ReSharper disable once AccessToDisposedClosure
                         await using var host = Context(database);
                         await using var transaction = await host.Database.BeginTransactionAsync(
                             phase.RequiredIsolation,
-                            cancellation);
+                            callbackCancellationToken);
 
-                        await phase.ExecuteAsync(Scope(host), cancellation);
-                        await transaction.RollbackAsync(cancellation);
+                        await phase.ExecuteAsync(Scope(host), callbackCancellationToken);
+                        await transaction.RollbackAsync(callbackCancellationToken);
 
                         return;
                     }
 
-                    await ExecuteAsync(database, phase, cancellation);
+                    // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer resource
+                    // is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
+                    await ExecuteAsync(database, phase, callbackCancellationToken);
 
                     if (phase.Kind is GraphRebuildPhaseKind.Cleanup)
                     {
-                        committed = await CleanupStateAsync(database, cancellation);
+                        // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer
+                        // resource is disposed.
+                        // ReSharper disable once AccessToDisposedClosure
+                        committed = await CleanupStateAsync(database, callbackCancellationToken);
 
                         if (scenario == "cancel")
                         {
+                            // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer
+                            // resource is disposed.
+                            // ReSharper disable once AccessToDisposedClosure
                             forward.Cancel();
                         }
 
@@ -237,26 +259,28 @@ public sealed partial class ProviderOnlineRebuildTests
                 },
                 forward.Token));
 
-        var interrupted = await CleanupStateAsync(database, token);
+        var interrupted = await CleanupStateAsync(database, cancellationToken);
         var pending = await Scope(caller)
             .Maintenance()
-            .InspectOnlineRebuildAsync(token);
+            .InspectOnlineRebuildAsync(cancellationToken);
 
         var recovered = await Scope(caller)
             .Maintenance()
             .RecoverOnlineRebuildAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
                     recoveryCount++;
-                    await ExecuteAsync(database, phase, cancellation);
+                    await ExecuteAsync(database, phase, callbackCancellationToken);
                 },
-                token);
+                cancellationToken);
 
-        var final = await CleanupStateAsync(database, token);
-        await using var read = await caller.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, token);
+        var final = await CleanupStateAsync(database, cancellationToken);
+        await using var read =
+            await caller.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken);
+
         var valid = (await Scope(caller)
             .Maintenance()
-            .ValidateAsync(token)).IsValid;
+            .ValidateAsync(cancellationToken)).IsValid;
 
         // Assert
         Assert.NotNull(failure);
@@ -291,12 +315,12 @@ public sealed partial class ProviderOnlineRebuildTests
 
     private static async Task<CleanupState> CleanupStateAsync(
         ProviderDatabase database,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool compact = false
     )
     {
         await using var host = CleanupContext(database, compact);
-        await host.Database.OpenConnectionAsync(token);
+        await host.Database.OpenConnectionAsync(cancellationToken);
         var sql = host.GetService<ISqlGenerationHelper>();
         var tables = CleanupTables(host);
         var scope = tables.Single(table => table.Name == "OnlineAdjacencyScope");
@@ -306,21 +330,23 @@ public sealed partial class ProviderOnlineRebuildTests
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "SELECT "
-            + string.Join(
-                ",",
-                s_expectedProviderOnlineRebuildCleanup1
-                    .Select(sql.DelimitIdentifier))
-            + " FROM "
-            + scopeName;
+        command.CommandText = $$"""
+            SELECT {{
+                string.Join(
+                    ",",
+                    s_expectedProviderOnlineRebuildCleanup1
+                        .Select(sql.DelimitIdentifier))
+            }}
+            FROM {{scopeName}}
+            """;
 
         ulong active;
         byte phase;
         ulong revision;
 
-        await using (var reader = await command.ExecuteReaderAsync(token))
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {
-            if (!await reader.ReadAsync(token))
+            if (!await reader.ReadAsync(cancellationToken))
             {
                 throw new InvalidOperationException("The seeded cleanup scope must have one durable owner.");
             }
@@ -339,17 +365,14 @@ public sealed partial class ProviderOnlineRebuildTests
                 continue;
             }
 
-            command.CommandText = "SELECT COUNT(*) FROM "
-                + sql.DelimitIdentifier(table.Name, table.Schema)
-                + " WHERE "
-                + sql.DelimitIdentifier("Generation")
-                + " <> (SELECT "
-                + sql.DelimitIdentifier("ActiveGeneration")
-                + " FROM "
-                + scopeName
-                + ")";
+            command.CommandText = $$"""
+                SELECT COUNT(*)
+                FROM {{sql.DelimitIdentifier(table.Name, table.Schema)}}
+                WHERE {{sql.DelimitIdentifier("Generation")}} <> (SELECT {{sql.DelimitIdentifier("ActiveGeneration")}}
+                FROM {{scopeName}})
+                """;
 
-            rows += Convert.ToInt64(await command.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+            rows += Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
         }
 
         return new CleanupState(active, phase, revision, rows);
@@ -358,7 +381,7 @@ public sealed partial class ProviderOnlineRebuildTests
     /// <summary>Selects an actual remaining retired dependency rather than assuming allocator order.</summary>
     private static async Task<long> RetiredCompactEndpointAsync(
         OnlineContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sql = host.GetService<ISqlGenerationHelper>();
@@ -369,44 +392,28 @@ public sealed partial class ProviderOnlineRebuildTests
 
         string Map(
             string column
-        ) => "m." + sql.DelimitIdentifier(column);
+        ) => $$"""m.{{sql.DelimitIdentifier(column)}}""";
 
         string Arc(
             string column
-        ) => "a." + sql.DelimitIdentifier(column);
+        ) => $$"""a.{{sql.DelimitIdentifier(column)}}""";
 
         await using var command = host
             .Database
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "SELECT MIN("
-            + Map("N0")
-            + ") FROM "
-            + sql.DelimitIdentifier(map.Name, map.Schema)
-            + " m INNER JOIN "
-            + sql.DelimitIdentifier(arc.Name, arc.Schema)
-            + " a ON "
-            + Map("Generation")
-            + " = "
-            + Arc("Generation")
-            + " AND ("
-            + Map("Node")
-            + " = "
-            + Arc("FromNode")
-            + " OR "
-            + Map("Node")
-            + " = "
-            + Arc("ToNode")
-            + ") WHERE "
-            + Map("Generation")
-            + " <> (SELECT "
-            + sql.DelimitIdentifier("ActiveGeneration")
-            + " FROM "
-            + sql.DelimitIdentifier(scope.Name, scope.Schema)
-            + ")";
+        command.CommandText = $$"""
+            SELECT MIN({{Map("N0")}})
+            FROM {{sql.DelimitIdentifier(map.Name, map.Schema)}} m
+            INNER JOIN {{sql.DelimitIdentifier(arc.Name, arc.Schema)}} a
+            ON {{Map("Generation")}} = {{Arc("Generation")}}
+            AND ({{Map("Node")}} = {{Arc("FromNode")}} OR {{Map("Node")}} = {{Arc("ToNode")}})
+            WHERE {{Map("Generation")}} <> (SELECT {{sql.DelimitIdentifier("ActiveGeneration")}}
+            FROM {{sql.DelimitIdentifier(scope.Name, scope.Schema)}})
+            """;
 
-        var actual = await command.ExecuteScalarAsync(token);
+        var actual = await command.ExecuteScalarAsync(cancellationToken);
 
         if (actual is null or DBNull)
         {

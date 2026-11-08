@@ -353,15 +353,14 @@ public sealed class GraphMutationRegistrationTests
     private static GraphOptionsExtension Select(
         GraphOptionsExtension original,
         Type? mutationType
-    ) =>
-        new(
-            original.ProviderPolicyType,
-            original.QueryDefaults,
-            original.QueryLimits,
-            original.QueryExecutorType,
-            original.NativeConventionType,
-            original.ReferenceProviderType,
-            mutationType);
+    ) => new(
+        original.ProviderPolicyType,
+        original.QueryDefaults,
+        original.QueryLimits,
+        original.QueryExecutorType,
+        original.NativeConventionType,
+        original.ReferenceProviderType,
+        mutationType);
 
     /// <summary>
     /// Provides an unrelated closed type with matching provider text and no productive implementation.

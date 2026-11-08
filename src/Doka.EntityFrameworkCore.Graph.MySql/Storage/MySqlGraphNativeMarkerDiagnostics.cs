@@ -65,16 +65,14 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
         EventData eventData,
         bool diagnosticSourceEnabled,
         bool simpleLogEnabled
-    ) =>
-        Original.DispatchEventData(definition, eventData, diagnosticSourceEnabled, simpleLogEnabled);
+    ) => Original.DispatchEventData(definition, eventData, diagnosticSourceEnabled, simpleLogEnabled);
 
     /// <inheritdoc />
     public bool NeedsEventData(
         EventDefinitionBase definition,
         out bool diagnosticSourceEnabled,
         out bool simpleLogEnabled
-    ) =>
-        Original.NeedsEventData(definition, out diagnosticSourceEnabled, out simpleLogEnabled);
+    ) => Original.NeedsEventData(definition, out diagnosticSourceEnabled, out simpleLogEnabled);
 
     /// <inheritdoc />
     public bool NeedsEventData<TInterceptor>(
@@ -125,8 +123,7 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     /// <summary>Owns final aggregate evidence for exactly one synchronous or asynchronous marker call.</summary>
     internal sealed class MarkerCall : IDisposable
@@ -303,16 +300,14 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
             DbConnection connection,
             TransactionStartingEventData eventData,
             InterceptionResult<DbTransaction> result
-        ) =>
-            _inner.TransactionStarting(connection, eventData, result);
+        ) => _inner.TransactionStarting(connection, eventData, result);
 
         /// <inheritdoc />
         public override DbTransaction TransactionStarted(
             DbConnection connection,
             TransactionEndEventData eventData,
             DbTransaction result
-        ) =>
-            _inner.TransactionStarted(connection, eventData, result);
+        ) => _inner.TransactionStarted(connection, eventData, result);
 
         /// <inheritdoc />
         public override ValueTask<InterceptionResult<DbTransaction>> TransactionStartingAsync(
@@ -320,8 +315,7 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
             TransactionStartingEventData eventData,
             InterceptionResult<DbTransaction> result,
             CancellationToken cancellationToken
-        ) =>
-            _inner.TransactionStartingAsync(connection, eventData, result, cancellationToken);
+        ) => _inner.TransactionStartingAsync(connection, eventData, result, cancellationToken);
 
         /// <inheritdoc />
         public override ValueTask<DbTransaction> TransactionStartedAsync(
@@ -329,16 +323,14 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
             TransactionEndEventData eventData,
             DbTransaction result,
             CancellationToken cancellationToken
-        ) =>
-            _inner.TransactionStartedAsync(connection, eventData, result, cancellationToken);
+        ) => _inner.TransactionStartedAsync(connection, eventData, result, cancellationToken);
 
         /// <inheritdoc />
         public override DbTransaction TransactionUsed(
             DbConnection connection,
             TransactionEventData eventData,
             DbTransaction result
-        ) =>
-            _inner.TransactionUsed(connection, eventData, result);
+        ) => _inner.TransactionUsed(connection, eventData, result);
 
         /// <inheritdoc />
         public override ValueTask<DbTransaction> TransactionUsedAsync(
@@ -346,23 +338,20 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
             TransactionEventData eventData,
             DbTransaction result,
             CancellationToken cancellationToken
-        ) =>
-            _inner.TransactionUsedAsync(connection, eventData, result, cancellationToken);
+        ) => _inner.TransactionUsedAsync(connection, eventData, result, cancellationToken);
 
         /// <inheritdoc />
         public override InterceptionResult TransactionCommitting(
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result
-        ) =>
-            _inner.TransactionCommitting(transaction, eventData, result);
+        ) => _inner.TransactionCommitting(transaction, eventData, result);
 
         /// <inheritdoc />
         public override void TransactionCommitted(
             DbTransaction transaction,
             TransactionEndEventData eventData
-        ) =>
-            _inner.TransactionCommitted(transaction, eventData);
+        ) => _inner.TransactionCommitted(transaction, eventData);
 
         /// <inheritdoc />
         public override ValueTask<InterceptionResult> TransactionCommittingAsync(
@@ -370,31 +359,27 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
             TransactionEventData eventData,
             InterceptionResult result,
             CancellationToken cancellationToken
-        ) =>
-            _inner.TransactionCommittingAsync(transaction, eventData, result, cancellationToken);
+        ) => _inner.TransactionCommittingAsync(transaction, eventData, result, cancellationToken);
 
         /// <inheritdoc />
         public override Task TransactionCommittedAsync(
             DbTransaction transaction,
             TransactionEndEventData eventData,
             CancellationToken cancellationToken
-        ) =>
-            _inner.TransactionCommittedAsync(transaction, eventData, cancellationToken);
+        ) => _inner.TransactionCommittedAsync(transaction, eventData, cancellationToken);
 
         /// <inheritdoc />
         public override InterceptionResult TransactionRollingBack(
             DbTransaction transaction,
             TransactionEventData eventData,
             InterceptionResult result
-        ) =>
-            _inner.TransactionRollingBack(transaction, eventData, result);
+        ) => _inner.TransactionRollingBack(transaction, eventData, result);
 
         /// <inheritdoc />
         public override void TransactionRolledBack(
             DbTransaction transaction,
             TransactionEndEventData eventData
-        ) =>
-            _inner.TransactionRolledBack(transaction, eventData);
+        ) => _inner.TransactionRolledBack(transaction, eventData);
 
         /// <inheritdoc />
         public override ValueTask<InterceptionResult> TransactionRollingBackAsync(
@@ -402,16 +387,14 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
             TransactionEventData eventData,
             InterceptionResult result,
             CancellationToken cancellationToken
-        ) =>
-            _inner.TransactionRollingBackAsync(transaction, eventData, result, cancellationToken);
+        ) => _inner.TransactionRollingBackAsync(transaction, eventData, result, cancellationToken);
 
         /// <inheritdoc />
         public override Task TransactionRolledBackAsync(
             DbTransaction transaction,
             TransactionEndEventData eventData,
             CancellationToken cancellationToken
-        ) =>
-            _inner.TransactionRolledBackAsync(transaction, eventData, cancellationToken);
+        ) => _inner.TransactionRolledBackAsync(transaction, eventData, cancellationToken);
 
         /// <inheritdoc />
         public override InterceptionResult CreatingSavepoint(
@@ -756,16 +739,14 @@ internal sealed class MySqlGraphNativeMarkerDiagnostics
         public override void TransactionFailed(
             DbTransaction transaction,
             TransactionErrorEventData eventData
-        ) =>
-            _inner.TransactionFailed(transaction, eventData);
+        ) => _inner.TransactionFailed(transaction, eventData);
 
         /// <inheritdoc />
         public override Task TransactionFailedAsync(
             DbTransaction transaction,
             TransactionErrorEventData eventData,
             CancellationToken cancellationToken
-        ) =>
-            _inner.TransactionFailedAsync(transaction, eventData, cancellationToken);
+        ) => _inner.TransactionFailedAsync(transaction, eventData, cancellationToken);
 
         private static async ValueTask<InterceptionResult> BeforeAsync(
             ValueTask<InterceptionResult> pending,

@@ -20,6 +20,8 @@ internal static partial class MySqlGraphEdgeWriter
 
         try
         {
+            // WHY: Inspect each declared edge source in definition order before selecting native mutation support.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < binding.Descriptor.Sources.Count; index++)
             {
                 var source = binding.Descriptor.Sources[index];
@@ -91,13 +93,12 @@ internal static partial class MySqlGraphEdgeWriter
         )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphMutationBoundaryRunner.RunAsync(
-            new AddUnit<TGraphKey, TNodeKey, TEdgeKey>(
-                request,
-                null,
-                cancellationToken),
-            cancellationToken);
+        where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
+        new AddUnit<TGraphKey, TNodeKey, TEdgeKey>(
+            request,
+            null,
+            cancellationToken),
+        cancellationToken);
 
     /// <summary>Runs a typed ensure with one actual input object and explicitly declared assignments.</summary>
     internal static Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>
@@ -107,13 +108,12 @@ internal static partial class MySqlGraphEdgeWriter
         )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphMutationBoundaryRunner.RunAsync(
-            new AddUnit<TGraphKey, TNodeKey, TEdgeKey>(
-                request.Operation,
-                new GraphMutationValues.Input<TData>(request.Mapping, request.Values),
-                cancellationToken),
-            cancellationToken);
+        where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
+        new AddUnit<TGraphKey, TNodeKey, TEdgeKey>(
+            request.Operation,
+            new GraphMutationValues.Input<TData>(request.Mapping, request.Values),
+            cancellationToken),
+        cancellationToken);
 
     /// <summary>Runs removal through the same original/derived boundary and exact no-op checks.</summary>
     internal static Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>>
@@ -123,12 +123,11 @@ internal static partial class MySqlGraphEdgeWriter
         )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphMutationBoundaryRunner.RunAsync(
-            new RemoveUnit<TGraphKey, TNodeKey, TEdgeKey>(
-                request,
-                cancellationToken),
-            cancellationToken);
+        where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
+        new RemoveUnit<TGraphKey, TNodeKey, TEdgeKey>(
+            request,
+            cancellationToken),
+        cancellationToken);
 
     /// <summary>Verifies actual physical withdrawal rather than trusting an interceptor's affected count.</summary>
     private static async ValueTask RequireDeletedAsync(
@@ -152,7 +151,7 @@ internal static partial class MySqlGraphEdgeWriter
                 .ReadAsync(
                     protection.Frame.Lease,
                     protection.Frame.Execution,
-                    "SELECT 1 FROM " + table.Address + " WHERE " + predicate + " LOCK IN SHARE MODE",
+                    $$"""SELECT 1 FROM {{table.Address}} WHERE {{predicate}} LOCK IN SHARE MODE""",
                     parameters,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -193,8 +192,7 @@ internal static partial class MySqlGraphEdgeWriter
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     private static GraphQueryException UnprotectedDomain() => new(
         GraphQueryFailureReason.UnsupportedCombination,
@@ -258,7 +256,7 @@ internal static partial class MySqlGraphEdgeWriter
             MySqlGraphMutationScope scope,
             MySqlGraphMutationBoundary boundary,
             MySqlGraphMutationWitness witness,
-            CancellationToken cleanupToken
+            CancellationToken cleanupCancellationToken
         )
         {
             witness.RequireFor(scope);
@@ -272,7 +270,7 @@ internal static partial class MySqlGraphEdgeWriter
             var proof = SourceGuard is null
                 ? MySqlGraphMutationReconciliation.NoTouchedState
                 : await SourceGuard
-                    .ReconcileRollbackAsync(scope, boundary, witness, cleanupToken)
+                    .ReconcileRollbackAsync(scope, boundary, witness, cleanupCancellationToken)
                     .ConfigureAwait(false);
 
             var protection = Protection?.ReconcileRollback() ?? MySqlGraphProtectionRollback.Unverified;
@@ -583,6 +581,9 @@ internal static partial class MySqlGraphEdgeWriter
             var affected = new List<MySqlGraphNativeProofGuard.Observation>();
             var seen = new HashSet<MySqlGraphNativeProofGuard.Observation>(ReferenceEqualityComparer.Instance);
 
+            // WHY: RequireAffectedAsync walks selection.DomainBindings in stored order, completing each native
+            // operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < selection.DomainBindings.Count; index++)
             {
                 var binding = selection.DomainBindings[index];
@@ -590,6 +591,9 @@ internal static partial class MySqlGraphEdgeWriter
                 var key = MySqlGraphProjection.Compose(binding.Dependency.DomainKey, components);
                 var matched = false;
 
+                // WHY: RequireAffectedAsync walks guard.Observations in stored order, completing each native
+                // operation before advancing.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var observationIndex = 0; observationIndex < guard.Observations.Count; observationIndex++)
                 {
                     var observation = guard.Observations[observationIndex];
@@ -726,6 +730,9 @@ internal static partial class MySqlGraphEdgeWriter
             GraphSourceDescriptor? selected = null;
             MySqlGraphWriteProtection.CreationAddress? creation = null;
 
+            // WHY: ExecuteAsync walks Binding.Descriptor.Sources in stored order, completing each native operation
+            // before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < Binding.Descriptor.Sources.Count; index++)
             {
                 var source = Binding.Descriptor.Sources[index];
@@ -831,7 +838,7 @@ internal static partial class MySqlGraphEdgeWriter
                         0,
                         GraphDirectEdgeChangeKind.Added,
                         receipt.Edge),
-                    operationToken: cancellationToken)
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
             return receipt;
@@ -1009,6 +1016,8 @@ internal static partial class MySqlGraphEdgeWriter
             var locator = MySqlGraphSourceQuery.Locator(original.Source);
             var address = new Dictionary<IProperty, object?>(locator.Count);
 
+            // WHY: ExecuteAsync appends locator entries directly in their existing traversal order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < locator.Count; index++)
             {
                 address.Add(locator[index], original.Value(locator[index]));
@@ -1045,7 +1054,7 @@ internal static partial class MySqlGraphEdgeWriter
                             0,
                             GraphDirectEdgeChangeKind.Removed,
                             edge),
-                        operationToken: cancellationToken)
+                        operationCancellationToken: cancellationToken)
                     .ConfigureAwait(false);
             }
 

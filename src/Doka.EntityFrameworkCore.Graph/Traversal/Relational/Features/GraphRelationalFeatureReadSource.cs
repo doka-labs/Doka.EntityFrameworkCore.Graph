@@ -31,14 +31,12 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
         GraphSourceDescriptor source,
         IGraphFeaturePage<TNodeKey> parents,
         IReadOnlyList<GraphRoleDescriptor> roles
-    ) =>
-        OpenOwned(source, RequirePage(parents), roles);
+    ) => OpenOwned(source, RequirePage(parents), roles);
 
     IGraphFeatureCursor<TNodeKey> IGraphFeatureReadSource<TNodeKey>.OpenOwnedRecurrences(
         GraphSourceDescriptor source,
         IGraphFeaturePage<TNodeKey> parents
-    ) =>
-        OpenOwnedRecurrences(source, RequirePage(parents));
+    ) => OpenOwnedRecurrences(source, RequirePage(parents));
 
     IGraphFeatureCursor<TNodeKey> IGraphFeatureReadSource<TNodeKey>.OpenNode(
         TNodeKey key,
@@ -52,8 +50,7 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
         IReadOnlyList<GraphRoleDescriptor> roles,
         TNodeKey current,
         GraphTraversalDirection direction
-    ) =>
-        OpenTargets(RequirePage(edges), nodes, roles, current, direction);
+    ) => OpenTargets(RequirePage(edges), nodes, roles, current, direction);
 
     /// <summary>Reads every participating original of one actual source in bounded native pages.</summary>
     internal Cursor Open(
@@ -333,8 +330,7 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
 
         if (parents.Source.Kind is GraphSourceKind.Edge
             && !_request.Binding.Descriptor.IsMultigraph
-            && key.Components.Count == 1
-            && key.Components[0].Path.Count == 0)
+            && key.Components is [{ Path.Count: 0 }])
         {
             // WHY: An opaque converted simple key has no SQL inverse. Bind all actual projected
             // parent witnesses in one bounded native predicate through that child's own converter.
@@ -426,16 +422,22 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
         var closure = GraphSourceScope.RequiredSources(_request.Binding.Descriptor, source);
         var dependencies = new GraphRelationalSourceDependencies(_session.Context.Model);
 
+        // WHY: Keep ordered index access to qualify frozen source dependencies and roles in their stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < closure.Count; sourceIndex++)
         {
             var entities = GraphRelationalSourceDependencies.CollectSource(closure[sourceIndex]);
 
+            // WHY: Keep ordered index access to qualify frozen source dependencies and roles in their stored order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var entityIndex = 0; entityIndex < entities.Count; entityIndex++)
             {
                 dependencies.Add(entities[entityIndex]);
             }
         }
 
+        // WHY: Keep ordered index access to qualify frozen source dependencies and roles in their stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var roleIndex = 0; roleIndex < roles.Count; roleIndex++)
         {
             dependencies.Visit(roles[roleIndex].Expression);
@@ -462,6 +464,8 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
         await QualifyKeyAsync(source.TargetKey, cancellationToken)
             .ConfigureAwait(false);
 
+        // WHY: Keep ordered index access to qualify frozen source dependencies and roles in their stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var roleIndex = 0; roleIndex < source.Roles.Count; roleIndex++)
         {
             await QualifyKeyAsync(source.Roles[roleIndex].KeyBinding, cancellationToken)
@@ -472,7 +476,7 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
 
         async ValueTask QualifyKeyAsync(
             GraphKeyDescriptor? key,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             if (key is null)
@@ -480,13 +484,15 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
                 return;
             }
 
+            // WHY: Keep ordered index access to qualify frozen source dependencies and roles in their stored order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < key.Components.Count; index++)
             {
                 _ = await _session
                     .QualifyWorkspaceCoordinateAsync(
                         _request.Binding.Descriptor,
                         key.Components[index],
-                        operationToken)
+                        operationCancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -678,6 +684,9 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
     {
         Expression match = Expression.Constant(false);
 
+        // WHY: Build admitted address alternatives by index in their existing left-associated expression shape.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < candidates.Count; index++)
         {
             match = Expression.OrElse(match, Address(row, ownerOrdinal, locator, candidates[index]));
@@ -707,6 +716,8 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
                     Expression.Quote(Expression.Lambda(ownerOrdinal, parameter))))
             : root;
 
+        // WHY: Keep ordered index access to apply physical locator ordering in its existing coordinate order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < locator.Count; index++)
         {
             var value = GraphRelationalProjection.Property(row, locator[index]);
@@ -774,8 +785,7 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
 
     private static GraphQueryException Invalid(
         string message
-    ) =>
-        new(GraphQueryFailureReason.InvalidRequest, message);
+    ) => new(GraphQueryFailureReason.InvalidRequest, message);
 
     private static GraphQueryException Changed() => new(
         GraphQueryFailureReason.SessionChanged,
@@ -931,9 +941,8 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
         async ValueTask<IGraphFeaturePage<TNodeKey>?> IGraphFeatureCursor<TNodeKey>.ReadAsync(
             int maximum,
             CancellationToken cancellationToken
-        ) =>
-            await ReadAsync(maximum, cancellationToken)
-                .ConfigureAwait(false);
+        ) => await ReadAsync(maximum, cancellationToken)
+            .ConfigureAwait(false);
 
         public void Dispose()
         {

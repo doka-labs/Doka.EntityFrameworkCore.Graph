@@ -12,7 +12,7 @@ public sealed partial class GraphReachabilityBackendTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             installed
@@ -20,11 +20,13 @@ public sealed partial class GraphReachabilityBackendTests
                 : NativeGraphDefinitions.ConfigureScalar,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedLargeAsync(database, installed, token);
+        await SeedLargeAsync(database, installed, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var reports = new List<ComparisonObservation>();
         var hops = -1;
         var options = new GraphQueryOptions
@@ -50,7 +52,7 @@ public sealed partial class GraphReachabilityBackendTests
                     CompositeNode(LastDeepNode),
                     true,
                     strategy,
-                    token));
+                    cancellationToken));
 
             reports.Add(
                 await CompareAsync(
@@ -60,7 +62,7 @@ public sealed partial class GraphReachabilityBackendTests
                     CompositeNode(9999),
                     false,
                     strategy,
-                    token));
+                    cancellationToken));
 
             reports.Add(
                 await CompareAsync(
@@ -70,7 +72,7 @@ public sealed partial class GraphReachabilityBackendTests
                     CompositeNode(MergeNode),
                     true,
                     strategy,
-                    token));
+                    cancellationToken));
 
             if (strategy == "bidirectional")
             {
@@ -79,7 +81,7 @@ public sealed partial class GraphReachabilityBackendTests
                     .PathsBetween(
                         CompositeNode(1),
                         CompositeNode(LastDeepNode))
-                    .ShortestAsync(token)).Path!.Count;
+                    .ShortestAsync(cancellationToken)).Path!.Count;
             }
         }
         else
@@ -97,7 +99,7 @@ public sealed partial class GraphReachabilityBackendTests
                     LastDeepNode,
                     true,
                     strategy,
-                    token));
+                    cancellationToken));
 
             reports.Add(
                 await CompareAsync(
@@ -107,7 +109,7 @@ public sealed partial class GraphReachabilityBackendTests
                     9999L,
                     false,
                     strategy,
-                    token));
+                    cancellationToken));
 
             reports.Add(
                 await CompareAsync(
@@ -117,19 +119,21 @@ public sealed partial class GraphReachabilityBackendTests
                     MergeNode,
                     true,
                     strategy,
-                    token));
+                    cancellationToken));
 
             if (strategy == "bidirectional")
             {
                 hops = (await graph
                         .WithQueryOptions(options)
                         .PathsBetween(1L, LastDeepNode)
-                        .ShortestAsync(token))
+                        .ShortestAsync(cancellationToken))
                     .Path!.Count;
             }
         }
 
         // Assert
+        // WHY: Assert native pair-proof reports in their captured scenario-list order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < reports.Count; index++)
         {
             var report = reports[index];

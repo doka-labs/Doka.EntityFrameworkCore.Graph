@@ -10,8 +10,7 @@ internal static class GraphMutationOldView
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        delta.SourcePredicate is null
+        where TEdgeKey : notnull => delta.SourcePredicate is null
         && selection.Kind is GraphSetKind.Connections
         && selection.Anchors.Count == 0
         && selection.NodePredicates.Count == 0

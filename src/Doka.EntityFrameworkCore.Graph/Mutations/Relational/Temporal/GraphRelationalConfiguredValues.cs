@@ -51,6 +51,9 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
         _windows.Dispose();
         _recurrences.Dispose();
 
+        // WHY: Release exception captures by index while threading the first cleanup failure through every release.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < _exceptions.Count; index++)
         {
             failure = GraphReadCleanup.Capture(_exceptions[index], failure);
@@ -62,6 +65,8 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
         {
             _zones = null;
 
+            // WHY: Release each retained zone while threading the cleanup failure before clearing the owner dictionary.
+            // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
             foreach (var zone in zones.Values)
             {
                 failure = zone.Release(failure);
@@ -99,7 +104,7 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
     internal static async ValueTask<GraphRelationalConfiguredValues> ReadAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow owner,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var result = new GraphRelationalConfiguredValues(store, owner);
@@ -107,7 +112,7 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
         try
         {
             await result
-                .ReadAvailabilityAsync(token)
+                .ReadAvailabilityAsync(cancellationToken)
                 .ConfigureAwait(false);
 
             return result;
@@ -124,7 +129,7 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
     internal static async ValueTask ValidateOwnerAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow owner,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (owner.Source.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode or GraphSourceKind.Edge))
@@ -135,8 +140,7 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
         }
 
         if (!HasValues(owner.Source)
-            && !store.Binding.Descriptor.Sources.Any(source =>
-                source.OwnerPath == owner.Source.Path))
+            && store.Binding.Descriptor.Sources.All(source => source.OwnerPath != owner.Source.Path))
         {
             return;
         }
@@ -148,7 +152,7 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
             .ToArray();
 
         using var values = await GraphTemporalRoleValues
-            .ReadAsync(store, owner, roles, token)
+            .ReadAsync(store, owner, roles, cancellationToken)
             .ConfigureAwait(false);
 
         for (var index = 0; index < roles.Length; index++)
@@ -160,7 +164,7 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
                 continue;
             }
 
-            store.Execution.Checkpoint(token);
+            store.Execution.Checkpoint(cancellationToken);
             store.Execution.AcquireTransition();
 
             try
@@ -186,11 +190,11 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
 
         try
         {
-            using var snapshot = await ReadAsync(store, owner, token)
+            using var snapshot = await ReadAsync(store, owner, cancellationToken)
                 .ConfigureAwait(false);
 
             await snapshot
-                .ValidateProfilesAsync(token)
+                .ValidateProfilesAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (GraphTimeException error) when (IsStoredTimeFailure(error))
@@ -210,12 +214,17 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
     internal ValueTask<bool> RelatesAsync(
         GraphWindowSet input,
         bool covers,
-        CancellationToken token
-    )
-        => GraphTemporalCoverage.RelatesAsync(Windows, _recurrences, input, covers, _store.Execution, token);
+        CancellationToken cancellationToken
+    ) => GraphTemporalCoverage.RelatesAsync(
+        Windows,
+        _recurrences,
+        input,
+        covers,
+        _store.Execution,
+        cancellationToken);
 
     private async ValueTask ReadAvailabilityAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var source = _owner.Source;
@@ -238,7 +247,7 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
                 : [start, end!, presence];
 
             using var values = await GraphTemporalRoleValues
-                .ReadAsync(_store, _owner, roles, token)
+                .ReadAsync(_store, _owner, roles, cancellationToken)
                 .ConfigureAwait(false);
 
             if (presence is null
@@ -257,12 +266,12 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
         {
             if (child.Kind is GraphSourceKind.Window)
             {
-                await ReadWindowsAsync(child, _owner, _windows, token)
+                await ReadWindowsAsync(child, _owner, _windows, cancellationToken)
                     .ConfigureAwait(false);
             }
             else if (child.Kind is GraphSourceKind.Recurrence)
             {
-                await ReadRecurrencesAsync(child, token)
+                await ReadRecurrencesAsync(child, cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -272,7 +281,7 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
         GraphSourceDescriptor source,
         GraphRelationalMutationRow owner,
         GraphRetainedValueBuffer<GraphTimeWindow> windows,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var roles = source
@@ -281,15 +290,20 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
             .ToArray();
 
         await foreach (var row in GraphTemporalRows
-            .ReadOwnedAsync(_store, source, owner, token)
+            .ReadOwnedAsync(_store, source, owner, cancellationToken)
+
+            // WHY: ReadOwnedAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             using (row)
             using (var values = await GraphTemporalRoleValues
-                .ReadAsync(_store, row, roles, token)
+                .ReadAsync(_store, row, roles, cancellationToken)
                 .ConfigureAwait(false))
             {
-                _store.Execution.Checkpoint(token);
+                _store.Execution.Checkpoint(cancellationToken);
                 _store.Execution.AcquireTransition();
                 windows.Add(
                     _policy.NormalizeWindow(
@@ -302,13 +316,18 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
 
     private async ValueTask ReadRecurrencesAsync(
         GraphSourceDescriptor source,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var read = source.Roles.Single(role => role.Kind is GraphRoleKind.RecurrenceRead);
 
         await foreach (var row in GraphTemporalRows
-            .ReadOwnedAsync(_store, source, _owner, token)
+            .ReadOwnedAsync(_store, source, _owner, cancellationToken)
+
+            // WHY: ReadOwnedAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             using (row)
@@ -317,10 +336,10 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
                     _store,
                     row,
                     [read, GraphRelationalFeatureDecoding.RecurrenceClearTest(source)],
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false))
             {
-                _store.Execution.Checkpoint(token);
+                _store.Execution.Checkpoint(cancellationToken);
                 _store.Execution.AcquireTransition();
 
                 if (values.Values[1] is true)
@@ -344,12 +363,12 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
                 foreach (var exception in Children(source)
                     .Where(child => child.Kind is GraphSourceKind.Window))
                 {
-                    await ReadWindowsAsync(exception, row, cuts, token)
+                    await ReadWindowsAsync(exception, row, cuts, cancellationToken)
                         .ConfigureAwait(false);
                 }
 
                 var rule = values.Values[0] as GraphRecurrence;
-                var zone = rule is GraphRecurrence.Calendar calendar && calendar.TimeZoneId is { Length: > 0 }
+                var zone = rule is GraphRecurrence.Calendar { TimeZoneId.Length: > 0 } calendar
                     ? Zone(calendar.TimeZoneId)
                     : null;
 
@@ -364,7 +383,7 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
     }
 
     private async ValueTask ValidateProfilesAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         foreach (var role in _owner.Source.Roles.Where(role => role.Kind is GraphRoleKind.DurationRead
@@ -385,12 +404,17 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
                     .ToArray();
 
                 await foreach (var row in GraphTemporalRows
-                    .ReadOwnedAsync(_store, source, _owner, token)
+                    .ReadOwnedAsync(_store, source, _owner, cancellationToken)
+
+                    // WHY: ReadOwnedAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(cancellationToken)
                     .ConfigureAwait(false))
                 {
                     using (row)
                     using (var values = await GraphTemporalRoleValues
-                        .ReadAsync(_store, row, roles, token)
+                        .ReadAsync(_store, row, roles, cancellationToken)
                         .ConfigureAwait(false))
                     {
                         _store.Execution.AcquireTransition();
@@ -412,7 +436,7 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
                     profile,
                     _recurrences,
                     _store.Execution,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false))
             {
                 throw GraphRelationalMutationRows.Invariant("A selected duration profile leaves departures undefined.");
@@ -433,7 +457,7 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
     internal static async ValueTask<object> OwnerKeyAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow owner,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (owner.Source.Kind is GraphSourceKind.Recurrence)
@@ -442,7 +466,7 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
                 .KeyBinding!;
 
             return await store
-                .ReadKeyAsync(owner, key, token)
+                .ReadKeyAsync(owner, key, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -450,15 +474,15 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
             && !store.Binding.Descriptor.IsMultigraph)
         {
             var from = await store
-                .ReadKeyAsync(owner, owner.Source.SourceKey!, token)
+                .ReadKeyAsync(owner, owner.Source.SourceKey!, cancellationToken)
                 .ConfigureAwait(false);
 
             var to = await store
-                .ReadKeyAsync(owner, owner.Source.TargetKey!, token)
+                .ReadKeyAsync(owner, owner.Source.TargetKey!, cancellationToken)
                 .ConfigureAwait(false);
 
             var kind = await GraphRelationalMutationRows
-                .KindAsync(store, owner, token)
+                .KindAsync(store, owner, cancellationToken)
                 .ConfigureAwait(false);
 
             return GraphRelationalCanonicalIdentity.CreateSimpleKey(
@@ -469,14 +493,13 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
         }
 
         return await store
-            .ReadKeyAsync(owner, owner.Source.Key!, token)
+            .ReadKeyAsync(owner, owner.Source.Key!, cancellationToken)
             .ConfigureAwait(false);
     }
 
     private IEnumerable<GraphSourceDescriptor> Children(
         GraphSourceDescriptor source
-    ) =>
-        _store.Binding.Descriptor.Sources.Where(child => child.OwnerPath == source.Path);
+    ) => _store.Binding.Descriptor.Sources.Where(child => child.OwnerPath == source.Path);
 
     private CalendarZoneSnapshot Zone(
         string id
@@ -511,11 +534,10 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
 
     private static bool IsStoredTimeFailure(
         GraphTimeException error
-    ) =>
-        error.Reason is GraphTimeFailureReason.EmptyWindow
-            or GraphTimeFailureReason.ReversedWindow
-            or GraphTimeFailureReason.CollapsedWindow
-            or GraphTimeFailureReason.PrecisionLoss;
+    ) => error.Reason is GraphTimeFailureReason.EmptyWindow
+        or GraphTimeFailureReason.ReversedWindow
+        or GraphTimeFailureReason.CollapsedWindow
+        or GraphTimeFailureReason.PrecisionLoss;
 
     private static bool IsRuleDataFailure(
         GraphRecurrenceException error

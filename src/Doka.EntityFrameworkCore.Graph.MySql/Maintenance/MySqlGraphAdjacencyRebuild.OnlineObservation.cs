@@ -8,7 +8,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
     internal static async Task<GraphOnlineRebuildObservation> ObserveOnlineAsync<TGraphKey>(
         GraphMutationBinding<TGraphKey> binding,
         GraphOnlineRebuildOperation? operation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
     {
@@ -19,7 +19,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
             throw new InvalidOperationException("Observe committed online state outside the Host phase transaction.");
         }
 
-        var execution = new GraphExecutionScope(binding.Options, token);
+        var execution = new GraphExecutionScope(binding.Options, cancellationToken);
         MySqlGraphSession? session = null;
         RelationalDataReader? reader = null;
         Exception? failure = null;
@@ -30,7 +30,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
         try
         {
             session = await MySqlGraphSession
-                .OpenAsync(binding.HostBinding, execution, false, token)
+                .OpenAsync(binding.HostBinding, execution, false, cancellationToken)
                 .ConfigureAwait(false);
 
             var descriptor = binding.Descriptor.Adjacency?.Tables.Single(table =>
@@ -52,14 +52,17 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
             var parameters = new List<MySqlGraphParameter>();
             var columns = string.Join(", ", names);
-            var sql = "SELECT " + columns + " FROM " + table.Address + " WHERE " + table.Match(values, parameters);
+            var sql = $$"""
+                SELECT {{columns}} FROM {{table.Address}} WHERE {{table.Match(values, parameters)}}
+                """;
+
             reader = await MySqlGraphCommand
-                .ReadAsync(session.ReadScope.Lease, execution, sql, parameters, token)
+                .ReadAsync(session.ReadScope.Lease, execution, sql, parameters, cancellationToken)
                 .ConfigureAwait(false);
 
             if (await reader
                 .DbDataReader
-                .ReadAsync(token)
+                .ReadAsync(cancellationToken)
                 .ConfigureAwait(false))
             {
                 var row = new object?[names.Length];
@@ -83,7 +86,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
                 if (await reader
                     .DbDataReader
-                    .ReadAsync(token)
+                    .ReadAsync(cancellationToken)
                     .ConfigureAwait(false))
                 {
                     throw Invalid("One complete graph scope returned ambiguous online ownership.");

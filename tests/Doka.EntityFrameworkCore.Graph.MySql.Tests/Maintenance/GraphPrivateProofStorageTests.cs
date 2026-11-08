@@ -19,8 +19,13 @@ public sealed class GraphPrivateProofStorageTests
         {
             var result = new TheoryData<string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias);
             }
 
@@ -35,8 +40,13 @@ public sealed class GraphPrivateProofStorageTests
         {
             var result = new TheoryData<string, string, string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var domain in new[]
                     {
                         ("utf8mb4", "utf8mb4_unicode_ci"),
@@ -63,8 +73,13 @@ public sealed class GraphPrivateProofStorageTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var shape in new[]
                     {
                         "valid",
@@ -92,8 +107,13 @@ public sealed class GraphPrivateProofStorageTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var producer in new[] { "default", "computed", "nullable" })
                 {
                     result.Add(target.Alias, producer);
@@ -111,8 +131,13 @@ public sealed class GraphPrivateProofStorageTests
         {
             var result = new TheoryData<string, string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var (expected, installed, accepted) in new[]
                     {
                         (" ( `HostNumber`\t >\n0 ) ", "`HostNumber` > 0", true),
@@ -137,10 +162,14 @@ public sealed class GraphPrivateProofStorageTests
                             true),
                         ("`OwnerAddress0` = CONVERT(X'6163636570746564' USING utf8mb4) COLLATE utf8mb4_unicode_ci",
                             "`OwnerAddress0` = CONVERT(0x6163636570746564 USING utf8mb4) COLLATE utf8mb4_bin", false),
-                        ("`OwnerAddress0` = CONVERT(CONVERT(X'6163636570746564' USING utf8mb3) USING utf8mb4)"
-                            + " COLLATE utf8mb4_unicode_ci",
-                            "`OwnerAddress0` = CONVERT(CONVERT(0x6163636570746564 USING utf8mb3) USING utf8mb4)"
-                            + " COLLATE utf8mb4_unicode_ci", true),
+                        ("""
+                            `OwnerAddress0` = CONVERT(CONVERT(X'6163636570746564' USING utf8mb3) USING utf8mb4)
+                            COLLATE utf8mb4_unicode_ci
+                            """,
+                            """
+                            `OwnerAddress0` = CONVERT(CONVERT(0x6163636570746564 USING utf8mb3) USING
+                            utf8mb4) COLLATE utf8mb4_unicode_ci
+                            """, true),
                     })
                 {
                     result.Add(target.Alias, expected, installed, accepted);
@@ -158,8 +187,13 @@ public sealed class GraphPrivateProofStorageTests
         {
             var result = new TheoryData<string, string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var mode in new[] { "", "NO_BACKSLASH_ESCAPES", "ANSI_QUOTES,NO_BACKSLASH_ESCAPES" })
                 {
                     foreach (var value in new[] { "a\\b", "a'b", "\t x " })
@@ -180,8 +214,13 @@ public sealed class GraphPrivateProofStorageTests
         {
             var result = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, false);
                 result.Add(target.Alias, true);
             }
@@ -235,20 +274,18 @@ public sealed class GraphPrivateProofStorageTests
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "CREATE TABLE `PrinterTab` (`Value` "
-            + mapping.StoreType
-            + " NOT NULL, CONSTRAINT `PrinterTabCheck` CHECK ("
-            + tabCheck
-            + ")) ENGINE=InnoDB",
+            $$"""
+            CREATE TABLE `PrinterTab` (`Value` {{mapping.StoreType}} NOT NULL, CONSTRAINT `PrinterTabCheck`
+            CHECK ({{tabCheck}})) ENGINE=InnoDB
+            """,
             cancellationToken);
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "CREATE TABLE `PrinterPrintable` (`Value` "
-            + mapping.StoreType
-            + " NOT NULL, CONSTRAINT `PrinterPrintableCheck` CHECK ("
-            + printableCheck
-            + ")) ENGINE=InnoDB",
+            $$"""
+            CREATE TABLE `PrinterPrintable` (`Value` {{mapping.StoreType}} NOT NULL, CONSTRAINT
+            `PrinterPrintableCheck` CHECK ({{printableCheck}})) ENGINE=InnoDB
+            """,
             cancellationToken);
 
         // Act
@@ -398,7 +435,7 @@ public sealed class GraphPrivateProofStorageTests
         // Act
         for (var index = 0; index < values.Length; index++)
         {
-            var table = "GraphPrinter" + index.ToString(CultureInfo.InvariantCulture);
+            var table = $$"""GraphPrinter{{index.ToString(CultureInfo.InvariantCulture)}}""";
             var actual = values[index];
             var check = policy.ComponentLiteralCheckSql(
                 (IConventionEntityType)entity,
@@ -412,19 +449,10 @@ public sealed class GraphPrivateProofStorageTests
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "CREATE TABLE "
-                + address
-                + " (`Value` "
-                + mapping.StoreType
-                + " CHARACTER SET "
-                + charset
-                + " COLLATE "
-                + collation
-                + " NOT NULL, CONSTRAINT `"
-                + table
-                + "Check` CHECK ("
-                + check
-                + ")) ENGINE=InnoDB",
+                $$"""
+                CREATE TABLE {{address}} (`Value` {{mapping.StoreType}} CHARACTER SET {{charset}} COLLATE
+                {{collation}} NOT NULL, CONSTRAINT `{{table}}Check` CHECK ({{check}})) ENGINE=InnoDB
+                """,
                 cancellationToken);
 
             var accepted = await Record.ExceptionAsync(() => InsertPrinterValueAsync(
@@ -441,12 +469,12 @@ public sealed class GraphPrivateProofStorageTests
 
             var stored = await ScalarTextAsync(
                 context,
-                "SELECT HEX(CONVERT(`Value` USING utf8mb4)) FROM " + address,
+                $$"""SELECT HEX(CONVERT(`Value` USING utf8mb4)) FROM {{address}}""",
                 cancellationToken);
 
             var count = await MaintenanceFixture.ScalarAsync(
                 context,
-                "SELECT COUNT(*) FROM " + address,
+                $$"""SELECT COUNT(*) FROM {{address}}""",
                 cancellationToken);
 
             // Assert
@@ -487,7 +515,7 @@ public sealed class GraphPrivateProofStorageTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _servers.CreateDatabaseAsync(
             target,
             model =>
@@ -499,11 +527,11 @@ public sealed class GraphPrivateProofStorageTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await context.Database.OpenConnectionAsync(token);
-        await context.Database.ExecuteSqlRawAsync("SET SESSION sql_mode={0}", [sqlMode], token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        await context.Database.ExecuteSqlRawAsync("SET SESSION sql_mode={0}", [sqlMode], cancellationToken);
         var entity = context
             .GetService<IDesignTimeModel>()
             .Model
@@ -521,19 +549,22 @@ public sealed class GraphPrivateProofStorageTests
             (IConventionProperty)property,
             new GraphConstantValue(typeof(string), actual));
 
-        var storage = "`Value` varchar(64) CHARACTER SET " + charset + " COLLATE " + collation + " NOT NULL";
-        await MaintenanceFixture.ExecuteAsync(context, "CREATE TABLE `LiteralReference` (" + storage + ")", token);
+        var storage = $$"""`Value` varchar(64) CHARACTER SET {{charset}} COLLATE {{collation}} NOT NULL""";
+        await MaintenanceFixture.ExecuteAsync(context,
+            $$"""
+            CREATE TABLE `LiteralReference` ({{storage}})
+            """,
+            cancellationToken);
+
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "CREATE TABLE `LiteralChecked` ("
-            + storage
-            + ",CONSTRAINT `LiteralCheckedCheck` CHECK ("
-            + check
-            + "))",
-            token);
+            $$"""
+            CREATE TABLE `LiteralChecked` ({{storage}},CONSTRAINT `LiteralCheckedCheck` CHECK ({{check}}))
+            """,
+            cancellationToken);
 
-        await InsertPrinterValueAsync(context, "LiteralReference", actual, token);
-        await InsertPrinterValueAsync(context, "LiteralChecked", actual, token);
+        await InsertPrinterValueAsync(context, "LiteralReference", actual, cancellationToken);
+        await InsertPrinterValueAsync(context, "LiteralChecked", actual, cancellationToken);
 
         // Act
         long nativeMatches;
@@ -554,18 +585,21 @@ public sealed class GraphPrivateProofStorageTests
                         candidate,
                         false));
 
-            await command.PrepareAsync(token);
+            await command.PrepareAsync(cancellationToken);
             nativePrepared = command is MySqlCommand { IsPrepared: true };
-            nativeMatches = Convert.ToInt64(await command.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+            nativeMatches = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken),
+                CultureInfo.InvariantCulture);
         }
 
         var admitted = await Record.ExceptionAsync(() => InsertPrinterValueAsync(
             context,
             "LiteralChecked",
             candidate,
-            token));
+            cancellationToken));
 
-        var count = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `LiteralChecked`", token);
+        var count = await MaintenanceFixture.ScalarAsync(context,
+            "SELECT COUNT(*) FROM `LiteralChecked`",
+            cancellationToken);
 
         // Assert
         Assert.True(nativePrepared);
@@ -631,40 +665,24 @@ public sealed class GraphPrivateProofStorageTests
         {
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "ALTER TABLE "
-                + address
-                + " ALTER COLUMN "
-                + versionColumn
-                + " SET DEFAULT "
-                + constant,
+                $$"""ALTER TABLE {{address}} ALTER COLUMN {{versionColumn}} SET DEFAULT {{constant}}""",
                 cancellationToken);
         }
         else if (shape is "generated")
         {
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "ALTER TABLE "
-                + address
-                + " MODIFY "
-                + versionColumn
-                + " "
-                + mapping.StoreType
-                + " GENERATED ALWAYS AS ("
-                + constant
-                + ") STORED",
+                $$"""
+                ALTER TABLE {{address}} MODIFY {{versionColumn}} {{mapping.StoreType}} GENERATED ALWAYS AS
+                ({{constant}}) STORED
+                """,
                 cancellationToken);
         }
         else if (shape is "nullable")
         {
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "ALTER TABLE "
-                + address
-                + " MODIFY "
-                + versionColumn
-                + " "
-                + mapping.StoreType
-                + " NULL",
+                $$"""ALTER TABLE {{address}} MODIFY {{versionColumn}} {{mapping.StoreType}} NULL""",
                 cancellationToken);
         }
         else if (shape is "collation")
@@ -682,39 +700,36 @@ public sealed class GraphPrivateProofStorageTests
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "ALTER TABLE "
-                + address
-                + " MODIFY "
-                + coordinateColumn
-                + " "
-                + coordinateMapping.StoreType
-                + " CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL",
+                $$"""
+                ALTER TABLE {{address}} MODIFY {{coordinateColumn}} {{coordinateMapping.StoreType}}
+                CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL
+                """,
                 cancellationToken);
 
             Assert.Equal(
                 "utf8mb4_bin",
                 await ScalarTextAsync(
                     context,
-                    "SELECT COLLATION_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE()"
-                    + " AND TABLE_NAME='NativePrivateStorage' AND COLUMN_NAME='OwnerAddress0'",
+                    """
+                    SELECT COLLATION_NAME
+                    FROM information_schema.COLUMNS
+                    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='NativePrivateStorage' AND
+                    COLUMN_NAME='OwnerAddress0'
+                    """,
                     cancellationToken));
         }
         else if (shape is "extra-column")
         {
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "ALTER TABLE "
-                + address
-                + " ADD `Unexpected` bigint NOT NULL DEFAULT 0",
+                $$"""ALTER TABLE {{address}} ADD `Unexpected` bigint NOT NULL DEFAULT 0""",
                 cancellationToken);
         }
         else if (shape is "extra-check")
         {
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "ALTER TABLE "
-                + address
-                + " ADD CONSTRAINT `UnexpectedCheck` CHECK (`OwnerAddress0` <> '')",
+                $$"""ALTER TABLE {{address}} ADD CONSTRAINT `UnexpectedCheck` CHECK (`OwnerAddress0` <> '')""",
                 cancellationToken);
         }
         else if (shape is "foreign-action")
@@ -743,28 +758,24 @@ public sealed class GraphPrivateProofStorageTests
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "ALTER TABLE "
-                + address
-                + " DROP FOREIGN KEY "
-                + name
-                + ", ADD CONSTRAINT "
-                + changedName
-                + " FOREIGN KEY ("
-                + dependent
-                + ") REFERENCES "
-                + helper.DelimitIdentifier(principal.Name, principal.Schema)
-                + " ("
-                + targetColumns
-                + ") ON DELETE CASCADE",
+                $$"""
+                ALTER TABLE {{address}} DROP FOREIGN KEY {{name}}, ADD CONSTRAINT {{changedName}} FOREIGN
+                KEY ({{dependent}}) REFERENCES
+                {{helper.DelimitIdentifier(principal.Name, principal.Schema)}} ({{targetColumns}}) ON DELETE
+                CASCADE
+                """,
                 cancellationToken);
 
             Assert.Equal(
                 "CASCADE",
                 await ScalarTextAsync(
                     context,
-                    "SELECT DELETE_RULE FROM information_schema.REFERENTIAL_CONSTRAINTS"
-                    + " WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME='NativePrivateStorage'"
-                    + " AND CONSTRAINT_NAME='ChangedPrivateDeleteRule'",
+                    """
+                    SELECT DELETE_RULE
+                    FROM information_schema.REFERENTIAL_CONSTRAINTS
+                    WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME='NativePrivateStorage' AND
+                    CONSTRAINT_NAME='ChangedPrivateDeleteRule'
+                    """,
                     cancellationToken));
         }
 
@@ -830,36 +841,34 @@ public sealed class GraphPrivateProofStorageTests
     public Task ReadQualificationPreservesUnrelatedDeclaredHostFields(
         string target,
         string producer
-    ) =>
-        InspectHostAsync(
-            target,
-            producer,
-            expectedCheck: null,
-            installedCheck: null,
-            accepted: true,
-            sqlMode: null,
-            rejectedValue: null,
-            installationSqlMode: null,
-            disableChecks: false,
-            operationToken: TestContext.Current.CancellationToken);
+    ) => InspectHostAsync(
+        target,
+        producer,
+        expectedCheck: null,
+        installedCheck: null,
+        accepted: true,
+        sqlMode: null,
+        rejectedValue: null,
+        installationSqlMode: null,
+        disableChecks: false,
+        operationCancellationToken: TestContext.Current.CancellationToken);
 
     /// <summary>Includes an admitted Host CHECK outside the Graph literal predicate grammar.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
     public Task DeclaredPrivateHostCHECKRetainsItsActualConstraintRepresentation(
         string target
-    ) =>
-        InspectHostAsync(
-            target,
-            "check",
-            expectedCheck: null,
-            installedCheck: null,
-            accepted: true,
-            sqlMode: null,
-            rejectedValue: null,
-            installationSqlMode: null,
-            disableChecks: false,
-            operationToken: TestContext.Current.CancellationToken);
+    ) => InspectHostAsync(
+        target,
+        "check",
+        expectedCheck: null,
+        installedCheck: null,
+        accepted: true,
+        sqlMode: null,
+        rejectedValue: null,
+        installationSqlMode: null,
+        disableChecks: false,
+        operationCancellationToken: TestContext.Current.CancellationToken);
 
     /// <summary>Preserves actual token, literal, field and executable-comment distinctions.</summary>
     [Theory]
@@ -879,7 +888,7 @@ public sealed class GraphPrivateProofStorageTests
         rejectedValue: null,
         installationSqlMode: null,
         disableChecks: false,
-        operationToken: TestContext.Current.CancellationToken);
+        operationCancellationToken: TestContext.Current.CancellationToken);
 
     /// <summary>Confirms installed enforcement and preserves ordinary string bytes during qualification.</summary>
     [Theory]
@@ -898,7 +907,7 @@ public sealed class GraphPrivateProofStorageTests
             ? rejectedValue
             : rejectedValue.Replace("\\", "\\\\", StringComparison.Ordinal);
 
-        var sql = identifier + " <> '" + value.Replace("'", "''", StringComparison.Ordinal) + "'";
+        var sql = $$"""{{identifier}} <> '{{value.Replace("'", "''", StringComparison.Ordinal)}}'""";
         var mariaDb = MariaDbTarget
             .Selected()
             .Single(item => item.Alias == target)
@@ -906,12 +915,11 @@ public sealed class GraphPrivateProofStorageTests
 
         var installed = mariaDb
             ? sql
-            : identifier
-            + " <> '"
-            + rejectedValue
+            : $$"""
+            {{identifier}} <> '{{rejectedValue
                 .Replace("\\", "\\\\", StringComparison.Ordinal)
-                .Replace("'", "''", StringComparison.Ordinal)
-            + "'";
+                .Replace("'", "''", StringComparison.Ordinal)}}'
+            """;
 
         var installationMode = mariaDb
             ? mode
@@ -934,7 +942,7 @@ public sealed class GraphPrivateProofStorageTests
             installationSqlMode: installationMode,
             accepted: true,
             disableChecks: false,
-            operationToken: TestContext.Current.CancellationToken);
+            operationCancellationToken: TestContext.Current.CancellationToken);
     }
 
     private async Task InspectHostAsync(
@@ -947,11 +955,11 @@ public sealed class GraphPrivateProofStorageTests
         string? rejectedValue,
         string? installationSqlMode,
         bool disableChecks,
-        CancellationToken operationToken
+        CancellationToken operationCancellationToken
     )
     {
         // Arrange
-        var cancellationToken = operationToken;
+        var cancellationToken = operationCancellationToken;
         expectedCheck ??= "`HostNumber` > 0";
         installedCheck ??= expectedCheck;
         var keywordFields = expectedCheck.Contains("`TRUE`", StringComparison.Ordinal)
@@ -1078,19 +1086,17 @@ public sealed class GraphPrivateProofStorageTests
         {
             "default" => "`HostDefault` varchar(64) NOT NULL DEFAULT 'kept'",
             "computed" => "`HostComputed` varchar(64) GENERATED ALWAYS AS ('kept') STORED",
-            "check" => "`HostNumber` bigint NOT NULL DEFAULT 1, "
-                + (keywordFields
+            "check" => $$"""
+                `HostNumber` bigint NOT NULL DEFAULT 1, {{(keywordFields
                     ? "ADD `TRUE` bigint NOT NULL DEFAULT 1, ADD `NULL` bigint NOT NULL DEFAULT 1, "
-                    : "")
-                + "ADD CONSTRAINT `HostPositive` CHECK ("
-                + installedCheck
-                + ")",
+                    : "")}}ADD CONSTRAINT `HostPositive` CHECK ({{installedCheck}})
+                """,
             _ => "`HostNullable` bigint NULL",
         };
 
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "ALTER TABLE `NativePrivateStorage` ADD " + addition,
+            $$"""ALTER TABLE `NativePrivateStorage` ADD {{addition}}""",
             cancellationToken);
 
         if (sqlMode is not null
@@ -1276,10 +1282,10 @@ public sealed class GraphPrivateProofStorageTests
         await InsertOwnerAsync(context, 1, acceptedValue, cancellationToken);
         await InsertOwnerAsync(context, 2, rejectedValue, cancellationToken);
         var accepted = await Record.ExceptionAsync(() =>
-            InsertProofAsync(acceptedValue, operationToken: TestContext.Current.CancellationToken));
+            InsertProofAsync(acceptedValue, operationCancellationToken: TestContext.Current.CancellationToken));
 
         var rejected = await Record.ExceptionAsync(() =>
-            InsertProofAsync(rejectedValue, operationToken: TestContext.Current.CancellationToken));
+            InsertProofAsync(rejectedValue, operationCancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Null(accepted);
         Assert.Equal(
@@ -1305,7 +1311,7 @@ public sealed class GraphPrivateProofStorageTests
 
         async Task InsertProofAsync(
             string code,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             Assert.Equal(2, binding.Address.Count);
@@ -1335,7 +1341,7 @@ public sealed class GraphPrivateProofStorageTests
             {
                 var property = properties[index];
                 names[index] = helper.DelimitIdentifier(property.GetColumnName(table)!);
-                parameters[index] = "@value" + index.ToString(CultureInfo.InvariantCulture);
+                parameters[index] = $$"""@value{{index.ToString(CultureInfo.InvariantCulture)}}""";
                 command.Parameters.Add(
                     property
                         .GetRelationalTypeMapping()
@@ -1346,20 +1352,17 @@ public sealed class GraphPrivateProofStorageTests
                             property.IsNullable));
             }
 
-            command.CommandText = "INSERT INTO "
-                + helper.DelimitIdentifier(table.Name, table.Schema)
-                + " ("
-                + string.Join(',', names)
-                + ") VALUES ("
-                + string.Join(',', parameters)
-                + ")";
+            command.CommandText = $$"""
+                INSERT INTO {{helper.DelimitIdentifier(table.Name, table.Schema)}} ({{string.Join(',', names)}})
+                VALUES ({{string.Join(',', parameters)}})
+                """;
 
-            await command.PrepareAsync(operationToken);
+            await command.PrepareAsync(operationCancellationToken);
             Assert.True(
                 Assert.IsType<MySqlCommand>(command)
                     .IsPrepared);
 
-            await command.ExecuteNonQueryAsync(operationToken);
+            await command.ExecuteNonQueryAsync(operationCancellationToken);
         }
     }
 
@@ -1416,8 +1419,10 @@ public sealed class GraphPrivateProofStorageTests
         {
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "ALTER TABLE `NativePrivateStorage`"
-                + " ADD CONSTRAINT `UnexpectedColumnOwnerCheck` CHECK (`OwnerAddress0` <> '')",
+                """
+                ALTER TABLE `NativePrivateStorage` ADD CONSTRAINT `UnexpectedColumnOwnerCheck` CHECK
+                (`OwnerAddress0` <> '')
+                """,
                 cancellationToken);
         }
 
@@ -1510,18 +1515,17 @@ public sealed class GraphPrivateProofStorageTests
     [MemberData(nameof(Targets))]
     public Task InstalledPrivateChecksRequireActualNativeEnforcement(
         string target
-    ) =>
-        InspectHostAsync(
-            target,
-            "check",
-            "`OwnerAddress0` <> 'blocked'",
-            accepted: false,
-            rejectedValue: "blocked",
-            disableChecks: true,
-            installedCheck: null,
-            sqlMode: null,
-            installationSqlMode: null,
-            operationToken: TestContext.Current.CancellationToken);
+    ) => InspectHostAsync(
+        target,
+        "check",
+        "`OwnerAddress0` <> 'blocked'",
+        accepted: false,
+        rejectedValue: "blocked",
+        disableChecks: true,
+        installedCheck: null,
+        sqlMode: null,
+        installationSqlMode: null,
+        operationCancellationToken: TestContext.Current.CancellationToken);
 
     private static void ConfigureStorage(
         ModelBuilder model
@@ -1589,11 +1593,12 @@ public sealed class GraphPrivateProofStorageTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
-        command.CommandText = "INSERT INTO "
-            + context
+        command.CommandText = $$"""
+            INSERT INTO {{context
                 .GetService<ISqlGenerationHelper>()
-                .DelimitIdentifier(table)
-            + " (`Value`) VALUES (@value)";
+                .DelimitIdentifier(table)}} (`Value`)
+            VALUES (@value)
+            """;
 
         var parameter = command.CreateParameter();
         parameter.ParameterName = "@value";
@@ -1611,8 +1616,7 @@ public sealed class GraphPrivateProofStorageTests
         NativeContext context,
         string table,
         CancellationToken cancellationToken
-    ) =>
-        ReadCheckClauseAsync(context, table, table + "Check", true, cancellationToken);
+    ) => ReadCheckClauseAsync(context, table, $$"""{{table}}Check""", true, cancellationToken);
 
     /// <summary>Reads the actual table-owned CHECK through the catalog relationship shared by both engines.</summary>
     internal static async Task<string> ReadCheckClauseAsync(
@@ -1628,14 +1632,15 @@ public sealed class GraphPrivateProofStorageTests
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "SELECT "
-            + (hexadecimal
+        command.CommandText = $$"""
+            SELECT {{(hexadecimal
                 ? "HEX(c.CHECK_CLAUSE)"
-                : "c.CHECK_CLAUSE")
-            + " FROM information_schema.TABLE_CONSTRAINTS t JOIN information_schema.CHECK_CONSTRAINTS c"
-            + " ON c.CONSTRAINT_SCHEMA=t.CONSTRAINT_SCHEMA AND c.CONSTRAINT_NAME=t.CONSTRAINT_NAME"
-            + " WHERE t.TABLE_SCHEMA=DATABASE() AND t.TABLE_NAME=@table AND t.CONSTRAINT_TYPE='CHECK'"
-            + " AND t.CONSTRAINT_NAME=@constraint";
+                : "c.CHECK_CLAUSE")}}
+            FROM information_schema.TABLE_CONSTRAINTS t JOIN information_schema.CHECK_CONSTRAINTS c ON
+            c.CONSTRAINT_SCHEMA=t.CONSTRAINT_SCHEMA AND c.CONSTRAINT_NAME=t.CONSTRAINT_NAME
+            WHERE t.TABLE_SCHEMA=DATABASE() AND t.TABLE_NAME=@table AND t.CONSTRAINT_TYPE='CHECK' AND
+            t.CONSTRAINT_NAME=@constraint
+            """;
 
         var parameter = command.CreateParameter();
         parameter.ParameterName = "@table";
@@ -1661,10 +1666,11 @@ public sealed class GraphPrivateProofStorageTests
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "SHOW CREATE TABLE "
-            + context
+        command.CommandText = $$"""
+            SHOW CREATE TABLE {{context
                 .GetService<ISqlGenerationHelper>()
-                .DelimitIdentifier(table);
+                .DelimitIdentifier(table)}}
+            """;
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         Assert.IsType<MySqlDataReader>(reader);
@@ -1687,9 +1693,12 @@ public sealed class GraphPrivateProofStorageTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
-        command.CommandText = "SELECT CONSTRAINT_NAME,CONSTRAINT_TYPE FROM information_schema.TABLE_CONSTRAINTS"
-            + " WHERE TABLE_SCHEMA=COALESCE(@schema,DATABASE()) AND TABLE_NAME=@table"
-            + " ORDER BY CONSTRAINT_NAME,CONSTRAINT_TYPE";
+        command.CommandText = """
+        SELECT CONSTRAINT_NAME,CONSTRAINT_TYPE
+        FROM information_schema.TABLE_CONSTRAINTS
+        WHERE TABLE_SCHEMA=COALESCE(@schema,DATABASE()) AND TABLE_NAME=@table
+        ORDER BY CONSTRAINT_NAME,CONSTRAINT_TYPE
+        """;
 
         var schema = command.CreateParameter();
         schema.ParameterName = "@schema";

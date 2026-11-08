@@ -11,28 +11,33 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphOnlineRebuildEx
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphAdjacencyRebuild.InspectSupport<TGraphKey, TNodeKey, TEdgeKey>(
-            binding,
-            GraphMaintenanceOperation.PlanOnlineRebuild);
+        where TEdgeKey : notnull => MySqlGraphAdjacencyRebuild.InspectSupport<TGraphKey, TNodeKey, TEdgeKey>(
+        binding,
+        GraphMaintenanceOperation.PlanOnlineRebuild);
 
     /// <inheritdoc />
     public Task<GraphOnlineRebuildObservation> ObserveOnlineRebuildAsync<TGraphKey>(
         GraphMutationBinding<TGraphKey> binding,
         GraphOnlineRebuildOperation? operation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
-        where TGraphKey : notnull => MySqlGraphAdjacencyRebuild.ObserveOnlineAsync(binding, operation, token);
+        where TGraphKey : notnull => MySqlGraphAdjacencyRebuild.ObserveOnlineAsync(
+        binding,
+        operation,
+        cancellationToken);
 
     /// <inheritdoc />
     public Task<GraphOnlineRebuildObservation> ExecuteOnlineRebuildPhaseAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
         GraphOnlineRebuildOperation operation,
         GraphRebuildPhaseKind phase,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphAdjacencyRebuild.ExecuteOnlineAsync<TGraphKey, TNodeKey, TEdgeKey>(binding, operation, phase, token);
+        where TEdgeKey : notnull => MySqlGraphAdjacencyRebuild.ExecuteOnlineAsync<TGraphKey, TNodeKey, TEdgeKey>(
+        binding,
+        operation,
+        phase,
+        cancellationToken);
 }

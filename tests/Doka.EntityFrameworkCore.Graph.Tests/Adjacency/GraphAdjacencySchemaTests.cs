@@ -91,8 +91,12 @@ public sealed class GraphAdjacencySchemaTests
         Assert.Contains(tables, table => table.Role is GraphAdjacencyTableRole.CompactOriginal);
         Assert.Equal(descriptor.StorageShape, runtime.StorageShape);
 
-        foreach (var table in tables)
+        // WHY: Validate the indexed descriptor tables against their matching EF metadata and check constraints.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < tables.Count; index++)
         {
+            var table = tables[index];
+
             var metadata = design.FindEntityType(table.EntityName)!;
             var checks = metadata
                 .GetCheckConstraints()
@@ -109,7 +113,7 @@ public sealed class GraphAdjacencySchemaTests
                 Assert.Equal(typeof(ulong), allocator.ClrType);
                 Assert.Equal(ValueGenerated.OnAdd, allocator.ValueGenerated);
                 Assert.Equal("bigint unsigned", allocator.GetColumnType());
-                Assert.DoesNotContain(checks, sql => sql.Contains("`" + name + "`", StringComparison.Ordinal));
+                Assert.DoesNotContain(checks, sql => sql.Contains($$"""`{{name}}`""", StringComparison.Ordinal));
             }
 
             if (metadata.FindProperty("FromNode") is not null)
@@ -149,6 +153,8 @@ public sealed class GraphAdjacencySchemaTests
         }
         else if (element.ValueKind is JsonValueKind.Array)
         {
+            // WHY: Traverse nested JSON lazily so each string is yielded before advancing to the next item.
+            // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
             foreach (var item in element.EnumerateArray())
             {
                 foreach (var value in ShapeStrings(item))
@@ -638,8 +644,12 @@ public sealed class GraphAdjacencySchemaTests
         var technical = new[] { "S0", "S1", "Generation", "Original" };
 
         // Assert
-        foreach (var original in adjacency.Originals)
+        // WHY: Validate each indexed original descriptor against its physical witness and identity columns.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var originalIndex = 0; originalIndex < adjacency.Originals.Count; originalIndex++)
         {
+            var original = adjacency.Originals[originalIndex];
+
             var witness = original
                 .WitnessTuple
                 .Select(property => property.Name)

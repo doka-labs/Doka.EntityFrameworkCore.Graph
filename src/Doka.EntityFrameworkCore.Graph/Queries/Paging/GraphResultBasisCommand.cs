@@ -6,7 +6,7 @@ internal static class GraphResultBasisCommand
     internal static async ValueTask<T> RunAsync<T>(
         DbCommand command,
         Func<DbCommand, CancellationToken, ValueTask<T>> action,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         T result = default!;
@@ -14,8 +14,8 @@ internal static class GraphResultBasisCommand
 
         try
         {
-            token.ThrowIfCancellationRequested();
-            result = await action(command, token)
+            cancellationToken.ThrowIfCancellationRequested();
+            result = await action(command, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception primary)
@@ -65,7 +65,7 @@ internal static class GraphResultBasisCommand
     internal static async ValueTask<T> ReadAsync<T>(
         DbCommand command,
         Func<DbDataReader, CancellationToken, ValueTask<T>> consume,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         DbDataReader? reader = null;
@@ -75,10 +75,10 @@ internal static class GraphResultBasisCommand
         try
         {
             reader = await command
-                .ExecuteReaderAsync(token)
+                .ExecuteReaderAsync(cancellationToken)
                 .ConfigureAwait(false);
 
-            result = await consume(reader, token)
+            result = await consume(reader, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception primary)
@@ -101,7 +101,7 @@ internal static class GraphResultBasisCommand
         Action<DbCommand> configure,
         Func<DbDataReader, T> project,
         Action validate,
-        [EnumeratorCancellation] CancellationToken token
+        [EnumeratorCancellation] CancellationToken cancellationToken
     )
     {
         DbCommand? command = null;
@@ -116,7 +116,7 @@ internal static class GraphResultBasisCommand
                 command = create();
                 configure(command);
                 reader = await command
-                    .ExecuteReaderAsync(token)
+                    .ExecuteReaderAsync(cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (Exception primary)
@@ -134,7 +134,7 @@ internal static class GraphResultBasisCommand
                 try
                 {
                     available = await reader!
-                        .ReadAsync(token)
+                        .ReadAsync(cancellationToken)
                         .ConfigureAwait(false);
 
                     validate();
@@ -175,24 +175,23 @@ internal static class GraphResultBasisCommand
 
     internal static ValueTask<IReadOnlyList<DbColumn>> EmptySchemaAsync(
         DbCommand command,
-        CancellationToken token
-    ) =>
-        ReadAsync<IReadOnlyList<DbColumn>>(
-            command,
-            async (reader, operationToken) =>
+        CancellationToken cancellationToken
+    ) => ReadAsync<IReadOnlyList<DbColumn>>(
+        command,
+        async (reader, operationCancellationToken) =>
+        {
+            var columns = reader.GetColumnSchema();
+
+            if (await reader
+                .ReadAsync(operationCancellationToken)
+                .ConfigureAwait(false))
             {
-                var columns = reader.GetColumnSchema();
+                throw new GraphQueryException(
+                    GraphQueryFailureReason.QualificationUndetermined,
+                    "An empty result-basis domain observation unexpectedly returned a row.");
+            }
 
-                if (await reader
-                    .ReadAsync(operationToken)
-                    .ConfigureAwait(false))
-                {
-                    throw new GraphQueryException(
-                        GraphQueryFailureReason.QualificationUndetermined,
-                        "An empty result-basis domain observation unexpectedly returned a row.");
-                }
-
-                return columns;
-            },
-            token);
+            return columns;
+        },
+        cancellationToken);
 }

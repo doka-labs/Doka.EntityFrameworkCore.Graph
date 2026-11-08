@@ -9,13 +9,12 @@ internal static partial class MySqlGraphEdgeWriter
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphMutationBoundaryRunner.RunAsync(
-            new CreateUnit<TGraphKey, TNodeKey, TEdgeKey>(
-                request,
-                input,
-                cancellationToken),
-            cancellationToken);
+        where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
+        new CreateUnit<TGraphKey, TNodeKey, TEdgeKey>(
+            request,
+            input,
+            cancellationToken),
+        cancellationToken);
 
     /// <summary>Shares native source/structural binding between rowwise and bundled original readback.</summary>
     private static async ValueTask<(GraphSourceDescriptor Source, IReadOnlyDictionary<IProperty, object?> Values)>
@@ -29,6 +28,9 @@ internal static partial class MySqlGraphEdgeWriter
         GraphSourceDescriptor? selected = null;
         IReadOnlyDictionary<IProperty, object?>? structure = null;
 
+        // WHY: SelectGeneratedSourceAsync walks protection.Descriptor.Sources in stored order, completing each native
+        // operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < protection.Descriptor.Sources.Count; index++)
         {
             var source = protection.Descriptor.Sources[index];
@@ -232,7 +234,7 @@ internal static partial class MySqlGraphEdgeWriter
                         0,
                         GraphDirectEdgeChangeKind.Added,
                         reference),
-                    operationToken: cancellationToken)
+                    operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
 
             return reference;

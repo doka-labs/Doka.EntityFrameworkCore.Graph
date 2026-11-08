@@ -25,13 +25,13 @@ public sealed class DynamicReachabilityParallelStudyTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
         host.Add(new NativeGraphInstance { Id = 7 });
@@ -47,7 +47,7 @@ public sealed class DynamicReachabilityParallelStudyTests
                 });
         }
 
-        await host.SaveChangesAsync(token);
+        await host.SaveChangesAsync(cancellationToken);
         var first = new NativeEdge
         {
             GraphId = 7,
@@ -72,9 +72,11 @@ public sealed class DynamicReachabilityParallelStudyTests
                 ToId = 3,
             });
 
-        await host.SaveChangesAsync(token);
+        await host.SaveChangesAsync(cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var study = new NativeDynamicReachabilityStudy(host, (StudyReachabilityStrategy)strategy);
         var writer = host
             .Graph<StudyMultigraph>()
@@ -82,22 +84,22 @@ public sealed class DynamicReachabilityParallelStudyTests
             .Mutations();
 
         // Act
-        var before = await study.ReachableAsync(1, 3, token);
+        var before = await study.ReachableAsync(1, 3, cancellationToken);
         await writer
             .Edge(first.StorageId)
-            .RemoveAsync(token);
+            .RemoveAsync(cancellationToken);
 
-        var afterFirst = await study.ReachableAsync(1, 3, token);
+        var afterFirst = await study.ReachableAsync(1, 3, cancellationToken);
         await writer
             .Edge(second.StorageId)
-            .RemoveAsync(token);
+            .RemoveAsync(cancellationToken);
 
-        var afterSecond = await study.ReachableAsync(1, 3, token);
+        var afterSecond = await study.ReachableAsync(1, 3, cancellationToken);
         var remaining = await host
             .Set<NativeEdge>()
             .Where(edge => edge.GraphId == 7)
             .Select(edge => edge.StorageId)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.NotEqual(first.StorageId, second.StorageId);

@@ -192,12 +192,11 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
     private GraphQueryRelation<TResult> Relation<TResult>(
         ParameterExpression row,
         Expression output
-    ) =>
-        GraphQueryRelation.Create(
-            _table.Root(_address),
-            Expression.Lambda<Func<Dictionary<string, object>, TResult>>(output, row),
-            [new GraphQueryOrder(Expression.Lambda(Field(row, "Sequence"), row), false, _ascendingNullsFirst)],
-            ascendingNullsFirst: _ascendingNullsFirst);
+    ) => GraphQueryRelation.Create(
+        _table.Root(_address),
+        Expression.Lambda<Func<Dictionary<string, object>, TResult>>(output, row),
+        [new GraphQueryOrder(Expression.Lambda(Field(row, "Sequence"), row), false, _ascendingNullsFirst)],
+        ascendingNullsFirst: _ascendingNullsFirst);
 
     private NewExpression Edge(
         Expression row
@@ -240,8 +239,7 @@ internal sealed class GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKe
     private Expression Field(
         Expression row,
         string name
-    ) =>
-        GraphRelationalProjection.Property(row, _table.Metadata.FindProperty(name)!);
+    ) => GraphRelationalProjection.Property(row, _table.Metadata.FindProperty(name)!);
 
     private IEnumerable<string> Columns(
         string prefix

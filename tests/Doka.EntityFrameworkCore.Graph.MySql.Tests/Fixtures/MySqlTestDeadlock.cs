@@ -6,20 +6,20 @@ internal static class MySqlTestDeadlock
     /// <summary>Installs isolated physical conflict rows before the Host begins its transaction.</summary>
     internal static async Task CreateRowsAsync(
         DbContext context,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await context.Database.ExecuteSqlRawAsync(
             "CREATE TABLE `GraphTestDeadlockRows` (`Id` int PRIMARY KEY, `Value` int NOT NULL) ENGINE=InnoDB",
-            token);
+            cancellationToken);
 
         // WHY: A legal full scan of the competitor's ballast must never visit the host-held conflict record.
         // Separate tables make that isolation independent of optimizer estimates and access-path selection.
         await context.Database.ExecuteSqlRawAsync(
             "CREATE TABLE `GraphTestDeadlockWeightRows` (`Id` int PRIMARY KEY, `Value` int NOT NULL) ENGINE=InnoDB",
-            token);
+            cancellationToken);
 
-        await context.Database.OpenConnectionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
 
         try
         {
@@ -28,17 +28,18 @@ internal static class MySqlTestDeadlock
                 .GetDbConnection()
                 .CreateCommand();
 
-            command.CommandText = "INSERT INTO `GraphTestDeadlockRows` (`Id`,`Value`) VALUES (1,0); "
-                + "INSERT INTO `GraphTestDeadlockWeightRows` (`Id`,`Value`) VALUES "
-                + string.Join(
-                    ',',
-                    Enumerable
-                        .Range(2, 256)
-                        .Select(value => "("
-                            + value.ToString(CultureInfo.InvariantCulture)
-                            + ",0)"));
+            command.CommandText = $$"""
+                INSERT INTO `GraphTestDeadlockRows` (`Id`,`Value`) VALUES (1,0);
+                INSERT INTO `GraphTestDeadlockWeightRows` (`Id`,`Value`) VALUES {{
+                    string.Join(
+                        ',',
+                        Enumerable
+                            .Range(2, 256)
+                            .Select(value => $$"""({{value.ToString(CultureInfo.InvariantCulture)}},0)"""))
+                }}
+                """;
 
-            await command.ExecuteNonQueryAsync(token);
+            await command.ExecuteNonQueryAsync(cancellationToken);
         }
         finally
         {
@@ -51,16 +52,15 @@ internal static class MySqlTestDeadlock
         DbContext host,
         DbContext writer,
         Func<string, CancellationToken, Task> dispatchHost,
-        CancellationToken token
-    ) =>
-        AbortHostCoreAsync(
-            host,
-            writer,
-            null,
-            current => dispatchHost(
-                "UPDATE `GraphTestDeadlockWeightRows` SET `Value`=3 WHERE `Id`=2",
-                current),
-            token);
+        CancellationToken cancellationToken
+    ) => AbortHostCoreAsync(
+        host,
+        writer,
+        null,
+        currentCancellationToken => dispatchHost(
+            "UPDATE `GraphTestDeadlockWeightRows` SET `Value`=3 WHERE `Id`=2",
+            currentCancellationToken),
+        cancellationToken);
 
     /// <summary>Aborts the genuine Graph/EF terminal while its required native record closes the lock cycle.</summary>
     internal static Task<Exception?> AbortHostAsync(
@@ -68,26 +68,27 @@ internal static class MySqlTestDeadlock
         DbContext writer,
         string competingRecord,
         Func<CancellationToken, Task> dispatchHost,
-        CancellationToken token
-    ) =>
-        AbortHostCoreAsync(host, writer, competingRecord, dispatchHost, token);
+        CancellationToken cancellationToken
+    ) => AbortHostCoreAsync(host, writer, competingRecord, dispatchHost, cancellationToken);
 
     private static async Task<Exception?> AbortHostCoreAsync(
         DbContext host,
         DbContext writer,
         string? competingRecord,
         Func<CancellationToken, Task> dispatchHost,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await using var competing = await writer.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var competing =
+            await writer.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var hostAffected = await host.Database.ExecuteSqlRawAsync(
             "UPDATE `GraphTestDeadlockRows` SET `Value`=1 WHERE `Id`=1",
-            token);
+            cancellationToken);
 
         var competingAffected = await writer.Database.ExecuteSqlRawAsync(
             "UPDATE `GraphTestDeadlockWeightRows` SET `Value`=2",
-            token);
+            cancellationToken);
 
         Assert.Equal(1, hostAffected);
         Assert.Equal(256, competingAffected);
@@ -103,18 +104,18 @@ internal static class MySqlTestDeadlock
 
             command.Transaction = competing.GetDbTransaction();
             command.CommandText = competingRecord;
-            await using var reader = await command.ExecuteReaderAsync(token);
-            Assert.True(await reader.ReadAsync(token));
-            Assert.False(await reader.ReadAsync(token));
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            Assert.True(await reader.ReadAsync(cancellationToken));
+            Assert.False(await reader.ReadAsync(cancellationToken));
         }
 
         // WHY: InnoDB chooses the smaller transaction as victim. The competitor changes 256 rows;
         // the Host changes only its existing sentinel and one isolated row before closing the cycle.
         var blockedWriter = writer.Database.ExecuteSqlRawAsync(
             "UPDATE `GraphTestDeadlockRows` SET `Value`=2 WHERE `Id`=1",
-            token);
+            cancellationToken);
 
-        var error = await Record.ExceptionAsync(() => dispatchHost(token));
+        var error = await Record.ExceptionAsync(() => dispatchHost(cancellationToken));
 
         if (error?.GetBaseException() is not MySqlException { Number: 1213 })
         {
@@ -124,7 +125,7 @@ internal static class MySqlTestDeadlock
         }
 
         var writerAffected = await blockedWriter;
-        await competing.CommitAsync(token);
+        await competing.CommitAsync(cancellationToken);
         Assert.Equal(1, writerAffected);
         Assert.Equal(
             1213,

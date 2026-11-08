@@ -19,8 +19,13 @@ public sealed class GraphNativeFiniteScratchOwnershipTests
         {
             var cases = new TheoryData<string, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 for (var mode = 0; mode < 3; mode++)
                 {
                     cases.Add(target.Alias, mode);
@@ -40,41 +45,48 @@ public sealed class GraphNativeFiniteScratchOwnershipTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(NativeDirectedGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
         var boundary = new MySqlGraphMutationBoundary();
-        await using var scope = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var scope =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         var owner = new MySqlGraphNativeMetadataReader(scope);
-        var scratch = await owner.WorksetContextAsync("SELECT CAST(0 AS UNSIGNED) AS `n`, 0 AS `v` LIMIT 0", token);
+        var scratch =
+            await owner.WorksetContextAsync("SELECT CAST(0 AS UNSIGNED) AS `n`, 0 AS `v` LIMIT 0", cancellationToken);
+
         var address = MySqlGraphTemporaryWorkspace.Address(scratch, "finite");
         var sql = mode == 0
             ? "UPDATE `unrelated_original` SET `Id`=1"
-            : "INSERT INTO " + address + " (`n`,`v`) VALUES (1,1); UPDATE `unrelated_original` SET `Id`=1";
+            : $$"""INSERT INTO {{address}} (`n`,`v`) VALUES (1,1); UPDATE `unrelated_original` SET `Id`=1""";
 
         // Act
         var failure = Record.Exception(() =>
         {
             if (mode == 2)
             {
-                scratch.RequireMutationOwner(scope, binding, token);
+                // WHY: Record.Exception completes this scratch-owner check before the enclosing mutation scope is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                scratch.RequireMutationOwner(scope, binding, cancellationToken);
 
                 return;
             }
 
-            _ = scratch.RequireFiniteScratch(sql, null, token);
+            _ = scratch.RequireFiniteScratch(sql, null, cancellationToken);
         });
 
         // Assert

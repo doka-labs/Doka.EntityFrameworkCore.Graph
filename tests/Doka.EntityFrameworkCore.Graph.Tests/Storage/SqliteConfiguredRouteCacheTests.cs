@@ -141,6 +141,8 @@ public sealed class SqliteConfiguredRouteCacheTests
         var captured = provider.CaptureAddress(context);
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => provider.ValidateExecutionAddress(captured, connection, "other"));
 
         // Assert

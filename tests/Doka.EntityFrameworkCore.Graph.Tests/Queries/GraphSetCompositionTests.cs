@@ -614,7 +614,11 @@ public sealed class GraphSetCompositionTests
                     await query.LongCountAsync(cancellation.Token);
                     break;
                 case SetQueryOperation.Stream:
-                    await foreach (var _ in query.AsAsyncEnumerable(cancellation.Token))
+                    await foreach (var _ in query.AsAsyncEnumerable(cancellation.Token)
+                        // WHY: AsAsyncEnumerable already receives the same token;
+                        // keep the enumeration cancellation contract explicit.
+                        // ReSharper disable once RedundantWithCancellation
+                        .WithCancellation(cancellation.Token))
                     {
                         Assert.Fail("A canceled stream must not produce output.");
                     }

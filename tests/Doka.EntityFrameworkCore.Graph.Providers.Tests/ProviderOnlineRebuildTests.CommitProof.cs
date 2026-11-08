@@ -10,8 +10,8 @@ public sealed partial class ProviderOnlineRebuildTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var caller = Context(database);
         var phases = new List<GraphRebuildPhaseKind>();
         var builds = 0;
@@ -20,13 +20,16 @@ public sealed partial class ProviderOnlineRebuildTests
         var failure = await Record.ExceptionAsync(() => Scope(caller)
             .Maintenance()
             .RebuildOnlineAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
                     phases.Add(phase.Kind);
 
                     if (phase.Kind is not GraphRebuildPhaseKind.Build)
                     {
-                        await ExecuteAsync(database, phase, cancellation);
+                        // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer
+                        // resource is disposed.
+                        // ReSharper disable once AccessToDisposedClosure
+                        await ExecuteAsync(database, phase, callbackCancellationToken);
 
                         return;
                     }
@@ -36,19 +39,22 @@ public sealed partial class ProviderOnlineRebuildTests
                         throw new InvalidOperationException("A dependent build ran after an uncommitted batch.");
                     }
 
+                    // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer resource
+                    // is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     await using var host = Context(database);
                     await using var transaction = await host.Database.BeginTransactionAsync(
                         phase.RequiredIsolation,
-                        cancellation);
+                        callbackCancellationToken);
 
-                    await phase.ExecuteAsync(Scope(host), cancellation);
-                    await transaction.RollbackAsync(cancellation);
+                    await phase.ExecuteAsync(Scope(host), callbackCancellationToken);
+                    await transaction.RollbackAsync(callbackCancellationToken);
                 },
-                token));
+                cancellationToken));
 
         var status = await Scope(caller)
             .Maintenance()
-            .InspectOnlineRebuildAsync(token);
+            .InspectOnlineRebuildAsync(cancellationToken);
 
         // Assert
         Assert.IsType<InvalidOperationException>(failure);
@@ -69,8 +75,8 @@ public sealed partial class ProviderOnlineRebuildTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var caller = Context(database);
         OnlineContext? heldHost = null;
         IDbContextTransaction? heldTransaction = null;
@@ -84,7 +90,7 @@ public sealed partial class ProviderOnlineRebuildTests
             failure = await Record.ExceptionAsync(() => Scope(caller)
                 .Maintenance()
                 .RebuildOnlineAsync(
-                    async (phase, cancellation) =>
+                    async (phase, callbackCancellationToken) =>
                     {
                         phases.Add(phase.Kind);
 
@@ -96,19 +102,25 @@ public sealed partial class ProviderOnlineRebuildTests
 
                         if (phase.Kind is GraphRebuildPhaseKind.PrepareCapture)
                         {
-                            await ExecuteAsync(database, phase, cancellation);
+                            // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer
+                            // resource is disposed.
+                            // ReSharper disable once AccessToDisposedClosure
+                            await ExecuteAsync(database, phase, callbackCancellationToken);
 
                             return;
                         }
 
+                        // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer
+                        // resource is disposed.
+                        // ReSharper disable once AccessToDisposedClosure
                         heldHost = Context(database);
                         heldTransaction = await heldHost.Database.BeginTransactionAsync(
                             phase.RequiredIsolation,
-                            cancellation);
+                            callbackCancellationToken);
 
-                        await phase.ExecuteAsync(Scope(heldHost), cancellation);
+                        await phase.ExecuteAsync(Scope(heldHost), callbackCancellationToken);
                     },
-                    token));
+                    cancellationToken));
 
             remainedHostOwned = heldTransaction?.GetDbTransaction()
                 .Connection is not null;
@@ -117,7 +129,7 @@ public sealed partial class ProviderOnlineRebuildTests
         {
             if (heldTransaction is not null)
             {
-                await heldTransaction.RollbackAsync(token);
+                await heldTransaction.RollbackAsync(cancellationToken);
                 await heldTransaction.DisposeAsync();
             }
 
@@ -129,20 +141,20 @@ public sealed partial class ProviderOnlineRebuildTests
 
         var before = await Scope(caller)
             .Maintenance()
-            .InspectOnlineRebuildAsync(token);
+            .InspectOnlineRebuildAsync(cancellationToken);
 
         var after = await Scope(caller)
             .Maintenance()
             .RecoverOnlineRebuildAsync(
-                (phase, cancellation) => ExecuteAsync(database, phase, cancellation),
-                token);
+                (phase, callbackCancellationToken) => ExecuteAsync(database, phase, callbackCancellationToken),
+                cancellationToken);
 
         // Assert
         Assert.IsType<InvalidOperationException>(failure);
         Assert.True(remainedHostOwned);
         Assert.Equal(new[] { GraphRebuildPhaseKind.PrepareCapture, GraphRebuildPhaseKind.Build }, phases);
         var online = Assert.IsType<GraphOnlineRebuildFailure>(
-            GraphFailures.Inspect(failure!)
+            GraphFailures.Inspect(failure)
                 ?.OnlineRebuild);
 
         Assert.Equal(GraphRebuildActivationState.Unknown, online.Activation);

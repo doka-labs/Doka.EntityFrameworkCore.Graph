@@ -42,8 +42,8 @@ internal abstract partial class GraphQueryExecutor
             GraphTelemetryOperation.Journey,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationToken) =>
-                state.Executor.JourneyCoreAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.JourneyCoreAsync(state.Request, operationCancellationToken),
             null,
             cancellationToken);
     }
@@ -64,8 +64,8 @@ internal abstract partial class GraphQueryExecutor
             GraphTelemetryOperation.Journey,
             ProviderName,
             (Executor: this, Request: request),
-            static (state, operationToken) =>
-                state.Executor.ExploreJourneyCoreAsync(state.Request, operationToken),
+            static (state, operationCancellationToken) =>
+                state.Executor.ExploreJourneyCoreAsync(state.Request, operationCancellationToken),
             static result => result.StopReason,
             cancellationToken);
     }

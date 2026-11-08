@@ -19,8 +19,15 @@ public sealed class ProviderPairWorksetTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -35,14 +42,13 @@ public sealed class ProviderPairWorksetTests
     public Task NativeFrontiersPreservePairAnswersAndTheExistingHostView(
         string target,
         bool installed
-    ) =>
-        installed
-            ? ExerciseAsync<PairInstalledContext>(
-                target,
-                PairMode.Answers,
-                TestContext.Current.CancellationToken
-            )
-            : ExerciseAsync<PairTemporaryContext>(target, PairMode.Answers, TestContext.Current.CancellationToken);
+    ) => installed
+        ? ExerciseAsync<PairInstalledContext>(
+            target,
+            PairMode.Answers,
+            TestContext.Current.CancellationToken
+        )
+        : ExerciseAsync<PairTemporaryContext>(target, PairMode.Answers, TestContext.Current.CancellationToken);
 
     /// <summary>Separates exact rejection from an undecided bounded proof and releases actual workspace rows.</summary>
     [Theory]
@@ -64,18 +70,17 @@ public sealed class ProviderPairWorksetTests
     public Task CancellationAfterNativeCurrentExecutionReleasesTheOwnedRoles(
         string target,
         bool installed
-    ) =>
-        installed
-            ? ExerciseAsync<PairInstalledContext>(
-                target,
-                PairMode.Cancellation,
-                TestContext.Current.CancellationToken
-            )
-            : ExerciseAsync<PairTemporaryContext>(
-                target,
-                PairMode.Cancellation,
-                TestContext.Current.CancellationToken
-            );
+    ) => installed
+        ? ExerciseAsync<PairInstalledContext>(
+            target,
+            PairMode.Cancellation,
+            TestContext.Current.CancellationToken
+        )
+        : ExerciseAsync<PairTemporaryContext>(
+            target,
+            PairMode.Cancellation,
+            TestContext.Current.CancellationToken
+        );
 
     /// <summary>Required references and the zero-edge proof do not create unnecessary workspace tables.</summary>
     [Theory]
@@ -83,14 +88,13 @@ public sealed class ProviderPairWorksetTests
     public Task SelfAndReferenceBoundariesDoNotAllocateADatabaseFrontier(
         string target,
         bool installed
-    ) =>
-        installed
-            ? ExerciseAsync<PairInstalledContext>(
-                target,
-                PairMode.Early,
-                TestContext.Current.CancellationToken
-            )
-            : ExerciseAsync<PairTemporaryContext>(target, PairMode.Early, TestContext.Current.CancellationToken);
+    ) => installed
+        ? ExerciseAsync<PairInstalledContext>(
+            target,
+            PairMode.Early,
+            TestContext.Current.CancellationToken
+        )
+        : ExerciseAsync<PairTemporaryContext>(target, PairMode.Early, TestContext.Current.CancellationToken);
 
     /// <summary>
     /// Retains converted component keys and principal-join endpoint identity in native pair worksets.
@@ -102,8 +106,8 @@ public sealed class ProviderPairWorksetTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         var probe = new PairProbe(database.Target, installed: false);
         await using var host = database.CreateContext<JoinedIdentityContext>(options =>
             new JoinedIdentityContext(
@@ -111,7 +115,7 @@ public sealed class ProviderPairWorksetTests
                     .AddInterceptors(probe)
                     .Options));
 
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         var first = new JoinedIdentityKey(
             JoinedIdentityKind.User,
             new JoinedIdentityId(Guid.Parse("018dbeef-1234-4567-8901-000000000001")));
@@ -155,9 +159,11 @@ public sealed class ProviderPairWorksetTests
                 ToStorageId = 1,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var graph = host
             .Graph<JoinedIdentityGraph>()
             .InGraph(1L);
@@ -165,13 +171,13 @@ public sealed class ProviderPairWorksetTests
         probe.Enabled = true;
 
         // Act
-        var forward = await graph.CanReachAsync(first, third, token);
-        var cycled = await graph.CanReachAsync(third, second, token);
+        var forward = await graph.CanReachAsync(first, third, cancellationToken);
+        var cycled = await graph.CanReachAsync(third, second, cancellationToken);
         probe.Enabled = false;
         var remaining = await probe.CountRemainingAsync(
             host.Database.GetDbConnection(),
             transaction.GetDbTransaction(),
-            token);
+            cancellationToken);
 
         // Assert
         Assert.True(forward);
@@ -192,8 +198,8 @@ public sealed class ProviderPairWorksetTests
         where TContext : PairContext
     {
         // Arrange
-        var token = cancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var localCancellationToken = cancellationToken;
+        await using var database = await _fixture.CreateAsync(target, localCancellationToken, initializeSchema: false);
         var installed = typeof(TContext) == typeof(PairInstalledContext);
         var probe = new PairProbe(database.Target, installed);
         await using var host = database.CreateContext<TContext>(options =>
@@ -205,7 +211,7 @@ public sealed class ProviderPairWorksetTests
             return (TContext)context;
         });
 
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(localCancellationToken);
         host.AddRange(new PairInstance { Id = 1 }, new PairInstance { Id = 2 });
 
         foreach (var scope in new[] { 1L, 2L })
@@ -231,11 +237,11 @@ public sealed class ProviderPairWorksetTests
             Edge(16, "delta", "alpha"),
             Edge(17, "beta", "beta"));
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, localCancellationToken);
         host.ChangeTracker.Clear();
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            localCancellationToken);
 
         var graph = host
             .Graph<PairGraph>()
@@ -243,9 +249,9 @@ public sealed class ProviderPairWorksetTests
 
         var aliasExists = await host
             .Set<PairNode>()
-            .AnyAsync(row => row.Graph == 1 && row.Key == "ALPHA", token);
+            .AnyAsync(row => row.Graph == 1 && row.Key == "ALPHA", localCancellationToken);
 
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(localCancellationToken);
         probe.CancelAfterCurrent = mode is PairMode.Cancellation
             ? cancellation
             : null;
@@ -263,32 +269,34 @@ public sealed class ProviderPairWorksetTests
         switch (mode)
         {
             case PairMode.Answers:
-                first = await graph.CanReachAsync("alpha", "omega", token);
-                second = await graph.CanReachAsync("alpha", "delta", token);
+                first = await graph.CanReachAsync("alpha", "omega", localCancellationToken);
+                second = await graph.CanReachAsync("alpha", "delta", localCancellationToken);
                 third = await host
                     .Graph<PairGraph>()
                     .InGraph(2L)
-                    .CanReachAsync("alpha", "delta", token);
+                    .CanReachAsync("alpha", "delta", localCancellationToken);
 
                 aliasFailure = await Record.ExceptionAsync(async () =>
                 {
-                    aliasAnswer = await graph.CanReachAsync("ALPHA", "delta", token);
+                    aliasAnswer = await graph.CanReachAsync("ALPHA", "delta", localCancellationToken);
                 });
 
                 host.Add(Edge(18, "delta", "omega"));
-                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, localCancellationToken);
                 host.ChangeTracker.Clear();
                 exploration = await graph
                     .ReachabilityBetween("alpha", "omega")
-                    .ExploreAsync(token);
+                    .ExploreAsync(localCancellationToken);
 
                 break;
             case PairMode.Budget:
                 var bounded = graph.WithQueryOptions(new GraphQueryOptions { MaxExaminedTransitions = 1 });
-                failure = await Record.ExceptionAsync(() => bounded.CanReachAsync("alpha", "omega", token));
+                failure = await Record.ExceptionAsync(() =>
+                    bounded.CanReachAsync("alpha", "omega", localCancellationToken));
+
                 exploration = await bounded
                     .ReachabilityBetween("alpha", "omega")
-                    .ExploreAsync(token);
+                    .ExploreAsync(localCancellationToken);
 
                 break;
             case PairMode.Cancellation:
@@ -299,8 +307,10 @@ public sealed class ProviderPairWorksetTests
 
                 break;
             case PairMode.Early:
-                first = await graph.CanReachAsync("alpha", "alpha", token);
-                failure = await Record.ExceptionAsync(() => graph.CanReachAsync("missing", "delta", token));
+                first = await graph.CanReachAsync("alpha", "alpha", localCancellationToken);
+                failure = await Record.ExceptionAsync(() =>
+                    graph.CanReachAsync("missing", "delta", localCancellationToken));
+
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(mode));
@@ -310,12 +320,12 @@ public sealed class ProviderPairWorksetTests
         var remaining = await probe.CountRemainingAsync(
             host.Database.GetDbConnection(),
             transaction.GetDbTransaction(),
-            token);
+            localCancellationToken);
 
         var recovered = await host
             .Set<PairNode>()
             .AsNoTracking()
-            .LongCountAsync(cancellationToken: token);
+            .LongCountAsync(cancellationToken: localCancellationToken);
 
         // Assert
         Assert.Equal(0L, remaining);
@@ -389,14 +399,13 @@ public sealed class ProviderPairWorksetTests
         long id,
         string from,
         string to
-    ) =>
-        new()
-        {
-            Graph = 1,
-            Id = id,
-            From = from,
-            To = to,
-        };
+    ) => new()
+    {
+        Graph = 1,
+        Id = id,
+        From = from,
+        To = to,
+    };
 
     private enum PairMode { Answers, Budget, Cancellation, Early }
 }

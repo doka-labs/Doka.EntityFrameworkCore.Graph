@@ -22,12 +22,12 @@ public sealed class ProviderAdjacencyContractTests
         string target
     )
     {
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         await using var transaction =
-            await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, token);
+            await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken);
 
         var helper = host.GetService<ISqlGenerationHelper>();
         var arc = host
@@ -35,21 +35,21 @@ public sealed class ProviderAdjacencyContractTests
             .GetEntityTypes()
             .Single(entity => entity.GetTableName() == "ProviderAdjacencyMultiArc");
 
-        var update = "UPDATE "
-            + helper.DelimitIdentifier(arc.GetTableName()!, arc.GetSchema())
-            + " SET "
-            + helper.DelimitIdentifier("Orientation")
-            + " = 2 WHERE "
-            + helper.DelimitIdentifier("L0")
-            + " = 11";
+        var update = $$"""
+            UPDATE {{
+                helper.DelimitIdentifier(arc.GetTableName()!, arc.GetSchema())
+            }}
+            SET {{helper.DelimitIdentifier("Orientation")}} = 2
+            WHERE {{helper.DelimitIdentifier("L0")}} = 11
+            """;
 
         Exception? primary = null;
 
-        await host.Database.ExecuteSqlRawAsync("PRAGMA ignore_check_constraints = ON", token);
+        await host.Database.ExecuteSqlRawAsync("PRAGMA ignore_check_constraints = ON", cancellationToken);
 
         try
         {
-            Assert.Equal(1, await host.Database.ExecuteSqlRawAsync(update, token));
+            Assert.Equal(1, await host.Database.ExecuteSqlRawAsync(update, cancellationToken));
             var graph = ProviderSeed
                 .Scope(host)
                 .WithQueryOptions(
@@ -65,12 +65,12 @@ public sealed class ProviderAdjacencyContractTests
                     {
                         Areas = GraphValidationAreas.ConfiguredDerivedStructures,
                     },
-                    token);
+                    cancellationToken);
 
             var failure = await Record.ExceptionAsync(() => graph
                 .Mutations()
                 .Edge(11)
-                .RemoveAsync(token));
+                .RemoveAsync(cancellationToken));
 
             Assert.False(report.IsValid);
             Assert.Contains(
@@ -83,12 +83,12 @@ public sealed class ProviderAdjacencyContractTests
                 Assert.IsType<GraphMutationRejectedException>(failure)
                     .Reason);
 
-            Assert.NotNull(GraphFailures.Inspect(failure!));
+            Assert.NotNull(GraphFailures.Inspect(failure));
             Assert.True(
                 await host
                     .Edges
                     .AsNoTracking()
-                    .AnyAsync(edge => edge.Id == 11, token));
+                    .AnyAsync(edge => edge.Id == 11, cancellationToken));
 
             Assert.Same(transaction, host.Database.CurrentTransaction);
         }
@@ -126,13 +126,13 @@ public sealed class ProviderAdjacencyContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var seed = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             seed,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
             ProviderSeed.Edge(12, 2, 4));
 
@@ -141,20 +141,21 @@ public sealed class ProviderAdjacencyContractTests
             new DbContextOptionsBuilder<ProviderContext>(options).AddInterceptors(probe)
                 .Options));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
 
         // Act
         var path = await ProviderSeed
             .Scope(host)
             .PathsBetween(1, 4)
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         var pairCommands = probe.Commands.ToArray();
         probe.Commands.Clear();
         var reached = await ProviderSeed
             .Scope(host)
             .ReachableFrom(1)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var setCommands = probe.Commands.ToArray();
 
@@ -180,15 +181,15 @@ public sealed class ProviderAdjacencyContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
-        await RemoveArcAsync(host, 11, token);
+        await RemoveArcAsync(host, 11, cancellationToken);
 
         // Act
         var report = await ProviderSeed
@@ -200,19 +201,19 @@ public sealed class ProviderAdjacencyContractTests
                     Areas = GraphValidationAreas.ConfiguredDerivedStructures,
                     MaximumFindings = 0,
                 },
-                token);
+                cancellationToken);
 
         var failure = await Record.ExceptionAsync(() => ProviderSeed
             .Writer(host)
             .Edge(11)
-            .RemoveAsync(token));
+            .RemoveAsync(cancellationToken));
 
         var original = await host
             .Edges
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
-        var remaining = await CountArcsAsync(host, token);
+        var remaining = await CountArcsAsync(host, cancellationToken);
 
         // Assert
         Assert.False(report.IsValid);
@@ -242,21 +243,21 @@ public sealed class ProviderAdjacencyContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
             ProviderSeed.Edge(12, 2, 4));
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
-        await RemoveArcAsync(host, 11, token);
+        await RemoveArcAsync(host, 11, cancellationToken);
         var before = await host
             .Edges
             .AsNoTracking()
@@ -268,18 +269,18 @@ public sealed class ProviderAdjacencyContractTests
                 row.Target,
                 row.Label,
             })
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Act
         var receipt = await ProviderSeed
             .Scope(host)
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var report = await ProviderSeed
             .Scope(host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         var after = await host
             .Edges
@@ -292,12 +293,12 @@ public sealed class ProviderAdjacencyContractTests
                 row.Target,
                 row.Label,
             })
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var path = await ProviderSeed
             .Scope(host)
             .PathsBetween(1, 4)
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         // Assert
         Assert.Equal(before, after);
@@ -318,13 +319,13 @@ public sealed class ProviderAdjacencyContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
             ProviderSeed.Edge(12, 2, 4),
             ProviderSeed.Edge(13, 4, 1),
@@ -338,25 +339,26 @@ public sealed class ProviderAdjacencyContractTests
         // Act
         List<NodeReference<long, long>> maintained;
 
-        await using (var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token))
+        await using (var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken))
         {
             maintained = await ProviderSeed
                 .Scope(host)
                 .ReachableFrom(1)
-                .ToListAsync(token);
+                .ToListAsync(cancellationToken);
         }
 
         List<NodeReference<long, long>> reference;
 
         await using (var transaction = await direct.Database.BeginTransactionAsync(
             database.Target.ReadIsolation,
-            token))
+            cancellationToken))
         {
             reference = await direct
                 .Graph<DirectGraph>()
                 .InGraph(1L)
                 .ReachableFrom(1)
-                .ToListAsync(token);
+                .ToListAsync(cancellationToken);
         }
 
         // Assert
@@ -390,13 +392,13 @@ public sealed class ProviderAdjacencyContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<WideContext>(options => new WideContext(options));
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var graph = host
             .Graph<WideGraph>()
@@ -404,7 +406,7 @@ public sealed class ProviderAdjacencyContractTests
 
         await graph
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var writer = graph.Mutations();
         var first = Guid.Parse("00000000-0000-0000-0000-000000000001");
@@ -414,30 +416,36 @@ public sealed class ProviderAdjacencyContractTests
         var directed = Guid.Parse("10000000-0000-0000-0000-000000000002");
 
         // Act
-        await writer.AddNodeAsync(first, token);
-        await writer.AddNodeAsync(second, token);
-        await writer.AddNodeAsync(third, token);
-        await writer.AddNamedEdgeAsync(undirected, new EdgeInput<Guid>(first, second, EdgeKind.Undirected), token);
-        await writer.AddNamedEdgeAsync(directed, new EdgeInput<Guid>(second, third, EdgeKind.Directed), token);
+        await writer.AddNodeAsync(first, cancellationToken);
+        await writer.AddNodeAsync(second, cancellationToken);
+        await writer.AddNodeAsync(third, cancellationToken);
+        await writer.AddNamedEdgeAsync(undirected,
+            new EdgeInput<Guid>(first, second, EdgeKind.Undirected),
+            cancellationToken);
+
+        await writer.AddNamedEdgeAsync(directed,
+            new EdgeInput<Guid>(second, third, EdgeKind.Directed),
+            cancellationToken);
+
         var before = await graph
             .ReachableFrom(second)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         await writer
             .Edge(undirected)
-            .RemoveAsync(token);
+            .RemoveAsync(cancellationToken);
 
         await writer
             .Node(first)
-            .RemoveAsync(token);
+            .RemoveAsync(cancellationToken);
 
         var after = await graph
             .ReachableFrom(second)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var report = await graph
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         var nodeMap = host
             .Model
@@ -452,11 +460,11 @@ public sealed class ProviderAdjacencyContractTests
 
         var nodeReferences = await host
             .Set<Dictionary<string, object>>(nodeMap.Name)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var originalReferences = await host
             .Set<Dictionary<string, object>>(originalMap.Name)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -487,17 +495,17 @@ public sealed class ProviderAdjacencyContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<MappedContext>(options => new MappedContext(options));
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var instance = new MappedInstance { Id = 1 };
         host.Add(instance);
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         var scope = host
             .Model
             .GetEntityTypes()
@@ -511,29 +519,29 @@ public sealed class ProviderAdjacencyContractTests
 
         var beforeScopes = await host
             .Set<Dictionary<string, object>>(scope.Name)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var beforeGenerations = await host
             .Set<Dictionary<string, object>>(generations.Name)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         host.Remove(instance);
 
         // Act
-        var saved = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        var saved = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         var remainingScopes = await host
             .Set<Dictionary<string, object>>(scope.Name)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var remainingGenerations = await host
             .Set<Dictionary<string, object>>(generations.Name)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var missing = await Record.ExceptionAsync(() => host
             .Graph<MappedGraph>()
             .InGraph(1L)
             .Nodes
-            .ToListAsync(token));
+            .ToListAsync(cancellationToken));
 
         // Assert
         Assert.Equal(1L, beforeScopes);
@@ -551,14 +559,13 @@ public sealed class ProviderAdjacencyContractTests
 
     private static bool UsesOriginalAndArcs(
         string sql
-    ) =>
-        sql.Contains("ProviderEdges", StringComparison.Ordinal)
+    ) => sql.Contains("ProviderEdges", StringComparison.Ordinal)
         && sql.Contains("ProviderAdjacencyMultiArc", StringComparison.Ordinal);
 
     private static async Task RemoveArcAsync(
         ProviderContext host,
         long key,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sql = host.GetService<ISqlGenerationHelper>();
@@ -567,20 +574,22 @@ public sealed class ProviderAdjacencyContractTests
             .GetEntityTypes()
             .Single(entity => entity.GetTableName() == "ProviderAdjacencyMultiArc");
 
-        var text = "DELETE FROM "
-            + sql.DelimitIdentifier(table.GetTableName()!, table.GetSchema())
-            + " WHERE "
-            + sql.DelimitIdentifier("L0")
-            + " = {0}";
+        var text = $$"""
+            DELETE
+            FROM {{
+                sql.DelimitIdentifier(table.GetTableName()!, table.GetSchema())
+            }}
+            WHERE {{sql.DelimitIdentifier("L0")}} = {0}
+            """;
 
         // WHY: This deliberate out-of-contract corruption exercises the explicit maintenance
         // boundary. No Graph writer is allowed to silently manufacture a new coverage proof here.
-        _ = await host.Database.ExecuteSqlRawAsync(text, new object[] { key }, token);
+        _ = await host.Database.ExecuteSqlRawAsync(text, new object[] { key }, cancellationToken);
     }
 
     private static async Task<long> CountArcsAsync(
         ProviderContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sql = host.GetService<ISqlGenerationHelper>();
@@ -595,8 +604,14 @@ public sealed class ProviderAdjacencyContractTests
             .CreateCommand();
 
         command.Transaction = host.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = "SELECT COUNT(*) FROM " + sql.DelimitIdentifier(table.GetTableName()!, table.GetSchema());
-        var count = await command.ExecuteScalarAsync(token);
+        command.CommandText = $$"""
+            SELECT COUNT(*)
+            FROM {{
+                sql.DelimitIdentifier(table.GetTableName()!, table.GetSchema())
+            }}
+            """;
+
+        var count = await command.ExecuteScalarAsync(cancellationToken);
 
         return Convert.ToInt64(count, CultureInfo.InvariantCulture);
     }

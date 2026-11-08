@@ -135,7 +135,10 @@ internal static class GraphOperationDiagnostics
         {
             activity?.Dispose();
         }
-        catch (Exception) { }
+        catch
+        {
+            // ignored
+        }
         finally
         {
             // WHY: .NET invokes ActivityStopped before restoring Activity.Current. Even a
@@ -146,7 +149,10 @@ internal static class GraphOperationDiagnostics
                 {
                     Activity.Current = previousActivity;
                 }
-                catch (Exception) { }
+                catch
+                {
+                    // ignored
+                }
             }
         }
     }
@@ -321,7 +327,10 @@ internal static class GraphOperationDiagnostics
             {
                 s_operations.Add(1, tags);
             }
-            catch (Exception) { }
+            catch
+            {
+                // ignored
+            }
 
             try
             {
@@ -330,7 +339,10 @@ internal static class GraphOperationDiagnostics
                         .TotalSeconds,
                     tags);
             }
-            catch (Exception) { }
+            catch
+            {
+                // ignored
+            }
 
             if (_activity is not null)
             {
@@ -395,7 +407,7 @@ internal static class GraphOperationDiagnostics
                         ? ActivityStatusCode.Ok
                         : ActivityStatusCode.Error);
             }
-            catch (Exception)
+            catch
             {
                 // WHY: Diagnostics never replaces the original execution or cleanup exception.
             }
@@ -453,8 +465,7 @@ internal static class GraphOperationDiagnostics
                 _previousObservations = GraphExecutionObservationContext.Current;
                 _previousActivity = Activity.Current;
                 _changed = observation.IsActive && !ReferenceEquals(_previous, observation);
-                _changedActivity = observation.IsActive
-                    && observation._activity is not null
+                _changedActivity = observation is { IsActive: true, _activity: not null }
                     && !ReferenceEquals(_previousActivity, observation._activity);
 
                 if (_changed)

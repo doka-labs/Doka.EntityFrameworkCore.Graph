@@ -80,8 +80,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         }
 
         if (operation is GraphInstanceMutationOperation.End
-            && !binding.Descriptor.Sources.Any(source =>
-                source.Kind is GraphSourceKind.Instance && source.GraphOwned))
+            && !binding.Descriptor.Sources.Any(source => source.Kind is GraphSourceKind.Instance && source.GraphOwned))
         {
             return new GraphSupport(
                 GraphSupportStatus.Unsupported,
@@ -101,11 +100,11 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        RunAsync(
-            request.Binding,
-            (store, token) => EnsureNodeAsync<TGraphKey, TNodeKey, TEdgeKey, object>(store, request, null, token),
-            cancellationToken);
+        where TEdgeKey : notnull => RunAsync(
+        request.Binding,
+        (store, callbackCancellationToken) =>
+            EnsureNodeAsync<TGraphKey, TNodeKey, TEdgeKey, object>(store, request, null, callbackCancellationToken),
+        cancellationToken);
 
     public Task<GraphNodeAddReceipt<TGraphKey, TNodeKey>> EnsureNodeAsync<TGraphKey, TNodeKey, TEdgeKey, TData>(
         GraphNodeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
@@ -117,7 +116,11 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         where TNodeKey : notnull
         where TEdgeKey : notnull => RunAsync(
         request.Binding,
-        (store, token) => EnsureNodeAsync(store, request, new GraphMutationValues.Input<TData>(mapping, values), token),
+        (store, callbackCancellationToken) => EnsureNodeAsync(
+            store,
+            request,
+            new GraphMutationValues.Input<TData>(mapping, values),
+            callbackCancellationToken),
         cancellationToken);
 
     public Task<GraphChangeReceipt> ChangeNodeDataAsync<TGraphKey, TNodeKey, TEdgeKey, TData>(
@@ -126,40 +129,40 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        RunAsync(
-            request.Operation.Binding,
-            async (store, token) =>
-            {
-                using var row = await RequiredNodeAsync(
-                        store,
-                        request.Operation.Binding.Graph.Key,
-                        request.Operation.Key,
-                        token)
-                    .ConfigureAwait(false);
+        where TEdgeKey : notnull => RunAsync(
+        request.Operation.Binding,
+        async (store, callbackCancellationToken) =>
+        {
+            using var row = await RequiredNodeAsync(
+                    store,
+                    request.Operation.Binding.Graph.Key,
+                    request.Operation.Key,
+                    callbackCancellationToken)
+                .ConfigureAwait(false);
 
-                await store
-                    .RequireVersionsAsync(
-                        request.Operation.Binding.VersionPreconditions,
-                        GraphVersionRole.Node,
-                        request.Operation.Key,
-                        token)
-                    .ConfigureAwait(false);
+            await store
+                .RequireVersionsAsync(
+                    request.Operation.Binding.VersionPreconditions,
+                    GraphVersionRole.Node,
+                    request.Operation.Key,
+                    callbackCancellationToken)
+                .ConfigureAwait(false);
 
-                using var claims = request.Changes is { } changes
-                    ? GraphMutationValues.ReadChanges(
-                        row.Source,
-                        request.Mapping,
-                        changes(new GraphDataChanges<TData>())
-                        ?? throw new ArgumentException("The node data callback returned null."),
-                        store.Execution)
-                    : new GraphMutationValues.Input<TData>(request.Mapping, request.Values)
-                        .Read(row.Source, store.Execution);
+            using var claims = request.Changes is { } changes
+                ? GraphMutationValues.ReadChanges(
+                    row.Source,
+                    request.Mapping,
+                    changes(new GraphDataChanges<TData>())
+                    ?? throw new ArgumentException("The node data callback returned null."),
+                    store.Execution)
+                : new GraphMutationValues.Input<TData>(request.Mapping, request.Values).Read(
+                    row.Source,
+                    store.Execution);
 
-                return await AssignAsync(store, row, claims.Values, request.Operation.Key, token)
-                    .ConfigureAwait(false);
-            },
-            cancellationToken);
+            return await AssignAsync(store, row, claims.Values, request.Operation.Key, callbackCancellationToken)
+                .ConfigureAwait(false);
+        },
+        cancellationToken);
 
     public Task<GraphNodeRemoveReceipt<TGraphKey, TNodeKey>> RemoveNodeAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphNodeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
@@ -167,8 +170,10 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        RunAsync(request.Binding, (store, token) => RemoveNodeAsync(store, request, token), cancellationToken);
+        where TEdgeKey : notnull => RunAsync(
+        request.Binding,
+        (store, callbackCancellationToken) => RemoveNodeAsync(store, request, callbackCancellationToken),
+        cancellationToken);
 
     public Task<GraphRemoveBatchReceipt> ClearEdgesAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphInstanceRequest<TGraphKey, TNodeKey, TEdgeKey> request,
@@ -176,23 +181,25 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        RunAsync(
-            request.Binding,
-            async (store, token) =>
-            {
-                await store
-                    .RequireVersionsAsync(
-                        request.Binding.VersionPreconditions,
-                        GraphVersionRole.Instance,
-                        null,
-                        token)
-                    .ConfigureAwait(false);
+        where TEdgeKey : notnull => RunAsync(
+        request.Binding,
+        async (store, callbackCancellationToken) =>
+        {
+            await store
+                .RequireVersionsAsync(
+                    request.Binding.VersionPreconditions,
+                    GraphVersionRole.Instance,
+                    null,
+                    callbackCancellationToken)
+                .ConfigureAwait(false);
 
-                return await ClearEdgesAsync<TGraphKey, TNodeKey, TEdgeKey>(store, request.Binding, token)
-                    .ConfigureAwait(false);
-            },
-            cancellationToken);
+            return await ClearEdgesAsync<TGraphKey, TNodeKey, TEdgeKey>(
+                    store,
+                    request.Binding,
+                    callbackCancellationToken)
+                .ConfigureAwait(false);
+        },
+        cancellationToken);
 
     public Task<GraphInstanceEndReceipt<TGraphKey>> EndInstanceAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphInstanceRequest<TGraphKey, TNodeKey, TEdgeKey> request,
@@ -200,127 +207,98 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        RunAsync(
-            request.Binding,
-            async (store, token) =>
+        where TEdgeKey : notnull => RunAsync(
+        request.Binding,
+        async (store, callbackCancellationToken) =>
+        {
+            await store
+                .RequireVersionsAsync(
+                    request.Binding.VersionPreconditions,
+                    GraphVersionRole.Instance,
+                    null,
+                    callbackCancellationToken)
+                .ConfigureAwait(false);
+
+            GraphQueryQualification.EnsureExecutable(
+                InspectInstanceSupport<TGraphKey, TNodeKey, TEdgeKey>(request.Binding, request.Operation));
+
+            using var actualInstance = await GraphRelationalVersions
+                .InstanceAsync(store, callbackCancellationToken)
+                .ConfigureAwait(false);
+
+            if (actualInstance is null)
             {
-                await store
-                    .RequireVersionsAsync(
-                        request.Binding.VersionPreconditions,
-                        GraphVersionRole.Instance,
-                        null,
-                        token)
-                    .ConfigureAwait(false);
+                throw new GraphMutationRejectedException(
+                    GraphMutationRejectionReason.HostLifecycleRequired,
+                    "Instance end requires its actual persistent lifetime owner.");
+            }
 
-                GraphQueryQualification.EnsureExecutable(
-                    InspectInstanceSupport<TGraphKey, TNodeKey, TEdgeKey>(
-                        request.Binding,
-                        request.Operation));
+            if (request.HostChange is null
+                && !actualInstance.Source.GraphOwned)
+            {
+                throw new GraphMutationRejectedException(
+                    GraphMutationRejectionReason.HostLifecycleRequired,
+                    "Ending a Host-owned instance requires the explicit lifecycle callback.");
+            }
 
-                using var actualInstance = await GraphRelationalVersions
-                    .InstanceAsync(store, token)
-                    .ConfigureAwait(false);
+            await store
+                .PrepareDatabaseBeforeImagesAsync(callbackCancellationToken)
+                .ConfigureAwait(false);
 
-                if (actualInstance is null)
+            using var ending = GraphRelationalVersions.BeginInstanceEnd(store);
+            _ = await ClearEdgesAsync<TGraphKey, TNodeKey, TEdgeKey>(store, request.Binding, callbackCancellationToken)
+                .ConfigureAwait(false);
+
+            // WHY: Keep ordered index access to end configured node and instance populations in their existing
+            // source order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < request.Binding.Descriptor.Sources.Count; index++)
+            {
+                var source = request.Binding.Descriptor.Sources[index];
+
+                if (source.Kind is not GraphSourceKind.Node)
                 {
-                    throw new GraphMutationRejectedException(
-                        GraphMutationRejectionReason.HostLifecycleRequired,
-                        "Instance end requires its actual persistent lifetime owner.");
+                    continue;
                 }
 
-                if (request.HostChange is null
-                    && !actualInstance.Source.GraphOwned)
+                await foreach (var row in store
+                    .ReadScanRowsAsync(source, store.GraphKey, null, callbackCancellationToken)
+
+                    // WHY: ReadScanRowsAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(callbackCancellationToken)
+                    .ConfigureAwait(false))
                 {
-                    throw new GraphMutationRejectedException(
-                        GraphMutationRejectionReason.HostLifecycleRequired,
-                        "Ending a Host-owned instance requires the explicit lifecycle callback.");
-                }
-
-                await store
-                    .PrepareDatabaseBeforeImagesAsync(token)
-                    .ConfigureAwait(false);
-
-                using var ending = GraphRelationalVersions.BeginInstanceEnd(store);
-                _ = await ClearEdgesAsync<TGraphKey, TNodeKey, TEdgeKey>(store, request.Binding, token)
-                    .ConfigureAwait(false);
-
-                for (var index = 0; index < request.Binding.Descriptor.Sources.Count; index++)
-                {
-                    var source = request.Binding.Descriptor.Sources[index];
-
-                    if (source.Kind is not GraphSourceKind.Node)
+                    using (row)
                     {
-                        continue;
-                    }
+                        var node = (TNodeKey)await store
+                            .ReadKeyAsync(row, source.Key!, callbackCancellationToken)
+                            .ConfigureAwait(false);
 
-                    await foreach (var row in store
-                        .ReadScanRowsAsync(source, store.GraphKey, null, token)
-                        .ConfigureAwait(false))
-                    {
-                        using (row)
-                        {
-                            var node = (TNodeKey)await store
-                                .ReadKeyAsync(row, source.Key!, token)
-                                .ConfigureAwait(false);
-
-                            _ = await RemoveNodeAsync(
-                                    store,
-                                    new GraphNodeRequest<TGraphKey, TNodeKey, TEdgeKey>(
-                                        request.Binding.WithoutVersion(),
-                                        node,
-                                        GraphNodeMutationOperation.Remove,
-                                        null),
-                                    token)
-                                .ConfigureAwait(false);
-                        }
+                        _ = await RemoveNodeAsync(
+                                store,
+                                new GraphNodeRequest<TGraphKey, TNodeKey, TEdgeKey>(
+                                    request.Binding.WithoutVersion(),
+                                    node,
+                                    GraphNodeMutationOperation.Remove,
+                                    null),
+                                callbackCancellationToken)
+                            .ConfigureAwait(false);
                     }
                 }
+            }
 
-                if (request.HostChange is { } hostChange)
+            if (request.HostChange is { } hostChange)
+            {
+                using var lifecycle = GraphRelationalMutationState.BeginHostLifecycle(store);
+
+                // WHY: Keep ordered index access to end configured node and instance populations in their existing
+                // source order.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var ownerIndex = 0; ownerIndex < request.Binding.Descriptor.Sources.Count; ownerIndex++)
                 {
-                    using var lifecycle = GraphRelationalMutationState.BeginHostLifecycle(store);
-
-                    for (var ownerIndex = 0; ownerIndex < request.Binding.Descriptor.Sources.Count; ownerIndex++)
-                    {
-                        var source = request.Binding.Descriptor.Sources[ownerIndex];
-
-                        if (source.Kind is not GraphSourceKind.Instance)
-                        {
-                            continue;
-                        }
-
-                        await foreach (var row in store
-                            .ReadScanRowsAsync(source, store.GraphKey, null, token)
-                            .ConfigureAwait(false))
-                        {
-                            using (row)
-                            {
-                                await GraphRelationalVersions
-                                    .PrepareDeleteAsync(store, row, token)
-                                    .ConfigureAwait(false);
-                            }
-                        }
-                    }
-
-                    await hostChange(token)
-                        .ConfigureAwait(false);
-
-                    lifecycle.Complete();
-                    using var remaining = await GraphRelationalVersions
-                        .InstanceAsync(store, token)
-                        .ConfigureAwait(false);
-
-                    if (remaining is not null)
-                    {
-                        throw GraphRelationalMutationRows.Invariant(
-                            "The Host callback did not withdraw the actual persistent graph-instance owner.");
-                    }
-                }
-
-                for (var index = 0; index < request.Binding.Descriptor.Sources.Count; index++)
-                {
-                    var source = request.Binding.Descriptor.Sources[index];
+                    var source = request.Binding.Descriptor.Sources[ownerIndex];
 
                     if (source.Kind is not GraphSourceKind.Instance)
                     {
@@ -328,64 +306,114 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                     }
 
                     await foreach (var row in store
-                        .ReadScanRowsAsync(source, store.GraphKey, null, token)
+                        .ReadScanRowsAsync(source, store.GraphKey, null, callbackCancellationToken)
+
+                        // WHY: ReadScanRowsAsync already receives the same token;
+                        // keep the enumeration cancellation contract explicit.
+                        // ReSharper disable once RedundantWithCancellation
+                        .WithCancellation(callbackCancellationToken)
                         .ConfigureAwait(false))
                     {
                         using (row)
                         {
-                            if (!source.GraphOwned)
-                            {
-                                throw new GraphMutationRejectedException(
-                                    GraphMutationRejectionReason.HostLifecycleRequired,
-                                    "The Host callback must explicitly remove its owned graph instance.");
-                            }
-
-                            await GraphRelationalMutationRows
-                                .CaptureKeysAsync(store, row, token)
-                                .ConfigureAwait(false);
-
-                            if (await store
-                                    .DeleteAsync(row, token)
-                                    .ConfigureAwait(false)
-                                != 1)
-                            {
-                                throw GraphRelationalMutationRows.Invariant("Instance end lost its protected owner.");
-                            }
-
-                            await store
-                                .FinishDerivedStateAsync(row, null, token)
+                            await GraphRelationalVersions
+                                .PrepareDeleteAsync(store, row, callbackCancellationToken)
                                 .ConfigureAwait(false);
                         }
                     }
                 }
 
-                await ending
-                    .CompleteAsync(token)
+                await hostChange(callbackCancellationToken)
                     .ConfigureAwait(false);
 
-                await store
-                    .RecordChangedAsync(GraphSourceKind.Instance, store.GraphKey, token)
+                lifecycle.Complete();
+                using var remaining = await GraphRelationalVersions
+                    .InstanceAsync(store, callbackCancellationToken)
                     .ConfigureAwait(false);
 
-                await GraphRelationalVersions
-                    .RetireInstanceAsync(store, token)
-                    .ConfigureAwait(false);
-
-                await GraphRelationalAdjacencyState
-                    .EndAsync(store, token)
-                    .ConfigureAwait(false);
-
-                if (_active is { } frame)
+                if (remaining is not null)
                 {
-                    // WHY: Only this verified lifecycle operation can select the native empty final delta.
-                    frame.Ended = true;
+                    throw GraphRelationalMutationRows.Invariant(
+                        "The Host callback did not withdraw the actual persistent graph-instance owner.");
+                }
+            }
+
+            // WHY: Keep ordered index access to end configured node and instance populations in their existing
+            // source order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < request.Binding.Descriptor.Sources.Count; index++)
+            {
+                var source = request.Binding.Descriptor.Sources[index];
+
+                if (source.Kind is not GraphSourceKind.Instance)
+                {
+                    continue;
                 }
 
-                Changed();
+                await foreach (var row in store
+                    .ReadScanRowsAsync(source, store.GraphKey, null, callbackCancellationToken)
 
-                return new GraphInstanceEndReceipt<TGraphKey>(request.Binding.Graph);
-            },
-            cancellationToken);
+                    // WHY: ReadScanRowsAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(callbackCancellationToken)
+                    .ConfigureAwait(false))
+                {
+                    using (row)
+                    {
+                        if (!source.GraphOwned)
+                        {
+                            throw new GraphMutationRejectedException(
+                                GraphMutationRejectionReason.HostLifecycleRequired,
+                                "The Host callback must explicitly remove its owned graph instance.");
+                        }
+
+                        await GraphRelationalMutationRows
+                            .CaptureKeysAsync(store, row, callbackCancellationToken)
+                            .ConfigureAwait(false);
+
+                        if (await store
+                                .DeleteAsync(row, callbackCancellationToken)
+                                .ConfigureAwait(false)
+                            != 1)
+                        {
+                            throw GraphRelationalMutationRows.Invariant("Instance end lost its protected owner.");
+                        }
+
+                        await store
+                            .FinishDerivedStateAsync(row, null, callbackCancellationToken)
+                            .ConfigureAwait(false);
+                    }
+                }
+            }
+
+            await ending
+                .CompleteAsync(callbackCancellationToken)
+                .ConfigureAwait(false);
+
+            await store
+                .RecordChangedAsync(GraphSourceKind.Instance, store.GraphKey, callbackCancellationToken)
+                .ConfigureAwait(false);
+
+            await GraphRelationalVersions
+                .RetireInstanceAsync(store, callbackCancellationToken)
+                .ConfigureAwait(false);
+
+            await GraphRelationalAdjacencyState
+                .EndAsync(store, callbackCancellationToken)
+                .ConfigureAwait(false);
+
+            if (_active is { } frame)
+            {
+                // WHY: Only this verified lifecycle operation can select the native empty final delta.
+                frame.Ended = true;
+            }
+
+            Changed();
+
+            return new GraphInstanceEndReceipt<TGraphKey>(request.Binding.Graph);
+        },
+        cancellationToken);
 
     // WHY: Structure-only creation binds TData to object and supplies no input; it shares
     // lifecycle handling without allocating a payload. Typed calls retain their actual data type.
@@ -394,7 +422,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         GraphRelationalMutationStore store,
         GraphNodeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         GraphMutationValues.Input<TData>? input,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
@@ -405,11 +433,11 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                 request.Binding.VersionPreconditions,
                 GraphVersionRole.Node,
                 request.Key,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         using var existing = await GraphRelationalMutationRows
-            .FindNodeAsync(store, store.GraphKey, request.Key, token)
+            .FindNodeAsync(store, store.GraphKey, request.Key, cancellationToken)
             .ConfigureAwait(false);
 
         if (existing is not null)
@@ -418,7 +446,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
 
             if (claims is not null
                 && !await store
-                    .MatchAsync(existing, claims.Values, token)
+                    .MatchAsync(existing, claims.Values, cancellationToken)
                     .ConfigureAwait(false))
             {
                 throw new GraphMutationRejectedException(
@@ -427,7 +455,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             }
 
             var canonical = (TNodeKey)await store
-                .ReadKeyAsync(existing, existing.Source.Key!, token)
+                .ReadKeyAsync(existing, existing.Source.Key!, cancellationToken)
                 .ConfigureAwait(false);
 
             return new GraphNodeAddReceipt<TGraphKey, TNodeKey>(
@@ -441,7 +469,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
 
         if (request.HostChange is { } hostChange)
         {
-            await hostChange(token)
+            await hostChange(cancellationToken)
                 .ConfigureAwait(false);
 
             hostLifecycle!.Complete();
@@ -451,6 +479,8 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             GraphSourceDescriptor? selected = null;
             Dictionary<IProperty, object?>? structure = null;
 
+            // WHY: Keep ordered index access to prepare configured node values in their frozen source order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < request.Binding.Descriptor.Sources.Count; index++)
             {
                 var source = request.Binding.Descriptor.Sources[index];
@@ -470,7 +500,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                         null,
                         null,
                         null,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 if (candidate is null)
@@ -500,23 +530,23 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             using var claims = input?.Read(selected, store.Execution);
             var values = GraphMutationValues.CreationValues(selected, structure, claims?.Values);
             _ = await store
-                .InsertAsync(selected, values, selected.Metadata.FindPrimaryKey()!.Properties, token)
+                .InsertAsync(selected, values, selected.Metadata.FindPrimaryKey()!.Properties, cancellationToken)
                 .ConfigureAwait(false);
         }
 
-        using var added = await RequiredNodeAsync(store, store.GraphKey, request.Key, token)
+        using var added = await RequiredNodeAsync(store, store.GraphKey, request.Key, cancellationToken)
             .ConfigureAwait(false);
 
         var key = (TNodeKey)await store
-            .ReadKeyAsync(added, added.Source.Key!, token)
+            .ReadKeyAsync(added, added.Source.Key!, cancellationToken)
             .ConfigureAwait(false);
 
         await store
-            .FinishDerivedStateAsync(null, added, token)
+            .FinishDerivedStateAsync(null, added, cancellationToken)
             .ConfigureAwait(false);
 
         await store
-            .RecordChangedAsync(GraphSourceKind.Node, key, token)
+            .RecordChangedAsync(GraphSourceKind.Node, key, cancellationToken)
             .ConfigureAwait(false);
 
         Changed();
@@ -529,7 +559,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
     private async ValueTask<GraphNodeRemoveReceipt<TGraphKey, TNodeKey>> RemoveNodeAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphRelationalMutationStore store,
         GraphNodeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
@@ -540,11 +570,11 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                 request.Binding.VersionPreconditions,
                 GraphVersionRole.Node,
                 request.Key,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         using var owner = await GraphRelationalMutationRows
-            .FindNodeAsync(store, store.GraphKey, request.Key, token)
+            .FindNodeAsync(store, store.GraphKey, request.Key, cancellationToken)
             .ConfigureAwait(false);
 
         var reference = new NodeReference<TGraphKey, TNodeKey>(
@@ -552,7 +582,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             owner is null
                 ? request.Key
                 : (TNodeKey)await store
-                    .ReadKeyAsync(owner, owner.Source.Key!, token)
+                    .ReadKeyAsync(owner, owner.Source.Key!, cancellationToken)
                     .ConfigureAwait(false));
 
         if (owner is null)
@@ -566,10 +596,12 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         if (detach || store.Binding.Descriptor.Sources.Any(source => source.OwnerPath == owner.Source.Path))
         {
             await store
-                .PrepareDatabaseBeforeImagesAsync(token)
+                .PrepareDatabaseBeforeImagesAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
 
+        // WHY: Keep ordered index access to process selected node sources in their stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < request.Binding.Descriptor.Sources.Count; index++)
         {
             var source = request.Binding.Descriptor.Sources[index];
@@ -586,7 +618,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                     : source.TargetKey!;
 
                 var predicates = await store
-                    .BindKeyAsync(source, endpoint, reference.Key, token)
+                    .BindKeyAsync(source, endpoint, reference.Key, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (predicates is null)
@@ -595,7 +627,12 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                 }
 
                 await foreach (var edge in store
-                    .ReadScanRowsAsync(source, store.GraphKey, predicates, token)
+                    .ReadScanRowsAsync(source, store.GraphKey, predicates, cancellationToken)
+
+                    // WHY: ReadScanRowsAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(cancellationToken)
                     .ConfigureAwait(false))
                 {
                     using (edge)
@@ -612,7 +649,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                                 store,
                                 request.Binding,
                                 edge,
-                                token)
+                                cancellationToken)
                             .ConfigureAwait(false);
 
                         _ = await RemoveAsync(
@@ -621,7 +658,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                                     request.Binding.WithoutVersion(),
                                     actual.Key,
                                     default),
-                                token)
+                                cancellationToken)
                             .ConfigureAwait(false);
                     }
                 }
@@ -629,10 +666,10 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         }
 
         await GraphRelationalMutationRows
-            .CaptureKeysAsync(store, owner, token)
+            .CaptureKeysAsync(store, owner, cancellationToken)
             .ConfigureAwait(false);
 
-        await DeleteOwnerFeaturesAsync(store, owner, reference.Key, token)
+        await DeleteOwnerFeaturesAsync(store, owner, reference.Key, cancellationToken)
             .ConfigureAwait(false);
 
         using var hostLifecycle = request.HostChange is null
@@ -642,20 +679,16 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         if (request.HostChange is { } hostChange)
         {
             await GraphRelationalVersions
-                .PrepareDeleteAsync(store, owner, token)
+                .PrepareDeleteAsync(store, owner, cancellationToken)
                 .ConfigureAwait(false);
 
-            await hostChange(token)
+            await hostChange(cancellationToken)
                 .ConfigureAwait(false);
 
             hostLifecycle!.Complete();
 
             using var remaining = await GraphRelationalMutationRows
-                .FindNodeAsync(
-                    store,
-                    store.GraphKey,
-                    reference.Key,
-                    token)
+                .FindNodeAsync(store, store.GraphKey, reference.Key, cancellationToken)
                 .ConfigureAwait(false);
 
             if (remaining is not null)
@@ -673,7 +706,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             }
 
             if (await store
-                    .DeleteAsync(owner, token)
+                    .DeleteAsync(owner, cancellationToken)
                     .ConfigureAwait(false)
                 != 1)
             {
@@ -682,11 +715,11 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         }
 
         await store
-            .FinishDerivedStateAsync(owner, null, token)
+            .FinishDerivedStateAsync(owner, null, cancellationToken)
             .ConfigureAwait(false);
 
         await store
-            .RecordChangedAsync(GraphSourceKind.Node, reference.Key, token)
+            .RecordChangedAsync(GraphSourceKind.Node, reference.Key, cancellationToken)
             .ConfigureAwait(false);
 
         Changed();
@@ -697,18 +730,20 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
     private async ValueTask<GraphRemoveBatchReceipt> ClearEdgesAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphRelationalMutationStore store,
         GraphMutationBinding<TGraphKey> binding,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
     {
         await store
-            .PrepareDatabaseBeforeImagesAsync(token)
+            .PrepareDatabaseBeforeImagesAsync(cancellationToken)
             .ConfigureAwait(false);
 
         long removed = 0;
 
+        // WHY: Keep ordered index access to clear configured edge populations in their frozen source order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < binding.Descriptor.Sources.Count; index++)
         {
             var source = binding.Descriptor.Sources[index];
@@ -719,17 +754,18 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             }
 
             await foreach (var edge in store
-                .ReadScanRowsAsync(source, store.GraphKey, null, token)
+                .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+
+                // WHY: ReadScanRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 using (edge)
                 {
                     var actual = await GraphRelationalMutationRows
-                        .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                            store,
-                            binding,
-                            edge,
-                            token)
+                        .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(store, binding, edge, cancellationToken)
                         .ConfigureAwait(false);
 
                     var receipt = await RemoveAsync(
@@ -738,7 +774,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                                 binding.WithoutVersion(),
                                 actual.Key,
                                 default),
-                            token)
+                            cancellationToken)
                         .ConfigureAwait(false);
 
                     if (receipt.Outcome is GraphRemoveOutcome.Removed)

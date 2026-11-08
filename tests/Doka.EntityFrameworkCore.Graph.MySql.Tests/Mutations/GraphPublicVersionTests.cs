@@ -19,8 +19,13 @@ public sealed class GraphPublicVersionTests
         get
         {
             var result = new TheoryData<string, bool>();
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, true);
                 result.Add(target.Alias, false);
             }
@@ -37,17 +42,19 @@ public sealed class GraphPublicVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<VersionGraph>()
             .InGraph(7L)
@@ -56,29 +63,29 @@ public sealed class GraphPublicVersionTests
         // Act
         var initialized = await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var before = await graph
             .Mutations()
             .Node("Alpha")
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
-        var actualStampHex = await NativeStampHexAsync(host, token);
+        var actualStampHex = await NativeStampHexAsync(host, cancellationToken);
         var transportedStampHex = await host
             .Database
             .SqlQueryRaw<string>(
                 "SELECT HEX({0}) AS Value",
                 before.State.Version.Value!)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var repeated = await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var after = await graph
             .Mutations()
             .Node("ALPHA")
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         var report = await graph
             .Maintenance()
@@ -87,7 +94,7 @@ public sealed class GraphPublicVersionTests
                 {
                     Areas = GraphValidationAreas.VersionProofs,
                 },
-                token);
+                cancellationToken);
 
         // Assert
         Assert.Equal(4L, initialized.InitializedOwners.Value);
@@ -111,30 +118,32 @@ public sealed class GraphPublicVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await host.Database.OpenConnectionAsync(token);
+        await host.Database.OpenConnectionAsync(cancellationToken);
         await using var command = host
             .Database
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "SELECT "
-            + MySqlGraphDirectQuery.IntegralWireSql("@small", unsigned: false)
-            + " AS Small,"
-            + MySqlGraphDirectQuery.IntegralWireSql("@minimum", unsigned: false)
-            + " AS Minimum,"
-            + MySqlGraphDirectQuery.IntegralWireSql("@maximum", unsigned: false)
-            + " AS Maximum,"
-            + MySqlGraphDirectQuery.IntegralWireSql("@unsigned", unsigned: true)
-            + " AS UnsignedMaximum";
+        command.CommandText = $$"""
+            SELECT {{
+                MySqlGraphDirectQuery.IntegralWireSql("@small", unsigned: false)
+            }} AS Small,{{
+                MySqlGraphDirectQuery.IntegralWireSql("@minimum", unsigned: false)
+            }} AS Minimum,{{
+                MySqlGraphDirectQuery.IntegralWireSql("@maximum", unsigned: false)
+            }} AS Maximum,{{
+                MySqlGraphDirectQuery.IntegralWireSql("@unsigned", unsigned: true)
+            }} AS UnsignedMaximum
+            """;
 
         command.Parameters.Add(new MySqlParameter("small", MySqlDbType.Int32) { Value = 2 });
         command.Parameters.Add(new MySqlParameter("minimum", MySqlDbType.Int64) { Value = long.MinValue });
@@ -147,10 +156,10 @@ public sealed class GraphPublicVersionTests
         bool more;
 
         // Act
-        await using (var reader = await command.ExecuteReaderAsync(token))
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {
             readerType = reader.GetType();
-            first = await reader.ReadAsync(token);
+            first = await reader.ReadAsync(cancellationToken);
             types = Enumerable
                 .Range(0, reader.FieldCount)
                 .Select(reader.GetFieldType)
@@ -163,7 +172,7 @@ public sealed class GraphPublicVersionTests
                     .ToArray()
                 : [];
 
-            more = first && await reader.ReadAsync(token);
+            more = first && await reader.ReadAsync(cancellationToken);
         }
 
         // Assert
@@ -183,7 +192,7 @@ public sealed class GraphPublicVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -206,11 +215,13 @@ public sealed class GraphPublicVersionTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `VersionNodes` (`Id`) VALUES ('?')", token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await host.Database.ExecuteSqlRawAsync("INSERT INTO `VersionNodes` (`Id`) VALUES ('?')", cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<VersionGraph>()
             .InGraph(7L)
@@ -218,12 +229,12 @@ public sealed class GraphPublicVersionTests
 
         await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var writer = graph.Mutations();
         var before = await writer
             .Node("?")
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         var state = before.State;
         var identity = state.LogicalIdentity[0];
@@ -251,12 +262,12 @@ public sealed class GraphPublicVersionTests
         var valid = await writer
             .Node("?")
             .IfVersion(before)
-            .EnsureAsync(token);
+            .EnsureAsync(cancellationToken);
 
         var rejected = await Record.ExceptionAsync(() => writer
             .Node("?")
             .IfVersion(imported)
-            .EnsureAsync(token));
+            .EnsureAsync(cancellationToken));
 
         var catalogReads = database.Probe.Commands.Count(command => command.Sql.Contains(
             "FROM information_schema.COLLATIONS",
@@ -275,7 +286,7 @@ public sealed class GraphPublicVersionTests
             1,
             await host
                 .Set<VersionNode>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Empty(host.ChangeTracker.Entries());
@@ -290,21 +301,21 @@ public sealed class GraphPublicVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         byte[] exported;
         await using (var first = database.CreateContext())
         {
-            await SeedAsync(first, token);
+            await SeedAsync(first, cancellationToken);
             await using var firstTransaction = await first.Database.BeginTransactionAsync(
                 IsolationLevel.RepeatableRead,
-                token);
+                cancellationToken);
 
             var graph = first
                 .Graph<VersionGraph>()
@@ -313,18 +324,20 @@ public sealed class GraphPublicVersionTests
 
             await graph
                 .Maintenance()
-                .InitializePrivateProofsAsync(token);
+                .InitializePrivateProofsAsync(cancellationToken);
 
             exported = (await graph
                 .Mutations()
                 .Edge(Key())
-                .ReadVersionAsync(token)).Export();
+                .ReadVersionAsync(cancellationToken)).Export();
 
-            await firstTransaction.CommitAsync(token);
+            await firstTransaction.CommitAsync(cancellationToken);
         }
 
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = host
             .Graph<VersionGraph>()
             .InGraph(7L)
@@ -338,38 +351,38 @@ public sealed class GraphPublicVersionTests
         var noop = await writer
             .Edge(Key("ALPHA", "beta"))
             .IfVersion(imported)
-            .EnsureAsync(new EdgeInput<string>("alpha", "BETA"), token);
+            .EnsureAsync(new EdgeInput<string>("alpha", "BETA"), cancellationToken);
 
         var unchanged = await writer
             .Edge(Key())
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         await writer
             .Edge(Key())
             .IfVersion(imported)
-            .RemoveAsync(token);
+            .RemoveAsync(cancellationToken);
 
         var staleAbsent = await Record.ExceptionAsync(() => writer
             .Edge(Key())
             .IfVersion(imported)
-            .RemoveAsync(token));
+            .RemoveAsync(cancellationToken));
 
         await writer
             .Edge(Key())
-            .EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), token);
+            .EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), cancellationToken);
 
         var recreated = await writer
             .Edge(Key())
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         var staleRecreated = await Record.ExceptionAsync(() => writer
             .Edge(Key())
             .IfVersion(imported)
-            .EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), token));
+            .EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), cancellationToken));
 
         var actual = await host
             .Set<VersionEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphAddOutcome.AlreadyPresent, noop.Outcome);
@@ -391,17 +404,19 @@ public sealed class GraphPublicVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<VersionGraph>()
             .InGraph(7L)
@@ -409,21 +424,21 @@ public sealed class GraphPublicVersionTests
 
         await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var writer = graph.Mutations();
-        var before = await writer.ReadVersionAsync(token);
+        var before = await writer.ReadVersionAsync(cancellationToken);
         await writer
             .Edge(Key("Beta", "Alpha"))
-            .EnsureAsync(new EdgeInput<string>("Beta", "Alpha"), token);
+            .EnsureAsync(new EdgeInput<string>("Beta", "Alpha"), cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => writer
             .IfVersion(before)
             .Edge(Key())
-            .EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), token));
+            .EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), cancellationToken));
 
-        var current = await writer.ReadVersionAsync(token);
+        var current = await writer.ReadVersionAsync(cancellationToken);
 
         // Assert
         Assert.IsType<GraphMutationRejectedException>(failure);
@@ -432,7 +447,7 @@ public sealed class GraphPublicVersionTests
             2,
             await host
                 .Set<VersionEdge>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
@@ -446,26 +461,30 @@ public sealed class GraphPublicVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, mapped: true),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
+        await SeedAsync(host, cancellationToken);
         if (generator)
         {
             await MaintenanceFixture.ExecuteAsync(
                 host,
-                "CREATE TRIGGER `VersionRevision` BEFORE UPDATE ON `VersionEdges` "
-                + "FOR EACH ROW SET NEW.`Revision` = UUID()",
-                token);
+                """
+                CREATE TRIGGER `VersionRevision` BEFORE UPDATE ON `VersionEdges` FOR EACH ROW
+                SET NEW.`Revision` = UUID()
+                """,
+                cancellationToken);
         }
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<VersionGraph>()
             .InGraph(7L)
@@ -473,26 +492,26 @@ public sealed class GraphPublicVersionTests
 
         await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var edge = graph
             .Mutations()
             .Edge(Key());
 
-        var before = await edge.ReadVersionAsync(token);
+        var before = await edge.ReadVersionAsync(cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => edge
             .WithData(s_payload)
             .IfVersion(before)
-            .ReplaceAsync("changed", token));
+            .ReplaceAsync("changed", cancellationToken));
 
         var value = await host
             .Set<VersionEdge>()
             .Select(row => row.Payload)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
-        var after = await edge.ReadVersionAsync(token);
+        var after = await edge.ReadVersionAsync(cancellationToken);
 
         // Assert
         if (generator)
@@ -521,17 +540,19 @@ public sealed class GraphPublicVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<VersionGraph>()
             .InGraph(7L)
@@ -539,16 +560,16 @@ public sealed class GraphPublicVersionTests
 
         await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var writer = graph.Mutations();
         await writer
             .Edge(Key())
-            .RemoveAsync(token);
+            .RemoveAsync(cancellationToken);
 
         var before = await writer
             .Node("Alpha")
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         var imported = writer.ImportNodeVersion(before.Export());
 
@@ -556,40 +577,42 @@ public sealed class GraphPublicVersionTests
         var noop = await writer
             .Node("ALPHA")
             .IfVersion(imported)
-            .EnsureAsync(token);
+            .EnsureAsync(cancellationToken);
 
         var unchanged = await writer
             .Node("alpha")
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         await writer
             .Node("Alpha")
             .IfVersion(imported)
             .RemoveUsingHostAsync(
-                ct =>
-                    host.Database.ExecuteSqlRawAsync("DELETE FROM `VersionNodes` WHERE `Id` = 'Alpha'", ct),
-                token);
+                callbackCancellationToken =>
+                    host.Database.ExecuteSqlRawAsync("DELETE FROM `VersionNodes` WHERE `Id` = 'Alpha'",
+                        callbackCancellationToken),
+                cancellationToken);
 
         var staleAbsent = await Record.ExceptionAsync(() => writer
             .Node("Alpha")
             .IfVersion(imported)
-            .EnsureAsync(token));
+            .EnsureAsync(cancellationToken));
 
         await writer
             .Node("Alpha")
             .AddUsingHostAsync(
-                ct =>
-                    host.Database.ExecuteSqlRawAsync("INSERT INTO `VersionNodes` (`Id`) VALUES ('Alpha')", ct),
-                token);
+                callbackCancellationToken =>
+                    host.Database.ExecuteSqlRawAsync("INSERT INTO `VersionNodes` (`Id`) VALUES ('Alpha')",
+                        callbackCancellationToken),
+                cancellationToken);
 
         var after = await writer
             .Node("Alpha")
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         var staleReadded = await Record.ExceptionAsync(() => writer
             .Node("Alpha")
             .IfVersion(imported)
-            .EnsureAsync(token));
+            .EnsureAsync(cancellationToken));
 
         // Assert
         Assert.Equal(GraphAddOutcome.AlreadyPresent, noop.Outcome);
@@ -601,7 +624,7 @@ public sealed class GraphPublicVersionTests
             2,
             await host
                 .Set<VersionNode>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Empty(host.ChangeTracker.Entries());
@@ -616,19 +639,21 @@ public sealed class GraphPublicVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var expected = new InvalidOperationException("Injected after actual private proof insertion.");
         var interceptor = new FailPrivateInsert(expected);
         await using var host = database.CreateContext(interceptor: interceptor);
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<VersionGraph>()
             .InGraph(7L)
@@ -637,10 +662,14 @@ public sealed class GraphPublicVersionTests
         // Act
         var failure = await Record.ExceptionAsync(() => graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token));
+            .InitializePrivateProofsAsync(cancellationToken));
 
-        var nodes = await MaintenanceFixture.ScalarAsync(host, "SELECT COUNT(*) FROM `VersionNodes`", token);
-        var proofs = await MaintenanceFixture.ScalarAsync(host, "SELECT COUNT(*) FROM `VersionNodeProofs`", token);
+        var nodes = await MaintenanceFixture.ScalarAsync(host,
+            "SELECT COUNT(*) FROM `VersionNodes`",
+            cancellationToken);
+
+        var proofs =
+            await MaintenanceFixture.ScalarAsync(host, "SELECT COUNT(*) FROM `VersionNodeProofs`", cancellationToken);
 
         // Assert
         Assert.Same(expected, failure);
@@ -661,17 +690,19 @@ public sealed class GraphPublicVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<VersionGraph>()
             .InGraph(7L)
@@ -679,46 +710,46 @@ public sealed class GraphPublicVersionTests
 
         await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var writer = graph.Mutations();
-        var initial = await writer.ReadVersionAsync(token);
+        var initial = await writer.ReadVersionAsync(cancellationToken);
 
         // Act
         var receipt = await writer
             .IfVersion(initial)
             .ExecuteAsync(
-                async (group, ct) =>
+                async (group, callbackCancellationToken) =>
                 {
                     await group
                         .Edge(Key("Beta", "Alpha"))
-                        .EnsureAsync(new EdgeInput<string>("Beta", "Alpha"), ct);
+                        .EnsureAsync(new EdgeInput<string>("Beta", "Alpha"), callbackCancellationToken);
 
                     await group
                         .Edge(Key())
-                        .EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), ct);
+                        .EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), callbackCancellationToken);
                 },
-                token);
+                cancellationToken);
 
-        var current = await writer.ReadVersionAsync(token);
+        var current = await writer.ReadVersionAsync(cancellationToken);
         var failure = await Record.ExceptionAsync(() => writer
             .IfVersion(current)
             .ExecuteAsync(
-                async (group, ct) =>
+                async (group, callbackCancellationToken) =>
                 {
                     await group
                         .Edge(Key("Beta", "Alpha"))
-                        .RemoveAsync(ct);
+                        .RemoveAsync(callbackCancellationToken);
 
                     var independent = writer.ImportInstanceVersion(current.Export());
                     await writer
                         .IfVersion(independent)
                         .Edge(Key())
-                        .EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), ct);
+                        .EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), callbackCancellationToken);
                 },
-                token));
+                cancellationToken));
 
-        var restored = await writer.ReadVersionAsync(token);
+        var restored = await writer.ReadVersionAsync(cancellationToken);
 
         // Assert
         Assert.Equal(2, receipt.CompletedOperationCount);
@@ -729,7 +760,7 @@ public sealed class GraphPublicVersionTests
             2,
             await host
                 .Set<VersionEdge>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Empty(host.ChangeTracker.Entries());
@@ -744,19 +775,24 @@ public sealed class GraphPublicVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, mapped: false, splitInstance: true),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await host.Database.OpenConnectionAsync(token);
-        await MaintenanceFixture.ExecuteAsync(host, "INSERT INTO `VersionInstances` (`Id`) VALUES (7)", token);
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await host.Database.OpenConnectionAsync(cancellationToken);
+        await MaintenanceFixture.ExecuteAsync(host,
+            "INSERT INTO `VersionInstances` (`Id`) VALUES (7)",
+            cancellationToken);
+
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<VersionGraph>()
             .InGraph(7L)
@@ -764,38 +800,41 @@ public sealed class GraphPublicVersionTests
 
         var initialized = await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var writer = graph.Mutations();
-        var before = await writer.ReadVersionAsync(token);
+        var before = await writer.ReadVersionAsync(cancellationToken);
         var nodeBefore = await writer
             .Node("Alpha")
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         // Act
         await writer
             .Edge(Key())
-            .RemoveAsync(token);
+            .RemoveAsync(cancellationToken);
 
-        var afterEdgeChange = await writer.ReadVersionAsync(token);
+        var afterEdgeChange = await writer.ReadVersionAsync(cancellationToken);
         await writer.Instance.EndUsingHostAsync(
-            async ct =>
-                await host.Database.ExecuteSqlRawAsync("UPDATE `VersionInstances` SET `Active` = 0 WHERE `Id` = 7", ct),
-            token);
+            async callbackCancellationToken =>
+                await host.Database.ExecuteSqlRawAsync("UPDATE `VersionInstances` SET `Active` = 0 WHERE `Id` = 7",
+                    callbackCancellationToken),
+            cancellationToken);
 
-        await host.Database.ExecuteSqlRawAsync("UPDATE `VersionInstances` SET `Active` = 1 WHERE `Id` = 7", token);
+        await host.Database.ExecuteSqlRawAsync("UPDATE `VersionInstances` SET `Active` = 1 WHERE `Id` = 7",
+            cancellationToken);
+
         await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var nodeAfter = await writer
             .Node("Alpha")
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         var stale = await Record.ExceptionAsync(() => writer
             .Node("Alpha")
             .IfVersion(nodeBefore)
-            .EnsureAsync(token));
+            .EnsureAsync(cancellationToken));
 
         // Assert
         Assert.Equal(5L, initialized.InitializedOwners.Value);
@@ -810,7 +849,7 @@ public sealed class GraphPublicVersionTests
             2,
             await host
                 .Set<VersionNode>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Empty(host.ChangeTracker.Entries());
@@ -825,7 +864,7 @@ public sealed class GraphPublicVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -842,18 +881,25 @@ public sealed class GraphPublicVersionTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await MaintenanceFixture.ExecuteAsync(host, "UPDATE `VersionEdges` SET `Revision` = 'REV-A'", token);
+        await SeedAsync(host, cancellationToken);
+        await MaintenanceFixture.ExecuteAsync(host,
+            "UPDATE `VersionEdges` SET `Revision` = 'REV-A'",
+            cancellationToken);
+
         await MaintenanceFixture.ExecuteAsync(
             host,
-            "CREATE TRIGGER `VersionRevision` BEFORE UPDATE ON `VersionEdges` "
-            + "FOR EACH ROW SET NEW.`Revision` = LOWER(OLD.`Revision`)",
-            token);
+            """
+            CREATE TRIGGER `VersionRevision` BEFORE UPDATE ON `VersionEdges` FOR EACH ROW
+            SET NEW.`Revision` = LOWER(OLD.`Revision`)
+            """,
+            cancellationToken);
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<VersionGraph>()
             .InGraph(7L)
@@ -861,28 +907,28 @@ public sealed class GraphPublicVersionTests
 
         await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var writer = graph.Mutations();
         var before = await writer
             .Edge(Key())
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         // Act
         var receipt = await writer
             .Edge(Key())
             .IfVersion(writer.ImportEdgeVersion(before.Export()))
             .WithData(s_payload)
-            .ReplaceAsync("changed", token);
+            .ReplaceAsync("changed", cancellationToken);
 
         var after = await writer
             .Edge(Key())
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         var stale = await Record.ExceptionAsync(() => writer
             .Edge(Key())
             .IfVersion(before)
-            .EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), token));
+            .EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), cancellationToken));
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, receipt.Outcome);
@@ -894,14 +940,14 @@ public sealed class GraphPublicVersionTests
             await host
                 .Set<VersionEdge>()
                 .Select(row => row.Payload)
-                .SingleAsync(token));
+                .SingleAsync(cancellationToken));
 
         Assert.Equal(
             "rev-a",
             await host
                 .Set<VersionEdge>()
                 .Select(row => row.Revision)
-                .SingleAsync(token));
+                .SingleAsync(cancellationToken));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Empty(host.ChangeTracker.Entries());
@@ -911,8 +957,7 @@ public sealed class GraphPublicVersionTests
     private static SimpleEdgeKey<string> Key(
         string first = "Alpha",
         string second = "Beta"
-    ) =>
-        new(first, second, EdgeKind.Directed);
+    ) => new(first, second, EdgeKind.Directed);
 
     private static async Task<string> NativeStampHexAsync(
         NativeContext context,

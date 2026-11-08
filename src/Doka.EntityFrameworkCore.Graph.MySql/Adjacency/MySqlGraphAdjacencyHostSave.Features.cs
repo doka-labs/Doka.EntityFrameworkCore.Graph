@@ -9,6 +9,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
     {
         Validate();
 
+        // WHY: PrepareFeaturesAsync walks _envelopes in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _envelopes.Count; index++)
         {
             await _envelopes[index]
@@ -23,13 +26,19 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
 
     /// <summary>Captures affected owners from the same frozen preflight entries before Host writes.</summary>
     private async ValueTask PrepareAffectedFeaturesAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
+        // WHY: PrepareAffectedFeaturesAsync walks _plan.Entries in stored order, completing each native operation
+        // before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var entryIndex = 0; entryIndex < _plan.Entries.Count; entryIndex++)
         {
             var entry = _plan.Entries[entryIndex];
 
+            // WHY: PrepareAffectedFeaturesAsync walks entry.AdjacencyBindings in stored order, completing each native
+            // operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var bindingIndex = 0; bindingIndex < entry.AdjacencyBindings.Count; bindingIndex++)
             {
                 var selected = entry.AdjacencyBindings[bindingIndex];
@@ -40,12 +49,12 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                     continue;
                 }
 
-                var keys = await DomainsAsync(entry, selected, _bind(selected.Definition), token)
+                var keys = await DomainsAsync(entry, selected, _bind(selected.Definition), cancellationToken)
                     .ConfigureAwait(false);
 
                 for (var index = 0; index < keys.Count; index++)
                 {
-                    var envelope = await EnvelopeAsync(_bind(selected.Definition), keys[index], null, token)
+                    var envelope = await EnvelopeAsync(_bind(selected.Definition), keys[index], null, cancellationToken)
                         .ConfigureAwait(false);
 
                     if (entry.State is not EntityState.Added)
@@ -54,7 +63,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                                 envelope.Protection,
                                 selected.Source,
                                 property => entry.Value(selected.Properties[property], original: true),
-                                token,
+                                cancellationToken,
                                 prepare: true)
                             .ConfigureAwait(false);
                     }
@@ -65,7 +74,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                                 envelope.Protection,
                                 selected.Source,
                                 property => entry.Value(selected.Properties[property], original: false),
-                                token,
+                                cancellationToken,
                                 prepare: true)
                             .ConfigureAwait(false);
                     }
@@ -77,15 +86,21 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
     /// <summary>Checks complete affected owners after actual writes and before proof or effect publication.</summary>
     internal async ValueTask ValidateFeaturesAsync(
         GraphHostProofSaveAttempt attempt,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         Validate();
 
+        // WHY: ValidateFeaturesAsync walks _plan.Entries in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var entryIndex = 0; entryIndex < _plan.Entries.Count; entryIndex++)
         {
             var entry = _plan.Entries[entryIndex];
 
+            // WHY: ValidateFeaturesAsync walks entry.AdjacencyBindings in stored order, completing each native
+            // operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var bindingIndex = 0; bindingIndex < entry.AdjacencyBindings.Count; bindingIndex++)
             {
                 var selected = entry.AdjacencyBindings[bindingIndex];
@@ -98,12 +113,12 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                 }
 
                 var binding = _bind(selected.Definition);
-                var keys = await DomainsAsync(entry, selected, binding, token)
+                var keys = await DomainsAsync(entry, selected, binding, cancellationToken)
                     .ConfigureAwait(false);
 
                 for (var keyIndex = 0; keyIndex < keys.Count; keyIndex++)
                 {
-                    var envelope = await EnvelopeAsync(binding, keys[keyIndex], null, token)
+                    var envelope = await EnvelopeAsync(binding, keys[keyIndex], null, cancellationToken)
                         .ConfigureAwait(false);
 
                     if (entry.State is not EntityState.Added)
@@ -112,7 +127,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                                 envelope.Protection,
                                 source,
                                 property => entry.Value(selected.Properties[property], original: true),
-                                token)
+                                cancellationToken)
                             .ConfigureAwait(false);
                     }
 
@@ -122,7 +137,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                                 envelope.Protection,
                                 source,
                                 property => entry.FinalValue(selected.Properties[property], attempt),
-                                token)
+                                cancellationToken)
                             .ConfigureAwait(false);
                     }
                 }
@@ -134,7 +149,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         MySqlGraphWriteProtection protection,
         GraphSourceDescriptor source,
         Func<IProperty, object?> value,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool prepare = false
     )
     {
@@ -145,7 +160,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                 .ToDictionary(property => property, value);
 
             var row = await protection
-                .CaptureHostPointAsync(source, address, before: false, token)
+                .CaptureHostPointAsync(source, address, before: false, cancellationToken)
                 .ConfigureAwait(false);
 
             if (row is not null)
@@ -153,20 +168,20 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                 if (prepare)
                 {
                     await protection
-                        .PrepareOwnerFeaturesAsync(row, token)
+                        .PrepareOwnerFeaturesAsync(row, cancellationToken)
                         .ConfigureAwait(false);
                 }
                 else
                 {
                     await MySqlGraphConfiguredValueValidation
-                        .ValidateOriginalAsync(protection, row, token)
+                        .ValidateOriginalAsync(protection, row, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
             else if (prepare)
             {
                 await protection
-                    .PreparePotentialOwnerFeaturesAsync(source, value, token)
+                    .PreparePotentialOwnerFeaturesAsync(source, value, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -190,7 +205,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         var owner = MySqlGraphProjection.Compose(key, parts);
         using var borrowed = protection.BorrowVersionScope();
         using var current = await protection
-            .OpenFeatureParentsAsync(borrowed, source, owner, token)
+            .OpenFeatureParentsAsync(borrowed, source, owner, cancellationToken)
             .ConfigureAwait(false);
 
         if (current is null)
@@ -201,7 +216,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
         while (true)
         {
             using var page = await current
-                .ReadAsync(64, token)
+                .ReadAsync(64, cancellationToken)
                 .ConfigureAwait(false);
 
             if (page is null)
@@ -215,8 +230,12 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                 await ValidateFeatureInputAsync(
                         protection,
                         page.Source,
-                        property => page.Root.Value(page[ordinal], property),
-                        token,
+                        // WHY: Validation and all nested value reads finish before this iteration disposes page.
+                        // ReSharper disable once AccessToDisposedClosure
+                        property => page.Root.Value(
+                            // ReSharper disable once AccessToDisposedClosure
+                            page[ordinal], property),
+                        cancellationToken,
                         prepare)
                     .ConfigureAwait(false);
             }

@@ -4,7 +4,7 @@ internal sealed partial class GraphRelationalDbMutationStore
 {
     internal override async ValueTask<long?> TryPopulateAdjacencyAsync(
         ulong generation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var plan = SetPopulation();
@@ -16,33 +16,32 @@ internal sealed partial class GraphRelationalDbMutationStore
             return null;
         }
 
-        if (!await PopulationStructureAsync(plan, token)
+        if (!await PopulationStructureAsync(plan, cancellationToken)
             .ConfigureAwait(false))
         {
             // WHY: The detailed reference reports invalid source data with its existing exact reason.
             return null;
         }
 
-        var count = await PopulationCountAsync(plan, token)
+        var count = await PopulationCountAsync(plan, cancellationToken)
             .ConfigureAwait(false);
 
         GraphAdjacencyTableRole[] roles = [GraphAdjacencyTableRole.MultiOwner, GraphAdjacencyTableRole.MultiArc];
 
-        for (var index = 0; index < roles.Length; index++)
+        foreach (var role in roles)
         {
-            var role = roles[index];
             var metadata = plan.Metadata(role);
             var source = GraphRelationalMutationPhysicalSources.Get(Binding.Descriptor, metadata);
             var table = Table(source);
-            await using var command = Lease.CreateCommand(string.Empty, token);
+            await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
             var scope = table.Bind(command, metadata.FindProperty("S0")!, GraphKey);
             var target = table.Bind(command, metadata.FindProperty("Generation")!, generation);
             command.CommandText = plan.InsertSql(role, scope, target);
-            await PopulationEffectAsync(command, token)
+            await PopulationEffectAsync(command, cancellationToken)
                 .ConfigureAwait(false);
         }
 
-        if (!await ValidateSetPopulationAsync(plan, generation, token)
+        if (!await ValidateSetPopulationAsync(plan, generation, cancellationToken)
             .ConfigureAwait(false))
         {
             throw Invariant("The native set population did not preserve its complete source and endpoint witnesses.");
@@ -55,29 +54,29 @@ internal sealed partial class GraphRelationalDbMutationStore
 
     internal override async ValueTask<bool> TryValidateAdjacencyPopulationAsync(
         ulong generation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var plan = SetPopulation();
 
         return plan is not null
-            && await ValidateSetPopulationAsync(plan, generation, token)
+            && await ValidateSetPopulationAsync(plan, generation, cancellationToken)
                 .ConfigureAwait(false);
     }
 
     internal override async ValueTask<bool> TryValidateAdjacencyStructureAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var plan = SetPopulation();
 
         return plan is not null
-            && await PopulationStructureAsync(plan, token)
+            && await PopulationStructureAsync(plan, cancellationToken)
                 .ConfigureAwait(false);
     }
 
     internal override async ValueTask<bool> TryClearAdjacencyAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var plan = SetPopulation();
@@ -91,22 +90,22 @@ internal sealed partial class GraphRelationalDbMutationStore
 
         GraphAdjacencyTableRole[] roles = [GraphAdjacencyTableRole.MultiArc, GraphAdjacencyTableRole.MultiOwner];
 
-        for (var index = 0; index < roles.Length; index++)
+        foreach (var role in roles)
         {
-            var metadata = plan.Metadata(roles[index]);
+            var metadata = plan.Metadata(role);
             var source = GraphRelationalMutationPhysicalSources.Get(Binding.Descriptor, metadata);
             var table = Table(source);
-            await using var command = Lease.CreateCommand(string.Empty, token);
+            await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
             var predicate = table.Match(command, GraphRelationalAdjacencyState.Scope(this, source));
-            command.CommandText = "DELETE FROM " + table.Address + " WHERE " + predicate;
-            await PopulationEffectAsync(command, token)
+            command.CommandText = $$"""DELETE FROM {{table.Address}} WHERE {{predicate}}""";
+            await PopulationEffectAsync(command, cancellationToken)
                 .ConfigureAwait(false);
 
-            command.CommandText = "SELECT COUNT(*) FROM " + table.Address + " WHERE " + predicate;
+            command.CommandText = $$"""SELECT COUNT(*) FROM {{table.Address}} WHERE {{predicate}}""";
 
             if (Convert.ToInt64(
                     await command
-                        .ExecuteScalarAsync(token)
+                        .ExecuteScalarAsync(cancellationToken)
                         .ConfigureAwait(false),
                     CultureInfo.InvariantCulture)
                 != 0)
@@ -114,7 +113,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                 throw Invariant("The protected set deletion left a private population row behind.");
             }
 
-            Validate(token);
+            Validate(cancellationToken);
         }
 
         _unverifiedDispatch = false;
@@ -136,10 +135,10 @@ internal sealed partial class GraphRelationalDbMutationStore
     private async ValueTask<bool> ValidateSetPopulationAsync(
         GraphAdjacencySetPopulation plan,
         ulong generation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        if (!await PopulationStructureAsync(plan, token)
+        if (!await PopulationStructureAsync(plan, cancellationToken)
             .ConfigureAwait(false))
         {
             return false;
@@ -150,24 +149,24 @@ internal sealed partial class GraphRelationalDbMutationStore
             var metadata = plan.Metadata(role);
             var source = GraphRelationalMutationPhysicalSources.Get(Binding.Descriptor, metadata);
             var table = Table(source);
-            await using var command = Lease.CreateCommand(string.Empty, token);
+            await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
             var scope = table.Bind(command, metadata.FindProperty("S0")!, GraphKey);
             var target = table.Bind(command, metadata.FindProperty("Generation")!, generation);
             command.CommandText = plan.ExactSql(role, scope, target);
 
             if (Convert.ToInt64(
                     await command
-                        .ExecuteScalarAsync(token)
+                        .ExecuteScalarAsync(cancellationToken)
                         .ConfigureAwait(false),
                     CultureInfo.InvariantCulture)
                 != 1)
             {
-                Validate(token);
+                Validate(cancellationToken);
 
                 return false;
             }
 
-            Validate(token);
+            Validate(cancellationToken);
         }
 
         return true;
@@ -175,53 +174,53 @@ internal sealed partial class GraphRelationalDbMutationStore
 
     private async ValueTask<bool> PopulationStructureAsync(
         GraphAdjacencySetPopulation plan,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        Validate(token);
+        Validate(cancellationToken);
         var table = Table(plan.OriginalSource);
-        await using var command = Lease.CreateCommand(string.Empty, token);
+        await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
         var scope = table.Bind(command, plan.OriginalSource.GraphKey!.Properties[0].Metadata, GraphKey);
         command.CommandText = plan.StructureSql(scope);
         var valid = Convert.ToInt64(
                 await command
-                    .ExecuteScalarAsync(token)
+                    .ExecuteScalarAsync(cancellationToken)
                     .ConfigureAwait(false),
                 CultureInfo.InvariantCulture)
             == 1;
 
-        Validate(token);
+        Validate(cancellationToken);
 
         return valid;
     }
 
     private async ValueTask<long> PopulationCountAsync(
         GraphAdjacencySetPopulation plan,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var table = Table(plan.OriginalSource);
-        await using var command = Lease.CreateCommand(string.Empty, token);
+        await using var command = Lease.CreateCommand(string.Empty, cancellationToken);
         var scope = table.Bind(command, plan.OriginalSource.GraphKey!.Properties[0].Metadata, GraphKey);
         command.CommandText = plan.CountSql(scope);
         var count = Convert.ToInt64(
             await command
-                .ExecuteScalarAsync(token)
+                .ExecuteScalarAsync(cancellationToken)
                 .ConfigureAwait(false),
             CultureInfo.InvariantCulture);
 
-        Validate(token);
+        Validate(cancellationToken);
 
         return count;
     }
 
     private async ValueTask PopulationEffectAsync(
         DbCommand command,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         RequireProtection();
-        await EnsureMarkerAsync(token)
+        await EnsureMarkerAsync(cancellationToken)
             .ConfigureAwait(false);
 
         _boundary.BeforeEffect();
@@ -230,9 +229,9 @@ internal sealed partial class GraphRelationalDbMutationStore
         // WHY: Complete native before-images cover set effects without a growing client row journal.
         // Affected counts are not publication evidence; the exact anti-join check follows population.
         _ = await command
-            .ExecuteNonQueryAsync(token)
+            .ExecuteNonQueryAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        Validate(token);
+        Validate(cancellationToken);
     }
 }

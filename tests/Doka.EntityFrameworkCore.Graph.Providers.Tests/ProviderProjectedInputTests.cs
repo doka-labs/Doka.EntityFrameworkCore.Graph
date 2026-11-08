@@ -19,8 +19,15 @@ public sealed class ProviderProjectedInputTests
         {
             var data = new TheoryData<string, bool>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 data.Add(target.Alias, false);
                 data.Add(target.Alias, true);
             }
@@ -38,13 +45,13 @@ public sealed class ProviderProjectedInputTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token);
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var inputs = constants
             ? host
@@ -69,17 +76,17 @@ public sealed class ProviderProjectedInputTests
             .AddNamedEdgesFrom(inputs);
 
         // Act
-        var receipt = await operation.ExecuteAsync(token);
+        var receipt = await operation.ExecuteAsync(cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
             .OrderBy(row => row.Id)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var report = await ProviderSeed
             .Scope(host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new GraphAddBatchReceipt(2, 0), receipt);

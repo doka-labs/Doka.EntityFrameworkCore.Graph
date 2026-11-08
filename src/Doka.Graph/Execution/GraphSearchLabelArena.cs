@@ -231,6 +231,7 @@ internal sealed class GraphSearchLabelArena<TPayload> : IDisposable
         _pending = 0;
         _pendingParent = -1;
         Execution.Observations?.RecordWork(GraphObservationMetric.Compensations);
+
         var failure = ReleaseRecord(primary);
 
         return parent >= 0

@@ -13,13 +13,12 @@ internal static class GraphNativeTransactionOracle
             return "SELECT @@in_transaction, DATABASE()";
         }
 
-        var marker = "`" + lease.NativeHealthSavepoint + "`";
+        var marker = $$"""`{{lease.NativeHealthSavepoint}}`""";
 
-        return "SAVEPOINT "
-            + marker
-            + "; RELEASE SAVEPOINT "
-            + marker
-            + "; SELECT CASE WHEN @@autocommit = 1 THEN TRUE ELSE NULL END, DATABASE()";
+        return $$"""
+            SAVEPOINT {{marker}}; RELEASE SAVEPOINT {{marker}};
+            SELECT CASE WHEN @@autocommit = 1 THEN TRUE ELSE NULL END, DATABASE()
+            """;
     }
 
     /// <summary>Independently verifies the already active Host using a test-owned native marker.</summary>
@@ -34,21 +33,19 @@ internal static class GraphNativeTransactionOracle
 
         // WHY: MySQL has no in_transaction variable. An actual successful private release under
         // autocommit=1 verifies the Host transaction without trusting its unchanged EF wrapper.
-        var marker = "`doka_test_activity_"
-            + Guid
+        var marker = $$"""
+            `doka_test_activity_{{Guid
                 .NewGuid()
-                .ToString("N")
-            + "`";
+                .ToString("N")}}`
+            """;
 
-        return "SAVEPOINT "
-            + marker
-            + "; RELEASE SAVEPOINT "
-            + marker
-            + "; SELECT CASE WHEN @@autocommit = 1 THEN 1 ELSE NULL END";
+        return $$"""
+            SAVEPOINT {{marker}}; RELEASE SAVEPOINT {{marker}};
+            SELECT CASE WHEN @@autocommit = 1 THEN 1 ELSE NULL END
+            """;
     }
 
     private static bool IsMariaDb(
         DbConnection connection
-    ) =>
-        connection.ServerVersion.Contains("MariaDB", StringComparison.OrdinalIgnoreCase);
+    ) => connection.ServerVersion.Contains("MariaDB", StringComparison.OrdinalIgnoreCase);
 }

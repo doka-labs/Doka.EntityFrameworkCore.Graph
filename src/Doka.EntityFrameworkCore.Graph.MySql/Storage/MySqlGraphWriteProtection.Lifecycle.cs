@@ -59,6 +59,9 @@ internal sealed partial class MySqlGraphWriteProtection
     {
         Validate();
 
+        // WHY: RequireLifecycleInstanceAbsentAsync walks Descriptor.Sources in stored order, completing each native
+        // operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Descriptor.Sources.Count; index++)
         {
             var source = Descriptor.Sources[index];
@@ -101,6 +104,9 @@ internal sealed partial class MySqlGraphWriteProtection
         Validate();
         ProtectedRow? found = null;
 
+        // WHY: LifecycleNodeAsync walks Descriptor.Sources in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Descriptor.Sources.Count; index++)
         {
             var source = Descriptor.Sources[index];
@@ -228,6 +234,9 @@ internal sealed partial class MySqlGraphWriteProtection
         var rows = new List<ProtectedRow>(addresses.Count);
         var stored = new HashSet<MySqlGraphStoredRowIdentity>();
 
+        // WHY: LifecycleCaptureAsync walks addresses in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < addresses.Count; index++)
         {
             var entry = addresses[index];
@@ -264,7 +273,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 .ReadAsync(
                     Frame.Lease,
                     Frame.Execution,
-                    "SELECT 1 FROM " + table.Address + " WHERE " + predicate + " LOCK IN SHARE MODE",
+                    $$"""SELECT 1 FROM {{table.Address}} WHERE {{predicate}} LOCK IN SHARE MODE""",
                     parameters,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -307,6 +316,8 @@ internal sealed partial class MySqlGraphWriteProtection
         var locator = MySqlGraphSourceQuery.Locator(row.Source);
         var result = new Dictionary<IProperty, object?>(locator.Count);
 
+        // WHY: LifecycleAddress appends locator entries directly in their existing traversal order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < locator.Count; index++)
         {
             result.Add(locator[index], row.Value(locator[index]));

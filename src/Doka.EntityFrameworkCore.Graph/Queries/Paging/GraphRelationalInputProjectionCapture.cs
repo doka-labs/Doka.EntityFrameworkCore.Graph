@@ -31,6 +31,8 @@ internal sealed record GraphRelationalInputProjectionLayout(
                 return false;
             }
 
+            // WHY: Compare each stored ordinal with its position and stop at the first nonidentity mapping.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var index = 0; index < Ordinals.Length; index++)
             {
                 if (Ordinals[index] != index)
@@ -73,8 +75,9 @@ internal sealed class GraphRelationalInputProjectionCapture : IDisposable
             ObjectDisposedException.ThrowIf(_disposed, this);
             var parameters = _parameters ?? throw Invalid();
 
-            // WHY: The SQL parameter processor can remove a binding from DbCommand.Parameters.
-            // QueryContext retains the original input; later shaper parameters also exist by now.
+            // WHY: QueryContext retains input keys after SQL processing can remove native parameter bindings.
+            // Check those keys directly for the first nonpublication input after shaper bindings exist.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var name in parameters.Keys)
             {
                 if (!StringComparer.Ordinal.Equals(name, GraphRelationalInputProjection.PublicationParameter))

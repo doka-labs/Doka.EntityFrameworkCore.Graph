@@ -161,11 +161,8 @@ internal static class GraphCostRules
         // missing/sign rules without inventing neighbor or original-edge identities.
         var cost = TArithmetic.Import(value);
 
-        if (requireNonnegative && TArithmetic.Compare(cost, TArithmetic.Zero) < 0)
-        {
-            throw new GraphCostContractException(GraphCostFailureReason.NegativeValue);
-        }
-
-        return cost;
+        return requireNonnegative && TArithmetic.Compare(cost, TArithmetic.Zero) < 0
+            ? throw new GraphCostContractException(GraphCostFailureReason.NegativeValue)
+            : cost;
     }
 }

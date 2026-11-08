@@ -76,7 +76,7 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
         GraphHostMutationPlan plan,
         GraphRelationalMutationStore active,
         Func<CancellationToken, Task<int>> saveChanges,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         using (plan)
@@ -91,8 +91,9 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
                         active.GraphKey,
                         plan.Execution,
                         plan,
-                        (store, current) => PersistAsync(plan, store, null, saveChanges, current),
-                        token)
+                        (store, currentCancellationToken) =>
+                            PersistAsync(plan, store, null, saveChanges, currentCancellationToken),
+                        cancellationToken)
                     .ConfigureAwait(false);
             }
             finally
@@ -106,7 +107,7 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
         GraphHostMutationPlan plan,
         GraphRelationalMutationStore? active,
         Func<CancellationToken, Task<int>> saveChanges,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         using (plan)
@@ -115,7 +116,7 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
             try
             {
                 await targets
-                    .ResolveAsync(_platform, active, token)
+                    .ResolveAsync(_platform, active, cancellationToken)
                     .ConfigureAwait(false);
 
                 var first = targets.Targets.Count != 0
@@ -129,21 +130,25 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
                         first.GraphKey,
                         plan.Execution,
                         plan,
-                        async (store, current) =>
+                        async (store, currentCancellationToken) =>
                         {
+                            // WHY: Both Host-save paths await this callback before releasing the outer targets.
+                            // ReSharper disable once AccessToDisposedClosure
                             await store
-                                .BindHostDefinitionsAsync(targets.Targets, current)
+                                .BindHostDefinitionsAsync(targets.Targets, currentCancellationToken)
                                 .ConfigureAwait(false);
 
+                            // WHY: This work owner is disposed before its callback and the outer targets scope end.
+                            // ReSharper disable once AccessToDisposedClosure
                             await using var owner = new GraphRelationalHostSaveWork(plan, targets, store, Executor());
                             await owner
-                                .PrepareAsync(current)
+                                .PrepareAsync(currentCancellationToken)
                                 .ConfigureAwait(false);
 
-                            return await PersistAsync(plan, store, owner, saveChanges, current)
+                            return await PersistAsync(plan, store, owner, saveChanges, currentCancellationToken)
                                 .ConfigureAwait(false);
                         },
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
             }
             finally
@@ -158,7 +163,7 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
         GraphRelationalMutationStore store,
         GraphRelationalHostSaveWork? work,
         Func<CancellationToken, Task<int>> saveChanges,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var state = plan.Rental.Context.GetService<GraphHostProofScopeState>();
@@ -174,10 +179,10 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
         try
         {
             await store
-                .BeforeHostEffectsAsync(token)
+                .BeforeHostEffectsAsync(cancellationToken)
                 .ConfigureAwait(false);
 
-            var result = await saveChanges(token)
+            var result = await saveChanges(cancellationToken)
                 .ConfigureAwait(false);
 
             if ((!attempt.HasCapturedOutputs && (plan.HasSelectedWrites || attempt.HasObservedBatch || result != 0))
@@ -196,7 +201,7 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
             if (work is not null)
             {
                 await work
-                    .FinishAsync(attempt, token)
+                    .FinishAsync(attempt, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -261,8 +266,7 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
             GraphContextRental rental,
             GraphExecutionScope execution,
             IRelationalConnection connection
-        ) =>
-            _store.ValidateHostFrame(rental.Context, execution, connection, execution.CancellationToken);
+        ) => _store.ValidateHostFrame(rental.Context, execution, connection, execution.CancellationToken);
 
         internal override void BeginEfChild()
         {

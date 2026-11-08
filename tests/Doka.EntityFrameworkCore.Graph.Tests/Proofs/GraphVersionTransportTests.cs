@@ -97,6 +97,7 @@ public sealed class GraphVersionTransportTests
         Assert.IsType<ArgumentException>(failure);
     }
 
-    private static GraphReferenceDomain Domain() =>
-        new("definition", new GraphStoreAddress(1, "native", "tcp", "host", 3306, "db"));
+    private static GraphReferenceDomain Domain() => new(
+        "definition",
+        new GraphStoreAddress(1, "native", "tcp", "host", 3306, "db"));
 }

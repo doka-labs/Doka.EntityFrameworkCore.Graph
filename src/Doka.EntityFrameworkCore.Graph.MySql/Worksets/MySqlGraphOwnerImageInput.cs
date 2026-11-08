@@ -143,7 +143,7 @@ internal sealed class MySqlGraphOwnerImageInput : IDisposable
         RequireCurrent(Frame, Binding, Source, OwnerRole);
         var input = _input ?? throw new ObjectDisposedException(nameof(MySqlGraphOwnerImageInput));
         var parameter = input.CreateNativeParameter();
-        parameter.ParameterName = "@" + name;
+        parameter.ParameterName = $$"""@{{name}}""";
 
         return parameter;
     }
@@ -203,6 +203,5 @@ internal sealed class MySqlGraphOwnerImageInput : IDisposable
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

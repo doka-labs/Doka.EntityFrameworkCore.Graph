@@ -13,6 +13,10 @@ internal static partial class MySqlGraphVersions
         using var scope = protection.BorrowVersionScope();
         using var features = new MySqlGraphFeatureSource(scope);
         await using var populations = new MySqlGraphObservedRelations(scope);
+
+        // WHY: InitializeAsync walks protection.Descriptor.Sources in stored order, completing each native operation
+        // before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < protection.Descriptor.Sources.Count; index++)
         {
             var source = protection.Descriptor.Sources[index];
@@ -69,7 +73,7 @@ internal static partial class MySqlGraphVersions
             MySqlGraphMutationTable table,
             MySqlGraphPhysicalSource.PointGroup point,
             MySqlGraphPhysicalSource.Page? current,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             if (current is null)
@@ -81,13 +85,16 @@ internal static partial class MySqlGraphVersions
                         point,
                         null,
                         initialize: true,
-                        operationToken)
+                        operationCancellationToken)
                     .ConfigureAwait(false);
 
                 initialized = checked(initialized + 1);
             }
             else
             {
+                // WHY: InitializeAsync checks binding.Components in stored order and stops at the first invalid
+                // coordinate.
+                // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
                 for (var component = 0; component < binding.Components.Count; component++)
                 {
                     if (current.IsNull(0, binding.Components[component], protection.Frame))
@@ -109,10 +116,9 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphPrivateProofIni
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphAdjacencyRebuild.InspectSupport<TGraphKey, TNodeKey, TEdgeKey>(
-            binding,
-            GraphMaintenanceOperation.InitializePrivateProofs);
+        where TEdgeKey : notnull => MySqlGraphAdjacencyRebuild.InspectSupport<TGraphKey, TNodeKey, TEdgeKey>(
+        binding,
+        GraphMaintenanceOperation.InitializePrivateProofs);
 
     public Task<GraphPrivateProofInitializationReceipt<TGraphKey>> InitializePrivateProofsAsync<
         TGraphKey, TNodeKey, TEdgeKey>(
@@ -224,11 +230,11 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphPrivateProofIni
             MySqlGraphMutationScope scope,
             MySqlGraphMutationBoundary boundary,
             MySqlGraphMutationWitness witness,
-            CancellationToken cleanupToken
+            CancellationToken cleanupCancellationToken
         )
         {
             var protection = await base
-                .ReconcileRollbackAsync(scope, boundary, witness, cleanupToken)
+                .ReconcileRollbackAsync(scope, boundary, witness, cleanupCancellationToken)
                 .ConfigureAwait(false);
 
             return _initialization is null

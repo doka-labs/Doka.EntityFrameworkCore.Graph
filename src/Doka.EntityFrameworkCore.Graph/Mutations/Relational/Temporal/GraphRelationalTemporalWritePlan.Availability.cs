@@ -5,32 +5,32 @@ internal sealed partial class GraphRelationalTemporalWritePlan
     private async ValueTask AvailabilityAsync(
         GraphAvailabilityMutationOperation operation,
         GraphWindowSet input,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         input = GraphWindowSet.Create(input.Windows, Policy);
         using var effective = await GraphRelationalConfiguredValues
-            .ReadAsync(_store, _owner, token)
+            .ReadAsync(_store, _owner, cancellationToken)
             .ConfigureAwait(false);
 
         // WHY: Replace includes the declared recurrence clear action. Equal effective coverage
         // cannot prove that explicit contribution changes are already complete.
         if ((operation is GraphAvailabilityMutationOperation.Extend
                 && await effective
-                    .RelatesAsync(input, true, token)
+                    .RelatesAsync(input, true, cancellationToken)
                     .ConfigureAwait(false))
             || (operation is GraphAvailabilityMutationOperation.Withdraw
                 && !await effective
-                    .RelatesAsync(input, false, token)
+                    .RelatesAsync(input, false, cancellationToken)
                     .ConfigureAwait(false))
             || (operation is GraphAvailabilityMutationOperation.Replace
                 && !Children(_owner.Source)
                     .Any(source => source.Kind is GraphSourceKind.Recurrence)
                 && await effective
-                    .RelatesAsync(input, true, token)
+                    .RelatesAsync(input, true, cancellationToken)
                     .ConfigureAwait(false)
                 && !await effective
-                    .RelatesAsync(GraphWindowSet.Unbounded.Except(input), false, token)
+                    .RelatesAsync(GraphWindowSet.Unbounded.Except(input), false, cancellationToken)
                     .ConfigureAwait(false)))
         {
             return;
@@ -47,7 +47,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
                 : [start, end, presence];
 
             using var values = await GraphTemporalRoleValues
-                .ReadAsync(_store, _owner, roles, token)
+                .ReadAsync(_store, _owner, roles, cancellationToken)
                 .ConfigureAwait(false);
 
             var before = presence is not null && values.Values[2] is false
@@ -115,9 +115,8 @@ internal sealed partial class GraphRelationalTemporalWritePlan
 
         try
         {
-            for (var sourceIndex = 0; sourceIndex < windows.Length; sourceIndex++)
+            foreach (var source in windows)
             {
-                var source = windows[sourceIndex];
                 var roles = source
                     .Roles
                     .Where(role => role.Kind is GraphRoleKind.ValidityStart
@@ -125,12 +124,16 @@ internal sealed partial class GraphRelationalTemporalWritePlan
                     .ToArray();
 
                 await foreach (var row in GraphTemporalRows
-                    .ReadOwnedAsync(_store, source, _owner, token)
+                    .ReadOwnedAsync(_store, source, _owner, cancellationToken)
+                    // WHY: ReadOwnedAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(cancellationToken)
                     .ConfigureAwait(false))
                 {
                     Capture(captured, row);
                     using var values = await GraphTemporalRoleValues
-                        .ReadAsync(_store, row, roles, token)
+                        .ReadAsync(_store, row, roles, cancellationToken)
                         .ConfigureAwait(false);
 
                     var window = GraphRelationalFeatureDecoding.DecodeWindow(
@@ -174,6 +177,8 @@ internal sealed partial class GraphRelationalTemporalWritePlan
                         throw Unsupported("One graph-owned window destination is required for the new coverage.");
                     }
 
+                    // WHY: Keep ordered index access to record removal of graph-owned captures in their existing order.
+                    // ReSharper disable once ForCanBeConvertedToForeach
                     for (var index = 0; index < captured.Count; index++)
                     {
                         if (captured[index].Source.GraphOwned)
@@ -185,7 +190,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
                     for (var index = 0; index < after.Count; index++)
                     {
                         var values = await GraphTemporalRows
-                            .ChildValuesAsync(_store, writable[0], _owner, token)
+                            .ChildValuesAsync(_store, writable[0], _owner, cancellationToken)
                             .ConfigureAwait(false);
 
                         PutWindow(values, writable[0], after[index]);
@@ -195,6 +200,8 @@ internal sealed partial class GraphRelationalTemporalWritePlan
             }
             else if (operation is GraphAvailabilityMutationOperation.Replace)
             {
+                // WHY: Keep ordered index access to record removal of graph-owned captures in their existing order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < captured.Count; index++)
                 {
                     if (captured[index].Source.GraphOwned)
@@ -214,7 +221,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
             {
                 if (operation is not GraphAvailabilityMutationOperation.Extend)
                 {
-                    await RecurrencesAsync(source, operation, input, token)
+                    await RecurrencesAsync(source, operation, input, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
@@ -229,11 +236,15 @@ internal sealed partial class GraphRelationalTemporalWritePlan
         GraphSourceDescriptor source,
         GraphAvailabilityMutationOperation operation,
         GraphWindowSet input,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await foreach (var row in GraphTemporalRows
-            .ReadOwnedAsync(_store, source, _owner, token)
+            .ReadOwnedAsync(_store, source, _owner, cancellationToken)
+            // WHY: ReadOwnedAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             using (row)
@@ -247,25 +258,25 @@ internal sealed partial class GraphRelationalTemporalWritePlan
 
                     if (clear.Any(role => (role.Flags & GraphRoleFlags.DeleteOnClear) != 0))
                     {
-                        await DeleteExceptionsAsync(row, true, token)
+                        await DeleteExceptionsAsync(row, true, cancellationToken)
                             .ConfigureAwait(false);
 
                         Add(source, row, null);
                     }
                     else if (clear.Length != 0)
                     {
-                        await DeleteExceptionsAsync(row, false, token)
+                        await DeleteExceptionsAsync(row, false, cancellationToken)
                             .ConfigureAwait(false);
 
                         var assignments = new Dictionary<IProperty, object?>();
 
-                        for (var index = 0; index < clear.Length; index++)
+                        foreach (var assignment in clear)
                         {
-                            Put(assignments, clear[index], clear[index].Constant!.Value);
+                            Put(assignments, assignment, assignment.Constant!.Value);
                         }
 
                         if (!await _store
-                            .MatchAsync(row, assignments, token)
+                            .MatchAsync(row, assignments, cancellationToken)
                             .ConfigureAwait(false))
                         {
                             Add(source, row, assignments);
@@ -291,7 +302,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
                     for (var index = 0; index < input.Count; index++)
                     {
                         var values = await GraphTemporalRows
-                            .ChildValuesAsync(_store, exceptions[0], row, token)
+                            .ChildValuesAsync(_store, exceptions[0], row, cancellationToken)
                             .ConfigureAwait(false);
 
                         PutWindow(values, exceptions[0], input[index]);
@@ -305,13 +316,17 @@ internal sealed partial class GraphRelationalTemporalWritePlan
     private async ValueTask DeleteExceptionsAsync(
         GraphRelationalMutationRow rule,
         bool deletingRule,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         foreach (var source in Children(rule.Source))
         {
             await foreach (var row in GraphTemporalRows
-                .ReadOwnedAsync(_store, source, rule, token)
+                .ReadOwnedAsync(_store, source, rule, cancellationToken)
+                // WHY: ReadOwnedAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 using (row)
@@ -355,6 +370,8 @@ internal sealed partial class GraphRelationalTemporalWritePlan
         List<GraphRelationalMutationRow> rows
     )
     {
+        // WHY: Keep ordered index access to release captured rows in their existing cleanup order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < rows.Count; index++)
         {
             rows[index]

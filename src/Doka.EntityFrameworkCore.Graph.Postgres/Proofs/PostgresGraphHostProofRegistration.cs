@@ -33,13 +33,11 @@ internal sealed class PostgresGraphHostProofRegistration : IGraphHostProofRegist
 
         internal override bool IsNativeCommand(
             DbCommand command
-        ) =>
-            command.GetType() == typeof(NpgsqlCommand);
+        ) => command.GetType() == typeof(NpgsqlCommand);
 
         internal override bool IsNativeParameter(
             DbParameter parameter
-        ) =>
-            parameter.GetType() == typeof(NpgsqlParameter)
+        ) => parameter.GetType() == typeof(NpgsqlParameter)
             || (parameter.GetType()
                     .IsGenericType
                 && parameter
@@ -49,7 +47,6 @@ internal sealed class PostgresGraphHostProofRegistration : IGraphHostProofRegist
 
         internal override bool IsNativeReader(
             DbDataReader reader
-        ) =>
-            reader.GetType() == typeof(NpgsqlDataReader);
+        ) => reader.GetType() == typeof(NpgsqlDataReader);
     }
 }

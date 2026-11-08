@@ -5,7 +5,7 @@ internal sealed class NativeCommandProbe : DbCommandInterceptor
 {
     private static readonly AsyncLocal<NativeCommandProbe?> s_current = new();
     private readonly List<NativeCommandObservation> _commands = [];
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly Dictionary<Guid, DbConnection> _readers = [];
     private int _hostConstructions;
     private int _hostMaterializations;
@@ -211,11 +211,12 @@ internal sealed class NativeCommandProbe : DbCommandInterceptor
                 parameter.Size,
                 parameter.Precision,
                 parameter.Scale,
-                parameter.Value is byte[] bytes
-                    ? bytes.Clone()
-                    : parameter.Value is DBNull
-                        ? null
-                        : parameter.Value))
+                parameter.Value switch
+                {
+                    byte[] bytes => bytes.Clone(),
+                    DBNull => null,
+                    _ => parameter.Value,
+                }))
             .ToArray();
 
         lock (_gate)

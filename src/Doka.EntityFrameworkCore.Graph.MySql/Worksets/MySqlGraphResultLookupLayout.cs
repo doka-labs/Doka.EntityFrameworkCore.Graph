@@ -31,8 +31,15 @@ internal static class MySqlGraphResultLookupLayout
                 .Select(tuple => ModelEligible(tuple, mappings))
                 .ToArray();
 
-            foreach (var index in GraphResultLookupLayout.Covers(tuples, eligible))
+            var covers = GraphResultLookupLayout.Covers(tuples, eligible);
+
+            // WHY: Apply covering result indexes by original tuple purpose position to keep generated names tied to the
+            // layout.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var coverIndex = 0; coverIndex < covers.Count; coverIndex++)
             {
+                var index = covers[coverIndex];
+
                 var lookup = row.FindIndex(properties[index])
                     ?? row.AddIndex(properties[index])
                     ?? throw Invalid("Another convention rejected a complete result lookup tuple.");
@@ -94,8 +101,12 @@ internal static class MySqlGraphResultLookupLayout
 
         var covers = GraphResultLookupLayout.Covers(tuples, eligible);
 
-        foreach (var index in covers)
+        // WHY: Check every qualified covering tuple against its expected result index name and uniqueness.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var coverIndex = 0; coverIndex < covers.Count; coverIndex++)
         {
+            var index = covers[coverIndex];
+
             var lookup = row.FindIndex(properties[index]);
 
             if (lookup is not { IsUnique: false }
@@ -150,6 +161,5 @@ internal static class MySqlGraphResultLookupLayout
 
     private static GraphMappingException Invalid(
         string message
-    ) =>
-        new(GraphMappingFailureReason.InvalidManifest, message);
+    ) => new(GraphMappingFailureReason.InvalidManifest, message);
 }

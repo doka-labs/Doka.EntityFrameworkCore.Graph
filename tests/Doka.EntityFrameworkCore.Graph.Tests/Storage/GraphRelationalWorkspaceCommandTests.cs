@@ -94,8 +94,8 @@ public sealed class GraphRelationalWorkspaceCommandTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var fixture = await NativeFixture.OpenAsync(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await NativeFixture.OpenAsync(cancellationToken);
         var cardinality = new GraphRelationalWorkspaceCardinality(CountSql, (long)int.MaxValue + 1, 3, append);
         long? published = null;
         var text = append
@@ -110,9 +110,9 @@ public sealed class GraphRelationalWorkspaceCommandTests
             [],
             cardinality,
             count => published = count,
-            token);
+            cancellationToken);
 
-        var actual = await fixture.CountAsync(token);
+        var actual = await fixture.CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -127,7 +127,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
                 : 0L,
             actual);
 
-        fixture.Session.Validate(fixture.Execution, token);
+        fixture.Session.Validate(fixture.Execution, cancellationToken);
         Assert.Same(fixture.Transaction, fixture.Context.Database.CurrentTransaction);
     }
 
@@ -136,8 +136,8 @@ public sealed class GraphRelationalWorkspaceCommandTests
     public async Task NativeCountDriftPreventsMutationDispatch()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var fixture = await NativeFixture.OpenAsync(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await NativeFixture.OpenAsync(cancellationToken);
         var cardinality = new GraphRelationalWorkspaceCardinality(CountSql, long.MaxValue, 4, false);
         var published = false;
 
@@ -150,9 +150,9 @@ public sealed class GraphRelationalWorkspaceCommandTests
                 [],
                 cardinality,
                 _ => published = true,
-                token));
+                cancellationToken));
 
-        var actual = await fixture.CountAsync(token);
+        var actual = await fixture.CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -162,7 +162,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
 
         Assert.False(published);
         Assert.Equal(3L, actual);
-        fixture.Session.Validate(fixture.Execution, token);
+        fixture.Session.Validate(fixture.Execution, cancellationToken);
     }
 
     /// <summary>A successful native command alone cannot fabricate proof that the declared drain occurred.</summary>
@@ -170,8 +170,8 @@ public sealed class GraphRelationalWorkspaceCommandTests
     public async Task CompletedCommandWithoutTheRequiredEffectIsRejected()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var fixture = await NativeFixture.OpenAsync(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await NativeFixture.OpenAsync(cancellationToken);
         var cardinality = new GraphRelationalWorkspaceCardinality(CountSql, long.MaxValue, 3, false);
         var published = false;
 
@@ -184,9 +184,9 @@ public sealed class GraphRelationalWorkspaceCommandTests
                 [],
                 cardinality,
                 _ => published = true,
-                token));
+                cancellationToken));
 
-        var actual = await fixture.CountAsync(token);
+        var actual = await fixture.CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -205,8 +205,8 @@ public sealed class GraphRelationalWorkspaceCommandTests
     public async Task NativeStatementFailurePreventsCompletionPublication()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var fixture = await NativeFixture.OpenAsync(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await NativeFixture.OpenAsync(cancellationToken);
         var cardinality = new GraphRelationalWorkspaceCardinality(CountSql, long.MaxValue, 3, false);
         var published = false;
 
@@ -219,9 +219,9 @@ public sealed class GraphRelationalWorkspaceCommandTests
                 [],
                 cardinality,
                 _ => published = true,
-                token));
+                cancellationToken));
 
-        var actual = await fixture.CountAsync(token);
+        var actual = await fixture.CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -231,7 +231,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
 
         Assert.False(published);
         Assert.Equal(3L, actual);
-        fixture.Session.Validate(fixture.Execution, token);
+        fixture.Session.Validate(fixture.Execution, cancellationToken);
     }
 
     /// <summary>Cancellation before dispatch leaves the actual native population unchanged.</summary>
@@ -239,9 +239,9 @@ public sealed class GraphRelationalWorkspaceCommandTests
     public async Task CanceledForwardCountDoesNotDispatchMutation()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var fixture = await NativeFixture.OpenAsync(token);
-        using var canceled = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await NativeFixture.OpenAsync(cancellationToken);
+        using var canceled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         canceled.Cancel();
         var cardinality = new GraphRelationalWorkspaceCardinality(CountSql, long.MaxValue, 3, false);
 
@@ -256,7 +256,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
                 null,
                 canceled.Token));
 
-        var actual = await fixture.CountAsync(token);
+        var actual = await fixture.CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -265,7 +265,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
                 .CancellationToken);
 
         Assert.Equal(3L, actual);
-        fixture.Session.Validate(fixture.Execution, token);
+        fixture.Session.Validate(fixture.Execution, cancellationToken);
     }
 
     /// <summary>Publishes actual native completion before cancellation following the native dispatch escapes.</summary>
@@ -273,23 +273,30 @@ public sealed class GraphRelationalWorkspaceCommandTests
     public async Task CancellationDuringActualNativeDeleteRetainsTheCompletedCount()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        using var forward = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var forward = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         await using var fixture = await NativeFixture.OpenAsync(forward.Token);
         var native = (SqliteConnection)fixture.Context.Database.GetDbConnection();
         native.CreateFunction(
             "cancel_native_forward",
             () =>
             {
+                // WHY: The fixture disposes its SQLite connection before the outer cancellation source and its callback
+                // state.
+                // ReSharper disable once AccessToDisposedClosure
                 forward.Cancel();
 
                 return 0;
             });
 
         await fixture.Context.Database.ExecuteSqlRawAsync(
-            "CREATE TEMP TRIGGER cancel_after_delete AFTER DELETE ON \"CountRows\" "
-            + "BEGIN SELECT cancel_native_forward(); END",
-            token);
+            """
+            CREATE TEMP TRIGGER cancel_after_delete AFTER DELETE ON "CountRows"
+            BEGIN
+                SELECT cancel_native_forward();
+            END
+            """,
+            cancellationToken);
 
         var cardinality = new GraphRelationalWorkspaceCardinality(CountSql, long.MaxValue, 3, false);
         long? published = null;
@@ -305,7 +312,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
                 count => published = count,
                 forward.Token));
 
-        var actual = await fixture.CountAsync(token);
+        var actual = await fixture.CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -315,7 +322,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
 
         Assert.Equal(3L, published);
         Assert.Equal(0L, actual);
-        fixture.Session.ValidateCleanup(token);
+        fixture.Session.ValidateCleanup(cancellationToken);
         Assert.Same(fixture.Transaction, fixture.Context.Database.CurrentTransaction);
     }
 
@@ -324,8 +331,8 @@ public sealed class GraphRelationalWorkspaceCommandTests
     public async Task CountedCleanupRetainsTheNativeOwnerAfterForwardCancellation()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        using var forward = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var forward = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         await using var fixture = await NativeFixture.OpenAsync(forward.Token);
         forward.Cancel();
         var cardinality = new GraphRelationalWorkspaceCardinality(CountSql, long.MaxValue, 3, false);
@@ -339,15 +346,15 @@ public sealed class GraphRelationalWorkspaceCommandTests
             [],
             cardinality,
             count => published = count,
-            token,
+            cancellationToken,
             cleanup: true);
 
-        var actual = await fixture.CountAsync(token);
+        var actual = await fixture.CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(3L, published);
         Assert.Equal(0L, actual);
-        fixture.Session.ValidateCleanup(token);
+        fixture.Session.ValidateCleanup(cancellationToken);
         Assert.Same(fixture.Transaction, fixture.Context.Database.CurrentTransaction);
     }
 
@@ -382,7 +389,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
         }
 
         internal static async Task<NativeFixture> OpenAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var options = new DbContextOptionsBuilder<CountContext>()
@@ -395,21 +402,24 @@ public sealed class GraphRelationalWorkspaceCommandTests
 
             try
             {
-                await context.Database.OpenConnectionAsync(token);
-                await context.Database.EnsureCreatedAsync(token);
+                await context.Database.OpenConnectionAsync(cancellationToken);
+                await context.Database.EnsureCreatedAsync(cancellationToken);
                 await context.Database.ExecuteSqlRawAsync(
                     "INSERT INTO \"CountRows\" (\"Id\") VALUES (1),(2),(3)",
-                    token);
+                    cancellationToken);
 
-                transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
-                var execution = new GraphExecutionScope(new GraphQueryOptions(), token);
+                transaction =
+                    await context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+
+                var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
                 var platform = SqliteGraphReadPlatform.Instance;
                 session = await platform.OpenSessionAsync(
                     GraphBinding.Create(context, typeof(CountGraph)),
                     execution,
-                    token);
+                    cancellationToken);
 
-                await session.RequireReadViewAsync([context.Model.FindEntityType(typeof(CountRow))!], token);
+                await session.RequireReadViewAsync([context.Model.FindEntityType(typeof(CountRow))!],
+                    cancellationToken);
 
                 return new NativeFixture(context, transaction, session, execution);
             }
@@ -424,7 +434,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
         }
 
         internal async Task<long> CountAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             await using var command = Context
@@ -435,7 +445,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
             command.Transaction = Transaction.GetDbTransaction();
             command.CommandText = CountSql;
 
-            return Convert.ToInt64(await command.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+            return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
         }
     }
 

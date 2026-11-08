@@ -216,6 +216,8 @@ public sealed class GraphReferenceProviderTests
         // Act
         var error = Record.Exception(() => provider.ValidateExecutionAddress(
             captured,
+            // WHY: Record.Exception completes this address check before the enclosing context is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             context.Database.GetDbConnection(),
             "GraphReferences"));
 
@@ -246,6 +248,8 @@ public sealed class GraphReferenceProviderTests
         // Act
         native.ConnectionString = configuration;
         var changed = provider.CaptureAddress(context);
+        // WHY: Record.Exception completes this reconfiguration check before the enclosing context is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => provider.ValidateAddress(context, captured));
 
         // Assert
@@ -272,6 +276,8 @@ public sealed class GraphReferenceProviderTests
 
         // Act
         native.ConnectionString = configuration;
+        // WHY: Record.Exception completes this reconfiguration check before the enclosing context is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => provider.ValidateAddress(context, captured));
 
         // Assert
@@ -293,22 +299,22 @@ public sealed class GraphReferenceProviderTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await context.Database.OpenConnectionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
         var native = Assert.IsType<MySqlConnection>(context.Database.GetDbConnection());
         var provider = new MySqlGraphReferenceProvider();
         var captured = provider.CaptureAddress(context);
 
         // Act
-        await native.ChangeDatabaseAsync("information_schema", token);
+        await native.ChangeDatabaseAsync("information_schema", cancellationToken);
         var failure = Record.Exception(() => provider.ValidateExecutionAddress(captured, native, captured.Database));
 
         // Assert
@@ -350,13 +356,14 @@ public sealed class GraphReferenceProviderTests
             .GetService<IDbContextOptions>()
             .FindExtension<GraphOptionsExtension>()!;
 
-        var extension = kind is "unselected"
-            ? new GraphOptionsExtension(original.ProviderPolicyType)
-            : kind is "wrong-provider"
-                ? new GraphOptionsExtension(
-                    original.ProviderPolicyType,
-                    referenceProviderType: typeof(ForeignGraphReferenceProvider))
-                : original;
+        var extension = kind switch
+        {
+            "unselected" => new GraphOptionsExtension(original.ProviderPolicyType),
+            "wrong-provider" => new GraphOptionsExtension(
+                original.ProviderPolicyType,
+                referenceProviderType: typeof(ForeignGraphReferenceProvider)),
+            _ => original,
+        };
 
         GraphReferenceProvider[] providers = [new ForeignGraphReferenceProvider()];
 

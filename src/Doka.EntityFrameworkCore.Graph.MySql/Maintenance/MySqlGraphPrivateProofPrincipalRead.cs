@@ -147,8 +147,7 @@ internal sealed class MySqlGraphPrivateProofPrincipalRead : IDisposable
                 .ReadAsync(2, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (read._stagedPage is { } page
-                && page.NativePage.Capacity < 2)
+            if (read._stagedPage is { NativePage.Capacity: < 2 })
             {
                 throw frame.Execution.CreateBudgetExceededException(GraphBudgetKind.RetainedSearchStates);
             }
@@ -230,12 +229,16 @@ internal sealed class MySqlGraphPrivateProofPrincipalRead : IDisposable
         }
 
         var projection = GraphPrivateProofSchema.Project(actual, coordinate, use, reversed);
-        var key = projection.Origin is GraphPrivateProofSchema.ForeignKeyOrigin foreign && reversed
-            ? foreign.Key
-            : projection.Origin is GraphPrivateProofSchema.EndpointOrigin
-            && projection.Key is { BindingKind: GraphEndpointBindingKind.PrincipalJoin } endpoint
-                ? endpoint
-                : throw Invalid("This private address use has no separately read principal field.");
+        var key = true switch
+        {
+            _ when projection.Origin is GraphPrivateProofSchema.ForeignKeyOrigin foreign && reversed => foreign.Key,
+            _ when projection is
+            {
+                Origin: GraphPrivateProofSchema.EndpointOrigin,
+                Key: { BindingKind: GraphEndpointBindingKind.PrincipalJoin } endpoint,
+            } => endpoint,
+            _ => throw Invalid("This private address use has no separately read principal field."),
+        };
 
         var property = projection.Property
             ?? throw Invalid("A virtual principal coordinate has no raw mapped field.");
@@ -290,6 +293,5 @@ internal sealed class MySqlGraphPrivateProofPrincipalRead : IDisposable
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

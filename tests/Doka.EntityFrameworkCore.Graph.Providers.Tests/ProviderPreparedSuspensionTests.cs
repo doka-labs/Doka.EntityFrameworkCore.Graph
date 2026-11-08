@@ -19,8 +19,15 @@ public sealed class ProviderPreparedSuspensionTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 if (target.IsSqlite
                     || target.IsPostgres)
                 {
@@ -42,13 +49,13 @@ public sealed class ProviderPreparedSuspensionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<PreparedContext>(options => new PreparedContext(options));
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         host.Add(
             new Instance
@@ -67,14 +74,14 @@ public sealed class ProviderPreparedSuspensionTests
             });
 
         // Act
-        var saved = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        var saved = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         var report = await Scope(host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         var path = await Scope(host)
             .PathsBetween(1, 2)
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         // Assert
         Assert.Equal(4, saved);
@@ -96,17 +103,17 @@ public sealed class ProviderPreparedSuspensionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         var probe = new SourceScanProbe();
         await using var host = database.CreateContext<PreparedContext>(options => new PreparedContext(
             new DbContextOptionsBuilder<PreparedContext>(options).AddInterceptors(probe)
                 .Options));
 
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         host.Add(
             new Instance
@@ -115,7 +122,7 @@ public sealed class ProviderPreparedSuspensionTests
                 Revision = 1,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.AddRange(new Node { Id = 1 }, new Node { Id = 2 }, new Node { Id = 3 });
         host.Add(
             new Edge
@@ -125,11 +132,11 @@ public sealed class ProviderPreparedSuspensionTests
                 Target = 2,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var instance = await host
             .Set<Instance>()
-            .SingleAsync(row => row.Id == 1, token);
+            .SingleAsync(row => row.Id == 1, cancellationToken);
 
         // WHY: A written instance participation input affects the whole definition. Deleting
         // an isolated node is only a local incident transition and must not require this audit.
@@ -137,7 +144,8 @@ public sealed class ProviderPreparedSuspensionTests
 
         if (scenario == "invalid-before")
         {
-            var removed = await host.Database.ExecuteSqlRawAsync("DELETE FROM \"PreparedAdjacencyMultiArc\"", token);
+            var removed =
+                await host.Database.ExecuteSqlRawAsync("DELETE FROM \"PreparedAdjacencyMultiArc\"", cancellationToken);
 
             if (removed != 1)
             {
@@ -155,12 +163,12 @@ public sealed class ProviderPreparedSuspensionTests
         var failure = await Record.ExceptionAsync(async () =>
         {
             saved = await host.SaveGraphHostChangesAsync(
-                async cancellation =>
+                async callbackCancellationToken =>
                 {
                     callbacks++;
                     beforeScans = probe.FullNodePages;
                     probe.Enabled = false;
-                    var count = await host.SaveChangesAsync(cancellation);
+                    var count = await host.SaveChangesAsync(callbackCancellationToken);
 
                     if (scenario == "callback-failure")
                     {
@@ -169,7 +177,7 @@ public sealed class ProviderPreparedSuspensionTests
 
                     return count;
                 },
-                token);
+                cancellationToken);
         });
 
         if (callbacks == 0)
@@ -182,20 +190,20 @@ public sealed class ProviderPreparedSuspensionTests
         var isolatedPresent = await host
             .Set<Node>()
             .AsNoTracking()
-            .AnyAsync(node => node.Id == 3, token);
+            .AnyAsync(node => node.Id == 3, cancellationToken);
 
         var revision = await host
             .Set<Instance>()
             .Select(row => row.Revision)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var report = await Scope(host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         var reachable = scenario != "invalid-before"
             && await Scope(host)
-                .CanReachAsync(1, 2, token);
+                .CanReachAsync(1, 2, cancellationToken);
 
         // Assert
         Assert.Equal(1, beforeScans);

@@ -211,7 +211,7 @@ public class IdentityLayoutBenchmarks : NativeBenchmarkCase
     private Task<long> Execute(
         CancellationToken cancellationToken
     ) => InFrameAsync(
-        async (host, callbackToken) =>
+        async (host, callbackCancellationToken) =>
         {
             var graph = host
                 .Graph<WideGraph>()
@@ -226,16 +226,16 @@ public class IdentityLayoutBenchmarks : NativeBenchmarkCase
                 {
                     return await host
                         .Set<WideEdge>()
-                        .LongCountAsync(cancellationToken: callbackToken);
+                        .LongCountAsync(cancellationToken: callbackCancellationToken);
                 }
 
                 await graph
                     .Maintenance()
-                    .RebuildAsync(cancellationToken: callbackToken);
+                    .RebuildAsync(cancellationToken: callbackCancellationToken);
 
                 return await host
                     .Set<WideEdge>()
-                    .LongCountAsync(cancellationToken: callbackToken);
+                    .LongCountAsync(cancellationToken: callbackCancellationToken);
             }
 
             if (Operation == "local-write")
@@ -245,13 +245,13 @@ public class IdentityLayoutBenchmarks : NativeBenchmarkCase
                     .AddNamedEdgeAsync(
                         Original(Nodes + 1),
                         new EdgeInput<NativeCode>(Key(1), Key(Nodes)),
-                        cancellationToken: callbackToken);
+                        cancellationToken: callbackCancellationToken);
 
                 var removed = await graph
                     .Mutations()
                     .Edge(Original(Nodes + 1))
                     .RemoveAsync(
-                        cancellationToken: callbackToken);
+                        cancellationToken: callbackCancellationToken);
 
                 return (long)added.Outcome + (long)removed.Outcome;
             }
@@ -269,15 +269,15 @@ public class IdentityLayoutBenchmarks : NativeBenchmarkCase
 
                 return await host.SaveGraphHostChangesAsync(
                     host.SaveChangesAsync,
-                    cancellationToken: callbackToken);
+                    cancellationToken: callbackCancellationToken);
             }
 
-            var forward = await graph.CanReachAsync(Key(1), Key(Nodes), cancellationToken: callbackToken);
-            var reverse = await graph.CanReachAsync(Key(Nodes), Key(1), cancellationToken: callbackToken);
+            var forward = await graph.CanReachAsync(Key(1), Key(Nodes), cancellationToken: callbackCancellationToken);
+            var reverse = await graph.CanReachAsync(Key(Nodes), Key(1), cancellationToken: callbackCancellationToken);
             var path = await graph
                 .PathsBetween(Key(1), Key(Nodes))
                 .ShortestAsync(
-                    cancellationToken: callbackToken);
+                    cancellationToken: callbackCancellationToken);
 
             return (forward
                     ? 1
@@ -474,7 +474,7 @@ public class CanonicalSignatureBenchmarks : NativeBenchmarkCase
     private Task<long> Execute(
         CancellationToken cancellationToken
     ) => InFrameAsync(
-        async (host, callbackToken) =>
+        async (host, callbackCancellationToken) =>
         {
             var graph = host
                 .Graph<CanonicalGraph>()
@@ -483,16 +483,16 @@ public class CanonicalSignatureBenchmarks : NativeBenchmarkCase
 
             await graph
                 .Mutations()
-                .AddEdgeAsync("A", "B", cancellationToken: callbackToken);
+                .AddEdgeAsync("A", "B", cancellationToken: callbackCancellationToken);
 
             var reverse = await graph
                 .Mutations()
-                .AddEdgeAsync("B", "A", cancellationToken: callbackToken);
+                .AddEdgeAsync("B", "A", cancellationToken: callbackCancellationToken);
 
             await graph
                 .Mutations()
                 .Edge("A", "B")
-                .RemoveAsync(cancellationToken: callbackToken);
+                .RemoveAsync(cancellationToken: callbackCancellationToken);
 
             return (long)reverse.Outcome;
         },

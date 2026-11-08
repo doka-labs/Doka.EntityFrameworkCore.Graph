@@ -41,8 +41,14 @@ internal static class GraphRelationalResultLookupLayout
                         .ToArray()))
                 .ToArray();
 
-            foreach (var index in GraphResultLookupLayout.Covers(tuples, eligible))
+            var covers = GraphResultLookupLayout.Covers(tuples, eligible);
+
+            // WHY: Use indexed traversal of the index list to apply model conventions in their stored order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var coverIndex = 0; coverIndex < covers.Count; coverIndex++)
             {
+                var index = covers[coverIndex];
+
                 var lookup = row.FindIndex(properties[index])
                     ?? row.AddIndex(properties[index])
                     ?? throw Invalid("Another convention rejected a complete native result lookup.");
@@ -94,8 +100,13 @@ internal static class GraphRelationalResultLookupLayout
 
         var covers = GraphResultLookupLayout.Covers(tuples, eligible);
 
-        foreach (var index in covers)
+        // WHY: Use indexed traversal of the index list to validate installed lookup coverage in its selected tuple
+        // order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var coverIndex = 0; coverIndex < covers.Count; coverIndex++)
         {
+            var index = covers[coverIndex];
+
             var lookup = row.FindIndex(properties[index]);
             var name = IndexName(row, index);
 
@@ -141,20 +152,19 @@ internal static class GraphRelationalResultLookupLayout
         RelationalTypeMapping mapping,
         string? collation,
         int? declaredMaximumLength = null
-    ) =>
-        new(
-            mapping.StoreType,
-            mapping.Converter?.ProviderClrType ?? mapping.ClrType,
-            mapping.Size ?? declaredMaximumLength,
-            mapping.Precision,
-            mapping.Scale,
-            mapping.IsUnicode,
-            collation,
-            mapping.Converter)
-        {
-            Mapping = mapping,
-            IsColumnTypeConfigured = true,
-        };
+    ) => new(
+        mapping.StoreType,
+        mapping.Converter?.ProviderClrType ?? mapping.ClrType,
+        mapping.Size ?? declaredMaximumLength,
+        mapping.Precision,
+        mapping.Scale,
+        mapping.IsUnicode,
+        collation,
+        mapping.Converter)
+    {
+        Mapping = mapping,
+        IsColumnTypeConfigured = true,
+    };
 
     private static string IndexName(
         IReadOnlyEntityType row,
@@ -177,6 +187,5 @@ internal static class GraphRelationalResultLookupLayout
 
     private static GraphMappingException Invalid(
         string message
-    ) =>
-        new(GraphMappingFailureReason.InvalidManifest, message);
+    ) => new(GraphMappingFailureReason.InvalidManifest, message);
 }

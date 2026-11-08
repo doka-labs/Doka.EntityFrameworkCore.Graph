@@ -21,8 +21,15 @@ public sealed class PublicMutationContractTests
         {
             var result = new TheoryData<string, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var targets = MariaDbTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 for (var kind = 0; kind < 3; kind++)
                 {
                     result.Add(target.Alias, kind);
@@ -40,8 +47,15 @@ public sealed class PublicMutationContractTests
         {
             var result = new TheoryData<string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var targets = MariaDbTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 result.Add(target.Alias);
             }
 
@@ -58,13 +72,15 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = Writer(host)
             .WithData(PublicContractContext.EdgeData);
 
@@ -76,22 +92,22 @@ public sealed class PublicMutationContractTests
                     new NamedEdgeInput<long, Guid>(row.Key, new EdgeInput<long>(row.Source, row.Target)),
                     GraphValue.Specified(new ContractData(row.Label, row.Weight))));
 
-        var rows = await query.ToListAsync(token);
+        var rows = await query.ToListAsync(cancellationToken);
         var operation = source switch
         {
             0 => writer.AddNamedEdges(rows),
-            1 => writer.AddNamedEdges(Stream(rows, token)),
+            1 => writer.AddNamedEdges(Stream(rows, cancellationToken)),
             _ => writer.AddNamedEdgesFrom(query),
         };
 
         // Act
-        var added = await operation.ExecuteAsync(token);
-        var repeated = await operation.ExecuteAsync(token);
+        var added = await operation.ExecuteAsync(cancellationToken);
+        var repeated = await operation.ExecuteAsync(cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
             .OrderBy(row => row.Weight)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new GraphAddBatchReceipt(2, 0), added);
@@ -126,13 +142,15 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = Writer(host);
         var query = host
             .Inputs
@@ -140,20 +158,20 @@ public sealed class PublicMutationContractTests
             .Select(row =>
                 new NamedEdgeInput<long, Guid>(row.Key, new EdgeInput<long>(row.Source, row.Target)));
 
-        var rows = await query.ToListAsync(token);
+        var rows = await query.ToListAsync(cancellationToken);
         var operation = source switch
         {
             0 => writer.AddNamedEdges(rows),
-            1 => writer.AddNamedEdges(Stream(rows, token)),
+            1 => writer.AddNamedEdges(Stream(rows, cancellationToken)),
             _ => writer.AddNamedEdgesFrom(query),
         };
 
         // Act
-        var receipt = await operation.ExecuteAsync(token);
+        var receipt = await operation.ExecuteAsync(cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new GraphAddBatchReceipt(2, 0), receipt);
@@ -176,33 +194,35 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = Writer(host);
         var query = host
             .Inputs
             .OrderBy(row => row.Id)
             .Select(row => new EdgeInput<long>(row.Source, row.Target));
 
-        var rows = await query.ToListAsync(token);
+        var rows = await query.ToListAsync(cancellationToken);
         var operation = source switch
         {
             0 => writer.CreateEdges(rows),
-            1 => writer.CreateEdges(Stream(rows, token)),
+            1 => writer.CreateEdges(Stream(rows, cancellationToken)),
             _ => writer.CreateEdgesFrom(query),
         };
 
         // Act
-        var receipt = await operation.ExecuteAsync(token);
+        var receipt = await operation.ExecuteAsync(cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new GraphCreateBatchReceipt(2), receipt);
@@ -231,13 +251,15 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = Writer(host)
             .WithData(PublicContractContext.EdgeData);
 
@@ -249,21 +271,21 @@ public sealed class PublicMutationContractTests
                     new EdgeInput<long>(row.Source, row.Target),
                     GraphValue.Specified(new ContractData(row.Label, row.Weight))));
 
-        var rows = await query.ToListAsync(token);
+        var rows = await query.ToListAsync(cancellationToken);
         var operation = source switch
         {
             0 => writer.CreateEdges(rows),
-            1 => writer.CreateEdges(Stream(rows, token)),
+            1 => writer.CreateEdges(Stream(rows, cancellationToken)),
             _ => writer.CreateEdgesFrom(query),
         };
 
         // Act
-        var receipt = await operation.ExecuteAsync(token);
+        var receipt = await operation.ExecuteAsync(cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
             .OrderBy(row => row.Weight)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new GraphCreateBatchReceipt(2), receipt);
@@ -286,13 +308,15 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = Writer(host)
             .WithData(PublicContractContext.EdgeData);
 
@@ -306,11 +330,11 @@ public sealed class PublicMutationContractTests
                         new EdgeInput<long>(row.Source, row.Target),
                         GraphValue.Specified(new ContractData(row.Label, row.Weight)))));
 
-        var rows = await query.ToListAsync(token);
+        var rows = await query.ToListAsync(cancellationToken);
         var operation = source switch
         {
             0 => writer.CreateCorrelatedEdges(rows),
-            1 => writer.CreateCorrelatedEdges(Stream(rows, token)),
+            1 => writer.CreateCorrelatedEdges(Stream(rows, cancellationToken)),
             _ => writer.CreateCorrelatedEdgesFrom(query),
         };
 
@@ -320,24 +344,24 @@ public sealed class PublicMutationContractTests
 
         // Act
         var receipt = await operation.ExecuteWithReferencesAsync(
-            async (references, cancellation) =>
+            async (references, callbackCancellationToken) =>
             {
                 borrowed = references;
                 selectedCount = await references
                     .Where(row => row.Correlation == "input-first")
-                    .LongCountAsync(cancellation);
+                    .LongCountAsync(callbackCancellationToken);
 
                 owned = await references
                     .Select(row => new CreatedProjection(row.Correlation, row.Edge.Key))
-                    .ToListAsync(cancellation);
+                    .ToListAsync(callbackCancellationToken);
             },
-            token);
+            cancellationToken);
 
-        var expired = await Record.ExceptionAsync(() => borrowed!.LongCountAsync(token));
+        var expired = await Record.ExceptionAsync(() => borrowed!.LongCountAsync(cancellationToken));
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new GraphCreateBatchReceipt(2), receipt);
@@ -372,13 +396,15 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = Writer(host);
         var query = host
             .Inputs
@@ -392,11 +418,11 @@ public sealed class PublicMutationContractTests
                             ? 2
                             : 3)));
 
-        var rows = await query.ToListAsync(token);
+        var rows = await query.ToListAsync(cancellationToken);
         var operation = source switch
         {
             0 => writer.CreateCorrelatedEdges(rows),
-            1 => writer.CreateCorrelatedEdges(Stream(rows, token)),
+            1 => writer.CreateCorrelatedEdges(Stream(rows, cancellationToken)),
             _ => writer.CreateCorrelatedEdgesFrom(query),
         };
 
@@ -404,18 +430,18 @@ public sealed class PublicMutationContractTests
 
         // Act
         var receipt = await operation.ExecuteWithReferencesAsync(
-            async (references, cancellation) =>
+            async (references, callbackCancellationToken) =>
             {
                 owned = await references
                     .Select(row => new CreatedProjection(row.Correlation, row.Edge.Key))
-                    .ToListAsync(cancellation);
+                    .ToListAsync(callbackCancellationToken);
             },
-            token);
+            cancellationToken);
 
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new GraphCreateBatchReceipt(2), receipt);
@@ -438,27 +464,29 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var reference = await Writer(host)
             .WithData(PublicContractContext.EdgeData)
-            .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ContractData("preserved", 11), token);
+            .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ContractData("preserved", 11), cancellationToken);
 
         GraphDataMutation<ContractData> data = Writer(host)
             .Edge(reference)
             .WithData(PublicContractContext.EdgeData);
 
         // Act
-        var receipt = await data.UpdateAsync(changes => changes.Set(value => value.Weight, 0), token);
+        var receipt = await data.UpdateAsync(changes => changes.Set(value => value.Weight, 0), cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, receipt.Outcome);
@@ -477,28 +505,30 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var reference = await Writer(host)
             .WithData(PublicContractContext.EdgeData)
-            .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ContractData("before", 11), token);
+            .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ContractData("before", 11), cancellationToken);
 
         var data = Writer(host)
             .Edge(reference)
             .WithData(PublicContractContext.EdgeData);
 
         // Act
-        var changed = await data.ReplaceAsync(new ContractData("after", 0), token);
-        var repeated = await data.ReplaceAsync(new ContractData("after", 0), token);
+        var changed = await data.ReplaceAsync(new ContractData("after", 0), cancellationToken);
+        var repeated = await data.ReplaceAsync(new ContractData("after", 0), cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, changed.Outcome);
@@ -517,21 +547,23 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = Writer(host);
         var previous = await writer
             .WithData(PublicContractContext.EdgeData)
-            .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ContractData("old", 11), token);
+            .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ContractData("old", 11), cancellationToken);
 
         var parallel = await writer
             .WithData(PublicContractContext.EdgeData)
-            .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ContractData("parallel", 22), token);
+            .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ContractData("parallel", 22), cancellationToken);
 
         var named = Guid.NewGuid();
         var data = writer
@@ -546,18 +578,21 @@ public sealed class PublicMutationContractTests
                     named,
                     new EdgeInput<long>(2, 3),
                     new ContractData("new", 0),
-                    token);
+                    cancellationToken);
         }
 
         // Act
         var receipt = variant == 1
-            ? await data.ReplaceWithNewAsync(new EdgeInput<long>(2, 3), new ContractData("new", 0), token)
-            : await data.ReplaceWithNamedAsync(named, new EdgeInput<long>(2, 3), new ContractData("new", 0), token);
+            ? await data.ReplaceWithNewAsync(new EdgeInput<long>(2, 3), new ContractData("new", 0), cancellationToken)
+            : await data.ReplaceWithNamedAsync(named,
+                new EdgeInput<long>(2, 3),
+                new ContractData("new", 0),
+                cancellationToken);
 
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, receipt.Outcome);
@@ -574,10 +609,7 @@ public sealed class PublicMutationContractTests
         Assert.Contains(
             stored,
             row => row.Key == receipt.Current.Key
-                && row.Source == 2
-                && row.Target == 3
-                && row.Label == "new"
-                && row.Weight == 0);
+                && row is { Source: 2, Target: 3, Label: "new", Weight: 0 });
 
         Assert.DoesNotContain(stored, row => row.Key == previous.Key);
 
@@ -595,33 +627,37 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = Writer(host);
         var key = Guid.NewGuid();
-        await writer.AddNamedEdgeAsync(key, new EdgeInput<long>(1, 2), token);
+        await writer.AddNamedEdgeAsync(key, new EdgeInput<long>(1, 2), cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => writer.ExecuteAsync(
-            async (group, cancellation) =>
+            async (group, callbackCancellationToken) =>
             {
                 await group
                     .WithData(PublicContractContext.EdgeData)
-                    .CreateEdgeAsync(new EdgeInput<long>(2, 3), new ContractData("provisional", 77), cancellation);
+                    .CreateEdgeAsync(new EdgeInput<long>(2, 3),
+                        new ContractData("provisional", 77),
+                        callbackCancellationToken);
 
-                await group.AddNamedEdgeAsync(key, new EdgeInput<long>(3, 1), cancellation);
+                await group.AddNamedEdgeAsync(key, new EdgeInput<long>(3, 1), callbackCancellationToken);
             },
-            token));
+            cancellationToken));
 
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.IsType<GraphMutationRejectedException>(failure);
@@ -642,13 +678,15 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = Writer(host);
         var first = Guid.NewGuid();
         var second = Guid.NewGuid();
@@ -659,31 +697,31 @@ public sealed class PublicMutationContractTests
         var receipt = await writer
             .WithDirectChanges()
             .ExecuteAsync(
-                async (group, cancellation) =>
+                async (group, callbackCancellationToken) =>
                 {
-                    await group.AddNamedEdgeAsync(first, new EdgeInput<long>(1, 2), cancellation);
-                    await group.AddNamedEdgeAsync(second, new EdgeInput<long>(2, 3), cancellation);
+                    await group.AddNamedEdgeAsync(first, new EdgeInput<long>(1, 2), callbackCancellationToken);
+                    await group.AddNamedEdgeAsync(second, new EdgeInput<long>(2, 3), callbackCancellationToken);
                 },
-                async (effects, cancellation) =>
+                async (effects, callbackCancellationToken) =>
                 {
                     count = await effects.DirectEdges!
                         .Where(change => change.Kind == GraphDirectEdgeChangeKind.Added)
-                        .LongCountAsync(cancellation);
+                        .LongCountAsync(callbackCancellationToken);
 
                     owned = await effects.DirectEdges!
                         .Select(change => change.Edge.Key)
-                        .ToListAsync(cancellation);
+                        .ToListAsync(callbackCancellationToken);
                 },
-                token);
+                cancellationToken);
 
-        await transaction.RollbackAsync(token);
+        await transaction.RollbackAsync(cancellationToken);
         await using var observer =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
         var stored = await observer
             .Edges
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(2L, receipt.CompletedOperationCount);
@@ -702,46 +740,48 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
+        await SeedAsync(host, cancellationToken);
         await host
             .Inputs
             .Where(row => row.Id == 2)
             .ExecuteUpdateAsync(
                 changes => changes.SetProperty(row => row.Target, 999L),
-                token);
+                cancellationToken);
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = Writer(host);
         var query = host
             .Inputs
             .OrderBy(row => row.Id)
             .Select(row => new EdgeInput<long>(row.Source, row.Target));
 
-        var rows = await query.ToListAsync(token);
+        var rows = await query.ToListAsync(cancellationToken);
         var operation = source switch
         {
             0 => writer.CreateEdges(rows),
-            1 => writer.CreateEdges(Stream(rows, token)),
+            1 => writer.CreateEdges(Stream(rows, cancellationToken)),
             _ => writer.CreateEdgesFrom(query),
         };
 
         // Act
-        var failure = await Record.ExceptionAsync(() => operation.ExecuteAsync(token));
+        var failure = await Record.ExceptionAsync(() => operation.ExecuteAsync(cancellationToken));
         var stored = await host
             .Edges
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var nodes = await host
             .Nodes
             .AsNoTracking()
             .Select(node => node.Id)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         var missing = Assert.IsType<GraphReferenceException>(failure);
@@ -763,38 +803,40 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = Writer(host);
         await writer
             .WithData(PublicContractContext.EdgeData)
             .CreateEdgeAsync(
                 new EdgeInput<long>(1, 2),
                 new ContractData("remove", 11),
-                token);
+                cancellationToken);
 
         var retained = await writer
             .WithData(PublicContractContext.EdgeData)
             .CreateEdgeAsync(
                 new EdgeInput<long>(1, 2),
                 new ContractData("retain", 22),
-                token);
+                cancellationToken);
 
         var selection = writer
             .EdgesWhere(edge => edge.Source == 1)
             .WhereData<ContractEdge>(edge => edge.Weight < 20);
 
         // Act
-        var receipt = await selection.RemoveAsync(token);
+        var receipt = await selection.RemoveAsync(cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1L, receipt.Removed);
@@ -812,39 +854,41 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = Writer(host);
         var reference = await writer
             .WithData(PublicContractContext.EdgeData)
-            .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ContractData("before", 11), token);
+            .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ContractData("before", 11), cancellationToken);
 
         var data = writer
             .Edge(reference)
             .WithData(PublicContractContext.EdgeData);
 
-        var exported = (await data.ReadVersionAsync(token)).Export();
+        var exported = (await data.ReadVersionAsync(cancellationToken)).Export();
         var imported = writer.ImportEdgeVersion(exported);
         await data
             .IfVersion(imported)
-            .UpdateAsync(changes => changes.Set(value => value.Weight, 22), token);
+            .UpdateAsync(changes => changes.Set(value => value.Weight, 22), cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => data
             .IfVersion(imported)
-            .ReplaceAsync(new ContractData("before", 22), token));
+            .ReplaceAsync(new ContractData("before", 22), cancellationToken));
 
         var stored = await host
             .Edges
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
-        var current = await data.ReadVersionAsync(token);
+        var current = await data.ReadVersionAsync(cancellationToken);
 
         // Assert
         Assert.IsType<GraphMutationRejectedException>(failure);
@@ -860,33 +904,35 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = Writer(host);
         var node = writer.Node(9L);
 
         // Act
-        var added = await node.EnsureAsync(token);
-        var version = await node.ReadVersionAsync(token);
+        var added = await node.EnsureAsync(cancellationToken);
+        var version = await node.ReadVersionAsync(cancellationToken);
         var imported = writer.ImportNodeVersion(version.Export());
         var repeated = await node
             .IfVersion(imported)
-            .EnsureAsync(token);
+            .EnsureAsync(cancellationToken);
 
         var removed = await node
             .IfVersion(imported)
-            .RemoveAsync(token);
+            .RemoveAsync(cancellationToken);
 
-        await node.EnsureAsync(token);
-        var recreated = await node.ReadVersionAsync(token);
+        await node.EnsureAsync(cancellationToken);
+        var recreated = await node.ReadVersionAsync(cancellationToken);
         var failure = await Record.ExceptionAsync(() => node
             .IfVersion(imported)
-            .RemoveAsync(token));
+            .RemoveAsync(cancellationToken));
 
         // Assert
         Assert.Equal(GraphAddOutcome.Added, added.Outcome);
@@ -894,7 +940,7 @@ public sealed class PublicMutationContractTests
         Assert.Equal(GraphRemoveOutcome.Removed, removed.Outcome);
         Assert.NotEqual(version.Export(), recreated.Export());
         Assert.IsType<GraphMutationRejectedException>(failure);
-        Assert.Equal(4, await host.Nodes.CountAsync(token));
+        Assert.Equal(4, await host.Nodes.CountAsync(cancellationToken));
     }
 
     /// <summary>
@@ -907,38 +953,40 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = Writer(host);
-        await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), token);
-        var retained = await writer.CreateEdgeAsync(new EdgeInput<long>(2, 3), token);
+        await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), cancellationToken);
+        var retained = await writer.CreateEdgeAsync(new EdgeInput<long>(2, 3), cancellationToken);
 
         // Act
         var restricted = await Record.ExceptionAsync(() => writer
             .Node(1L)
-            .RemoveAsync(token));
+            .RemoveAsync(cancellationToken));
 
         var detached = await writer
             .Node(1L)
-            .DetachAsync(token);
+            .DetachAsync(cancellationToken);
 
         var nodes = await host
             .Nodes
             .AsNoTracking()
             .OrderBy(row => row.Id)
             .Select(row => row.Id)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var edges = await host
             .Edges
             .AsNoTracking()
             .Select(row => row.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -961,38 +1009,40 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = Writer(host);
-        await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), token);
-        await writer.CreateEdgeAsync(new EdgeInput<long>(2, 3), token);
+        await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), cancellationToken);
+        await writer.CreateEdgeAsync(new EdgeInput<long>(2, 3), cancellationToken);
         var instance = writer.Instance;
-        var version = await instance.ReadVersionAsync(token);
+        var version = await instance.ReadVersionAsync(cancellationToken);
         var imported = writer.ImportInstanceVersion(version.Export());
 
         // Act
         var cleared = await instance
             .IfVersion(imported)
-            .ClearEdgesAsync(token);
+            .ClearEdgesAsync(cancellationToken);
 
         var stale = await Record.ExceptionAsync(() => instance
             .IfVersion(imported)
-            .ClearEdgesAsync(token));
+            .ClearEdgesAsync(cancellationToken));
 
         var edges = await host
             .Edges
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var nodes = await host
             .Nodes
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(2L, cleared.Removed);
@@ -1009,13 +1059,15 @@ public sealed class PublicMutationContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host =
             database.CreateContext<PublicContractContext>(options => new PublicContractContext(options));
 
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var expected = new InvalidOperationException("consumer-source-failure");
         var enumerations = 0;
         var disposals = 0;
@@ -1042,11 +1094,11 @@ public sealed class PublicMutationContractTests
         // Act
         operation.InspectSupport();
         var before = enumerations;
-        var failure = await Record.ExceptionAsync(() => operation.ExecuteAsync(token));
+        var failure = await Record.ExceptionAsync(() => operation.ExecuteAsync(cancellationToken));
         var stored = await host
             .Edges
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(0, before);
@@ -1058,26 +1110,27 @@ public sealed class PublicMutationContractTests
 
     private static GraphMutationWriter<long, long, Guid> Writer(
         PublicContractContext host
-    ) =>
-        host
-            .Graph<PublicContractGraph>()
-            .InGraph(7L)
-            .Structural()
-            .Mutations();
+    ) => host
+        .Graph<PublicContractGraph>()
+        .InGraph(7L)
+        .Structural()
+        .Mutations();
 
     private static async Task SeedAsync(
         PublicContractContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await host.Database.EnsureCreatedAsync(token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         await host
             .Graph<PublicContractGraph>()
             .InGraph(7L)
             .Structural()
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         host.Nodes.AddRange(new ContractNode { Id = 1 }, new ContractNode { Id = 2 }, new ContractNode { Id = 3 });
         host.Inputs.AddRange(
@@ -1102,15 +1155,15 @@ public sealed class PublicMutationContractTests
                 Correlation = "input-second",
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         await host
             .Graph<PublicContractGraph>()
             .InGraph(7L)
             .Structural()
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
-        await transaction.CommitAsync(token);
+        await transaction.CommitAsync(cancellationToken);
         host.ChangeTracker.Clear();
     }
 

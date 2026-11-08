@@ -20,8 +20,7 @@ internal abstract class PairContext : DbContext
 
     protected override void OnConfiguring(
         DbContextOptionsBuilder optionsBuilder
-    ) =>
-        optionsBuilder.AddInterceptors(_probe);
+    ) => optionsBuilder.AddInterceptors(_probe);
 
     protected override void OnModelCreating(
         ModelBuilder model
@@ -188,8 +187,12 @@ internal sealed class PairProbe
         long visited = 0;
         long current = 0;
 
-        foreach (var name in names)
+        // WHY: Scan the indexed table-name list while separately accumulating visited and current row counts.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < names.Count; index++)
         {
+            var name = names[index];
+
             if (name.Contains("Visited", StringComparison.Ordinal)
                 || name.Contains("visited_", StringComparison.Ordinal))
             {
@@ -232,10 +235,10 @@ internal sealed class PairProbe
     internal async Task<long> CountRemainingAsync(
         DbConnection connection,
         DbTransaction transaction,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        var names = await NamesAsync(connection, transaction, token);
+        var names = await NamesAsync(connection, transaction, cancellationToken);
 
         if (!_installed)
         {
@@ -244,9 +247,14 @@ internal sealed class PairProbe
 
         long count = 0;
 
-        foreach (var name in names)
+        // WHY: Sum the indexed table-name list with sequential native reads under the original transaction and token.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
+        for (var index = 0; index < names.Count; index++)
         {
-            count += await CountAsync(connection, transaction, name, token);
+            var name = names[index];
+
+            count += await CountAsync(connection, transaction, name, cancellationToken);
         }
 
         return count;
@@ -255,7 +263,7 @@ internal sealed class PairProbe
     private async Task<List<string>> NamesAsync(
         DbConnection connection,
         DbTransaction? transaction,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (_installed)
@@ -265,17 +273,23 @@ internal sealed class PairProbe
 
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = _target.IsSqlite
-            ? "SELECT name FROM sqlite_temp_master WHERE type='table' AND name LIKE 'dg_pair_%'"
-            : _target.IsPostgres
-                ? "SELECT relname FROM pg_class WHERE relnamespace=pg_my_temp_schema()"
-                + " AND relkind='r' AND relname LIKE 'dg_pair_%'"
-                : "SELECT name FROM tempdb.sys.tables WHERE name LIKE '#dg_pair_%'";
+        command.CommandText = true switch
+        {
+            _ when _target.IsSqlite =>
+                "SELECT name FROM sqlite_temp_master WHERE type='table' AND name LIKE 'dg_pair_%'",
+            _ when _target.IsPostgres => """
+            SELECT relname
+            FROM pg_class
+            WHERE relnamespace=pg_my_temp_schema() AND relkind='r' AND relname LIKE
+            'dg_pair_%'
+            """,
+            _ => "SELECT name FROM tempdb.sys.tables WHERE name LIKE '#dg_pair_%'",
+        };
 
-        await using var reader = await command.ExecuteReaderAsync(token);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var names = new List<string>();
 
-        while (await reader.ReadAsync(token))
+        while (await reader.ReadAsync(cancellationToken))
         {
             names.Add(reader.GetString(0));
         }
@@ -287,18 +301,20 @@ internal sealed class PairProbe
         DbConnection connection,
         DbTransaction? transaction,
         string name,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
         var quoted = _target.IsSqlServer
-            ? "[" + name.Replace("]", "]]", StringComparison.Ordinal) + "]"
-            : "\"" + name.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+            ? $$"""[{{name.Replace("]", "]]", StringComparison.Ordinal)}}]"""
+            : $$"""
+            "{{name.Replace("\"", "\"\"", StringComparison.Ordinal)}}"
+            """;
 
-        command.CommandText = "SELECT COUNT(*) FROM " + quoted;
+        command.CommandText = $$"""SELECT COUNT(*) FROM {{quoted}}""";
 
-        return Convert.ToInt64(await command.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+        return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
     }
 
     private static bool IsCurrent(

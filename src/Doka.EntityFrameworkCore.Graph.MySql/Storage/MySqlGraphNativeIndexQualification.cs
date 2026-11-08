@@ -21,6 +21,8 @@ internal static class MySqlGraphNativeIndexQualification
             return selected;
         }
 
+        // WHY: Require each primary-key column in both selected prefixes before using the complete native guard prefix.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < primary.Properties.Count; index++)
         {
             var property = primary.Properties[index];
@@ -103,6 +105,7 @@ internal static class MySqlGraphNativeIndexQualification
 
                     // WHY: The raw stream summarizes every installed index, including unknown unique
                     // constraints. Only the existing declared candidates can qualify an access path.
+                    // ReSharper disable once ForCanBeConvertedToForeach
                     for (var index = 0; index < candidates.Count; index++)
                     {
                         var candidate = candidates[index];
@@ -183,8 +186,7 @@ internal static class MySqlGraphNativeIndexQualification
     private static bool Prefix(
         IReadOnlyList<IProperty> properties,
         IReadOnlyList<IProperty> prefix
-    ) =>
-        properties.Count >= prefix.Count
+    ) => properties.Count >= prefix.Count
         && properties
             .Take(prefix.Count)
             .All(prefix.Contains);
@@ -256,13 +258,11 @@ internal static class MySqlGraphNativeIndexQualification
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     private static GraphQueryException Unsupported(
         string message
-    ) =>
-        new(GraphQueryFailureReason.UnsupportedCombination, message);
+    ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 
     private sealed record NativeGuardIndex(
         string Name,
@@ -356,9 +356,7 @@ internal static class MySqlGraphNativeIndexQualification
             var candidate = _candidates[_currentCandidate];
             _currentValid &= _position < candidate.Properties.Count
                 && row.Position == _position + 1
-                && row.Prefix is null
-                && row.Type == "BTREE"
-                && row.Ignored == "NO"
+                && row is { Prefix: null, Type: "BTREE", Ignored: "NO" }
                 && row.Unique == candidate.Unique
                 && row.Column
                 == candidate
@@ -427,6 +425,8 @@ internal static class MySqlGraphNativeIndexQualification
                 return false;
             }
 
+            // WHY: Matches keeps the existing first-match or first-failure exit while walking expected.Properties.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var property = 0; property < expected.Properties.Count; property++)
             {
                 if (!ReferenceEquals(expected.Properties[property], candidate.Properties[property]))

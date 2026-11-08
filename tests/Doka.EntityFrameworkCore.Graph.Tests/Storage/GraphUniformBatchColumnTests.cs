@@ -211,7 +211,10 @@ public sealed class GraphUniformBatchColumnTests
     {
         // Arrange
         var tracker = new ConverterCalls();
-        var converter = new ValueConverter<int, int>(value => tracker.Observe(value), value => value);
+        var converter = new ValueConverter<int, int>(
+            modelValue => tracker.Observe(modelValue),
+            providerValue => providerValue);
+
         var mapping = (RelationalTypeMapping)new IntTypeMapping("integer").WithComposedConverter(converter);
         object? cell = allNull
             ? null
@@ -261,8 +264,8 @@ public sealed class GraphUniformBatchColumnTests
         var converter = composed
             ? new EnumToNumberConverter<SampleEnum, int>().ComposeWith(
                 new ValueConverter<int, int>(
-                    value => value,
-                    value => value))
+                    modelValue => modelValue,
+                    providerValue => providerValue))
             : new DerivedEnumConverter();
 
         var mapping = (RelationalTypeMapping)new IntTypeMapping("integer").WithComposedConverter(converter);

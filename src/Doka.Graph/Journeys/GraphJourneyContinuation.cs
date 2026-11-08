@@ -111,6 +111,7 @@ internal static class GraphJourneyContinuation
         IGraphJourneyEdgeCursor<TNodeKey, TEdgeKey>? cursor = null;
         GraphJourneyEdgeBatch<TNodeKey, TEdgeKey>? batch = null;
         Exception? failure = null;
+
         var complete = false;
         execution.Retain(1, GraphRetainedRole.SourceCursor);
 
@@ -322,18 +323,15 @@ internal static class GraphJourneyContinuation
         GraphJourneyTickInterval? current,
         GraphJourneyTickInterval? candidate,
         bool fromFirst
-    )
+    ) => current switch
     {
-        if (current is not { } prior)
+        null => candidate,
+        { } prior => candidate switch
         {
-            return candidate;
-        }
-
-        return candidate is { } next
-            && (fromFirst
+            { } next when (fromFirst
                 ? next.First < prior.First
-                : next.Last > prior.Last)
-                ? next
-                : prior;
-    }
+                : next.Last > prior.Last) => next,
+            _ => prior,
+        },
+    };
 }

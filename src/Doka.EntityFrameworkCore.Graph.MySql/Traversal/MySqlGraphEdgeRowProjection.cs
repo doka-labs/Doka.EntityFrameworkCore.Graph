@@ -77,18 +77,17 @@ internal static class MySqlGraphEdgeRowProjection<TGraphKey, TNodeKey, TEdgeKey>
         bool admitted,
         int sourceClaims,
         int targetClaims
-    ) =>
-        new(
-            source,
-            target,
-            kind,
-            sourceExists,
-            targetExists,
-            GraphEndpointAdmissionMask.Source(mask),
-            GraphEndpointAdmissionMask.Target(mask),
-            admitted,
-            sourceClaims,
-            targetClaims);
+    ) => new(
+        source,
+        target,
+        kind,
+        sourceExists,
+        targetExists,
+        GraphEndpointAdmissionMask.Source(mask),
+        GraphEndpointAdmissionMask.Target(mask),
+        admitted,
+        sourceClaims,
+        targetClaims);
 
     private static MySqlGraphEdgeRow<TNodeKey, TEdgeKey> Multigraph(
         TNodeKey source,
@@ -101,17 +100,16 @@ internal static class MySqlGraphEdgeRowProjection<TGraphKey, TNodeKey, TEdgeKey>
         bool admitted,
         int sourceClaims,
         int targetClaims
-    ) =>
-        new(
-            source,
-            target,
-            key,
-            kind,
-            sourceExists,
-            targetExists,
-            GraphEndpointAdmissionMask.Source(mask),
-            GraphEndpointAdmissionMask.Target(mask),
-            admitted,
-            sourceClaims,
-            targetClaims);
+    ) => new(
+        source,
+        target,
+        key,
+        kind,
+        sourceExists,
+        targetExists,
+        GraphEndpointAdmissionMask.Source(mask),
+        GraphEndpointAdmissionMask.Target(mask),
+        admitted,
+        sourceClaims,
+        targetClaims);
 }

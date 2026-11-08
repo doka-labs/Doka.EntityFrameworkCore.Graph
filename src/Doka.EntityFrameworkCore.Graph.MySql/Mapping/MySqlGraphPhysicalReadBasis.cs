@@ -56,9 +56,8 @@ internal static class MySqlGraphPhysicalReadBasis
 
     private static bool IsTextLocator(
         IProperty property
-    ) =>
-        MySqlGraphIdentityFacts.ScalarTypeNameBase(property.GetRelationalTypeMapping()) is
-            "char" or "varchar" or "tinytext" or "text" or "mediumtext" or "longtext" or "enum" or "set";
+    ) => MySqlGraphIdentityFacts.ScalarTypeNameBase(property.GetRelationalTypeMapping()) is
+        "char" or "varchar" or "tinytext" or "text" or "mediumtext" or "longtext" or "enum" or "set";
 
     /// <summary>
     /// Retains one fresh column witness under the exact source locator and actual native scalar loan.
@@ -217,6 +216,9 @@ internal static class MySqlGraphPhysicalReadBasis
             throw Unsupported("A table alias has no actual shared-row relationship to this source.");
         }
 
+        // WHY: Validate checks this declared source sequence in stored order and stops at the first invalid
+        // coordinate.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var input in GraphModelFactSelection.ImplicitPresenceProperties(metadata))
         {
             if (table.FindColumn((IProperty)input) is null)
@@ -228,6 +230,5 @@ internal static class MySqlGraphPhysicalReadBasis
 
     private static GraphQueryException Unsupported(
         string message
-    ) =>
-        new(GraphQueryFailureReason.UnsupportedCombination, message);
+    ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 }

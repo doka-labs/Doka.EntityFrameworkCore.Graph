@@ -59,17 +59,17 @@ internal sealed class GraphQueryPageBasisPlatform
     internal Func<string, IReadOnlyList<string>, string>? CreateOrderIndex { get; }
 
     internal void Validate(
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool cleanup = false
     )
     {
         if (cleanup)
         {
-            _validateCleanup(token);
+            _validateCleanup(cancellationToken);
         }
         else
         {
-            _validate(token);
+            _validate(cancellationToken);
         }
 
         if (!ReferenceEquals(Context.Database.GetDbConnection(), _connection)

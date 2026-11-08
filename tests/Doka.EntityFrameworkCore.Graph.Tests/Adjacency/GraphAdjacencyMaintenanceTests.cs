@@ -19,13 +19,13 @@ public sealed class GraphAdjacencyMaintenanceTests
         var participation = (GraphAdjacencyGenerationParticipation)participationValue;
         var probe = new Probe();
         var adapter = new OriginalAdapter(probe, named, orientations);
-        string[] expected = named
-            ? orientations == 2
-                ? ["references", "owner", "arc0", "arc1", "verify"]
-                : ["references", "owner", "arc0", "verify"]
-            : orientations == 2
-                ? ["references", "arc0", "arc1", "verify"]
-                : ["references", "arc0", "verify"];
+        string[] expected = named switch
+        {
+            true when orientations == 2 => ["references", "owner", "arc0", "arc1", "verify"],
+            true => ["references", "owner", "arc0", "verify"],
+            false when orientations == 2 => ["references", "arc0", "arc1", "verify"],
+            false => ["references", "arc0", "verify"],
+        };
 
         // Act
         var inserted = await GraphAdjacencyMaintenance.PublishOriginalAsync<OriginalAdapter, int>(
@@ -292,21 +292,22 @@ public sealed class GraphAdjacencyMaintenanceTests
 
         Assert.Equal(roleCount, roles.Length);
         Assert.Equal(
-            scope is GraphAdjacencyRetirementScope.Instance
-                ? "fences"
-                : scope is GraphAdjacencyRetirementScope.OriginalDependencies
-                    ? "SimpleArc"
-                    : "batch",
+            scope switch
+            {
+                GraphAdjacencyRetirementScope.Instance => "fences",
+                GraphAdjacencyRetirementScope.OriginalDependencies => "SimpleArc",
+                _ => "batch",
+            },
             calls[0]);
 
         Assert.Equal(
-            scope is GraphAdjacencyRetirementScope.Instance
-                ? "Scope"
-                : scope is GraphAdjacencyRetirementScope.Generation
-                    ? "Generation"
-                    : scope is GraphAdjacencyRetirementScope.DerivedRows
-                        ? "CompactNode"
-                        : "CompactOriginal",
+            scope switch
+            {
+                GraphAdjacencyRetirementScope.Instance => "Scope",
+                GraphAdjacencyRetirementScope.Generation => "Generation",
+                GraphAdjacencyRetirementScope.DerivedRows => "CompactNode",
+                _ => "CompactOriginal",
+            },
             roles[^1]);
 
         Assert.True(setBased || Array.IndexOf(roles, "MultiArc") < Array.IndexOf(roles, "MultiOwner"));
@@ -466,22 +467,22 @@ public sealed class GraphAdjacencyMaintenanceTests
         public ValueTask RemoveIncidentAsync(
             ulong node,
             string endpoint,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             Assert.Equal(17UL, node);
-            _probe.Enter(endpoint, token);
+            _probe.Enter(endpoint, cancellationToken);
 
             return ValueTask.CompletedTask;
         }
 
         public ValueTask RemoveNodeMapAsync(
             ulong node,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             Assert.Equal(17UL, node);
-            _probe.Enter("node-map", token);
+            _probe.Enter("node-map", cancellationToken);
 
             return ValueTask.CompletedTask;
         }
@@ -497,10 +498,10 @@ public sealed class GraphAdjacencyMaintenanceTests
 
         public void Enter(
             string stage,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
-            token.ThrowIfCancellationRequested();
+            cancellationToken.ThrowIfCancellationRequested();
             Calls.Add(stage);
 
             if (stage == FailureAt)
@@ -532,8 +533,7 @@ public sealed class GraphAdjacencyMaintenanceTests
 
         public GraphAdjacencyPublishedRow ObserveInsertedRow(
             int result
-        ) =>
-            new(result, GraphAdjacencyEffectProof.ExactProtectedStatement);
+        ) => new(result, GraphAdjacencyEffectProof.ExactProtectedStatement);
 
         public bool HasRole(
             GraphAdjacencyTableRole role
@@ -548,31 +548,32 @@ public sealed class GraphAdjacencyMaintenanceTests
         public ValueTask<ulong> ResolveReferenceAsync(
             GraphAdjacencyTableRole role,
             int endpoint,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
-            token.ThrowIfCancellationRequested();
+            cancellationToken.ThrowIfCancellationRequested();
 
             if (role is GraphAdjacencyTableRole.CompactOriginal)
             {
-                _probe.Enter("references", token);
+                _probe.Enter("references", cancellationToken);
             }
 
             return ValueTask.FromResult(
-                role is GraphAdjacencyTableRole.CompactOriginal
-                    ? 11UL
-                    : endpoint == 0
-                        ? 12UL
-                        : 13UL);
+                true switch
+                {
+                    _ when role is GraphAdjacencyTableRole.CompactOriginal => 11UL,
+                    _ when endpoint == 0 => 12UL,
+                    _ => 13UL,
+                });
         }
 
         public ValueTask<int> InsertOwnerAsync(
             GraphAdjacencyOriginalReferences references,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             _probe.ReferencesPreserved &= references == new GraphAdjacencyOriginalReferences(11, 12, 13);
-            _probe.Enter("owner", token);
+            _probe.Enter("owner", cancellationToken);
 
             return ValueTask.FromResult(1);
         }
@@ -580,11 +581,11 @@ public sealed class GraphAdjacencyMaintenanceTests
         public ValueTask<int> InsertOrientationAsync(
             GraphAdjacencyOriginalReferences references,
             int orientation,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             _probe.ReferencesPreserved &= references == new GraphAdjacencyOriginalReferences(11, 12, 13);
-            _probe.Enter("arc" + orientation, token);
+            _probe.Enter("arc" + orientation, cancellationToken);
 
             return ValueTask.FromResult(1);
         }
@@ -592,37 +593,36 @@ public sealed class GraphAdjacencyMaintenanceTests
         public ValueTask<GraphAdjacencyContributionEvidence> ReadContributionAsync(
             GraphAdjacencyOriginalReferences references,
             GraphAdjacencyContributionEvidence published,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
-            _probe.Enter("verify", token);
+            _probe.Enter("verify", cancellationToken);
 
             return ValueTask.FromResult(published);
         }
 
         public ValueTask<GraphAdjacencyWithdrawal<int>> ReadAddressAsync(
             bool retiring,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
-            _probe.Enter("before", token);
+            _probe.Enter("before", cancellationToken);
 
             return ValueTask.FromResult(new GraphAdjacencyWithdrawal<int>(_probe.Present, 42));
         }
 
         public ValueTask<bool> OwnerExistsAsync(
             int state,
-            CancellationToken token
+            CancellationToken cancellationToken
         ) => ValueTask.FromResult(true);
 
         public ValueTask<GraphAdjacencyContributionProof> ReadOrientationsAsync(
             int state,
-            CancellationToken token
-        ) =>
-            ValueTask.FromResult(
-                new GraphAdjacencyContributionProof(
-                    OrientationCount,
-                    new GraphAdjacencyContributionEvidence(true, OrientationCount, (1U << OrientationCount) - 1)));
+            CancellationToken cancellationToken
+        ) => ValueTask.FromResult(
+            new GraphAdjacencyContributionProof(
+                OrientationCount,
+                new GraphAdjacencyContributionEvidence(true, OrientationCount, (1U << OrientationCount) - 1)));
 
         public bool HasOriginalMap(
             int state
@@ -630,24 +630,25 @@ public sealed class GraphAdjacencyMaintenanceTests
 
         public ValueTask<bool> MapReferencedAsync(
             int state,
-            CancellationToken token
+            CancellationToken cancellationToken
         ) => ValueTask.FromResult(false);
 
         public ValueTask<GraphAdjacencyDeleteEvidence> DeleteAsync(
             int state,
             GraphAdjacencyTableRole role,
             bool observeAbsence,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             Assert.Equal(42, state);
             _probe.Enter(
-                role is GraphAdjacencyTableRole.CompactOriginal
-                    ? "remove-map"
-                    : role is GraphAdjacencyTableRole.MultiOwner
-                        ? "remove-owner"
-                        : "remove-arcs",
-                token);
+                role switch
+                {
+                    GraphAdjacencyTableRole.CompactOriginal => "remove-map",
+                    GraphAdjacencyTableRole.MultiOwner => "remove-owner",
+                    _ => "remove-arcs",
+                },
+                cancellationToken);
 
             return ValueTask.FromResult(
                 new GraphAdjacencyDeleteEvidence(
@@ -677,7 +678,7 @@ public sealed class GraphAdjacencyMaintenanceTests
         ) => true;
 
         public ValueTask<GraphAdjacencyFenceEvidence> WithdrawScopeFencesAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             _calls.Add("fences");
@@ -686,7 +687,7 @@ public sealed class GraphAdjacencyMaintenanceTests
         }
 
         public ValueTask<bool> TryClearDerivedRowsAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             _calls.Add("batch");
@@ -697,7 +698,7 @@ public sealed class GraphAdjacencyMaintenanceTests
         public ValueTask<GraphAdjacencyDeleteEvidence> DeleteRoleAsync(
             GraphAdjacencyTableRole role,
             bool observeAbsence,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             _calls.Add(role.ToString());

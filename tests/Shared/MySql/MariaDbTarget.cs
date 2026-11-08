@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Resolves joint MySQL/MariaDB profiles from the repository's embedded pinned-image catalog.</summary>
-internal sealed record MariaDbTarget(
+internal sealed partial record MariaDbTarget(
     string Alias,
     string Version,
     string Image
@@ -36,10 +36,9 @@ internal sealed record MariaDbTarget(
         if (alias == "all-mariadb")
         {
             return Array.AsReadOnly(
-                new[]
-                {
-                    s_catalog["mariadb1011"], s_catalog["mariadb114"], s_catalog["mariadb118"], s_catalog["mariadb123"],
-                });
+            [
+                s_catalog["mariadb1011"], s_catalog["mariadb114"], s_catalog["mariadb118"], s_catalog["mariadb123"],
+            ]);
         }
 
         if (alias is "all-mysql" or "all")
@@ -58,7 +57,7 @@ internal sealed record MariaDbTarget(
                 + "mysql84, mysql97, all-mariadb, all-mysql or all.");
         }
 
-        return Array.AsReadOnly(new[] { target });
+        return Array.AsReadOnly([target]);
     }
 
     private static ReadOnlyDictionary<string, MariaDbTarget> ReadCatalog()
@@ -98,10 +97,8 @@ internal sealed record MariaDbTarget(
                 _ => throw new InvalidOperationException("The joint test-image catalog contains an unknown alias."),
             };
 
-            var pin = Regex.Match(
-                parts[1],
-                @":(?<version>\d+\.\d+\.\d+)@sha256:[0-9a-f]{64}$",
-                RegexOptions.CultureInvariant);
+            var pin = PinRegex()
+                .Match(parts[1]);
 
             if (!pin.Success
                 || pin.Groups["version"].Value != version
@@ -118,4 +115,7 @@ internal sealed record MariaDbTarget(
 
         return new ReadOnlyDictionary<string, MariaDbTarget>(targets);
     }
+
+    [GeneratedRegex(@":(?<version>\d+\.\d+\.\d+)@sha256:[0-9a-f]{64}$", RegexOptions.CultureInvariant)]
+    private static partial Regex PinRegex();
 }

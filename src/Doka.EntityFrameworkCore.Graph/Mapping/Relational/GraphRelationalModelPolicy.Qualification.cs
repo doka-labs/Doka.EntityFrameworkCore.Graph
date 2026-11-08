@@ -25,8 +25,13 @@ internal abstract partial class GraphRelationalModelPolicy
                     .Where(dependency => !dependency.FixedDomain)
                     .Select(dependency => dependency.DomainKey)))
         {
-            foreach (var component in key.Components)
+            // WHY: Use indexed traversal of the component list to qualify every frozen source before completing native
+            // model validation.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var componentIndex = 0; componentIndex < key.Components.Count; componentIndex++)
             {
+                var component = key.Components[componentIndex];
+
                 if (component.Literal is { } literal)
                 {
                     component.NativeValue = CaptureLiteral(literal);
@@ -71,10 +76,14 @@ internal abstract partial class GraphRelationalModelPolicy
 
         QualifyFamily(nodeKeys);
 
+        // WHY: Keep ordered index access to qualify every frozen source before completing native model validation.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < definition.Sources.Count; sourceIndex++)
         {
             var source = definition.Sources[sourceIndex];
 
+            // WHY: Validate each existing identity binding and stop at the first nullable native identity coordinate.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var key in new[] { source.GraphKey, source.Key, source.SourceKey, source.TargetKey })
             {
                 if (key is not null
@@ -119,8 +128,7 @@ internal abstract partial class GraphRelationalModelPolicy
                     var layout = GraphIndexPlanner.SimpleOwnerLayout(role, owner);
 
                     if (layout is not null
-                        && owner.SourceKey is { } first
-                        && owner.TargetKey is { } second)
+                        && owner is { SourceKey: { } first, TargetKey: { } second })
                     {
                         QualifyPair(GraphIndexPlanner.CanonicalEndpointProperties(first), layout.First);
                         QualifyPair(GraphIndexPlanner.CanonicalEndpointProperties(second), layout.Second);
@@ -234,9 +242,6 @@ internal abstract partial class GraphRelationalModelPolicy
             }
 
             _ = canonical;
-            QualifyComponents(canonicalNodeKey, endpoint.Components);
-
-            return;
         }
 
         QualifyComponents(canonicalNodeKey, endpoint.Components);
@@ -346,19 +351,18 @@ internal abstract partial class GraphRelationalModelPolicy
     /// <summary>Selects graph instant fields independently of duration or calendar-local scalar fields.</summary>
     internal static IEnumerable<IConventionProperty> TimeProperties(
         GraphBoundDefinition definition
-    ) =>
-        definition
-            .Sources
-            .SelectMany(source => source.Roles)
-            .Where(role => role.Kind is GraphRoleKind.ValidityStart
-                or GraphRoleKind.ValidityEnd
-                or GraphRoleKind.DurationStart
-                or GraphRoleKind.DurationEnd
-                or GraphRoleKind.DurationOrigin
-                or GraphRoleKind.RecurrenceRead)
-            .SelectMany(role => role.Properties)
-            .Where(property => (Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType) == typeof(DateTime))
-            .Distinct();
+    ) => definition
+        .Sources
+        .SelectMany(source => source.Roles)
+        .Where(role => role.Kind is GraphRoleKind.ValidityStart
+            or GraphRoleKind.ValidityEnd
+            or GraphRoleKind.DurationStart
+            or GraphRoleKind.DurationEnd
+            or GraphRoleKind.DurationOrigin
+            or GraphRoleKind.RecurrenceRead)
+        .SelectMany(role => role.Properties)
+        .Where(property => (Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType) == typeof(DateTime))
+        .Distinct();
 
     /// <summary>Seals private scalars independently of Host codecs and preserves actual column domains.</summary>
     protected virtual void QualifyAdjacency(
@@ -389,16 +393,20 @@ internal abstract partial class GraphRelationalModelPolicy
             }
         }
 
-        foreach (var column in adjacency.Columns)
+        // WHY: Use indexed traversal of the column list to copy native facets into selected adjacency columns in their
+        // stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var columnIndex = 0; columnIndex < adjacency.Columns.Count; columnIndex++)
         {
-            var source = column.Source;
+            var (conventionProperty, source) = adjacency.Columns[columnIndex];
+
             var entity = (IConventionEntityType)source.DeclaringType;
             var facts = CaptureProperty(entity, source)
                 .Single();
 
             var mapping = Mapping(source);
             GraphModelValidator.ValidateSelectedMapping(source, mapping);
-            var mutable = (IMutableProperty)column.Destination;
+            var mutable = (IMutableProperty)conventionProperty;
             mutable.SetColumnType(mapping.StoreType);
             mutable.SetCollation(facts.Collation);
             mutable.SetTypeMapping(mapping);
@@ -432,9 +440,8 @@ internal abstract partial class GraphRelationalModelPolicy
     /// <summary>Returns the native private scalar codec independently of Host domain defaults.</summary>
     protected virtual RelationalTypeMapping OperationalMapping(
         IConventionProperty property
-    )
-        => Mappings.FindMapping(Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType)
-            ?? throw Unsupported("A private operational field has no native scalar mapping.");
+    ) => Mappings.FindMapping(Nullable.GetUnderlyingType(property.ClrType) ?? property.ClrType)
+        ?? throw Unsupported("A private operational field has no native scalar mapping.");
 
     /// <summary>Identifies only the generated private adjacency counters with sole primary keys.</summary>
     protected static bool IsOperationalAllocator(
@@ -464,12 +471,11 @@ internal abstract partial class GraphRelationalModelPolicy
 
     private GraphNativeValueFacts? FixedAddress(
         GraphBoundDefinition definition
-    ) =>
-        GraphIndexOwnership
-            .ProofEntities(definition)
-            .Select(entity => entity.FindProperty("GraphAddress0"))
-            .OfType<IConventionProperty>()
-            .FirstOrDefault(property => property.ClrType == definition.GraphKeyType) is { } address
-            ? CaptureFixedAddress(address)
-            : null;
+    ) => GraphIndexOwnership
+        .ProofEntities(definition)
+        .Select(entity => entity.FindProperty("GraphAddress0"))
+        .OfType<IConventionProperty>()
+        .FirstOrDefault(property => property.ClrType == definition.GraphKeyType) is { } address
+        ? CaptureFixedAddress(address)
+        : null;
 }

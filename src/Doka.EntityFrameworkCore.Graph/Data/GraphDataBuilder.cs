@@ -158,8 +158,7 @@ internal sealed record GraphDataAssignment<TData, TValue> : GraphDataAssignment
     internal GraphDataAssignment(
         Expression<Func<TData, TValue>> input,
         GraphPropertySelection destination
-    )
-        : base(destination, input ?? throw new ArgumentNullException(nameof(input)), false, null) { }
+    ) : base(destination, input ?? throw new ArgumentNullException(nameof(input)), false, null) { }
 }
 
 /// <summary>Preserves optional presence without conflating omission with a typed default.</summary>
@@ -168,8 +167,7 @@ internal sealed record GraphOptionalDataAssignment<TData, TValue> : GraphDataAss
     internal GraphOptionalDataAssignment(
         Expression<Func<TData, GraphValue<TValue>>> input,
         GraphPropertySelection destination
-    )
-        : base(destination, input ?? throw new ArgumentNullException(nameof(input)), true, null) { }
+    ) : base(destination, input ?? throw new ArgumentNullException(nameof(input)), true, null) { }
 }
 
 /// <summary>Retains a typed explicitly selected constant for a mapped destination.</summary>
@@ -178,8 +176,7 @@ internal sealed record GraphConstantDataAssignment<TValue> : GraphDataAssignment
     internal GraphConstantDataAssignment(
         GraphPropertySelection destination,
         TValue value
-    )
-        : base(destination, null, false, new GraphConstantDeclaration<TValue>(value)) { }
+    ) : base(destination, null, false, new GraphConstantDeclaration<TValue>(value)) { }
 }
 
 /// <summary>Lets model compilation inspect a closed scalar constant without weakening public construction.</summary>

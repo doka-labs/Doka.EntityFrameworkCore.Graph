@@ -11,8 +11,7 @@ internal sealed partial class PostgresGraphMutationDialect
         object graphKey,
         CancellationToken cancellationToken,
         GraphRelationalNativeGraphDomains? domains = null
-    ) =>
-        ProtectLifecycleAsync(lease, definition, graphKey, false, domains, cancellationToken);
+    ) => ProtectLifecycleAsync(lease, definition, graphKey, false, domains, cancellationToken);
 
     internal override ValueTask ProtectDatabaseImagesAsync(
         GraphRelationalSessionLease lease,
@@ -20,55 +19,51 @@ internal sealed partial class PostgresGraphMutationDialect
         object graphKey,
         CancellationToken cancellationToken,
         GraphRelationalNativeGraphDomains? domains = null
-    ) =>
-        ProtectLifecycleAsync(lease, definition, graphKey, true, domains, cancellationToken);
+    ) => ProtectLifecycleAsync(lease, definition, graphKey, true, domains, cancellationToken);
 
     internal override ValueTask ProtectReadRowAsync(
         GraphRelationalSessionLease lease,
         GraphRelationalMutationRow row,
         CancellationToken cancellationToken
-    ) =>
-        ProtectPhysicalRowAsync(lease, row, "KEY SHARE", cancellationToken);
+    ) => ProtectPhysicalRowAsync(lease, row, "KEY SHARE", cancellationToken);
 
     internal override ValueTask ProtectRowAsync(
         GraphRelationalSessionLease lease,
         GraphRelationalMutationRow row,
         bool deleting,
         CancellationToken cancellationToken
-    ) =>
-        ProtectPhysicalRowAsync(
-            lease,
-            row,
-            deleting
-                ? "UPDATE"
-                : "NO KEY UPDATE",
-            cancellationToken);
+    ) => ProtectPhysicalRowAsync(
+        lease,
+        row,
+        deleting
+            ? "UPDATE"
+            : "NO KEY UPDATE",
+        cancellationToken);
 
     internal override async ValueTask<bool> ProtectReconciledRowAsync(
         GraphRelationalSessionLease lease,
         GraphSourceDescriptor source,
         IReadOnlyDictionary<IProperty, object?> locator,
         bool expectedPresent,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         var table = Table(lease, source.Metadata);
-        await using var command = lease.CreateCleanupCommand(string.Empty, cleanupToken);
-        command.CommandText = "SELECT 1 FROM "
-            + table.Address
-            + " WHERE "
-            + table.Match(command, locator)
-            + " FOR UPDATE";
+        await using var command = lease.CreateCleanupCommand(string.Empty, cleanupCancellationToken);
+        command.CommandText = $$"""
+            SELECT 1 FROM {{table.Address}}
+            WHERE {{table.Match(command, locator)}} FOR UPDATE
+            """;
 
         await using var reader = await command
-            .ExecuteReaderAsync(cleanupToken)
+            .ExecuteReaderAsync(cleanupCancellationToken)
             .ConfigureAwait(false);
 
         var present = await reader
-            .ReadAsync(cleanupToken)
+            .ReadAsync(cleanupCancellationToken)
             .ConfigureAwait(false);
 
-        lease.ValidateWitness(cleanupToken);
+        lease.ValidateWitness(cleanupCancellationToken);
 
         // WHY: Savepoint rollback can release later row locks. Reacquisition on the original
         // serializable frame must precede comparison; a concurrently changed version raises a
@@ -83,13 +78,15 @@ internal sealed partial class PostgresGraphMutationDialect
         object graphKey,
         bool exclusive,
         GraphRelationalNativeGraphDomains? domains,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var mode = exclusive
             ? "UPDATE"
             : "KEY SHARE";
 
+        // WHY: Visit the bound source slots directly while acquiring each applicable lifecycle anchor lock.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < definition.Sources.Count; index++)
         {
             var source = definition.Sources[index];
@@ -115,17 +112,12 @@ internal sealed partial class PostgresGraphMutationDialect
 
             // WHY: The outer physical relation confines row locking to the selected owner. Filters
             // may join nullable dependencies, which cannot themselves receive FOR KEY SHARE locks.
-            command.CommandText = "SELECT 1 FROM "
-                + table.Address
-                + " AS \"dg_anchor\" WHERE ("
-                + string.Join(", ", columns)
-                + ") IN ("
-                + command.CommandText
-                + ") FOR "
-                + mode
-                + " OF \"dg_anchor\"";
+            command.CommandText = $$"""
+                SELECT 1 FROM {{table.Address}} AS "dg_anchor"
+                WHERE ({{string.Join(", ", columns)}}) IN ({{command.CommandText}}) FOR {{mode}} OF "dg_anchor"
+                """;
 
-            if (await AnyLockedAsync(lease, command, token)
+            if (await AnyLockedAsync(lease, command, cancellationToken)
                 .ConfigureAwait(false))
             {
                 return;
@@ -141,15 +133,13 @@ internal sealed partial class PostgresGraphMutationDialect
             var table = Table(lease, metadata);
             var source = GraphRelationalMutationPhysicalSources.Get(definition, metadata);
             var values = GraphRelationalAdjacencyState.Scope(definition, graphKey, source);
-            await using var command = lease.CreateCommand(string.Empty, token);
-            command.CommandText = "SELECT 1 FROM "
-                + table.Address
-                + " WHERE "
-                + table.Match(command, values)
-                + " FOR "
-                + mode;
+            await using var command = lease.CreateCommand(string.Empty, cancellationToken);
+            command.CommandText = $$"""
+                SELECT 1 FROM {{table.Address}}
+                WHERE {{table.Match(command, values)}} FOR {{mode}}
+                """;
 
-            if (await AnyLockedAsync(lease, command, token)
+            if (await AnyLockedAsync(lease, command, cancellationToken)
                 .ConfigureAwait(false))
             {
                 return;
@@ -167,19 +157,17 @@ internal sealed partial class PostgresGraphMutationDialect
             .ThenBy(table => table.Store.Name, StringComparer.Ordinal)
             .ToArray();
 
-        for (var index = 0; index < sources.Length; index++)
+        foreach (var source in sources)
         {
             await using var command = lease.CreateCommand(
-                "LOCK TABLE "
-                + sources[index].Address
-                + " IN EXCLUSIVE MODE",
-                token);
+                $$"""LOCK TABLE {{source.Address}} IN EXCLUSIVE MODE""",
+                cancellationToken);
 
             await command
-                .ExecuteNonQueryAsync(token)
+                .ExecuteNonQueryAsync(cancellationToken)
                 .ConfigureAwait(false);
 
-            lease.Validate(lease.Execution, token);
+            lease.Validate(lease.Execution, cancellationToken);
         }
     }
 
@@ -187,19 +175,17 @@ internal sealed partial class PostgresGraphMutationDialect
         GraphRelationalSessionLease lease,
         GraphRelationalMutationRow row,
         string mode,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var table = Table(lease, row.Source.Metadata);
-        await using var command = lease.CreateCommand(string.Empty, token);
-        command.CommandText = "SELECT 1 FROM "
-            + table.Address
-            + " WHERE "
-            + table.Match(command, table.AddressValues(row))
-            + " FOR "
-            + mode;
+        await using var command = lease.CreateCommand(string.Empty, cancellationToken);
+        command.CommandText = $$"""
+            SELECT 1 FROM {{table.Address}}
+            WHERE {{table.Match(command, table.AddressValues(row))}} FOR {{mode}}
+            """;
 
-        if (!await AnyLockedAsync(lease, command, token)
+        if (!await AnyLockedAsync(lease, command, cancellationToken)
             .ConfigureAwait(false))
         {
             throw GraphRelationalAdjacencyState.Invalid("A selected physical owner vanished before protection.");
@@ -209,26 +195,26 @@ internal sealed partial class PostgresGraphMutationDialect
     private static async ValueTask<bool> AnyLockedAsync(
         GraphRelationalSessionLease lease,
         DbCommand command,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        lease.Validate(lease.Execution, token);
+        lease.Validate(lease.Execution, cancellationToken);
         command.Transaction = lease.NativeTransaction;
         await using var reader = await command
-            .ExecuteReaderAsync(token)
+            .ExecuteReaderAsync(cancellationToken)
             .ConfigureAwait(false);
 
         var any = false;
 
         while (await reader
-            .ReadAsync(token)
+            .ReadAsync(cancellationToken)
             .ConfigureAwait(false))
         {
             any = true;
-            lease.Validate(lease.Execution, token);
+            lease.Validate(lease.Execution, cancellationToken);
         }
 
-        lease.Validate(lease.Execution, token);
+        lease.Validate(lease.Execution, cancellationToken);
 
         return any;
     }
@@ -236,6 +222,5 @@ internal sealed partial class PostgresGraphMutationDialect
     private static GraphRelationalMutationTable Table(
         GraphRelationalSessionLease lease,
         IEntityType metadata
-    ) =>
-        new(metadata, lease.Context.GetService<ISqlGenerationHelper>());
+    ) => new(metadata, lease.Context.GetService<ISqlGenerationHelper>());
 }

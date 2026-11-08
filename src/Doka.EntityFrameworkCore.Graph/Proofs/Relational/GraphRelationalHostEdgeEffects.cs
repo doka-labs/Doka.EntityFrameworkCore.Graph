@@ -19,7 +19,7 @@ internal abstract class GraphRelationalHostEdgeEffects
     internal abstract ValueTask<object> CaptureAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow row,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     /// <summary>Publishes actual structure/data transitions into the already requested group relation.</summary>
@@ -29,7 +29,7 @@ internal abstract class GraphRelationalHostEdgeEffects
         object? beforeReference,
         GraphRelationalMutationRow? before,
         GraphRelationalMutationRow? after,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     private sealed class Typed<TGraphKey, TNodeKey, TEdgeKey> : GraphRelationalHostEdgeEffects
@@ -40,7 +40,7 @@ internal abstract class GraphRelationalHostEdgeEffects
         internal override async ValueTask<object> CaptureAsync(
             GraphRelationalMutationStore store,
             GraphRelationalMutationRow row,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var host = store.Binding;
@@ -61,7 +61,7 @@ internal abstract class GraphRelationalHostEdgeEffects
                     store,
                     binding,
                     row,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -71,7 +71,7 @@ internal abstract class GraphRelationalHostEdgeEffects
             object? beforeReference,
             GraphRelationalMutationRow? before,
             GraphRelationalMutationRow? after,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var previous = beforeReference is EdgeReference<TGraphKey, TNodeKey, TEdgeKey> reference
@@ -84,11 +84,11 @@ internal abstract class GraphRelationalHostEdgeEffects
                 // WHY: Native collation and converted-key equality decide whether structure survived;
                 // unchanged local FKs do not prove unchanged principal-derived endpoint identities.
                 if (!await GraphRelationalMutationRows
-                    .StructureChangedAsync(store, before, after, token)
+                    .StructureChangedAsync(store, before, after, cancellationToken)
                     .ConfigureAwait(false))
                 {
                     await executor
-                        .RecordDirectAsync(GraphDirectEdgeChangeKind.DataChanged, previous.Value, token)
+                        .RecordDirectAsync(GraphDirectEdgeChangeKind.DataChanged, previous.Value, cancellationToken)
                         .ConfigureAwait(false);
 
                     return;
@@ -98,17 +98,18 @@ internal abstract class GraphRelationalHostEdgeEffects
             if (previous.IsSpecified)
             {
                 await executor
-                    .RecordDirectAsync(GraphDirectEdgeChangeKind.Removed, previous.Value, token)
+                    .RecordDirectAsync(GraphDirectEdgeChangeKind.Removed, previous.Value, cancellationToken)
                     .ConfigureAwait(false);
             }
 
             if (after is not null)
             {
-                var current = (EdgeReference<TGraphKey, TNodeKey, TEdgeKey>)await CaptureAsync(store, after, token)
-                    .ConfigureAwait(false);
+                var current =
+                    (EdgeReference<TGraphKey, TNodeKey, TEdgeKey>)await CaptureAsync(store, after, cancellationToken)
+                        .ConfigureAwait(false);
 
                 await executor
-                    .RecordDirectAsync(GraphDirectEdgeChangeKind.Added, current, token)
+                    .RecordDirectAsync(GraphDirectEdgeChangeKind.Added, current, cancellationToken)
                     .ConfigureAwait(false);
             }
         }

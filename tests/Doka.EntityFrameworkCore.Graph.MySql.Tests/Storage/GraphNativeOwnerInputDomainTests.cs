@@ -45,8 +45,13 @@ public sealed class GraphNativeOwnerInputDomainTests
     )
     {
         var cases = new TheoryData<string, string>();
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             foreach (var mode in modes)
             {
                 cases.Add(target.Alias, mode);
@@ -84,11 +89,9 @@ public sealed class GraphNativeOwnerInputDomainTests
             .IsType<MySqlConnection>(context.Database.GetDbConnection())
             .CreateCommand())
         {
-            seed.CommandText = "INSERT INTO "
-                + table.Address
-                + " (`Id`,"
-                + table.Column(property)
-                + ") VALUES (1,@owner)";
+            seed.CommandText = $$"""
+                INSERT INTO {{table.Address}} (`Id`,{{table.Column(property)}}) VALUES (1,@owner)
+                """;
 
             seed.Parameters.Add(new MySqlParameter("@owner", Seed(profile)));
             await seed.ExecuteNonQueryAsync(cancellationToken);
@@ -118,11 +121,12 @@ public sealed class GraphNativeOwnerInputDomainTests
 
         var calls = new EncodingCalls();
         s_calls.Value = calls;
-        var firstPart = profile == "year"
-            ? 24L
-            : profile == "integer"
-                ? long.MaxValue
-                : 1L;
+        var firstPart = profile switch
+        {
+            "year" => 24L,
+            "integer" => long.MaxValue,
+            _ => 1L,
+        };
 
         var firstKey = new SimpleEdgeKey<long>(firstPart, 999, EdgeKind.Undirected);
         var secondKey = new SimpleEdgeKey<long>(
@@ -160,21 +164,13 @@ public sealed class GraphNativeOwnerInputDomainTests
             Assert.Equal(2, calls.Count);
             var original = await CountAsync(
                 context,
-                "SELECT COUNT(*) FROM "
-                + table.Address
-                + " WHERE "
-                + table.Column(property)
-                + "=@value",
+                $$"""SELECT COUNT(*) FROM {{table.Address}} WHERE {{table.Column(property)}}=@value""",
                 first.Parameter("value"),
                 cancellationToken);
 
             var replay = await CountAsync(
                 context,
-                "SELECT COUNT(*) FROM "
-                + table.Address
-                + " WHERE "
-                + table.Column(property)
-                + "=@value",
+                $$"""SELECT COUNT(*) FROM {{table.Address}} WHERE {{table.Column(property)}}=@value""",
                 domain.Parameter(first, "value"),
                 cancellationToken);
 
@@ -212,13 +208,10 @@ public sealed class GraphNativeOwnerInputDomainTests
 
                 await MySqlGraphCommand.ExecuteWorkspaceAsync(
                     frame,
-                    "INSERT INTO "
-                    + actual.Address
-                    + " ("
-                    + domain.SequenceColumn
-                    + ","
-                    + domain.InputColumn
-                    + ") VALUES (@sequence,@value)",
+                    $$"""
+                    INSERT INTO {{actual.Address}} ({{domain.SequenceColumn}},{{domain.InputColumn}})
+                    VALUES (@sequence,@value)
+                    """,
                     [
                         new MySqlGraphParameter("sequence", sequence.GetRelationalTypeMapping(), 1L, false),
                         domain.Parameter(first, "value"),
@@ -229,44 +222,33 @@ public sealed class GraphNativeOwnerInputDomainTests
                 Assert.Equal(0L, await CountAsync(context, "SHOW COUNT(*) WARNINGS", null, cancellationToken));
                 var staged = await CountAsync(
                     context,
-                    "SELECT COUNT(*) FROM "
-                    + actual.Address
-                    + " d JOIN "
-                    + table.Address
-                    + " c ON "
-                    + table.Column(property, "c")
-                    + "=d."
-                    + domain.InputColumn,
+                    $$"""
+                    SELECT COUNT(*) FROM {{actual.Address}} d
+                    JOIN {{table.Address}} c ON {{table.Column(property, "c")}}=d.{{domain.InputColumn}}
+                    """,
                     null,
                     cancellationToken);
 
                 Assert.Equal(original, staged);
                 var secondOriginal = await CountAsync(
                     context,
-                    "SELECT COUNT(*) FROM "
-                    + table.Address
-                    + " WHERE "
-                    + table.Column(property)
-                    + "=@value",
+                    $$"""SELECT COUNT(*) FROM {{table.Address}} WHERE {{table.Column(property)}}=@value""",
                     second.Parameter("value"),
                     cancellationToken);
 
                 await MySqlGraphCommand.ExecuteWorkspaceAsync(
                     frame,
-                    "DELETE FROM " + actual.Address,
+                    $$"""DELETE FROM {{actual.Address}}""",
                     null,
                     null,
                     cancellationToken);
 
                 await MySqlGraphCommand.ExecuteWorkspaceAsync(
                     frame,
-                    "INSERT INTO "
-                    + actual.Address
-                    + " ("
-                    + domain.SequenceColumn
-                    + ","
-                    + domain.InputColumn
-                    + ") VALUES (@sequence,@value)",
+                    $$"""
+                    INSERT INTO {{actual.Address}} ({{domain.SequenceColumn}},{{domain.InputColumn}})
+                    VALUES (@sequence,@value)
+                    """,
                     [
                         new MySqlGraphParameter("sequence", sequence.GetRelationalTypeMapping(), 2L, false),
                         domain.Parameter(second, "value"),
@@ -277,14 +259,10 @@ public sealed class GraphNativeOwnerInputDomainTests
                 Assert.Equal(0L, await CountAsync(context, "SHOW COUNT(*) WARNINGS", null, cancellationToken));
                 var secondStaged = await CountAsync(
                     context,
-                    "SELECT COUNT(*) FROM "
-                    + actual.Address
-                    + " d JOIN "
-                    + table.Address
-                    + " c ON "
-                    + table.Column(property, "c")
-                    + "=d."
-                    + domain.InputColumn,
+                    $$"""
+                    SELECT COUNT(*) FROM {{actual.Address}} d
+                    JOIN {{table.Address}} c ON {{table.Column(property, "c")}}=d.{{domain.InputColumn}}
+                    """,
                     null,
                     cancellationToken);
 

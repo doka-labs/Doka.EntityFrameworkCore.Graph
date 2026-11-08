@@ -2,6 +2,37 @@ namespace Doka.Graph.Tests;
 
 public sealed class CalendarClockFoldTests
 {
+    /// <summary>Invalid policies are rejected before an ambiguous clock boundary owns any candidates.</summary>
+    /// <param name="fold">The missing or unknown fold strategy.</param>
+    [Theory]
+    [InlineData(GraphClockFold.Unspecified)]
+    [InlineData((GraphClockFold)99)]
+    public void InvalidFoldPolicyIsRejectedBeforeResolvingAnAmbiguousBoundary(
+        GraphClockFold fold
+    )
+    {
+        // Arrange
+        var execution = CalendarReferenceOracle.Scope();
+        using var resolver = new CalendarClockResolver(
+            CalendarZonePreparation.Capture(CalendarReferenceOracle.Seasonal()),
+            execution);
+
+        // Act
+        var error = Assert.Throws<GraphRecurrenceException>(() =>
+        {
+            var candidates = resolver.Resolve(
+                new DateTime(2026, 10, 25, 2, 30, 0),
+                new GraphClockResolution(GraphClockGap.Error, fold),
+                TestContext.Current.CancellationToken);
+
+            candidates.Dispose();
+        });
+
+        // Assert
+        Assert.Equal(GraphRecurrenceFailureReason.InvalidClockPolicy, error.Reason);
+        Assert.Equal(0, execution.RetainedRecords);
+    }
+
     [Theory]
     [InlineData(GraphClockFold.Earlier, 0, "CF001")]
     [InlineData(GraphClockFold.Later, 1, "CF002")]

@@ -47,9 +47,9 @@ internal static partial class GraphRelationalAdjacencyState
         public ValueTask<ulong> ResolveReferenceAsync(
             GraphAdjacencyTableRole role,
             int endpoint,
-            CancellationToken token
+            CancellationToken cancellationToken
         ) => role is GraphAdjacencyTableRole.CompactOriginal
-            ? OriginalAsync(_store, _generation, _original, _allocateOriginal, token)
+            ? OriginalAsync(_store, _generation, _original, _allocateOriginal, cancellationToken)
             : NodeAsync(
                 _store,
                 _generation,
@@ -57,12 +57,12 @@ internal static partial class GraphRelationalAdjacencyState
                     ? _endpoints.From
                     : _endpoints.To,
                 _createMissingNodes,
-                token);
+                cancellationToken);
 
         /// <inheritdoc />
         public ValueTask<GraphAdjacencyPublishedRow> InsertOwnerAsync(
             GraphAdjacencyOriginalReferences references,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var owner = Table(_store, GraphAdjacencyTableRole.MultiOwner);
@@ -79,14 +79,14 @@ internal static partial class GraphRelationalAdjacencyState
                     _original,
                     references.Original),
                 values,
-                token);
+                cancellationToken);
         }
 
         /// <inheritdoc />
         public ValueTask<GraphAdjacencyPublishedRow> InsertOrientationAsync(
             GraphAdjacencyOriginalReferences references,
             int orientation,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var arc = Table(
@@ -109,13 +109,13 @@ internal static partial class GraphRelationalAdjacencyState
             var identity = OwnerIdentity(_store, arc, _generation, _original, references.Original);
             identity.Add(Property(arc, "Orientation"), (byte)orientation);
 
-            return PutExactAsync(_store, arc, identity, values, token);
+            return PutExactAsync(_store, arc, identity, values, cancellationToken);
         }
 
         public ValueTask<GraphAdjacencyContributionEvidence> ReadContributionAsync(
             GraphAdjacencyOriginalReferences references,
             GraphAdjacencyContributionEvidence published,
-            CancellationToken token
+            CancellationToken cancellationToken
         ) => ValueTask.FromResult(published);
     }
 
@@ -145,12 +145,12 @@ internal static partial class GraphRelationalAdjacencyState
 
         public async ValueTask<GraphAdjacencyWithdrawal<ulong?>> ReadAddressAsync(
             bool retiring,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var mapped = Has(_store, GraphAdjacencyTableRole.CompactOriginal);
             var compact = mapped
-                ? await FindOriginalAsync(_store, _generation, _original, token)
+                ? await FindOriginalAsync(_store, _generation, _original, cancellationToken)
                     .ConfigureAwait(false)
                 : null;
 
@@ -159,31 +159,30 @@ internal static partial class GraphRelationalAdjacencyState
 
         public ValueTask<bool> OwnerExistsAsync(
             ulong? compact,
-            CancellationToken token
-        ) =>
-            ExistsAsync(
-                compact,
-                IsMultigraph
-                    ? GraphAdjacencyTableRole.MultiOwner
-                    : GraphAdjacencyTableRole.SimpleArc,
-                token);
+            CancellationToken cancellationToken
+        ) => ExistsAsync(
+            compact,
+            IsMultigraph
+                ? GraphAdjacencyTableRole.MultiOwner
+                : GraphAdjacencyTableRole.SimpleArc,
+            cancellationToken);
 
         public async ValueTask<GraphAdjacencyContributionProof> ReadOrientationsAsync(
             ulong? compact,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
-            using var endpoints = await EndpointsAsync(_store, _original, token)
+            using var endpoints = await EndpointsAsync(_store, _original, cancellationToken)
                 .ConfigureAwait(false);
 
             var references = await GraphAdjacencyMaintenance
                 .ResolveReferencesAsync(
                     new RelationalPublicationRows(_store, _generation, _original, endpoints, false, false),
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             var evidence = await new RelationalContributionRows(_store, _generation, _original, endpoints)
-                .ReadOrientationsAsync(references, token)
+                .ReadOrientationsAsync(references, cancellationToken)
                 .ConfigureAwait(false);
 
             return new GraphAdjacencyContributionProof(endpoints.Arcs.Count, evidence);
@@ -193,10 +192,10 @@ internal static partial class GraphRelationalAdjacencyState
             ulong? compact,
             GraphAdjacencyTableRole role,
             bool observeAbsence,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
-            var removed = await DeleteRowsAsync(_store, Table(_store, role), Address(compact, role), token)
+            var removed = await DeleteRowsAsync(_store, Table(_store, role), Address(compact, role), cancellationToken)
                 .ConfigureAwait(false);
 
             return new GraphAdjacencyDeleteEvidence(removed, GraphAdjacencyEffectProof.ExhaustedProtectedRows);
@@ -205,11 +204,11 @@ internal static partial class GraphRelationalAdjacencyState
         public async ValueTask<bool> ExistsAsync(
             ulong? compact,
             GraphAdjacencyTableRole role,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var table = Table(_store, role);
-            using var found = await FindAsync(_store, table, Address(compact, role), token)
+            using var found = await FindAsync(_store, table, Address(compact, role), cancellationToken)
                 .ConfigureAwait(false);
 
             return found is not null;
@@ -221,7 +220,7 @@ internal static partial class GraphRelationalAdjacencyState
 
         public async ValueTask<bool> MapReferencedAsync(
             ulong? compact,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var table = Table(
@@ -232,7 +231,7 @@ internal static partial class GraphRelationalAdjacencyState
 
             var identity = Scope(_store, table, _generation);
             identity.Add(Property(table, "Original"), compact!.Value);
-            using var found = await FindAsync(_store, table, identity, token)
+            using var found = await FindAsync(_store, table, identity, cancellationToken)
                 .ConfigureAwait(false);
 
             return found is not null;

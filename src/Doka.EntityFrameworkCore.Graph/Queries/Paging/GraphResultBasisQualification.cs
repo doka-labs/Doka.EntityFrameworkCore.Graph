@@ -25,6 +25,8 @@ internal static class GraphResultBasisQualification
             return false;
         }
 
+        // WHY: Reject the first mapping whose converter or snapshot would transform copied native values.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var mapping in layout.Mappings)
         {
             // WHY: No caller-supplied converter or snapshot is assumed idempotent or reversible.

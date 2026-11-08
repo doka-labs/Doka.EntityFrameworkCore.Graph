@@ -45,7 +45,7 @@ internal interface IMySqlGraphMutationUnit<T> : IAsyncDisposable
         MySqlGraphMutationScope scope,
         MySqlGraphMutationBoundary boundary,
         MySqlGraphMutationWitness witness,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     );
 
     /// <summary>Seals provisional progress only after the actual scope has completed.</summary>
@@ -107,7 +107,7 @@ internal sealed class MySqlGraphMutationWitness : IGraphRelationalMutationWitnes
     /// <summary>Reads existing native state without reopening a session or using the expired forward budget.</summary>
     internal static async ValueTask<MySqlGraphMutationWitness?> CaptureAsync(
         MySqlGraphMutationScope scope,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         var lease = scope.Lease;
@@ -123,7 +123,7 @@ internal sealed class MySqlGraphMutationWitness : IGraphRelationalMutationWitnes
             .TryReadFinalCleanupTransactionStateAsync(
                 lease,
                 scope.Boundary,
-                cleanupToken)
+                cleanupCancellationToken)
             .ConfigureAwait(false);
 
         if (sample is not { } observed)
@@ -230,8 +230,7 @@ internal static class MySqlGraphMutationBoundaryRunner
         public ValueTask<T> ExecuteAsync(
             MySqlGraphMutationScope scope,
             CancellationToken cancellationToken
-        ) =>
-            _unit.ExecuteAsync(scope, cancellationToken);
+        ) => _unit.ExecuteAsync(scope, cancellationToken);
 
         public ValueTask QuiesceAsync(
             Exception? primary
@@ -240,9 +239,9 @@ internal static class MySqlGraphMutationBoundaryRunner
         public async ValueTask<GraphRelationalMutationReconciliation> ReconcileRollbackAsync(
             MySqlGraphMutationScope scope,
             MySqlGraphMutationWitness witness,
-            CancellationToken cleanupToken
+            CancellationToken cleanupCancellationToken
         ) => await _unit
-                .ReconcileRollbackAsync(scope, scope.Boundary, witness, cleanupToken)
+                .ReconcileRollbackAsync(scope, scope.Boundary, witness, cleanupCancellationToken)
                 .ConfigureAwait(false) switch
             {
                 MySqlGraphMutationReconciliation.NoTouchedState => GraphRelationalMutationReconciliation.NoTouchedState,
@@ -270,11 +269,10 @@ internal static class MySqlGraphMutationBoundaryRunner
             GraphExecutionScope execution,
             GraphRelationalMutationBoundary boundary,
             CancellationToken cancellationToken
-        ) =>
-            MySqlGraphMutationScope.OpenAsync(
-                binding,
-                execution,
-                (MySqlGraphMutationBoundary)boundary,
-                cancellationToken);
+        ) => MySqlGraphMutationScope.OpenAsync(
+            binding,
+            execution,
+            (MySqlGraphMutationBoundary)boundary,
+            cancellationToken);
     }
 }

@@ -36,12 +36,12 @@ public sealed class GraphHostAuxiliaryParticipationTests
 
             var result = new TheoryData<string, bool, string>();
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var scenario = 0; scenario < scenarios.Length; scenario++)
+                foreach (var scenarioValue in scenarios)
                 {
-                    result.Add(targets[target].Alias, false, scenarios[scenario]);
-                    result.Add(targets[target].Alias, true, scenarios[scenario]);
+                    result.Add(targetValue.Alias, false, scenarioValue);
+                    result.Add(targetValue.Alias, true, scenarioValue);
                 }
             }
 
@@ -70,11 +70,11 @@ public sealed class GraphHostAuxiliaryParticipationTests
                 (207, true),
             };
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
                 for (var row = 0; row < rows.Length; row++)
                 {
-                    result.Add(targets[target].Alias, rows[row].Id, rows[row].Expected);
+                    result.Add(targetValue.Alias, rows[row].Id, rows[row].Expected);
                 }
             }
 
@@ -92,13 +92,13 @@ public sealed class GraphHostAuxiliaryParticipationTests
                 .Selected()
                 .ToArray();
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                result.Add(targets[target].Alias, 301, true);
-                result.Add(targets[target].Alias, 302, false);
-                result.Add(targets[target].Alias, 303, false);
-                result.Add(targets[target].Alias, 304, false);
-                result.Add(targets[target].Alias, 305, false);
+                result.Add(targetValue.Alias, 301, true);
+                result.Add(targetValue.Alias, 302, false);
+                result.Add(targetValue.Alias, 303, false);
+                result.Add(targetValue.Alias, 304, false);
+                result.Add(targetValue.Alias, 305, false);
             }
 
             return result;
@@ -115,15 +115,15 @@ public sealed class GraphHostAuxiliaryParticipationTests
                 .Selected()
                 .ToArray();
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                result.Add(targets[target].Alias, 401, true);
-                result.Add(targets[target].Alias, 402, true);
-                result.Add(targets[target].Alias, 403, false);
-                result.Add(targets[target].Alias, 404, false);
-                result.Add(targets[target].Alias, 405, false);
-                result.Add(targets[target].Alias, 406, false);
-                result.Add(targets[target].Alias, 407, false);
+                result.Add(targetValue.Alias, 401, true);
+                result.Add(targetValue.Alias, 402, true);
+                result.Add(targetValue.Alias, 403, false);
+                result.Add(targetValue.Alias, 404, false);
+                result.Add(targetValue.Alias, 405, false);
+                result.Add(targetValue.Alias, 406, false);
+                result.Add(targetValue.Alias, 407, false);
             }
 
             return result;
@@ -140,10 +140,10 @@ public sealed class GraphHostAuxiliaryParticipationTests
                 .Selected()
                 .ToArray();
 
-            for (var index = 0; index < targets.Length; index++)
+            foreach (var targetValue in targets)
             {
-                result.Add(targets[index].Alias, false);
-                result.Add(targets[index].Alias, true);
+                result.Add(targetValue.Alias, false);
+                result.Add(targetValue.Alias, true);
             }
 
             return result;
@@ -160,10 +160,10 @@ public sealed class GraphHostAuxiliaryParticipationTests
                 .Selected()
                 .ToArray();
 
-            for (var index = 0; index < targets.Length; index++)
+            foreach (var targetValue in targets)
             {
-                result.Add(targets[index].Alias, false);
-                result.Add(targets[index].Alias, true);
+                result.Add(targetValue.Alias, false);
+                result.Add(targetValue.Alias, true);
             }
 
             return result;
@@ -278,21 +278,24 @@ public sealed class GraphHostAuxiliaryParticipationTests
         await using var context = database.CreateContext();
         await SeedParentsAsync(context, cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxiliaryRules` "
-            + "(`Id`,`RuleKey`,`ParentKey`,`Enabled`,`FirstFrom`,`FirstUntil`,`Period`) VALUES "
-            + "(1,1,1,1,'2026-01-01','2026-01-01 00:01:00','01:00:00'),"
-            + "(2,2,2,1,'2026-01-01','2026-01-01 00:01:00','01:00:00'),"
-            + "(3,3,1,0,'2026-01-01','2026-01-01 00:01:00','01:00:00'),"
-            + "(4,4,3,1,'2026-01-01','2026-01-01 00:01:00','01:00:00'),"
-            + "(5,5,2,1,'2026-01-01','2026-01-01 00:01:00','01:00:00'),"
-            + "(6,5,1,1,'2026-01-01','2026-01-01 00:01:00','01:00:00')",
+            """
+            INSERT INTO `AuxiliaryRules`
+            (`Id`,`RuleKey`,`ParentKey`,`Enabled`,`FirstFrom`,`FirstUntil`,`Period`)
+            VALUES
+            (1,1,1,1,'2026-01-01','2026-01-01 00:01:00','01:00:00'),(2,2,2,1,'2026-01-01',
+            '2026-01-01 00:01:00','01:00:00'),(3,3,1,0,'2026-01-01','2026-01-01 00:01:00','01:00:00'),(4,4,
+            3,1,'2026-01-01','2026-01-01 00:01:00','01:00:00'),(5,5,2,1,'2026-01-01','2026-01-01 00:01:00',
+            '01:00:00'),(6,5,1,1,'2026-01-01','2026-01-01 00:01:00','01:00:00')
+            """,
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxiliaryRuleWindows` "
-            + "(`Id`,`RuleKey`,`Enabled`,`Start`,`End`) VALUES (201,1,1,NULL,NULL),(202,2,1,NULL,NULL),"
-            + "(203,3,1,NULL,NULL),(204,4,1,NULL,NULL),(205,99,1,NULL,NULL),(206,1,0,NULL,NULL),"
-            + "(207,5,1,NULL,NULL)",
+            """
+            INSERT INTO `AuxiliaryRuleWindows` (`Id`,`RuleKey`,`Enabled`,`Start`,`End`)
+            VALUES
+            (201,1,1,NULL,NULL),(202,2,1,NULL,NULL),(203,3,1,NULL,NULL),(204,4,1,NULL,NULL),(205,99,1,NULL,
+            NULL),(206,1,0,NULL,NULL),(207,5,1,NULL,NULL)
+            """,
             cancellationToken);
 
         await using var host = await context.Database.BeginTransactionAsync(
@@ -374,23 +377,25 @@ public sealed class GraphHostAuxiliaryParticipationTests
         await using var context = database.CreateContext();
         await SeedParentsAsync(context, cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxiliaryParents` "
-            + "(`Id`,`GraphId`,`NodeKey`,`Enabled`) VALUES (41,7,4,1),(51,8,5,1)",
+            """INSERT INTO `AuxiliaryParents` (`Id`,`GraphId`,`NodeKey`,`Enabled`) VALUES (41,7,4,1),(51,8,5,1)""",
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxiliaryEdges` "
-            + "(`Id`,`GraphId`,`FromKey`,`ToKey`,`Enabled`) VALUES (1,7,1,4,1),(2,8,2,5,1),(3,7,1,4,0)",
+            """
+            INSERT INTO `AuxiliaryEdges` (`Id`,`GraphId`,`FromKey`,`ToKey`,`Enabled`)
+            VALUES (1,7,1,4,1),(2,8,2,5,1),(3,7,1,4,0)
+            """,
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxiliaryDurations` "
-            + "(`Id`,`EdgeKey`,`Enabled`,`Start`,`End`,`Kind`,`Base`,`Origin`,`Change`,`Elapsed`) VALUES "
-            + "(301,1,1,NULL,NULL,0,'00:00:10','2026-01-01',0,1),"
-            + "(302,2,1,NULL,NULL,0,'00:00:10','2026-01-01',0,1),"
-            + "(303,3,1,NULL,NULL,0,'00:00:10','2026-01-01',0,1),"
-            + "(304,99,1,NULL,NULL,0,'00:00:10','2026-01-01',0,1),"
-            + "(305,1,0,NULL,NULL,0,'00:00:10','2026-01-01',0,1)",
+            """
+            INSERT INTO `AuxiliaryDurations`
+            (`Id`,`EdgeKey`,`Enabled`,`Start`,`End`,`Kind`,`Base`,`Origin`,`Change`,`Elapsed`)
+            VALUES
+            (301,1,1,NULL,NULL,0,'00:00:10','2026-01-01',0,1),(302,2,1,NULL,NULL,0,'00:00:10','2026-01-01',
+            0,1),(303,3,1,NULL,NULL,0,'00:00:10','2026-01-01',0,1),(304,99,1,NULL,NULL,0,'00:00:10',
+            '2026-01-01',0,1),(305,1,0,NULL,NULL,0,'00:00:10','2026-01-01',0,1)
+            """,
             cancellationToken);
 
         await using var host = await context.Database.BeginTransactionAsync(
@@ -473,15 +478,17 @@ public sealed class GraphHostAuxiliaryParticipationTests
         await using var context = database.CreateContext();
         await SeedParentsAsync(context, cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxiliaryParents` "
-            + "(`Id`,`GraphId`,`NodeKey`,`Enabled`) VALUES (41,7,4,1),(51,8,5,1),(61,7,6,1),(71,7,7,1)",
+            """
+            INSERT INTO `AuxiliaryParents` (`Id`,`GraphId`,`NodeKey`,`Enabled`)
+            VALUES (41,7,4,1),(51,8,5,1),(61,7,6,1),(71,7,7,1)
+            """,
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxiliarySimpleEdges` "
-            + "(`Id`,`GraphId`,`FromKey`,`ToKey`,`Direction`,`Enabled`) "
-            + "VALUES (1,7,1,4,'mutual',1),(2,7,1,6,'outbound',1),(3,8,2,5,'mutual',1),"
-            + "(4,7,1,7,'outbound',0)",
+            """
+            INSERT INTO `AuxiliarySimpleEdges` (`Id`,`GraphId`,`FromKey`,`ToKey`,`Direction`,`Enabled`)
+            VALUES (1,7,1,4,'mutual',1),(2,7,1,6,'outbound',1),(3,8,2,5,'mutual',1),(4,7,1,7,'outbound',0)
+            """,
             cancellationToken);
 
         var references = new (long Id, SimpleEdgeKey<long> Key, bool Enabled)[]
@@ -495,15 +502,14 @@ public sealed class GraphHostAuxiliaryParticipationTests
             (407, new SimpleEdgeKey<long>(1, 7, EdgeKind.Directed), true),
         };
 
-        for (var index = 0; index < references.Length; index++)
+        foreach (var item in references)
         {
-            var item = references[index];
             var stored = AtomicGraph.Encode(item.Key);
             await context.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO `AuxiliaryAtomicWindows` (`Id`,`Owner`,`Enabled`,`Start`,`End`)
-                 VALUES ({item.Id},{stored},{item.Enabled},NULL,NULL)
-                 """,
+                INSERT INTO `AuxiliaryAtomicWindows` (`Id`,`Owner`,`Enabled`,`Start`,`End`)
+                VALUES ({item.Id},{stored},{item.Enabled},NULL,NULL)
+                """,
                 cancellationToken);
         }
 
@@ -840,34 +846,38 @@ public sealed class GraphHostAuxiliaryParticipationTests
             var ruleId = 100L + index;
             await context.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO `AuxiliaryOwners` (`Id`,`Version`,`Incarnation`) VALUES ({graphId},0,{graphId})
-                 """,
+                INSERT INTO `AuxiliaryOwners` (`Id`,`Version`,`Incarnation`) VALUES ({graphId},0,{graphId})
+                """,
                 cancellationToken);
 
             await context.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO `AuxiliaryParents` (`Id`,`GraphId`,`NodeKey`,`Enabled`)
-                 VALUES ({parentId},{graphId},{parentId},1)
-                 """,
+                INSERT INTO `AuxiliaryParents` (`Id`,`GraphId`,`NodeKey`,`Enabled`)
+                VALUES ({parentId},{graphId},{parentId},1)
+                """,
                 cancellationToken);
 
             await context.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO `AuxiliaryRules` (`Id`,`RuleKey`,`ParentKey`,`Enabled`,`FirstFrom`,`FirstUntil`,`Period`)
-                 VALUES ({ruleId},5,{parentId},1,'2026-01-01','2026-01-01 00:01:00','01:00:00')
-                 """,
+                INSERT INTO `AuxiliaryRules` (`Id`,`RuleKey`,`ParentKey`,`Enabled`,`FirstFrom`,`FirstUntil`,`Period`)
+                VALUES ({ruleId},5,{parentId},1,'2026-01-01','2026-01-01 00:01:00','01:00:00')
+                """,
                 cancellationToken);
         }
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxiliaryRules` "
-            + "(`Id`,`RuleKey`,`ParentKey`,`Enabled`,`FirstFrom`,`FirstUntil`,`Period`) "
-            + "VALUES (1000,5,1,1,'2026-01-01','2026-01-01 00:01:00','01:00:00')",
+            """
+            INSERT INTO `AuxiliaryRules`
+            (`Id`,`RuleKey`,`ParentKey`,`Enabled`,`FirstFrom`,`FirstUntil`,`Period`)
+            VALUES (1000,5,1,1,'2026-01-01','2026-01-01 00:01:00','01:00:00')
+            """,
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxiliaryRuleWindows` "
-            + "(`Id`,`RuleKey`,`Enabled`,`Start`,`End`) VALUES (207,5,1,NULL,NULL)",
+            """
+            INSERT INTO `AuxiliaryRuleWindows` (`Id`,`RuleKey`,`Enabled`,`Start`,`End`)
+            VALUES (207,5,1,NULL,NULL)
+            """,
             cancellationToken);
 
         await using var host = await context.Database.BeginTransactionAsync(
@@ -922,10 +932,12 @@ public sealed class GraphHostAuxiliaryParticipationTests
     {
         await SeedParentsAsync(context, cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxiliaryWindows` "
-            + "(`Id`,`GraphId`,`ParentKey`,`Enabled`,`Start`,`End`) "
-            + "VALUES (101,7,1,1,NULL,NULL),(102,7,2,1,NULL,NULL),(103,7,3,1,NULL,NULL),"
-            + "(104,7,4,1,NULL,NULL),(105,7,1,0,NULL,NULL)",
+            """
+            INSERT INTO `AuxiliaryWindows` (`Id`,`GraphId`,`ParentKey`,`Enabled`,`Start`,`End`)
+            VALUES
+            (101,7,1,1,NULL,NULL),(102,7,2,1,NULL,NULL),(103,7,3,1,NULL,NULL),(104,7,4,1,NULL,NULL),(105,7,
+            1,0,NULL,NULL)
+            """,
             cancellationToken);
     }
 
@@ -937,13 +949,14 @@ public sealed class GraphHostAuxiliaryParticipationTests
         // WHY: These committed real baseline rows precede the tested Host frame. Seeding
         // must not fabricate a selected-proof save permission or bypass the native coordinator.
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxiliaryOwners` (`Id`,`Version`,`Incarnation`) "
-            + "VALUES (7,0,70),(8,0,80)",
+            """INSERT INTO `AuxiliaryOwners` (`Id`,`Version`,`Incarnation`) VALUES (7,0,70),(8,0,80)""",
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxiliaryParents` "
-            + "(`Id`,`GraphId`,`NodeKey`,`Enabled`) VALUES (11,7,1,1),(21,8,2,1),(31,7,3,0)",
+            """
+            INSERT INTO `AuxiliaryParents` (`Id`,`GraphId`,`NodeKey`,`Enabled`)
+            VALUES (11,7,1,1),(21,8,2,1),(31,7,3,0)
+            """,
             cancellationToken);
     }
 
@@ -1296,8 +1309,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
         /// <returns>The reversible Host storage value.</returns>
         public static string Encode(
             SimpleEdgeKey<long> value
-        ) =>
-            FormattableString.Invariant($"v:{(int)value.Kind}:{value.Second:X}:{value.First:X}");
+        ) => FormattableString.Invariant($"v:{(int)value.Kind}:{value.Second:X}:{value.First:X}");
 
         /// <summary>Decodes only the Host-owned representation through its actual configured converter.</summary>
         /// <param name="value">The stored Host value.</param>

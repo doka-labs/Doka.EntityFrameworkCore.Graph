@@ -124,6 +124,11 @@ public sealed class GraphAdjacencyRowEncodingTests
             values[columns.P("FromB")]);
 
         Assert.Equal(canonicalReads, probe.CanonicalReads);
+        Assert.Equal(
+            completeAnchor
+                ? 2
+                : 1,
+            probe.PrincipalReads);
     }
 
     /// <summary>Reverses physical and compact endpoints according to the same structural orientation.</summary>
@@ -143,21 +148,21 @@ public sealed class GraphAdjacencyRowEncodingTests
         var to = new Probe([303L, 404L], 31L, 32L);
         var arcs = GraphArcSet.Create(new GraphRules(GraphKind.Undirected), EdgeKind.Undirected, false);
         var values = new Dictionary<IProperty, object?>();
-        var expectedFrom = compact
-            ? (object)(orientation == 0
-                ? 17UL
-                : 29UL)
-            : orientation == 0
-                ? 11L
-                : 31L;
+        var expectedFrom = compact switch
+        {
+            true when orientation == 0 => (object)17UL,
+            true => (object)29UL,
+            false when orientation == 0 => (object)11L,
+            false => (object)31L,
+        };
 
-        var expectedTo = compact
-            ? (object)(orientation == 0
-                ? 29UL
-                : 17UL)
-            : orientation == 0
-                ? 31L
-                : 11L;
+        var expectedTo = compact switch
+        {
+            true when orientation == 0 => (object)29UL,
+            true => (object)17UL,
+            false when orientation == 0 => (object)31L,
+            false => (object)11L,
+        };
 
         // Act
         GraphAdjacencyRowEncoding.AddArc(
@@ -365,9 +370,9 @@ public sealed class GraphAdjacencyRowEncodingTests
                 "Orientation", "FromNode", "ToNode", "FromA", "FromB", "ToA", "ToB",
             ];
 
-            for (var index = 0; index < names.Length; index++)
+            foreach (var name in names)
             {
-                var type = names[index] switch
+                var type = name switch
                 {
                     "Kind" or "Orientation" => typeof(byte),
                     "Source" => typeof(int),
@@ -375,7 +380,7 @@ public sealed class GraphAdjacencyRowEncodingTests
                     _ => typeof(long),
                 };
 
-                entity.Property(type, names[index]);
+                entity.Property(type, name);
             }
 
             _metadata = (IEntityType)entity.Metadata;
@@ -398,18 +403,17 @@ public sealed class GraphAdjacencyRowEncodingTests
 
         internal GraphAdjacencyOriginalDescriptor Original(
             IReadOnlyList<IProperty> witness
-        ) =>
-            new(
-                4,
-                ["original"],
-                _table,
-                [],
-                [],
-                [],
-                [D(P("A")), D(P("B"))],
-                witness
-                    .Select(D)
-                    .ToArray());
+        ) => new(
+            4,
+            ["original"],
+            _table,
+            [],
+            [],
+            [],
+            [D(P("A")), D(P("B"))],
+            witness
+                .Select(D)
+                .ToArray());
 
         internal GraphAdjacencyEndpointWitnessDescriptor Endpoint(
             GraphAdjacencyEndpointSide side,
@@ -505,7 +509,6 @@ public sealed class GraphAdjacencyRowEncodingTests
 
         public GraphAdjacencyEndpointWitnessDescriptor Endpoint(
             GraphAdjacencyEndpointSide side
-        ) =>
-            _columns.Endpoint(side);
+        ) => _columns.Endpoint(side);
     }
 }

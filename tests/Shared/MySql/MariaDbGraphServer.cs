@@ -145,6 +145,8 @@ internal sealed class MariaDbGraphServer : IAsyncDisposable
             throw new InvalidOperationException("The native fixture did not publish its database port.");
         }
 
+        // WHY: Update the existing indexed bindings in place without replacing the native port configuration.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < bindings.Count; index++)
         {
             bindings[index].HostIP = "127.0.0.1";
@@ -227,17 +229,16 @@ internal sealed class MariaDbGraphServer : IAsyncDisposable
         await using var command = connection.CreateCommand();
 
         // WHY: MariaDB 12 exposes read_only as an enum; preserve its actual mode across older boolean servers too.
-        command.CommandText = "SELECT VERSION(), @@innodb_page_size, @@innodb_default_row_format, "
-            + "@@character_set_server, @@collation_server, "
-            + (Target.IsMariaDb
-                ? "@@session.tx_isolation"
-                : "@@session.transaction_isolation")
-            + ", "
-            + "@@session.sql_mode, CAST(@@global.read_only AS CHAR), "
-            + "@@global.connect_timeout, @@session.innodb_lock_wait_timeout, @@session.lock_wait_timeout, "
-            + "@@session.net_read_timeout, @@session.net_write_timeout, @@global.innodb_buffer_pool_size, "
-            + "@@global.innodb_log_buffer_size, @@global.max_connections, "
-            + "@@global.table_open_cache, @@global.table_definition_cache, @@global.open_files_limit";
+        command.CommandText = $$"""
+            SELECT VERSION(), @@innodb_page_size, @@innodb_default_row_format,
+                @@character_set_server, @@collation_server,
+                {{(Target.IsMariaDb ? "@@session.tx_isolation" : "@@session.transaction_isolation")}},
+                @@session.sql_mode, CAST(@@global.read_only AS CHAR),
+                @@global.connect_timeout, @@session.innodb_lock_wait_timeout, @@session.lock_wait_timeout,
+                @@session.net_read_timeout, @@session.net_write_timeout, @@global.innodb_buffer_pool_size,
+                @@global.innodb_log_buffer_size, @@global.max_connections,
+                @@global.table_open_cache, @@global.table_definition_cache, @@global.open_files_limit
+            """;
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 

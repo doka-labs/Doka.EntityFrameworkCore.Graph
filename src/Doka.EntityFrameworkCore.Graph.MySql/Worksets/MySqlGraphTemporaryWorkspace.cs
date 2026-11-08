@@ -47,16 +47,14 @@ internal sealed class MySqlGraphTemporaryWorkspace
         string role,
         string columns,
         CancellationToken cancellationToken
-    ) =>
-        CreateCoreAsync(role, columns, " (" + columns + ") ENGINE=InnoDB ROW_FORMAT=DYNAMIC", cancellationToken);
+    ) => CreateCoreAsync(role, columns, $$""" ({{columns}}) ENGINE=InnoDB ROW_FORMAT=DYNAMIC""", cancellationToken);
 
     /// <summary>Copies a closed native projection without reconstructing its inherited column type.</summary>
     internal ValueTask<Table> CreateProjectedRoleAsync(
         string role,
         string select,
         CancellationToken cancellationToken
-    ) =>
-        CreateCoreAsync(role, select, " ENGINE=InnoDB ROW_FORMAT=DYNAMIC AS " + select, cancellationToken);
+    ) => CreateCoreAsync(role, select, $$""" ENGINE=InnoDB ROW_FORMAT=DYNAMIC AS {{select}}""", cancellationToken);
 
     private async ValueTask<Table> CreateCoreAsync(
         string role,
@@ -73,7 +71,7 @@ internal sealed class MySqlGraphTemporaryWorkspace
         _uncertainCreate = true;
         await _context
             .ExecuteAsync(
-                "CREATE TEMPORARY TABLE " + address + declaration,
+                $$"""CREATE TEMPORARY TABLE {{address}}{{declaration}}""",
                 null,
                 _ =>
                 {
@@ -92,7 +90,7 @@ internal sealed class MySqlGraphTemporaryWorkspace
 
     /// <summary>Attempts every known owned DROP while retaining unknown completion as an abort requirement.</summary>
     internal async ValueTask CleanupAsync(
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         if (_cleanupStarted)
@@ -109,9 +107,9 @@ internal sealed class MySqlGraphTemporaryWorkspace
             {
                 await _context
                     .ExecuteCleanupAsync(
-                        "DROP TEMPORARY TABLE " + _created[index].Address,
+                        $$"""DROP TEMPORARY TABLE {{_created[index].Address}}""",
                         null,
-                        cleanupToken)
+                        cleanupCancellationToken)
                     .ConfigureAwait(false);
             }
             catch (Exception failure)

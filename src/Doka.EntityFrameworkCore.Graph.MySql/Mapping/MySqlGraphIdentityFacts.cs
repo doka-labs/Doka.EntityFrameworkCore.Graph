@@ -104,8 +104,7 @@ internal static class MySqlGraphIdentityFacts
                     && !annotation.Name.StartsWith("Relational:", StringComparison.Ordinal),
             };
 
-            if (annotation.Name == PrefixLengths
-                && annotation.Value is int[] prefixes
+            if (annotation is { Name: PrefixLengths, Value: int[] prefixes }
                 && prefixes.Any(length => length > 0))
             {
                 prefix = true;
@@ -155,10 +154,8 @@ internal static class MySqlGraphIdentityFacts
             Filter = configured.FirstOrDefault(annotation => annotation.Name == RelationalAnnotationNames.Filter)
                 ?.Value as string,
             IsUnique = unique,
-            FullText = configured.Any(annotation => annotation.Name == "Doka:MySql:FullTextIndex"
-                && annotation.Value is true),
-            Spatial = configured.Any(annotation => annotation.Name == "Doka:MySql:SpatialIndex"
-                && annotation.Value is true),
+            FullText = configured.Any(annotation => annotation is { Name: "Doka:MySql:FullTextIndex", Value: true }),
+            Spatial = configured.Any(annotation => annotation is { Name: "Doka:MySql:SpatialIndex", Value: true }),
             WithoutOverlaps = configured.Any(annotation => annotation.Name is
                     "Doka:MySql:ApplicationTimeIndexWithoutOverlaps" or "Doka:MySql:ApplicationTimeKeyWithoutOverlaps"
                 && annotation.Value is true),
@@ -309,6 +306,8 @@ internal static class MySqlGraphIdentityFacts
     {
         long total = 0;
 
+        // WHY: FullWidth keeps the existing first-match or first-failure exit while walking properties.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var propertyIndex = 0; propertyIndex < properties.Count; propertyIndex++)
         {
             var property = properties[propertyIndex];
@@ -321,11 +320,12 @@ internal static class MySqlGraphIdentityFacts
             }
 
             var size = mapping.Size ?? DeclaredSize(mapping.StoreType);
-            var characterWidth = characterWidths is null
-                ? 4
-                : characterWidths.TryGetValue(property, out var bytes)
-                    ? bytes
-                    : (int?)null;
+            var characterWidth = true switch
+            {
+                _ when characterWidths is null => (int?)(4),
+                _ when characterWidths.TryGetValue(property, out var bytes) => (int?)(bytes),
+                _ => (int?)null,
+            };
 
             var width = ScalarTypeNameBase(mapping) switch
             {

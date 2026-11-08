@@ -23,8 +23,13 @@ public sealed class SharedTableReadBasisTests
         {
             var result = new TheoryData<string, bool, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var required in new[] { false, true })
                 {
                     foreach (var principal in new[] { false, true })
@@ -48,8 +53,13 @@ public sealed class SharedTableReadBasisTests
         {
             var result = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, false);
                 result.Add(target.Alias, true);
             }
@@ -89,8 +99,13 @@ public sealed class SharedTableReadBasisTests
         {
             var cases = new TheoryData<string, bool, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var required in new[] { false, true })
                 {
                     foreach (var generated in new[] { false, true })
@@ -117,9 +132,12 @@ public sealed class SharedTableReadBasisTests
             .GetDbConnection()
             .CreateCommand())
         {
-            command.CommandText = "SELECT DISTINCT TABLE_NAME, CONSTRAINT_NAME"
-                + " FROM information_schema.KEY_COLUMN_USAGE WHERE REFERENCED_TABLE_SCHEMA = DATABASE()"
-                + " AND REFERENCED_TABLE_NAME = 'SharedRows' AND REFERENCED_COLUMN_NAME = 'Partition'";
+            command.CommandText = """
+            SELECT DISTINCT TABLE_NAME, CONSTRAINT_NAME
+            FROM information_schema.KEY_COLUMN_USAGE
+            WHERE REFERENCED_TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME = 'SharedRows' AND
+            REFERENCED_COLUMN_NAME = 'Partition'
+            """;
 
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
@@ -129,16 +147,19 @@ public sealed class SharedTableReadBasisTests
             }
         }
 
-        foreach (var reference in references)
+        // WHY: Drop the previously captured foreign keys in their recorded fixture order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var referenceIndex = 0; referenceIndex < references.Count; referenceIndex++)
         {
-            var table = "`" + reference.Table.Replace("`", "``", StringComparison.Ordinal) + "`";
-            var constraint = "`" + reference.Constraint.Replace("`", "``", StringComparison.Ordinal) + "`";
+            var reference = references[referenceIndex];
+            var table = $$"""`{{reference.Table.Replace("`", "``", StringComparison.Ordinal)}}`""";
+            var constraint = $$"""`{{reference.Constraint.Replace("`", "``", StringComparison.Ordinal)}}`""";
             await using var command = context
                 .Database
                 .GetDbConnection()
                 .CreateCommand();
 
-            command.CommandText = "ALTER TABLE " + table + " DROP FOREIGN KEY " + constraint;
+            command.CommandText = $$"""ALTER TABLE {{table}} DROP FOREIGN KEY {{constraint}}""";
             command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -167,8 +188,13 @@ public sealed class SharedTableReadBasisTests
     {
         var result = new TheoryData<string, string>();
 
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             foreach (var name in names)
             {
                 result.Add(target.Alias, name);
@@ -189,10 +215,10 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, required, principal, configured, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, principal, configured, cancellationToken);
         await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         using var counter = new PayloadCounter();
         var expected = principal
             ? await context
@@ -203,7 +229,7 @@ public sealed class SharedTableReadBasisTests
                 {
                     row.Id, row.Storage, row.Payload, EF.Property<int?>(row, "payload"),
                 })
-                .ToListAsync(token)
+                .ToListAsync(cancellationToken)
             : await context
                 .Set<Detail>()
                 .Where(row => row.GraphId == 7 && row.Enabled)
@@ -212,15 +238,19 @@ public sealed class SharedTableReadBasisTests
                 {
                     row.Id, row.Storage, row.Payload, EF.Property<int?>(row, "payload"),
                 })
-                .ToListAsync(token);
+                .ToListAsync(cancellationToken);
 
         var expectedCalls = counter.Calls;
         counter.Calls = 0;
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         using var guard = configured
             ? new MySqlGraphNativeProofGuard(frame)
             : null;
@@ -230,7 +260,7 @@ public sealed class SharedTableReadBasisTests
             var proof = Assert.Single(binding.Descriptor.HostReadProofs);
             await guard.ProtectAsync(
                 [new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, 7L, [])],
-                token);
+                cancellationToken);
         }
 
         var actual = new List<object?[]>();
@@ -245,14 +275,15 @@ public sealed class SharedTableReadBasisTests
         using var observation = database.Probe.Observe();
 
         // Act
-        using (var scope = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, token))
+        using (var scope =
+            await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, cancellationToken))
         {
             using var current = scope.OpenSource(source, properties);
             var ended = false;
 
             for (var turn = 0; turn < 8; turn++)
             {
-                using var page = await current.ReadAsync(1, token);
+                using var page = await current.ReadAsync(1, cancellationToken);
 
                 if (page is null)
                 {
@@ -269,10 +300,10 @@ public sealed class SharedTableReadBasisTests
             }
 
             Assert.True(ended);
-            await scope.ValidateCapturedProofsAsync(token);
+            await scope.ValidateCapturedProofsAsync(cancellationToken);
         }
 
-        await CompleteGuardAsync(frame, guard, token);
+        await CompleteGuardAsync(frame, guard, cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -311,10 +342,10 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, required, false, true, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, true, cancellationToken);
         await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         using var observation = database.Probe.Observe();
 
         // Act
@@ -322,19 +353,19 @@ public sealed class SharedTableReadBasisTests
             .Graph<SharedGraph>()
             .InGraph(7L);
 
-        var plan = await graph.PlanRebuildAsync(token);
-        await graph.RebuildAsync(token);
-        var report = await graph.ValidateAsync(token);
+        var plan = await graph.PlanRebuildAsync(cancellationToken);
+        await graph.RebuildAsync(cancellationToken);
+        var report = await graph.ValidateAsync(cancellationToken);
         var edge = graph
             .Mutations()
             .Edge(11L);
 
         var mutationSupport = edge.InspectSupport(GraphEdgeMutationOperation.Remove);
-        var mutation = await Record.ExceptionAsync(() => edge.RemoveAsync(token));
+        var mutation = await Record.ExceptionAsync(() => edge.RemoveAsync(cancellationToken));
         var principalRows = await MaintenanceFixture.ScalarAsync(
             context,
             "SELECT COUNT(*) FROM `SharedRows` WHERE `Partition`='ALPHA' AND `Storage`=101",
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(GraphRebuildReadiness.Ready, plan.Readiness);
@@ -366,15 +397,15 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, required, false, true, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, true, cancellationToken);
         await using var context = database.CreateContext();
-        await context.Database.OpenConnectionAsync(token);
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         await MaintenanceFixture.ExecuteAsync(
             context,
             "UPDATE `SharedRows` SET `Id`=11,`Enabled`=0 WHERE `Partition`='ALPHA' AND `Storage`=102",
-            token);
+            cancellationToken);
 
         var decoded = await context
             .Set<Detail>()
@@ -383,7 +414,7 @@ public sealed class SharedTableReadBasisTests
                 && row.Partition == "ALPHA")
             .OrderBy(row => row.Storage)
             .Select(row => row.Storage)
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
@@ -402,33 +433,35 @@ public sealed class SharedTableReadBasisTests
             context.GetService<ISqlGenerationHelper>());
 
         var physical = owner.Column(original.WitnessTuple[storage].Metadata);
-        var identity = owner.Column(owner.Property("S0")) + "=7 AND " + owner.Column(owner.Property("L0")) + "=11";
+        var identity = $$"""{{owner.Column(owner.Property("S0"))}}=7 AND {{owner.Column(owner.Property("L0"))}}=11""";
         var graph = context
             .Graph<SharedGraph>()
             .InGraph(7L);
 
         // Act
-        await graph.RebuildAsync(token);
-        var correct = await graph.ValidateAsync(token);
+        await graph.RebuildAsync(cancellationToken);
+        var correct = await graph.ValidateAsync(cancellationToken);
         var before = await MaintenanceFixture.ScalarAsync(
             context,
-            "SELECT " + physical + " FROM " + owner.Address + " WHERE " + identity,
-            token);
+            $$"""SELECT {{physical}} FROM {{owner.Address}} WHERE {{identity}}""",
+            cancellationToken);
 
-        await transaction.CommitAsync(token);
+        await transaction.CommitAsync(cancellationToken);
         await MaintenanceFixture.ExecuteAsync(
             context,
-            "UPDATE " + owner.Address + " SET " + physical + "=102 WHERE " + identity,
-            token);
+            $$"""UPDATE {{owner.Address}} SET {{physical}}=102 WHERE {{identity}}""",
+            cancellationToken);
 
         var after = await MaintenanceFixture.ScalarAsync(
             context,
-            "SELECT " + physical + " FROM " + owner.Address + " WHERE " + identity,
-            token);
+            $$"""SELECT {{physical}} FROM {{owner.Address}} WHERE {{identity}}""",
+            cancellationToken);
 
-        var foreignKeys = await MaintenanceFixture.ScalarAsync(context, "SELECT @@FOREIGN_KEY_CHECKS", token);
-        await using var verification = await context.Database.BeginTransactionAsync(token);
-        var corrupted = await graph.ValidateAsync(token);
+        var foreignKeys =
+            await MaintenanceFixture.ScalarAsync(context, "SELECT @@FOREIGN_KEY_CHECKS", cancellationToken);
+
+        await using var verification = await context.Database.BeginTransactionAsync(cancellationToken);
+        var corrupted = await graph.ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Equal([100L, 100L], decoded);
@@ -454,13 +487,13 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(
             target,
             required,
             false,
             true,
-            token,
+            cancellationToken,
             filters: !generated,
             compactOriginals: true);
 
@@ -495,7 +528,7 @@ public sealed class SharedTableReadBasisTests
                 files.ToDictionary(file => file.Path, file => file.Code),
                 additionalReferences: null,
                 assemblyName: null,
-                cancellationToken: token);
+                cancellationToken: cancellationToken);
 
             Assert.True(compilation.ExitCode == 0, compilation.Output);
             var type = compilation
@@ -509,22 +542,22 @@ public sealed class SharedTableReadBasisTests
         }
 
         await using var context = database.CreateContext(model: compiledModel);
-        await context.Database.OpenConnectionAsync(token);
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
         if (corrupt)
         {
             await MaintenanceFixture.ExecuteAsync(
                 context,
                 "UPDATE `SharedRows` SET `Id`=11,`Enabled`=0 WHERE `Partition`='ALPHA' AND `Storage`=102",
-                token);
+                cancellationToken);
         }
 
         var expected = await context
             .Set<Detail>()
             .Where(row => row.GraphId == 7 && row.Enabled)
             .Select(row => row.Id)
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
@@ -542,20 +575,26 @@ public sealed class SharedTableReadBasisTests
             .index;
 
         var physical = map.Column(original.WitnessTuple[storage].Metadata);
-        var identity = map.Column(map.Property("S0")) + "=7 AND " + map.Column(map.Property("L0")) + "=11";
+        var identity = $$"""{{map.Column(map.Property("S0"))}}=7 AND {{map.Column(map.Property("L0"))}}=11""";
         var graph = context
             .Graph<SharedGraph>()
             .InGraph(7L);
 
         // Act
-        var plan = await graph.PlanRebuildAsync(token);
-        await graph.RebuildAsync(token);
-        var correct = await graph.ValidateAsync(token);
-        var count = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM " + map.Address, token);
+        var plan = await graph.PlanRebuildAsync(cancellationToken);
+        await graph.RebuildAsync(cancellationToken);
+        var correct = await graph.ValidateAsync(cancellationToken);
+        var count = await MaintenanceFixture.ScalarAsync(context,
+            $$"""
+            SELECT COUNT(*)
+            FROM {{map.Address}}
+            """,
+            cancellationToken);
+
         var native = await MaintenanceFixture.ScalarAsync(
             context,
-            "SELECT " + physical + " FROM " + map.Address + " WHERE " + identity,
-            token);
+            $$"""SELECT {{physical}} FROM {{map.Address}} WHERE {{identity}}""",
+            cancellationToken);
 
         // Assert
         Assert.Equal(GraphRebuildReadiness.Ready, plan.Readiness);
@@ -572,18 +611,20 @@ public sealed class SharedTableReadBasisTests
                     && row.Partition == "ALPHA")
                 .OrderBy(row => row.Storage)
                 .Select(row => row.Storage)
-                .ToArrayAsync(token);
+                .ToArrayAsync(cancellationToken);
 
             Assert.Equal([100L, 100L], decoded);
-            await transaction.CommitAsync(token);
+            await transaction.CommitAsync(cancellationToken);
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "UPDATE " + map.Address + " SET " + physical + "=102 WHERE " + identity,
-                token);
+                $$"""UPDATE {{map.Address}} SET {{physical}}=102 WHERE {{identity}}""",
+                cancellationToken);
 
-            var foreignKeys = await MaintenanceFixture.ScalarAsync(context, "SELECT @@FOREIGN_KEY_CHECKS", token);
-            await using var verification = await context.Database.BeginTransactionAsync(token);
-            var report = await graph.ValidateAsync(token);
+            var foreignKeys =
+                await MaintenanceFixture.ScalarAsync(context, "SELECT @@FOREIGN_KEY_CHECKS", cancellationToken);
+
+            await using var verification = await context.Database.BeginTransactionAsync(cancellationToken);
+            var report = await graph.ValidateAsync(cancellationToken);
             Assert.Equal(1L, foreignKeys);
             Assert.False(report.IsValid);
             Assert.Contains(report.Findings, finding => finding.Code is GraphValidationCode.DerivedState);
@@ -602,10 +643,10 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, false, false, false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, false, false, false, cancellationToken);
         await using var context = database.CreateContext();
-        await context.Database.OpenConnectionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
         var sql = drift switch
         {
             "primary" => "ALTER TABLE `SharedRows` DROP PRIMARY KEY, ADD PRIMARY KEY (`Storage`,`Partition`,`Id`)",
@@ -613,8 +654,10 @@ public sealed class SharedTableReadBasisTests
             "presence-width" => "ALTER TABLE `SharedRows` MODIFY `PresenceMarker` bigint NULL",
             "presence-sign" => "ALTER TABLE `SharedRows` MODIFY `PresenceMarker` int unsigned NULL",
             "presence-null" => "ALTER TABLE `SharedRows` MODIFY `PresenceMarker` int NOT NULL",
-            "text-collation" => "ALTER TABLE `SharedRows` MODIFY `Partition` varchar(16)"
-                + " CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL",
+            "text-collation" => """
+                ALTER TABLE `SharedRows` MODIFY `Partition` varchar(16) CHARACTER SET utf8mb4 COLLATE
+                utf8mb4_bin NOT NULL
+                """,
             _ => "ALTER TABLE `SharedRows` CHANGE `PresenceMarker` `UnmappedPresence` int NULL",
         };
 
@@ -623,30 +666,34 @@ public sealed class SharedTableReadBasisTests
             await MaintenanceFixture.ExecuteAsync(
                 context,
                 "UPDATE `SharedRows` SET `PresenceMarker`=0 WHERE `PresenceMarker` IS NULL",
-                token);
+                cancellationToken);
         }
 
         if (drift is "text-collation")
         {
             // WHY: Generated adjacency FKs otherwise reject fixture DDL before Graph observes the drift.
             // Drop only actual references to the altered column; retain every unrelated constraint.
-            await DropPartitionReferencesAsync(context, token);
+            await DropPartitionReferencesAsync(context, cancellationToken);
         }
 
-        await MaintenanceFixture.ExecuteAsync(context, sql, token);
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await MaintenanceFixture.ExecuteAsync(context, sql, cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         var consumed = 0;
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
             using var current = MySqlGraphWriterSourceQuery.BindScope(frame, source, 7L, MySqlGraphWriterLock.Share);
-            using var rows = await current.ReadAsync(execution, 1, token);
+            using var rows = await current.ReadAsync(execution, 1, cancellationToken);
             consumed += rows?.Count ?? 0;
         });
 
@@ -682,31 +729,35 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, required, false, false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, false, cancellationToken);
         await using var writer = database.CreateContext();
-        await using var held = await writer.Database.BeginTransactionAsync(token);
+        await using var held = await writer.Database.BeginTransactionAsync(cancellationToken);
         await MaintenanceFixture.ExecuteAsync(
             writer,
             "UPDATE `SharedRows` SET `Cost`=1 WHERE `Partition`='ALPHA' AND `Storage`=101",
-            token);
+            cancellationToken);
 
         await using var context = database.CreateContext();
-        await context.Database.OpenConnectionAsync(token);
-        await MaintenanceFixture.ExecuteAsync(context, "SET SESSION innodb_lock_wait_timeout = 1", token);
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        await MaintenanceFixture.ExecuteAsync(context, "SET SESSION innodb_lock_wait_timeout = 1", cancellationToken);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         var consumed = 0;
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
             using var current = MySqlGraphWriterSourceQuery.BindScope(frame, source, 7L, MySqlGraphWriterLock.Share);
-            using var rows = await current.ReadAsync(execution, 1, token);
+            using var rows = await current.ReadAsync(execution, 1, cancellationToken);
             consumed += rows?.Count ?? 0;
         });
 
@@ -715,7 +766,7 @@ public sealed class SharedTableReadBasisTests
             ?? throw new InvalidOperationException("The native source lock failure was not observed."),
             CancellationToken.None);
 
-        await held.RollbackAsync(token);
+        await held.RollbackAsync(cancellationToken);
 
         // Assert
         var native = Assert.IsType<MySqlException>(failure);
@@ -738,18 +789,22 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, false, false, false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, false, false, false, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         var graph = source.Metadata.FindProperty(nameof(Detail.GraphId))!;
         using var physical = await MySqlGraphPhysicalSource.AcquireAsync(
             frame,
@@ -760,25 +815,32 @@ public sealed class SharedTableReadBasisTests
                     ? 9L
                     : 7L,
             },
-            token);
+            cancellationToken);
 
         await using var writer = database.CreateContext();
-        await writer.Database.OpenConnectionAsync(token);
-        await MaintenanceFixture.ExecuteAsync(writer, "SET SESSION innodb_lock_wait_timeout = 1", token);
+        await writer.Database.OpenConnectionAsync(cancellationToken);
+        await MaintenanceFixture.ExecuteAsync(writer, "SET SESSION innodb_lock_wait_timeout = 1", cancellationToken);
         var mutation = range switch
         {
             "global-hidden" => "UPDATE `SharedRows` SET `Visible`=1 WHERE `Partition`='ALPHA' AND `Storage`=105",
             "source-hidden" => "UPDATE `SharedRows` SET `Enabled`=1 WHERE `Partition`='ALPHA' AND `Storage`=104",
-            "presence" => "UPDATE `SharedRows` SET `Cost`=0,`PresenceMarker`=1"
-                + " WHERE `Partition`='ALPHA' AND `Storage`=107",
-            _ => "INSERT INTO `SharedRows` (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,`Enabled`,"
-                + "`Cost`,`PresenceMarker`) VALUES ('ALPHA',201,9,101,1,2,1,1,0,1)",
+            "presence" => """
+                UPDATE `SharedRows` SET `Cost`=0,`PresenceMarker`=1
+                WHERE `Partition`='ALPHA' AND `Storage`=107
+                """,
+            _ => """
+                INSERT INTO `SharedRows`
+                (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,`Enabled`,`Cost`,`PresenceMarker`)
+                VALUES ('ALPHA',201,9,101,1,2,1,1,0,1)
+                """,
         };
 
         // Act
-        var failure = await Record.ExceptionAsync(() => MaintenanceFixture.ExecuteAsync(writer, mutation, token));
+        var failure =
+            await Record.ExceptionAsync(() => MaintenanceFixture.ExecuteAsync(writer, mutation, cancellationToken));
+
         physical.Dispose();
-        await frame.CompleteAsync(token);
+        await frame.CompleteAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -800,17 +862,21 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, required, false, true, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, true, cancellationToken);
         await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var alias = GraphBinding.Create(context, typeof(AliasGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
         var aliasSource = alias.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         using var guard = new MySqlGraphNativeProofGuard(frame);
         await guard.ProtectAsync(
             [
@@ -820,15 +886,17 @@ public sealed class SharedTableReadBasisTests
                     7L,
                     []),
             ],
-            token);
+            cancellationToken);
 
-        using var scope = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, token);
+        using var scope =
+            await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, cancellationToken);
+
         using var current = scope.OpenSource(source);
-        using var page = await current.ReadAsync(1, token)
+        using var page = await current.ReadAsync(1, cancellationToken)
             ?? throw new InvalidOperationException("The genuine shared source page is absent.");
 
         var native = page.NativePage;
-        await page.EnsureNativeRelationAsync(token);
+        await page.EnsureNativeRelationAsync(cancellationToken);
         using var direct = MySqlGraphDirectQuery.Create(
             frame,
             binding.Descriptor,
@@ -840,17 +908,37 @@ public sealed class SharedTableReadBasisTests
         await using var command = direct.CreateDbCommand();
 
         // Act
+        // WHY: Record.Exception completes this check before the captured frame or other live callback owners are
+        // disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var foreignPage = Record.Exception(() => native.RequireCurrent(frame, aliasSource));
-        var foreignRoot = Record.Exception(() => page.Root.ValidateOwner(frame, aliasSource, 7L, scope.Protection));
+
+        // WHY: Record.Exception completes this check before the captured frame or other live callback owners are
+        // disposed.
+        // ReSharper disable once AccessToDisposedClosure
+        var foreignRoot = Record.Exception(() => page.Root.ValidateOwner(
+
+            // ReSharper disable once AccessToDisposedClosure
+            frame,
+            aliasSource,
+            7L,
+
+            // ReSharper disable once AccessToDisposedClosure
+            scope.Protection));
+
         page.Dispose();
+
+        // WHY: Record.Exception completes this check before the captured frame or other live callback owners are
+        // disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var disposedPage = Record.Exception(() => native.RequireCurrent(frame, source));
         current.Dispose();
         scope.Dispose();
         var disposedScope = Record.Exception(() => scope.OpenSource(source));
         direct.Dispose();
-        await CompleteGuardAsync(frame, guard, token);
-        command.CommandText = "EXPLAIN FORMAT=JSON " + command.CommandText;
-        var json = await MySqlExplainFacts.ReadLinearJsonAsync(command, token);
+        await CompleteGuardAsync(frame, guard, cancellationToken);
+        command.CommandText = $$"""EXPLAIN FORMAT=JSON {{command.CommandText}}""";
+        var json = await MySqlExplainFacts.ReadLinearJsonAsync(command, cancellationToken);
         using var plan = JsonDocument.Parse(json);
         var tables = PlanTables(plan.RootElement)
             .ToArray();
@@ -887,12 +975,12 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, false, false, false, token);
-        using var interrupted = CancellationTokenSource.CreateLinkedTokenSource(token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, false, false, false, cancellationToken);
+        using var interrupted = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var fault = new SourceFault(stage, interrupted);
         await using var context = database.CreateContext(interceptor: fault);
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
         var execution = new GraphExecutionScope(
@@ -971,41 +1059,45 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(
             target,
             false,
             false,
             true,
-            token,
+            cancellationToken,
             dependencies: true,
             coverDependency: coverage is not "missing-union");
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         if (coverage is "stale")
         {
             _ = await context
                 .Set<Owner>()
                 .Select(row => row.Version)
-                .ToListAsync(token);
+                .ToListAsync(cancellationToken);
 
             await using var writer = database.CreateContext();
-            await writer.Database.OpenConnectionAsync(token);
+            await writer.Database.OpenConnectionAsync(cancellationToken);
             await MaintenanceFixture.ExecuteAsync(
                 writer,
                 "UPDATE `SharedOwners` SET `Version`='changed-before-protection' WHERE `Id`=7",
-                token);
+                cancellationToken);
         }
 
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         var ids = new List<long>();
         using var guard = new MySqlGraphNativeProofGuard(frame);
 
@@ -1021,11 +1113,13 @@ public sealed class SharedTableReadBasisTests
                         7L,
                         []),
                 ],
-                token);
+                cancellationToken);
 
-            using var scope = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, token);
+            using var scope =
+                await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, cancellationToken);
+
             using var current = scope.OpenSource(source);
-            using var page = await current.ReadAsync(8, token)
+            using var page = await current.ReadAsync(8, cancellationToken)
                 ?? throw new InvalidOperationException("The covered dependency source is absent.");
 
             for (var index = 0; index < page.Count; index++)
@@ -1036,7 +1130,7 @@ public sealed class SharedTableReadBasisTests
 
         if (failure is null)
         {
-            await CompleteGuardAsync(frame, guard, token);
+            await CompleteGuardAsync(frame, guard, cancellationToken);
         }
         else
         {
@@ -1071,31 +1165,44 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, required, false, false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, false, cancellationToken);
         await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
-        using var scope = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], null, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
+        using var scope =
+            await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], null, cancellationToken);
+
         using var current = scope.OpenSource(source);
         using var other = scope.OpenSource(source);
-        using var page = await current.ReadAsync(1, token)
+        using var page = await current.ReadAsync(1, cancellationToken)
             ?? throw new InvalidOperationException("The genuine current original page is absent.");
 
-        using var second = await other.ReadAsync(1, token)
+        using var second = await other.ReadAsync(1, cancellationToken)
             ?? throw new InvalidOperationException("The independent current original page is absent.");
 
         var row = page[0];
         var inputs = page.NativeInputs(row);
         var parameters = new List<MySqlGraphParameter>();
-        var observation = frame.BeginNativeScalarObservation(token);
+        var observation = frame.BeginNativeScalarObservation(cancellationToken);
 
         // Act
-        var foreign = Record.Exception(() => page.NativeInputs(second[0]));
+        // WHY: Record.Exception completes this borrowed-row check before its captured pages and source scope are
+        // disposed.
+        // ReSharper disable once AccessToDisposedClosure
+        var foreign = Record.Exception(() => page.NativeInputs(
+
+            // ReSharper disable once AccessToDisposedClosure
+            second[0]));
+
         _ = scope.Protection.BindStoredOriginalSql(page, row, parameters, observation);
         await using var command = context
             .Database
@@ -1104,7 +1211,15 @@ public sealed class SharedTableReadBasisTests
 
         var storage = MySqlGraphCommand.BindNativeParameter(command, parameters[1]);
         observation.Dispose();
+
+        // WHY: Record.Exception completes this borrowed-row check before its captured pages and source scope are
+        // disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var staleLoan = Record.Exception(() => scope.Protection.BindStoredOriginalSql(
+
+            // WHY: Record.Exception completes this borrowed-row check before its captured pages and source scope are
+            // disposed.
+            // ReSharper disable once AccessToDisposedClosure
             page,
             row,
             new List<MySqlGraphParameter>(),
@@ -1116,7 +1231,7 @@ public sealed class SharedTableReadBasisTests
         other.Dispose();
         current.Dispose();
         scope.Dispose();
-        await frame.CompleteAsync(token);
+        await frame.CompleteAsync(cancellationToken);
 
         // Assert
         Assert.IsType<InvalidOperationException>(foreign);
@@ -1138,8 +1253,8 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, required, false, true, token, filters: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, true, cancellationToken, filters: false);
         await using var ordinary = database.CreateContext();
         var descriptor = GraphModelMapping.Get(ordinary.Model, typeof(SharedGraph));
         var source = descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
@@ -1172,7 +1287,7 @@ public sealed class SharedTableReadBasisTests
             generated.ToDictionary(file => file.Path, file => file.Code),
             additionalReferences: null,
             assemblyName: null,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         Assert.True(compilation.ExitCode == 0, compilation.Output);
         var generatedType = compilation
@@ -1188,16 +1303,16 @@ public sealed class SharedTableReadBasisTests
         var restored = GraphModelMapping.Get(compiled.Model, typeof(SharedGraph));
         var restoredSource = restored.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
         MySqlGraphWriterSourceQuery.ValidateShape(restoredSource);
-        await using var transaction = await compiled.Database.BeginTransactionAsync(token);
+        await using var transaction = await compiled.Database.BeginTransactionAsync(cancellationToken);
         await compiled
             .Graph<SharedGraph>()
             .InGraph(7L)
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var report = await compiled
             .Graph<SharedGraph>()
             .InGraph(7L)
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -1227,8 +1342,8 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, false, false, true, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, false, false, true, cancellationToken);
         var options = new DbContextOptionsBuilder<FilteredContext>();
         database.ConfigureOptions(options, false, true);
         await using var context = new FilteredContext(options.Options)
@@ -1239,25 +1354,29 @@ public sealed class SharedTableReadBasisTests
         };
 
         database.TrackContext(context);
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var expected = await context
             .Set<Detail>()
             .Where(row => row.GraphId == 7 && row.Enabled)
             .OrderBy(row => row.Id)
             .Select(row => row.Id)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         var actual = new List<long>();
 
         // Act
         using (var current = MySqlGraphWriterSourceQuery.BindScope(frame, source, 7L, MySqlGraphWriterLock.Share))
         {
-            using var rows = await current.ReadAsync(execution, 8, token);
+            using var rows = await current.ReadAsync(execution, 8, cancellationToken);
 
             if (rows is not null)
             {
@@ -1268,7 +1387,7 @@ public sealed class SharedTableReadBasisTests
             }
         }
 
-        await frame.CompleteAsync(token);
+        await frame.CompleteAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -1292,15 +1411,19 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, false, false, false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, false, false, false, cancellationToken);
         await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         var locator = MySqlGraphSourceQuery.Locator(source);
         var ids = new List<long>();
 
@@ -1324,7 +1447,7 @@ public sealed class SharedTableReadBasisTests
                     ],
                 MySqlGraphWriterLock.Share);
 
-            using var rows = await current.ReadAsync(execution, 1, token);
+            using var rows = await current.ReadAsync(execution, 1, cancellationToken);
 
             if (rows is not null)
             {
@@ -1337,7 +1460,7 @@ public sealed class SharedTableReadBasisTests
 
         if (failure is null)
         {
-            await frame.CompleteAsync(token);
+            await frame.CompleteAsync(cancellationToken);
         }
         else
         {
@@ -1374,15 +1497,19 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, required, false, true, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, true, cancellationToken);
         await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         using var guard = new MySqlGraphNativeProofGuard(frame);
         await guard.ProtectAsync(
             [
@@ -1392,7 +1519,7 @@ public sealed class SharedTableReadBasisTests
                     7L,
                     []),
             ],
-            token);
+            cancellationToken);
 
         var root = MySqlGraphSourceQuery.Root(context, source, 7L);
         var range = new MySqlGraphHostProofStore.Range(
@@ -1406,10 +1533,13 @@ public sealed class SharedTableReadBasisTests
             root);
 
         // Act
-        await range.DrainAsync(frame, token);
+        await range.DrainAsync(frame, cancellationToken);
+
+        // WHY: Record.Exception completes this stale-locator check while the captured frame remains owned.
+        // ReSharper disable once AccessToDisposedClosure
         var ordinary = Record.Exception(() => MySqlGraphWriterSourceQuery.After(root, frame, source, null));
-        var owner = await Record.ExceptionAsync(async () => await component.ReadCurrentAsync(frame, token));
-        await CompleteGuardAsync(frame, guard, token);
+        var owner = await Record.ExceptionAsync(async () => await component.ReadCurrentAsync(frame, cancellationToken));
+        await CompleteGuardAsync(frame, guard, cancellationToken);
 
         // Assert
         Assert.IsType<GraphQueryException>(ordinary);
@@ -1427,12 +1557,12 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, required, false, false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, required, false, false, cancellationToken);
         var barrier = new SourceBarrier();
         await using var context = database.CreateContext(interceptor: barrier);
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
-        using var interrupted = CancellationTokenSource.CreateLinkedTokenSource(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        using var interrupted = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
         var execution = new GraphExecutionScope(
@@ -1465,7 +1595,7 @@ public sealed class SharedTableReadBasisTests
         // Act
         try
         {
-            await barrier.Reached.WaitAsync(token);
+            await barrier.Reached.WaitAsync(cancellationToken);
             Assert.False(pending.IsCompleted);
             Assert.True(database.Probe.OpenReaders > 0);
             interrupted.Cancel();
@@ -1507,32 +1637,38 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, false, false, false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, false, false, false, cancellationToken);
         await using var context = database.CreateContext();
-        await context.Database.OpenConnectionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
 
         if (drift)
         {
             await MaintenanceFixture.ExecuteAsync(
                 context,
                 "ALTER TABLE `SharedRows` MODIFY `PresenceMarker` int unsigned NULL",
-                token);
+                cancellationToken);
         }
 
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         var admitted = new List<int>();
         var composed = false;
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            using var scope = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], null, token);
+            using var scope =
+                await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], null, cancellationToken);
+
             using var current = scope.OpenSource(source);
             var inner = current.CurrentQuery();
             var edge = Expression.Parameter(inner.ElementType, "membershipEdge");
@@ -1557,7 +1693,7 @@ public sealed class SharedTableReadBasisTests
                 execution,
                 8,
                 lease: frame.Lease,
-                cancellationToken: token);
+                cancellationToken: cancellationToken);
 
             if (rows is not null)
             {
@@ -1567,7 +1703,7 @@ public sealed class SharedTableReadBasisTests
 
         if (failure is null)
         {
-            await frame.CompleteAsync(token);
+            await frame.CompleteAsync(cancellationToken);
         }
         else
         {
@@ -1602,15 +1738,19 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, false, false, true, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, false, false, true, cancellationToken);
         await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         using var guard = new MySqlGraphNativeProofGuard(frame);
         await guard.ProtectAsync(
             [
@@ -1620,11 +1760,13 @@ public sealed class SharedTableReadBasisTests
                     7L,
                     []),
             ],
-            token);
+            cancellationToken);
 
-        using var scope = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, token);
+        using var scope =
+            await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, cancellationToken);
+
         using var current = scope.OpenSource(source);
-        using var page = await current.ReadAsync(1, token)
+        using var page = await current.ReadAsync(1, cancellationToken)
             ?? throw new InvalidOperationException("The genuine native address page is absent.");
 
         var first = MySqlGraphHostDomainProtection.SourceAddress.FromNative(frame, binding, page.NativePage, 0);
@@ -1635,7 +1777,7 @@ public sealed class SharedTableReadBasisTests
 
         using var second = next is null
             ? null
-            : await next.ReadAsync(1, token);
+            : await next.ReadAsync(1, cancellationToken);
 
         if (otherPage)
         {
@@ -1652,13 +1794,13 @@ public sealed class SharedTableReadBasisTests
             page.Dispose();
         }
 
-        var read = await guard.OpenSourceReadAsync(scope.Protection, source, token);
+        var read = await guard.OpenSourceReadAsync(scope.Protection, source, cancellationToken);
         using var observation = database.Probe.Observe();
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            using var before = await guard.ObserveSourceBeforeAsync(read, addresses, token);
+            using var before = await guard.ObserveSourceBeforeAsync(read, addresses, cancellationToken);
         });
 
         second?.Dispose();
@@ -1701,22 +1843,28 @@ public sealed class SharedTableReadBasisTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, false, false, configured, token, nullablePresence: true);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database =
+            await CreateAsync(target, false, false, configured, cancellationToken, nullablePresence: true);
+
         await using var context = database.CreateContext();
-        await using var transaction = await context.Database.BeginTransactionAsync(token);
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         var expected = await context
             .Set<Detail>()
             .Where(row => row.GraphId == 7 && row.Enabled)
             .OrderBy(row => row.Id)
             .Select(row => new object?[] { row.Id, row.Payload })
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var binding = GraphBinding.Create(context, typeof(SharedGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         using var guard = configured
             ? new MySqlGraphNativeProofGuard(frame)
             : null;
@@ -1731,7 +1879,7 @@ public sealed class SharedTableReadBasisTests
                         7L,
                         []),
                 ],
-                token);
+                cancellationToken);
         }
 
         var properties = new[]
@@ -1742,10 +1890,11 @@ public sealed class SharedTableReadBasisTests
         var actual = new List<object?[]>();
 
         // Act
-        using (var scope = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, token))
+        using (var scope =
+            await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, [source], guard, cancellationToken))
         {
             using var current = scope.OpenSource(source, properties);
-            using var page = await current.ReadAsync(8, token)
+            using var page = await current.ReadAsync(8, cancellationToken)
                 ?? throw new InvalidOperationException("The nullable-presence source is absent.");
 
             for (var index = 0; index < page.Count; index++)
@@ -1757,7 +1906,7 @@ public sealed class SharedTableReadBasisTests
             }
         }
 
-        await CompleteGuardAsync(frame, guard, token);
+        await CompleteGuardAsync(frame, guard, cancellationToken);
 
         // Assert
         Assert.Equal([11L, 12L, 13L], expected.Select(row => (long)row[0]!));
@@ -1798,6 +1947,8 @@ public sealed class SharedTableReadBasisTests
                 yield return value;
             }
 
+            // WHY: Walk the JSON element enumerator directly while recursively yielding tables from the same document.
+            // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
             foreach (var property in value.EnumerateObject())
             {
                 foreach (var table in PlanTables(property.Value))
@@ -1808,6 +1959,8 @@ public sealed class SharedTableReadBasisTests
         }
         else if (value.ValueKind is JsonValueKind.Array)
         {
+            // WHY: Walk the JSON element enumerator directly while recursively yielding tables from the same document.
+            // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
             foreach (var item in value.EnumerateArray())
             {
                 foreach (var table in PlanTables(item))
@@ -1823,7 +1976,7 @@ public sealed class SharedTableReadBasisTests
         bool required,
         bool principal,
         bool configured,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool dependencies = false,
         bool coverDependency = true,
         bool filters = true,
@@ -1845,61 +1998,72 @@ public sealed class SharedTableReadBasisTests
                 compactOriginals),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         try
         {
             await using var context = database.CreateContext();
-            await context.Database.OpenConnectionAsync(token);
+            await context.Database.OpenConnectionAsync(cancellationToken);
             await MaintenanceFixture.ExecuteAsync(
                 context,
                 "INSERT INTO `SharedOwners` (`Id`,`Version`,`Incarnation`) VALUES (7,'initial',1001),(8,'other',2001)",
-                token);
+                cancellationToken);
 
             await MaintenanceFixture.ExecuteAsync(
                 context,
                 "INSERT INTO `SharedNodes` (`Id`,`GraphId`) VALUES (1,7),(2,7),(3,8),(4,8)",
-                token);
+                cancellationToken);
 
             if (nullablePresence)
             {
                 await MaintenanceFixture.ExecuteAsync(
                     context,
-                    "INSERT INTO `SharedRows` (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,`Enabled`,"
-                    + "`NullablePresence`,`SharedPayload`) VALUES"
-                    + " ('ALPHA',101,7,11,1,2,1,1,1,NULL),('ALPHA',102,7,12,1,2,1,1,1,8),"
-                    + " ('BETA',101,7,13,1,2,1,1,1,NULL),('ALPHA',104,7,91,1,2,1,0,1,NULL),"
-                    + " ('ALPHA',105,7,92,1,2,0,1,1,NULL),('ALPHA',106,8,93,3,4,1,1,1,NULL)",
-                    token);
+                    """
+                    INSERT INTO `SharedRows`
+                    (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,`Enabled`,
+                    `NullablePresence`,`SharedPayload`)
+                    VALUES ('ALPHA',101,7,11,1,2,1,1,1,NULL),('ALPHA',102,7,12,1,2,1,1,1,8),
+                    ('BETA',101,7,13,1,2,1,1,1,NULL),('ALPHA',104,7,91,1,2,1,0,1,NULL),
+                    ('ALPHA',105,7,92,1,2,0,1,1,NULL),('ALPHA',106,8,93,3,4,1,1,1,NULL)
+                    """,
+                    cancellationToken);
             }
             else
             {
                 await MaintenanceFixture.ExecuteAsync(
                     context,
-                    "INSERT INTO `SharedRows` (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,`Enabled`,"
-                    + "`Cost`,`PresenceMarker`,`SharedPayload`) VALUES"
-                    + " ('ALPHA',101,7,11,1,2,1,1,0,1,NULL),('ALPHA',102,7,12,1,2,1,1,0,1,8),"
-                    + " ('BETA',101,7,13,1,2,1,1,0,1,NULL),('ALPHA',104,7,91,1,2,1,0,0,1,NULL),"
-                    + " ('ALPHA',105,7,92,1,2,0,1,0,1,NULL),('ALPHA',106,8,93,3,4,1,1,0,1,NULL)",
-                    token);
+                    """
+                    INSERT INTO `SharedRows`
+                    (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,`Enabled`,`Cost`,
+                    `PresenceMarker`,`SharedPayload`)
+                    VALUES ('ALPHA',101,7,11,1,2,1,1,0,1,NULL),('ALPHA',102,7,12,1,2,1,1,0,1,8),
+                    ('BETA',101,7,13,1,2,1,1,0,1,NULL),('ALPHA',104,7,91,1,2,1,0,0,1,NULL),
+                    ('ALPHA',105,7,92,1,2,0,1,0,1,NULL),('ALPHA',106,8,93,3,4,1,1,0,1,NULL)
+                    """,
+                    cancellationToken);
             }
 
             if (!required)
             {
                 await MaintenanceFixture.ExecuteAsync(
                     context,
-                    "INSERT INTO `SharedRows` (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,"
-                    + "`Enabled`,`SharedPayload`) VALUES ('ALPHA',107,7,94,1,2,1,1,99)",
-                    token);
+                    """
+                    INSERT INTO `SharedRows`
+                    (`Partition`,`Storage`,`GraphId`,`Id`,`From`,`To`,`Visible`,`Enabled`,`SharedPayload`)
+                    VALUES ('ALPHA',107,7,94,1,2,1,1,99)
+                    """,
+                    cancellationToken);
             }
 
             if (dependencies)
             {
                 await MaintenanceFixture.ExecuteAsync(
                     context,
-                    "INSERT INTO `SharedRules` (`Id`,`GraphId`,`Partition`,`Storage`,`Enabled`,`Visible`) VALUES"
-                    + " (1,7,'ALPHA',101,1,1),(2,7,'ALPHA',102,1,0),(3,7,'BETA',101,1,1)",
-                    token);
+                    """
+                    INSERT INTO `SharedRules` (`Id`,`GraphId`,`Partition`,`Storage`,`Enabled`,`Visible`)
+                    VALUES (1,7,'ALPHA',101,1,1),(2,7,'ALPHA',102,1,0),(3,7,'BETA',101,1,1)
+                    """,
+                    cancellationToken);
             }
 
             return database;

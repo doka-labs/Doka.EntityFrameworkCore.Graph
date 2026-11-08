@@ -68,13 +68,13 @@ internal interface IGraphAdjacencyPublicationRows
     ValueTask<ulong> ResolveReferenceAsync(
         GraphAdjacencyTableRole role,
         int endpoint,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     ValueTask<GraphAdjacencyContributionEvidence> ReadContributionAsync(
         GraphAdjacencyOriginalReferences references,
         GraphAdjacencyContributionEvidence published,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 }
 
@@ -84,13 +84,13 @@ internal interface IGraphAdjacencyPublicationRows<TResult> : IGraphAdjacencyPubl
 {
     ValueTask<TResult> InsertOwnerAsync(
         GraphAdjacencyOriginalReferences references,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     ValueTask<TResult> InsertOrientationAsync(
         GraphAdjacencyOriginalReferences references,
         int orientation,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     GraphAdjacencyPublishedRow ObserveInsertedRow(
@@ -109,24 +109,24 @@ internal interface IGraphAdjacencyWithdrawalRows<TState>
 
     ValueTask<GraphAdjacencyWithdrawal<TState>> ReadAddressAsync(
         bool retiring,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     ValueTask<bool> OwnerExistsAsync(
         TState state,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     ValueTask<GraphAdjacencyContributionProof> ReadOrientationsAsync(
         TState state,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     ValueTask<GraphAdjacencyDeleteEvidence> DeleteAsync(
         TState state,
         GraphAdjacencyTableRole role,
         bool observeAbsence,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     bool HasOriginalMap(
@@ -135,7 +135,7 @@ internal interface IGraphAdjacencyWithdrawalRows<TState>
 
     ValueTask<bool> MapReferencedAsync(
         TState state,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 }
 
@@ -146,13 +146,13 @@ internal interface IGraphAdjacencyNodeWithdrawal
     ValueTask RemoveIncidentAsync(
         ulong node,
         string endpoint,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     /// <summary>Removes the node map only after both incident directions were withdrawn.</summary>
     ValueTask RemoveNodeMapAsync(
         ulong node,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 }
 
@@ -188,19 +188,19 @@ internal interface IGraphAdjacencyRetirementRows
 
     /// <summary>Withdraws actual nullable generation references before mutually referenced rows.</summary>
     ValueTask<GraphAdjacencyFenceEvidence> WithdrawScopeFencesAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     /// <summary>Uses a qualified set-based physical clear when it covers every derived role in this scope.</summary>
     ValueTask<bool> TryClearDerivedRowsAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     /// <summary>Deletes one role within the backend's already protected scope and evidence rules.</summary>
     ValueTask<GraphAdjacencyDeleteEvidence> DeleteRoleAsync(
         GraphAdjacencyTableRole role,
         bool observeAbsence,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     Exception Failure(
@@ -233,17 +233,18 @@ internal static partial class GraphAdjacencyMaintenance
         ulong generation,
         ulong? partialTarget,
         ulong? cleaningActive
-    ) => cleaningActive is { } active && generation != active
-        ? GraphAdjacencyGenerationParticipation.Retiring
-        : generation == partialTarget
-            ? GraphAdjacencyGenerationParticipation.Partial
-            : GraphAdjacencyGenerationParticipation.Complete;
+    ) => true switch
+    {
+        _ when cleaningActive is { } active && generation != active => GraphAdjacencyGenerationParticipation.Retiring,
+        _ when generation == partialTarget => GraphAdjacencyGenerationParticipation.Partial,
+        _ => GraphAdjacencyGenerationParticipation.Complete,
+    };
 
     /// <summary>Publishes references before their optional logical owner and directed orientations.</summary>
     internal static async ValueTask<long> PublishOriginalAsync<TAdapter, TResult>(
         TAdapter adapter,
         GraphAdjacencyGenerationParticipation participation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TAdapter : struct, IGraphAdjacencyPublicationRows<TResult>
     {
@@ -252,7 +253,7 @@ internal static partial class GraphAdjacencyMaintenance
             throw new InvalidOperationException("Retiring adjacency generations cannot receive publications.");
         }
 
-        var references = await ResolveReferencesAsync(adapter, token)
+        var references = await ResolveReferencesAsync(adapter, cancellationToken)
             .ConfigureAwait(false);
 
         var evidence = new GraphAdjacencyContributionEvidence(!adapter.IsMultigraph, 0, 0);
@@ -261,7 +262,7 @@ internal static partial class GraphAdjacencyMaintenance
         if (adapter.IsMultigraph)
         {
             var result = await adapter
-                .InsertOwnerAsync(references, token)
+                .InsertOwnerAsync(references, cancellationToken)
                 .ConfigureAwait(false);
 
             var row = adapter.ObserveInsertedRow(result);
@@ -272,7 +273,7 @@ internal static partial class GraphAdjacencyMaintenance
         for (var orientation = 0; orientation < adapter.OrientationCount; orientation++)
         {
             var result = await adapter
-                .InsertOrientationAsync(references, orientation, token)
+                .InsertOrientationAsync(references, orientation, cancellationToken)
                 .ConfigureAwait(false);
 
             var row = adapter.ObserveInsertedRow(result);
@@ -281,7 +282,7 @@ internal static partial class GraphAdjacencyMaintenance
         }
 
         evidence = await adapter
-            .ReadContributionAsync(references, evidence, token)
+            .ReadContributionAsync(references, evidence, cancellationToken)
             .ConfigureAwait(false);
 
         _ = RequireContribution(evidence, adapter.OrientationCount);
@@ -291,7 +292,7 @@ internal static partial class GraphAdjacencyMaintenance
 
     internal static async ValueTask<GraphAdjacencyOriginalReferences> ResolveReferencesAsync<TRows>(
         TRows rows,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TRows : struct, IGraphAdjacencyPublicationRows
     {
@@ -302,18 +303,18 @@ internal static partial class GraphAdjacencyMaintenance
         if (rows.HasRole(GraphAdjacencyTableRole.CompactOriginal))
         {
             original = await rows
-                .ResolveReferenceAsync(GraphAdjacencyTableRole.CompactOriginal, 0, token)
+                .ResolveReferenceAsync(GraphAdjacencyTableRole.CompactOriginal, 0, cancellationToken)
                 .ConfigureAwait(false);
         }
 
         if (rows.HasRole(GraphAdjacencyTableRole.CompactNode))
         {
             from = await rows
-                .ResolveReferenceAsync(GraphAdjacencyTableRole.CompactNode, 0, token)
+                .ResolveReferenceAsync(GraphAdjacencyTableRole.CompactNode, 0, cancellationToken)
                 .ConfigureAwait(false);
 
             to = await rows
-                .ResolveReferenceAsync(GraphAdjacencyTableRole.CompactNode, 1, token)
+                .ResolveReferenceAsync(GraphAdjacencyTableRole.CompactNode, 1, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -325,12 +326,12 @@ internal static partial class GraphAdjacencyMaintenance
         TAdapter adapter,
         GraphAdjacencyGenerationParticipation participation,
         GraphAdjacencyWithdrawalIntent intent,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TAdapter : struct, IGraphAdjacencyWithdrawalRows<TState>
     {
-        if (participation is GraphAdjacencyGenerationParticipation.Retiring
-            != intent is GraphAdjacencyWithdrawalIntent.Retiring)
+        if ((participation is GraphAdjacencyGenerationParticipation.Retiring)
+            != (intent is GraphAdjacencyWithdrawalIntent.Retiring))
         {
             throw new InvalidOperationException("Retirement requires its explicit withdrawn-generation intent.");
         }
@@ -338,7 +339,7 @@ internal static partial class GraphAdjacencyMaintenance
         var retiring = intent is GraphAdjacencyWithdrawalIntent.Retiring;
         var exact = intent is GraphAdjacencyWithdrawalIntent.ProtectedBeforeHost;
         var prepared = await adapter
-            .ReadAddressAsync(retiring, token)
+            .ReadAddressAsync(retiring, cancellationToken)
             .ConfigureAwait(false);
 
         if (!prepared.Present)
@@ -356,7 +357,7 @@ internal static partial class GraphAdjacencyMaintenance
         if (exact)
         {
             var owner = await adapter
-                .OwnerExistsAsync(prepared.State, token)
+                .OwnerExistsAsync(prepared.State, cancellationToken)
                 .ConfigureAwait(false);
 
             if (!owner
@@ -371,7 +372,7 @@ internal static partial class GraphAdjacencyMaintenance
             }
 
             var orientations = await adapter
-                .ReadOrientationsAsync(prepared.State, token)
+                .ReadOrientationsAsync(prepared.State, cancellationToken)
                 .ConfigureAwait(false);
 
             _ = RequireContribution(orientations.Evidence with { Owner = true }, orientations.Expected);
@@ -387,7 +388,7 @@ internal static partial class GraphAdjacencyMaintenance
                 prepared.State,
                 arcRole,
                 expectedOrientations,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         if (adapter.IsMultigraph)
@@ -399,13 +400,13 @@ internal static partial class GraphAdjacencyMaintenance
                     exact
                         ? 1
                         : null,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
         if (adapter.HasOriginalMap(prepared.State)
             && !await adapter
-                .MapReferencedAsync(prepared.State, token)
+                .MapReferencedAsync(prepared.State, cancellationToken)
                 .ConfigureAwait(false))
         {
             await DeleteOriginalRoleAsync(
@@ -415,7 +416,7 @@ internal static partial class GraphAdjacencyMaintenance
                     exact
                         ? 1
                         : null,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
     }
@@ -425,12 +426,12 @@ internal static partial class GraphAdjacencyMaintenance
         TState state,
         GraphAdjacencyTableRole role,
         int? expected,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TAdapter : struct, IGraphAdjacencyWithdrawalRows<TState>
     {
         var evidence = await adapter
-            .DeleteAsync(state, role, expected is not null, token)
+            .DeleteAsync(state, role, expected is not null, cancellationToken)
             .ConfigureAwait(false);
 
         if (expected is { } count
@@ -449,20 +450,20 @@ internal static partial class GraphAdjacencyMaintenance
     internal static async ValueTask WithdrawNodeAsync<TAdapter>(
         TAdapter adapter,
         ulong node,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TAdapter : struct, IGraphAdjacencyNodeWithdrawal
     {
         await adapter
-            .RemoveIncidentAsync(node, "FromNode", token)
+            .RemoveIncidentAsync(node, "FromNode", cancellationToken)
             .ConfigureAwait(false);
 
         await adapter
-            .RemoveIncidentAsync(node, "ToNode", token)
+            .RemoveIncidentAsync(node, "ToNode", cancellationToken)
             .ConfigureAwait(false);
 
         await adapter
-            .RemoveNodeMapAsync(node, token)
+            .RemoveNodeMapAsync(node, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -470,7 +471,7 @@ internal static partial class GraphAdjacencyMaintenance
     internal static async ValueTask RetireAsync<TAdapter>(
         TAdapter adapter,
         GraphAdjacencyRetirementScope scope,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TAdapter : struct, IGraphAdjacencyRetirementRows
     {
@@ -479,7 +480,7 @@ internal static partial class GraphAdjacencyMaintenance
             // WHY: The scope and generation rows reference each other. Their nullable ownership
             // fences must be withdrawn before either referenced population is deleted.
             var fences = await adapter
-                .WithdrawScopeFencesAsync(token)
+                .WithdrawScopeFencesAsync(cancellationToken)
                 .ConfigureAwait(false);
 
             if (fences.Present
@@ -491,7 +492,7 @@ internal static partial class GraphAdjacencyMaintenance
 
         var derivedRowsCleared = scope is not GraphAdjacencyRetirementScope.OriginalDependencies
             && await adapter
-                .TryClearDerivedRowsAsync(token)
+                .TryClearDerivedRowsAsync(cancellationToken)
                 .ConfigureAwait(false);
 
         var count = RetirementRoleCount(scope);
@@ -509,7 +510,7 @@ internal static partial class GraphAdjacencyMaintenance
                         .DeleteRoleAsync(
                             role,
                             scope is GraphAdjacencyRetirementScope.Instance,
-                            token)
+                            cancellationToken)
                         .ConfigureAwait(false);
 
                     if (!AcceptsEffectProof(evidence.Proof))
@@ -564,9 +565,7 @@ internal static partial class GraphAdjacencyMaintenance
     internal static bool AllowsOnlinePhase(
         GraphOnlineRebuildObservation state,
         GraphRebuildPhaseKind phase
-    ) =>
-        state.MatchesOperation
-        && state.IsCoherent
+    ) => state is { MatchesOperation: true, IsCoherent: true }
         && phase switch
         {
             GraphRebuildPhaseKind.Build => state.Stage is GraphOnlineRebuildStage.Capturing,

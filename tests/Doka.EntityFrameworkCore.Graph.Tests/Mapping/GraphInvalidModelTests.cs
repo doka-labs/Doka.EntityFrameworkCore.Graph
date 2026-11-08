@@ -107,6 +107,8 @@ public sealed class GraphInvalidModelTests
                 }
             })));
 
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => context.Model);
 
         Assert.True(ranAfterCapture);
@@ -193,6 +195,8 @@ public sealed class GraphInvalidModelTests
             }
         });
 
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => context.Model);
 
         Assert.Equal(
@@ -220,6 +224,8 @@ public sealed class GraphInvalidModelTests
                     .Properties<FamilyId>()
                     .HaveConversion<CapturingFamilyIdConverter>());
 
+            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             var error = Record.Exception(() => context.Model);
 
             Assert.Equal(
@@ -479,6 +485,8 @@ public sealed class GraphInvalidModelTests
                 .Intervals<EdgeWindow>(window => window.WhereSource(row => row.Enabled)))));
         });
 
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => context.Graph<RouteGraph>());
 
         if (hostDefault)

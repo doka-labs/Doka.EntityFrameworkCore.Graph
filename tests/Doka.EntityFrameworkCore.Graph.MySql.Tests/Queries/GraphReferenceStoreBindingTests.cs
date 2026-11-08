@@ -344,10 +344,13 @@ public sealed class GraphReferenceStoreBindingTests
         await context.Database.OpenConnectionAsync(cancellationToken);
 
         // WHY: Database names are identifiers, so native delimiting rather than value parameters is required.
-        var sql = "USE "
-            + context
-                .GetService<ISqlGenerationHelper>()
-                .DelimitIdentifier(secondDatabase.Name);
+        var sql = $$"""
+            USE {{
+                context
+                    .GetService<ISqlGenerationHelper>()
+                    .DelimitIdentifier(secondDatabase.Name)
+            }}
+            """;
 
         await context.Database.ExecuteSqlRawAsync(sql, cancellationToken);
         using var observation = firstDatabase.Probe.Observe();

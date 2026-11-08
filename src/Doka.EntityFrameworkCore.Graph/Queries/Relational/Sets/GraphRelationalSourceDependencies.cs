@@ -38,6 +38,8 @@ internal sealed class GraphRelationalSourceDependencies : ExpressionVisitor
         var visitor = new GraphRelationalSourceDependencies(source.Metadata.Model);
         visitor.Add(source.Metadata);
 
+        // WHY: Visit source-filter expressions directly from the indexed role description.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < source.Roles.Count; index++)
         {
             var role = source.Roles[index];
@@ -149,8 +151,7 @@ internal sealed class GraphRelationalSourceDependencies : ExpressionVisitor
                 }
             }
         }
-        else if (node.Method.IsGenericMethod
-            && node.Method.Name == nameof(DbContext.Set)
+        else if (node.Method is { IsGenericMethod: true, Name: nameof(DbContext.Set) }
             && node.Method.DeclaringType == typeof(DbContext))
         {
             var type = node

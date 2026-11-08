@@ -10,6 +10,5 @@ internal sealed partial class SqliteGraphWorkspaceDialect
     internal override string CreateCopiedResultBasisSql(
         string quotedName,
         string emptySelect
-    ) =>
-        "CREATE TEMPORARY TABLE " + quotedName + " AS " + emptySelect;
+    ) => $$"""CREATE TEMPORARY TABLE {{quotedName}} AS {{emptySelect}}""";
 }

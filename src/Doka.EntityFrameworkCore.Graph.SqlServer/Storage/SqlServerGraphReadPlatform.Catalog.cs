@@ -12,6 +12,8 @@ internal sealed partial class SqlServerGraphReadPlatform
             CancellationToken cancellationToken
         )
         {
+            // WHY: Visit the indexed mapped-entity list while proving each physical relation once.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < consumedEntities.Count; index++)
             {
                 var entity = consumedEntities[index];
@@ -30,11 +32,14 @@ internal sealed partial class SqlServerGraphReadPlatform
 
                 if (schema is not null)
                 {
-                    address = Quote(schema) + "." + address;
+                    address = $$"""{{Quote(schema)}}.{{address}}""";
                 }
 
-                const string sql = "SELECT t.is_memory_optimized, t.is_external "
-                    + "FROM sys.tables AS t WHERE t.object_id = OBJECT_ID(@address, 'U')";
+                const string sql = """
+                    SELECT t.is_memory_optimized, t.is_external
+                    FROM sys.tables AS t
+                    WHERE t.object_id = OBJECT_ID(@address, 'U')
+                    """;
 
                 await using var command = Lease.CreateCommand(sql, cancellationToken);
                 var parameter = command.CreateParameter();
@@ -70,7 +75,7 @@ internal sealed partial class SqlServerGraphReadPlatform
 
         private static string Quote(
             string identifier
-        ) => "[" + identifier.Replace("]", "]]") + "]";
+        ) => $$"""[{{identifier.Replace("]", "]]")}}]""";
 
         private static GraphQueryException UnsupportedTable() => new(
             GraphQueryFailureReason.UnsupportedCombination,

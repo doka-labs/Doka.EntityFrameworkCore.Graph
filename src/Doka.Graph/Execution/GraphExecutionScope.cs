@@ -108,22 +108,27 @@ internal sealed partial class GraphExecutionScope
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
+
+        // WHY: The additional demand token was checked above; now check the stored operation token and limits.
+        // ReSharper disable once MethodSupportsCancellation
         Checkpoint();
     }
 
     /// <summary>Checks cancellation and time without blocking a cardinally exhausted final proof check.</summary>
     internal void Checkpoint()
     {
+        // WHY: The parent checks the shared operation token; the overload adds a separate read-demand token.
+        // ReSharper disable once MethodSupportsCancellation
         _parent?.Checkpoint();
         _cancellationToken.ThrowIfCancellationRequested();
 
         if (_effectiveLimits.MaxElapsedTime is not null
-            && _timeProvider is { } clock)
+            && _timeProvider is not null)
         {
             // WHY: Cross-products preserve tick comparisons without double rounding or long overflow.
             // Unsigned subtraction admits ordinary signed timestamp wrap; the provider must remain
             // monotonic and checkpoints cannot infer elapsed time across a complete counter cycle.
-            var elapsedUnits = unchecked((ulong)(clock.GetTimestamp() - _startedTimestamp));
+            var elapsedUnits = unchecked((ulong)(_timeProvider.GetTimestamp() - _startedTimestamp));
 
             if ((Int128)elapsedUnits * TimeSpan.TicksPerSecond >= _elapsedLimitProduct)
             {
@@ -135,6 +140,8 @@ internal sealed partial class GraphExecutionScope
     /// <summary>Acquires one unit immediately before examining a concrete edge from a concrete state.</summary>
     internal void AcquireTransition()
     {
+        // WHY: This operation uses the stored execution token; there is no additional read-demand token to pass.
+        // ReSharper disable once MethodSupportsCancellation
         Checkpoint();
 
         if (!_transitions.TryAcquire(1))
@@ -142,11 +149,11 @@ internal sealed partial class GraphExecutionScope
             throw CreateBudgetExceededException(GraphBudgetKind.ExaminedTransitions);
         }
 
-        if (_parent is { } parent)
+        if (_parent is not null)
         {
             try
             {
-                parent.AcquireTransition();
+                _parent.AcquireTransition();
             }
             catch
             {
@@ -171,19 +178,22 @@ internal sealed partial class GraphExecutionScope
     )
     {
         ArgumentOutOfRangeException.ThrowIfNegative(count);
+
+        // WHY: This operation uses the stored execution token; there is no additional read-demand token to pass.
+        // ReSharper disable once MethodSupportsCancellation
         Checkpoint();
 
-        if (_parent is { } parent)
+        if (_parent is not null)
         {
-            RetainInParent(parent, count, role);
+            RetainInParent(_parent, count, role);
 
             return;
         }
 
-        if (Observations is { } observations)
+        if (Observations is not null)
         {
             // WHY: Locking only after CAS would let concurrent ledger events reverse their real counter order.
-            lock (observations.Gate)
+            lock (Observations.Gate)
             {
                 if (!_retained.TryAcquire(count, out var observedRetained))
                 {
@@ -195,7 +205,7 @@ internal sealed partial class GraphExecutionScope
                     ObserveRetainedPeak(observedAcquired);
                 }
 
-                observations.Acquired(count, role, observedRetained);
+                Observations.Acquired(count, role, observedRetained);
             }
 
             return;
@@ -248,6 +258,8 @@ internal sealed partial class GraphExecutionScope
     {
         long total = 0;
 
+        // WHY: Validate and sum all releases with checked arithmetic before changing retained ownership.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < releases.Length; index++)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(releases[index].Count);
@@ -262,17 +274,17 @@ internal sealed partial class GraphExecutionScope
             return;
         }
 
-        if (Observations is not { } observations)
+        if (Observations is null)
         {
             _retained.Release(total);
 
             return;
         }
 
-        lock (observations.Gate)
+        lock (Observations.Gate)
         {
             _retained.Release(total);
-            observations.ReleasedMany(releases, total, _retained.Consumed);
+            Observations.ReleasedMany(releases, total, _retained.Consumed);
         }
     }
 
@@ -292,7 +304,7 @@ internal sealed partial class GraphExecutionScope
     internal bool IsOwnedBudgetFailure(
         GraphBudgetExceededException failure
     ) => ReferenceEquals(this, failure.ExecutionOwner)
-        || (failure.ExecutionOwner is GraphExecutionScope owner && SharesExecution(owner));
+        || (failure.ExecutionOwner is { } owner && SharesExecution(owner));
 
     /// <summary>Allows an optional stop only for this execution's forward budget failure.</summary>
     /// <remarks>Known cleanup origin survives relaying the original exception as a later read failure.</remarks>

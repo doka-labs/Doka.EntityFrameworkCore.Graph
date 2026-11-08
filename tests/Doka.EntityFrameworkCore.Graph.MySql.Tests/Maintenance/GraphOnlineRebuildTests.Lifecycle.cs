@@ -10,6 +10,8 @@ public sealed partial class GraphOnlineRebuildTests
             var cases = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, false);
@@ -29,13 +31,13 @@ public sealed partial class GraphOnlineRebuildTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, "both", named, false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, "both", named, false, cancellationToken);
 
         // Act
         var result = named
-            ? await LifecycleAsync(database, NamedScope, true, token)
-            : await LifecycleAsync(database, SimpleScope, false, token);
+            ? await LifecycleAsync(database, NamedScope, true, cancellationToken)
+            : await LifecycleAsync(database, SimpleScope, false, cancellationToken);
 
         _output.WriteLine(
             "ONLINE_REBUILD_LIFECYCLE "
@@ -94,12 +96,12 @@ public sealed partial class GraphOnlineRebuildTests
         NativeDatabase database,
         Func<NativeContext, long, GraphScope<long, string, TEdgeKey>> scope,
         bool named,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TEdgeKey : notnull
     {
         await using var caller = database.CreateContext();
-        await caller.Database.OpenConnectionAsync(token);
+        await caller.Database.OpenConnectionAsync(cancellationToken);
         var mapRoles = scope(caller, 7L)
             .Maintenance()
             .Binding
@@ -108,55 +110,55 @@ public sealed partial class GraphOnlineRebuildTests
             .Count(table => table.Role is GraphAdjacencyTableRole.CompactNode
                 or GraphAdjacencyTableRole.CompactOriginal);
 
-        var headers = new List<OnlineHeader> { await ReadOnlineHeaderAsync(caller, token) };
-        var valid = new List<bool> { await ValidateLifecycleAsync(database, scope, token) };
+        var headers = new List<OnlineHeader> { await ReadOnlineHeaderAsync(caller, cancellationToken) };
+        var valid = new List<bool> { await ValidateLifecycleAsync(database, scope, cancellationToken) };
 
         await scope(caller, 7L)
             .Maintenance()
             .RebuildOnlineAsync(
-                (phase, cancellation) => ExecuteAsync(database, scope, phase, cancellation),
-                token);
+                (phase, callbackCancellationToken) => ExecuteAsync(database, scope, phase, callbackCancellationToken),
+                cancellationToken);
 
-        headers.Add(await ReadOnlineHeaderAsync(caller, token));
-        valid.Add(await ValidateLifecycleAsync(database, scope, token));
+        headers.Add(await ReadOnlineHeaderAsync(caller, cancellationToken));
+        valid.Add(await ValidateLifecycleAsync(database, scope, cancellationToken));
         GraphRemoveOutcome removed;
 
         await using (var writer = database.CreateContext())
         await using (var transaction = await writer.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token))
+            cancellationToken))
         {
             removed = named
                 ? (await NamedScope(writer, 7L)
                     .Mutations()
                     .Edge(s_removedOriginal)
-                    .RemoveAsync(token)).Outcome
+                    .RemoveAsync(cancellationToken)).Outcome
                 : (await SimpleScope(writer, 7L)
                     .Mutations()
                     .Edge("first", "second", EdgeKind.Directed)
-                    .RemoveAsync(token)).Outcome;
+                    .RemoveAsync(cancellationToken)).Outcome;
 
-            await transaction.CommitAsync(token);
+            await transaction.CommitAsync(cancellationToken);
         }
 
         await scope(caller, 7L)
             .Maintenance()
             .RebuildOnlineAsync(
-                (phase, cancellation) => ExecuteAsync(database, scope, phase, cancellation),
-                token);
+                (phase, callbackCancellationToken) => ExecuteAsync(database, scope, phase, callbackCancellationToken),
+                cancellationToken);
 
-        headers.Add(await ReadOnlineHeaderAsync(caller, token));
-        valid.Add(await ValidateLifecycleAsync(database, scope, token));
+        headers.Add(await ReadOnlineHeaderAsync(caller, cancellationToken));
+        valid.Add(await ValidateLifecycleAsync(database, scope, cancellationToken));
         int saved;
 
         await using (var writer = database.CreateContext())
         await using (var transaction = await writer.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token))
+            cancellationToken))
         {
             var changed = await writer
                 .Set<MaintenanceFixture.Original>()
-                .SingleAsync(row => row.StorageId == s_changedOriginal, token);
+                .SingleAsync(row => row.StorageId == s_changedOriginal, cancellationToken);
 
             changed.To = "lonely";
             writer.Add(
@@ -170,37 +172,38 @@ public sealed partial class GraphOnlineRebuildTests
                     Enabled = true,
                 });
 
-            saved = await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync, token);
-            await transaction.CommitAsync(token);
+            saved = await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
 
         await using (var host = database.CreateContext())
-        await using (var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token))
+        await using (var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken))
         {
             await scope(host, 7L)
                 .Maintenance()
-                .RebuildAsync(token);
+                .RebuildAsync(cancellationToken);
 
-            await transaction.CommitAsync(token);
+            await transaction.CommitAsync(cancellationToken);
         }
 
-        headers.Add(await ReadOnlineHeaderAsync(caller, token));
-        valid.Add(await ValidateLifecycleAsync(database, scope, token));
+        headers.Add(await ReadOnlineHeaderAsync(caller, cancellationToken));
+        valid.Add(await ValidateLifecycleAsync(database, scope, cancellationToken));
         var liveRead = false;
         var finalNode = new Guid("ffffffff-ffff-ffff-ffff-ffffffffffff");
         await scope(caller, 7L)
             .Maintenance()
             .RebuildOnlineAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
-                    await ExecuteAsync(database, scope, phase, cancellation);
+                    await ExecuteAsync(database, scope, phase, callbackCancellationToken);
 
                     if (phase.Kind is GraphRebuildPhaseKind.PrepareCapture)
                     {
                         await using var writer = database.CreateContext();
                         await using var transaction = await writer.Database.BeginTransactionAsync(
                             IsolationLevel.RepeatableRead,
-                            cancellation);
+                            callbackCancellationToken);
 
                         writer.Add(
                             new MaintenanceFixture.Node
@@ -212,31 +215,33 @@ public sealed partial class GraphOnlineRebuildTests
                                 Payload = "ok",
                             });
 
-                        await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync, cancellation);
-                        await transaction.CommitAsync(cancellation);
-                        liveRead = await ReadPairAsync(database, scope, "first", "isolate", cancellation);
+                        await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync, callbackCancellationToken);
+                        await transaction.CommitAsync(callbackCancellationToken);
+                        liveRead = await ReadPairAsync(database, scope, "first", "isolate", callbackCancellationToken);
                     }
                 },
-                token);
+                cancellationToken);
 
-        headers.Add(await ReadOnlineHeaderAsync(caller, token));
-        valid.Add(await ValidateLifecycleAsync(database, scope, token));
+        headers.Add(await ReadOnlineHeaderAsync(caller, cancellationToken));
+        valid.Add(await ValidateLifecycleAsync(database, scope, cancellationToken));
         await using var inspection = database.CreateContext();
-        await using var read = await inspection.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var read =
+            await inspection.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var final = scope(inspection, 7L);
-        var oldPair = await final.CanReachAsync("first", "second", token);
-        var newPair = await final.CanReachAsync("first", "isolate", token);
+        var oldPair = await final.CanReachAsync("first", "second", cancellationToken);
+        var newPair = await final.CanReachAsync("first", "isolate", cancellationToken);
         var path = await final
             .PathsBetween("first", "isolate")
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
-        var finalNodePresent = await final.ContainsNodeAsync("after-rebuild", token);
+        var finalNodePresent = await final.ContainsNodeAsync("after-rebuild", cancellationToken);
         var changedTarget = await inspection
             .Set<MaintenanceFixture.Original>()
             .AsNoTracking()
             .Where(row => row.StorageId == s_changedOriginal)
             .Select(row => row.To)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         return new LifecycleResult(
             headers.ToArray(),
@@ -255,22 +260,24 @@ public sealed partial class GraphOnlineRebuildTests
     private static async Task<bool> ValidateLifecycleAsync<TEdgeKey>(
         NativeDatabase database,
         Func<NativeContext, long, GraphScope<long, string, TEdgeKey>> scope,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TEdgeKey : notnull
     {
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var report = await scope(host, 7L)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         return report.IsValid;
     }
 
     private static async Task<OnlineHeader> ReadOnlineHeaderAsync(
         NativeContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = host
@@ -278,12 +285,17 @@ public sealed partial class GraphOnlineRebuildTests
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "SELECT `ActiveGeneration`,`TargetGeneration`,`OnlineToken`,`OnlineGeneration`,"
-            + "`OnlinePreviousGeneration`,`OnlinePhase`,`OnlineRevision` FROM `Maint_Scope` WHERE `S0` = 7";
+        command.CommandText = """
+        SELECT
+        `ActiveGeneration`,`TargetGeneration`,`OnlineToken`,`OnlineGeneration`,`OnlinePreviousGeneration`,
+        `OnlinePhase`,`OnlineRevision`
+        FROM `Maint_Scope`
+        WHERE `S0` = 7
+        """;
 
-        await using var reader = await command.ExecuteReaderAsync(token);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
-        if (!await reader.ReadAsync(token))
+        if (!await reader.ReadAsync(cancellationToken))
         {
             throw new InvalidOperationException("The qualified lifecycle scope must retain its current header.");
         }

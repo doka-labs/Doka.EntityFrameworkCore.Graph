@@ -25,15 +25,15 @@ public sealed class DynamicReachabilityProcessStudyTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             NativeStudyModel.ConfigureScalar,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, token);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         var study = new NativeDynamicReachabilityStudy(context, (StudyReachabilityStrategy)strategy);
         bool before;
@@ -42,16 +42,16 @@ public sealed class DynamicReachabilityProcessStudyTests
         // Act
         await using (var initial = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token))
+            cancellationToken))
         {
-            before = await study.ReachableAsync(1, 2, token);
-            await initial.RollbackAsync(token);
+            before = await study.ReachableAsync(1, 2, cancellationToken);
+            await initial.RollbackAsync(cancellationToken);
         }
 
         using var child = Start(context, "lost-ack");
         try
         {
-            await child.WaitForExitAsync(token);
+            await child.WaitForExitAsync(cancellationToken);
         }
         finally
         {
@@ -64,9 +64,9 @@ public sealed class DynamicReachabilityProcessStudyTests
 
         await using (var reopened = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token))
+            cancellationToken))
         {
-            after = await study.ReachableAsync(1, 2, token);
+            after = await study.ReachableAsync(1, 2, cancellationToken);
         }
 
         // Assert
@@ -86,15 +86,15 @@ public sealed class DynamicReachabilityProcessStudyTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             NativeStudyModel.ConfigureScalar,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, token);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         using var child = Start(context, "crash-before-commit");
         string? ready;
@@ -103,9 +103,9 @@ public sealed class DynamicReachabilityProcessStudyTests
         // Act
         try
         {
-            ready = await child.StandardOutput.ReadLineAsync(token);
+            ready = await child.StandardOutput.ReadLineAsync(cancellationToken);
             child.Kill(true);
-            await child.WaitForExitAsync(token);
+            await child.WaitForExitAsync(cancellationToken);
         }
         finally
         {
@@ -118,21 +118,21 @@ public sealed class DynamicReachabilityProcessStudyTests
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var restarted = new NativeDynamicReachabilityStudy(context, (StudyReachabilityStrategy)strategy);
-        reached = await restarted.ReachableAsync(1, 2, token);
+        reached = await restarted.ReachableAsync(1, 2, cancellationToken);
         var count = await context
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var replacement = await context
             .Graph<NativeDirectedGraph>()
             .InGraph(7L)
             .Mutations()
-            .AddEdgeAsync(1, 2, token);
+            .AddEdgeAsync(1, 2, cancellationToken);
 
-        await transaction.RollbackAsync(token);
+        await transaction.RollbackAsync(cancellationToken);
 
         // Assert
         Assert.Equal("uncommitted-ready", ready);
@@ -170,7 +170,7 @@ public sealed class DynamicReachabilityProcessStudyTests
 
     private static async Task SeedAsync(
         NativeDatabase database,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var context = database.CreateContext();
@@ -187,6 +187,6 @@ public sealed class DynamicReachabilityProcessStudyTests
                 Id = 2,
             });
 
-        await context.SaveChangesAsync(token);
+        await context.SaveChangesAsync(cancellationToken);
     }
 }

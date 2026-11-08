@@ -21,6 +21,8 @@ internal sealed class GraphReadSourceFixture<TNodeKey> : IGraphReadSource<string
         _nodes = new Dictionary<TNodeKey, GraphNodeInspection<TNodeKey>>(NodeComparer);
         _edges = edges;
 
+        // WHY: Read the indexed node input directly while constructing canonical fixture identities.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < nodes.Count; index++)
         {
             _nodes.Add(nodes[index], new GraphNodeInspection<TNodeKey>(nodes[index]));

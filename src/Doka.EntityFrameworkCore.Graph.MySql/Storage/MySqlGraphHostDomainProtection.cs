@@ -61,9 +61,9 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
                 .ReleaseFeatures(failure);
         }
 
-        for (var index = 0; index < _witnesses.Length; index++)
+        foreach (var witness in _witnesses)
         {
-            _witnesses[index]
+            witness
                 .Release();
         }
 
@@ -78,8 +78,7 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
         MySqlGraphMutationScope frame,
         DomainRequest request,
         CancellationToken cancellationToken
-    ) =>
-        OwnerAbsence.TryAcquireAsync(frame, request, cancellationToken);
+    ) => OwnerAbsence.TryAcquireAsync(frame, request, cancellationToken);
 
     /// <summary>Protects actual declared ranges and captures distinct ordinary/current proof observations.</summary>
     internal static async ValueTask<MySqlGraphHostDomainProtection> AcquireAsync(
@@ -111,6 +110,9 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
             bindings[index] = request.Binding;
             reserved = checked(reserved + 1 + request.Addresses.Count);
 
+            // WHY: Check every requested source kind for auxiliary addressing before selecting the domain
+            // acquisition path.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var address = 0; address < request.Addresses.Count; address++)
             {
                 auxiliaryAddresses |= GraphSourceScope.IsAuxiliary(request.Addresses[address].Source.Kind);
@@ -166,6 +168,9 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
                     .ProtectFeaturesAsync(frame, cancellationToken)
                     .ConfigureAwait(false);
 
+                // WHY: AcquireAsync walks domain.Ranges in stored order, completing each native operation before
+                // advancing.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var range = 0; range < domain.Ranges.Count; range++)
                 {
                     await domain
@@ -252,9 +257,9 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
 
         _frame.Validate(_frame.Execution.CancellationToken);
 
-        for (var index = 0; index < _witnesses.Length; index++)
+        foreach (var witness in _witnesses)
         {
-            _frame.RequireHostBinding(_witnesses[index].Request.Binding);
+            _frame.RequireHostBinding(witness.Request.Binding);
         }
     }
 
@@ -263,24 +268,21 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
         DomainWitness captured,
         IReadOnlyList<SourceAddress> addresses,
         CancellationToken cancellationToken
-    ) =>
-        ParticipationPage.ReadAsync(this, captured, addresses, cancellationToken);
+    ) => ParticipationPage.ReadAsync(this, captured, addresses, cancellationToken);
 
     /// <summary>Observes one authentic operation source under its complete original proof-header union.</summary>
     internal ValueTask<ParticipationPage> ObserveParticipationAsync(
         MySqlGraphNativeProofGuard.SourceRead read,
         IReadOnlyList<SourceAddress> addresses,
         CancellationToken cancellationToken
-    ) =>
-        ParticipationPage.ReadAsync(this, read, addresses, cancellationToken);
+    ) => ParticipationPage.ReadAsync(this, read, addresses, cancellationToken);
 
     /// <summary>Observes finite canonical Host principals under their original captured proof union.</summary>
     internal ValueTask<ParticipationPage> ObserveCanonicalPrincipalAsync(
         MySqlGraphNativeProofGuard.CanonicalPrincipalProof proof,
         IReadOnlyList<SourceAddress> addresses,
         CancellationToken cancellationToken
-    ) =>
-        ParticipationPage.ReadAsync(this, proof, addresses, cancellationToken);
+    ) => ParticipationPage.ReadAsync(this, proof, addresses, cancellationToken);
 
     private void RequireCaptured(
         DomainWitness captured
@@ -299,7 +301,7 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
         MySqlGraphMutationScope frame,
         MySqlGraphMutationBoundary boundary,
         MySqlGraphMutationWitness witness,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         _invalidated = true;
@@ -309,13 +311,13 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
             return ValueTask.FromResult(MySqlGraphHostProtectionRollback.Unverified);
         }
 
-        for (var index = 0; index < _witnesses.Length; index++)
+        foreach (var capturedWitness in _witnesses)
         {
-            _witnesses[index]
+            capturedWitness
                 .Release();
         }
 
-        return ReconcileOwnerLocksAsync(_frame, frame, boundary, witness, cleanupToken);
+        return ReconcileOwnerLocksAsync(_frame, frame, boundary, witness, cleanupCancellationToken);
     }
 
     private static ValueTask<MySqlGraphHostProtectionRollback> ReconcileOwnerLocksAsync(
@@ -323,10 +325,10 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
         MySqlGraphMutationScope frame,
         MySqlGraphMutationBoundary boundary,
         MySqlGraphMutationWitness witness,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
-        cleanupToken.ThrowIfCancellationRequested();
+        cleanupCancellationToken.ThrowIfCancellationRequested();
 
         if (!ReferenceEquals(frame, original)
             || !ReferenceEquals(boundary, original.Boundary)
@@ -343,7 +345,7 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
 
         // WHY: A genuine completed table read established the marker AFTER native participation.
         // Marker flags and an active SQL wrapper alone cannot prove an InnoDB prefix survived rollback.
-        var retained = witness.Active && witness.AddressFailure is null;
+        var retained = witness is { Active: true, AddressFailure: null };
 
         return ValueTask.FromResult(
             retained
@@ -354,14 +356,12 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
     private static bool Covers(
         GraphHostReadProofDescriptor proof,
         GraphSourceDescriptor source
-    ) =>
-        ReferenceEquals(proof.OwnerSource, source) || proof.SourcePaths.Contains(source.Path, StringComparer.Ordinal);
+    ) => ReferenceEquals(proof.OwnerSource, source) || proof.SourcePaths.Contains(source.Path, StringComparer.Ordinal);
 
     private static object? Snapshot(
         IProperty property,
         object? value
-    ) =>
-        MySqlGraphHostProofStore.Snapshot(property, value);
+    ) => MySqlGraphHostProofStore.Snapshot(property, value);
 
     private static async ValueTask RequireColumnsAsync(
         MySqlGraphMutationScope frame,
@@ -376,6 +376,8 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
         var selected = new HashSet<(IProperty Property, GraphNativePropertyFacts Facts)>();
         var proofs = new HashSet<GraphHostReadProofDescriptor>(ReferenceEqualityComparer.Instance);
 
+        // WHY: RequireColumnsAsync checks domains in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < domains.Count; index++)
         {
             var domain = domains[index];
@@ -393,6 +395,8 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
                 continue;
             }
 
+            // WHY: Collect range columns in proof declaration order before checking their native inventory.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var range = 0; range < domain.Ranges.Count; range++)
             {
                 AddRange(domain.Ranges[range]);
@@ -425,6 +429,9 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
                 var declaration = domain.Request.Proof.Dependencies[dependency];
                 var range = domain.Ranges[domain.Request.Proof.SourcePaths.Count + dependency];
 
+                // WHY: Include declared enum and set write properties in this proof domain's native column
+                // requirements.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var property = 0; property < declaration.WriteProperties.Count; property++)
                 {
                     var selectedProperty = declaration.WriteProperties[property].Metadata;
@@ -478,11 +485,17 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
                 MySqlGraphHostProofStore.Range range
             )
             {
-                foreach (var property in range.ScopeProperties)
+                // WHY: Add captured scope properties to native requirements before the physical locator properties.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var propertyIndex = 0; propertyIndex < range.ScopeProperties.Count; propertyIndex++)
                 {
+                    var property = range.ScopeProperties[propertyIndex];
+
                     Add(range, property);
                 }
 
+                // WHY: Add physical locator columns in their declared key order to this range's requirements.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var locator = 0; locator < range.Locator.Count; locator++)
                 {
                     Add(range, range.Locator[locator]);
@@ -532,6 +545,8 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
                 cancellationToken)
             .ConfigureAwait(false);
 
+        // WHY: RequireColumnsAsync checks requirements in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < requirements.Count; index++)
         {
             var requirement = requirements[index];
@@ -552,8 +567,7 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     /// <summary>Retains native selected-owner presence until the original frame ends or reconciles rollback.</summary>
     internal sealed class OwnerAbsence : IDisposable
@@ -639,8 +653,7 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
 
                 frame.Validate(cancellationToken);
 
-                if (presence.Version
-                    && presence.Incarnation)
+                if (presence is { Version: true, Incarnation: true })
                 {
                     return null;
                 }
@@ -743,7 +756,7 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
             MySqlGraphMutationScope frame,
             MySqlGraphMutationBoundary boundary,
             MySqlGraphMutationWitness witness,
-            CancellationToken cleanupToken
+            CancellationToken cleanupCancellationToken
         )
         {
             _invalidated = true;
@@ -753,7 +766,7 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
                 return ValueTask.FromResult(MySqlGraphHostProtectionRollback.Unverified);
             }
 
-            return ReconcileOwnerLocksAsync(_frame, frame, boundary, witness, cleanupToken);
+            return ReconcileOwnerLocksAsync(_frame, frame, boundary, witness, cleanupCancellationToken);
         }
 
         private readonly record struct OwnerPresence(
@@ -832,8 +845,7 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
             DomainWitness captured,
             IReadOnlyList<SourceAddress> addresses,
             CancellationToken cancellationToken
-        ) =>
-            ReadCoreAsync(owner, captured, null, addresses, cancellationToken);
+        ) => ReadCoreAsync(owner, captured, null, addresses, cancellationToken);
 
         /// <summary>Borrows the actual source-read owner's native-selected original proof union.</summary>
         internal static ValueTask<ParticipationPage> ReadAsync(
@@ -935,6 +947,8 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
 
                     var chain = GraphSourceScope.Resolve(read.Binding.Descriptor, read.Source);
 
+                    // WHY: ReadCoreAsync checks chain in stored order and stops at the first invalid coordinate.
+                    // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
                     for (var level = 0; level < chain.Count; level++)
                     {
                         if (!union.Any(baseline => Covers(baseline.Request.Proof, chain[level])))
@@ -1036,9 +1050,9 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
 
             if (_union is not null)
             {
-                for (var header = 0; header < _union.Length; header++)
+                foreach (var headerItem in _union)
                 {
-                    _owner.RequireCaptured(_union[header]);
+                    _owner.RequireCaptured(headerItem);
                 }
             }
 
@@ -1092,6 +1106,8 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
                 throw new ArgumentException("The Host domain must use its actual definition, proof and typed key.");
             }
 
+            // WHY: Validate checks Addresses in stored order and stops at the first invalid coordinate.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < Addresses.Count; index++)
             {
                 var address = Addresses[index];
@@ -1311,11 +1327,10 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
         internal async ValueTask ProtectFeaturesAsync(
             MySqlGraphMutationScope frame,
             CancellationToken cancellationToken
-        ) =>
-            Features = await Request
-                .Storage
-                .ProtectFeaturesAsync(frame, cancellationToken)
-                .ConfigureAwait(false);
+        ) => Features = await Request
+            .Storage
+            .ProtectFeaturesAsync(frame, cancellationToken)
+            .ConfigureAwait(false);
 
         internal Exception? ReleaseFeatures(
             Exception? failure
@@ -1343,15 +1358,14 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
         internal DomainWitness Witness(
             MySqlGraphMutationScope frame,
             object?[] baseline
-        ) =>
-            new(
-                frame,
-                Request,
-                Version.Property,
-                Incarnation.Property,
-                baseline,
-                _version ?? throw Invariant("The protected current version is absent."),
-                _incarnation ?? throw Invariant("The protected current incarnation is absent."));
+        ) => new(
+            frame,
+            Request,
+            Version.Property,
+            Incarnation.Property,
+            baseline,
+            _version ?? throw Invariant("The protected current version is absent."),
+            _incarnation ?? throw Invariant("The protected current incarnation is absent."));
 
         internal async ValueTask<IReadOnlyList<SnapshotAnchor>> SelectAnchorsAsync(
             MySqlGraphMutationScope frame,
@@ -1361,10 +1375,14 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
         {
             var required = new HashSet<GraphSourceDescriptor>(ReferenceEqualityComparer.Instance);
 
+            // WHY: SelectAnchorsAsync appends Request.Addresses entries directly in their existing traversal order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < Request.Addresses.Count; index++)
             {
                 var chain = GraphSourceScope.Resolve(Request.Binding.Descriptor, Request.Addresses[index].Source);
 
+                // WHY: SelectAnchorsAsync appends chain entries directly in their existing traversal order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var level = 0; level < chain.Count; level++)
                 {
                     required.Add(chain[level]);
@@ -1375,6 +1393,9 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
 
             var selected = new List<SnapshotAnchor>();
 
+            // WHY: SelectAnchorsAsync walks domains in stored order, completing each native operation before
+            // advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < domains.Count; index++)
             {
                 var domain = domains[index];
@@ -1396,6 +1417,8 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
                 }
             }
 
+            // WHY: Check every required source against the selected closed proof anchors before returning them.
+            // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
             foreach (var source in required)
             {
                 if (!selected.Any(anchor => Covers(anchor.Domain.Request.Proof, source)))
@@ -1420,8 +1443,7 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
         internal ValueTask<object?[]> ReadSnapshotAsync(
             MySqlGraphMutationScope frame,
             CancellationToken cancellationToken
-        ) =>
-            ReadSnapshotAsync(frame, Request.Addresses, null, cancellationToken);
+        ) => ReadSnapshotAsync(frame, Request.Addresses, null, cancellationToken);
 
         internal async ValueTask<object?[]> ReadSnapshotAsync(
             MySqlGraphMutationScope frame,
@@ -1793,6 +1815,8 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
 
             if (anchors is not null)
             {
+                // WHY: BuildAnchored folds anchors operands into the native expression tree in their current order.
+                // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
                 for (var index = 0; index < anchors.Count; index++)
                 {
                     var anchor = anchors[index];
@@ -1822,18 +1846,16 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
         private static IQueryable HeaderRoot(
             MySqlGraphHostProofStore.Component component,
             object? value
-        ) =>
-            MySqlGraphSourceQuery.Addresses(
-                component.SnapshotRoot,
-                [component.Property],
-                [new MySqlGraphCandidate([Snapshot(component.Property, value)])]);
+        ) => MySqlGraphSourceQuery.Addresses(
+            component.SnapshotRoot,
+            [component.Property],
+            [new MySqlGraphCandidate([Snapshot(component.Property, value)])]);
 
         private static Expression FirstValue(
             IQueryable root,
             ParameterExpression row,
             Expression value
-        ) =>
-            MySqlGraphSourceQuery.First(root, Expression.Lambda(Expression.Convert(value, typeof(object)), row));
+        ) => MySqlGraphSourceQuery.First(root, Expression.Lambda(Expression.Convert(value, typeof(object)), row));
 
         private static MySqlGraphNativeReadDependency.RowInputs? NativeBatch(
             MySqlGraphMutationScope frame,

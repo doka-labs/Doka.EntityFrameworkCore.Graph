@@ -23,8 +23,13 @@ public sealed class GraphSetLookupTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var domain in new[]
                     {
                         "long",
@@ -50,8 +55,13 @@ public sealed class GraphSetLookupTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var drift in new[]
                     {
                         "missing",
@@ -85,7 +95,7 @@ public sealed class GraphSetLookupTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var graph = domain switch
         {
             "long" => typeof(NativeDirectedGraph),
@@ -102,37 +112,40 @@ public sealed class GraphSetLookupTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var binding = GraphBinding.Create(context, graph);
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 10000 }, token);
-        await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 10000 }, cancellationToken);
+
+        await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
         object graphKey = domain == "composite"
             ? new NativeScopeKey(1, 7)
             : 7L;
 
         await using var tables = new MySqlGraphSetTable(session, graphKey);
         var reference = domain is "wide" or "unbounded";
-        string[] tuple = domain == "composite"
-            ? ["K0", "K1"]
-            : reference
-                ? ["O0", "K0"]
-                : ["K0"];
+        string[] tuple = true switch
+        {
+            _ when domain == "composite" => ["K0", "K1"],
+            _ when reference => ["O0", "K0"],
+            _ => ["K0"],
+        };
 
         var values = Values(domain);
         using var observation = database.Probe.Observe();
 
         // Act
-        var address = await tables.CreateLookupAsync([tuple], token);
-        await tables.AppendAsync(address, tuple, values, token);
-        var indexes = await RowsAsync(context, "SHOW INDEX FROM " + address, [], token);
+        var address = await tables.CreateLookupAsync([tuple], cancellationToken);
+        await tables.AppendAsync(address, tuple, values, cancellationToken);
+        var indexes = await RowsAsync(context, $$"""SHOW INDEX FROM {{address}}""", [], cancellationToken);
         var parameters = tables
-            .ReadParameters(address, token)
+            .ReadParameters(address, cancellationToken)
             .ToList();
 
         var predicate = new List<string>();
@@ -147,36 +160,41 @@ public sealed class GraphSetLookupTests
                     values[0][index],
                     false));
 
-            predicate.Add("`lookup`." + tables.Quote(tuple[index]) + " = @" + name);
+            predicate.Add($$"""`lookup`.{{tables.Quote(tuple[index])}} = @{{name}}""");
         }
 
-        var select = "SELECT `Sequence` FROM ("
-            + tables.RelationSql(address)
-            + ") AS `lookup` WHERE "
-            + string.Join(" AND ", predicate);
+        var select = $$"""
+            SELECT `Sequence` FROM ({{tables.RelationSql(address)}}) AS `lookup`
+            WHERE {{string.Join(" AND ", predicate)}}
+            """;
 
-        var plan = await RowsAsync(context, MySqlExplainFacts.TraditionalPrefix(context) + select, parameters, token);
-        var matching = await RowsAsync(context, select, parameters, token);
+        var plan = await RowsAsync(context,
+            $$"""
+            {{MySqlExplainFacts.TraditionalPrefix(context)}}{{select}}
+            """,
+            parameters,
+            cancellationToken);
+
+        var matching = await RowsAsync(context, select, parameters, cancellationToken);
         var distinct = await RowsAsync(
             context,
-            "SELECT COUNT(*) AS `Count` FROM (SELECT "
-            + string.Join(", ", tuple.Select(tables.Quote))
-            + " FROM ("
-            + tables.RelationSql(address)
-            + ") AS `stored` GROUP BY "
-            + string.Join(", ", tuple.Select(tables.Quote))
-            + ") AS `distinctKeys`",
-            tables.ReadParameters(address, token),
-            token);
+            $$"""
+            SELECT COUNT(*) AS `Count` FROM (SELECT {{string.Join(", ", tuple.Select(tables.Quote))}}
+            FROM ({{tables.RelationSql(address)}}) AS `stored`
+            GROUP BY {{string.Join(", ", tuple.Select(tables.Quote))}}) AS `distinctKeys`
+            """,
+            tables.ReadParameters(address, cancellationToken),
+            cancellationToken);
 
         var echo = reference
             ? await RowsAsync(
                 context,
-                "SELECT HEX(`O0`) AS `Origin`,HEX(`K0`) AS `Key` FROM ("
-                + tables.RelationSql(address)
-                + ") AS `stored` ORDER BY `Sequence`",
-                tables.ReadParameters(address, token),
-                token)
+                $$"""
+                SELECT HEX(`O0`) AS `Origin`,HEX(`K0`) AS `Key`
+                FROM ({{tables.RelationSql(address)}}) AS `stored` ORDER BY `Sequence`
+                """,
+                tables.ReadParameters(address, cancellationToken),
+                cancellationToken)
             : [];
 
         var creates = database
@@ -307,19 +325,19 @@ public sealed class GraphSetLookupTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<NativeDirectedGraph>()
@@ -333,7 +351,7 @@ public sealed class GraphSetLookupTests
             .ReachableFrom(1)
             .SelectConnections()
             .OrderBy(connection => connection.Node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var creates = database
             .Probe
@@ -370,7 +388,7 @@ public sealed class GraphSetLookupTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -379,42 +397,42 @@ public sealed class GraphSetLookupTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphNativeIdentityTests.SeedCompositeAsync(database, token);
+        await GraphNativeIdentityTests.SeedCompositeAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         var change = drift switch
         {
             "missing" => "DROP INDEX `DokaLookup0`",
             "prefix" => "DROP INDEX `DokaLookup0`, ADD KEY `DokaLookup0` (`K0`,`K1`(8))",
             "unique" => "DROP INDEX `DokaLookup0`, ADD UNIQUE KEY `DokaLookup0` (`K0`,`K1`)",
-            "hidden" => "ALTER INDEX `DokaLookup0` "
-                + (database.Target.IsMariaDb
-                    ? "IGNORED"
-                    : "INVISIBLE"),
+            "hidden" => $$"""
+                ALTER INDEX `DokaLookup0` {{(database.Target.IsMariaDb ? "IGNORED" : "INVISIBLE")}}
+                """,
             _ => "ADD KEY `UndeclaredResultLookup` (`Direct`)",
         };
 
-        await context.Database.OpenConnectionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
 
         await using (var command = context
             .Database
             .GetDbConnection()
             .CreateCommand())
         {
-            command.CommandText = "ALTER TABLE "
-                + context
-                    .GetService<ISqlGenerationHelper>()
-                    .DelimitIdentifier("LookupResultVisited")
-                + " "
-                + change;
+            command.CommandText = $$"""
+                ALTER TABLE {{
+                    context
+                        .GetService<ISqlGenerationHelper>()
+                        .DelimitIdentifier("LookupResultVisited")
+                }} {{change}}
+                """;
 
-            await command.ExecuteNonQueryAsync(token);
+            await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<NativeCompositeGraph>()
@@ -424,7 +442,7 @@ public sealed class GraphSetLookupTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var failure = await Assert.ThrowsAsync<GraphQueryException>(() => scope.Nodes.ToListAsync(token));
+        var failure = await Assert.ThrowsAsync<GraphQueryException>(() => scope.Nodes.ToListAsync(cancellationToken));
 
         // Assert
         Assert.Equal(GraphQueryFailureReason.UnsupportedCombination, failure.Reason);
@@ -564,7 +582,7 @@ public sealed class GraphSetLookupTests
         NativeContext context,
         string sql,
         IReadOnlyList<MySqlGraphParameter> parameters,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = context
@@ -575,16 +593,19 @@ public sealed class GraphSetLookupTests
         command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
         command.CommandText = sql;
 
-        foreach (var parameter in parameters)
+        // WHY: Bind the supplied lookup parameters in their declared order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var parameterIndex = 0; parameterIndex < parameters.Count; parameterIndex++)
         {
+            var parameter = parameters[parameterIndex];
             command.Parameters.Add(MySqlGraphCommand.BindNativeParameter(command, parameter));
         }
 
-        await using var reader = await command.ExecuteReaderAsync(token);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var native = Assert.IsType<MySqlDataReader>(reader);
         var rows = new List<Dictionary<string, object?>>();
 
-        while (await native.ReadAsync(token))
+        while (await native.ReadAsync(cancellationToken))
         {
             var row = new Dictionary<string, object?>(StringComparer.Ordinal);
 
@@ -600,7 +621,7 @@ public sealed class GraphSetLookupTests
             rows.Add(row);
         }
 
-        Assert.False(await native.NextResultAsync(token));
+        Assert.False(await native.NextResultAsync(cancellationToken));
 
         return rows;
     }

@@ -6,11 +6,13 @@ internal static class GraphRelationalMutationRows
     internal static async ValueTask RequireInstanceAsync(
         GraphRelationalMutationStore store,
         object graphKey,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var mapped = false;
 
+        // WHY: Keep ordered index access to check configured instance sources in their frozen order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < store.Binding.Descriptor.Sources.Count; index++)
         {
             var source = store.Binding.Descriptor.Sources[index];
@@ -29,8 +31,13 @@ internal static class GraphRelationalMutationRows
                     null,
                     null,
                     null,
-                    token,
+                    cancellationToken,
                     maximumRows: 1)
+
+                // WHY: ReadRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 row.Dispose();
@@ -49,22 +56,23 @@ internal static class GraphRelationalMutationRows
         GraphRelationalMutationStore store,
         object graphKey,
         object key,
-        CancellationToken token
-    ) =>
-        FindAsync(store, graphKey, GraphSourceKind.Node, key, token);
+        CancellationToken cancellationToken
+    ) => FindAsync(store, graphKey, GraphSourceKind.Node, key, cancellationToken);
 
     internal static async ValueTask<GraphRelationalMutationRow?> FindAsync(
         GraphRelationalMutationStore store,
         object graphKey,
         GraphSourceKind kind,
         object key,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         GraphRelationalMutationRow? selected = null;
 
         try
         {
+            // WHY: Keep ordered index access to resolve the first matching stored source before returning a row.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < store.Binding.Descriptor.Sources.Count; index++)
             {
                 var source = store.Binding.Descriptor.Sources[index];
@@ -79,18 +87,18 @@ internal static class GraphRelationalMutationRows
                     && !store.Binding.Descriptor.IsMultigraph)
                 {
                     var simple = GraphRelationalCanonicalIdentity.ReadSimpleKey(key);
-                    await SelectSimpleAsync(source, simple.First, simple.Second, simple.Kind, token)
+                    await SelectSimpleAsync(source, simple.First, simple.Second, simple.Kind, cancellationToken)
                         .ConfigureAwait(false);
 
                     if (simple.Kind is EdgeKind.Undirected)
                     {
-                        await SelectSimpleAsync(source, simple.Second, simple.First, simple.Kind, token)
+                        await SelectSimpleAsync(source, simple.Second, simple.First, simple.Kind, cancellationToken)
                             .ConfigureAwait(false);
                     }
                 }
                 else
                 {
-                    await SelectAsync(source, source.Key, key, null, token)
+                    await SelectAsync(source, source.Key, key, null, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
@@ -109,7 +117,7 @@ internal static class GraphRelationalMutationRows
             object first,
             object second,
             EdgeKind edgeKind,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             var values = await StructureAsync(
@@ -120,12 +128,12 @@ internal static class GraphRelationalMutationRows
                     first,
                     second,
                     edgeKind,
-                    operationToken)
+                    operationCancellationToken)
                 .ConfigureAwait(false);
 
             if (values is not null)
             {
-                await SelectAsync(source, null, null, values, operationToken)
+                await SelectAsync(source, null, null, values, operationCancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -135,7 +143,7 @@ internal static class GraphRelationalMutationRows
             GraphKeyDescriptor? identity,
             object? value,
             IReadOnlyDictionary<IProperty, object?>? predicates,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             await foreach (var row in store
@@ -145,10 +153,17 @@ internal static class GraphRelationalMutationRows
                     identity,
                     value,
                     predicates,
-                    operationToken,
+                    operationCancellationToken,
                     maximumRows: 2)
+
+                // WHY: ReadRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(operationCancellationToken)
                 .ConfigureAwait(false))
             {
+                // WHY: SelectAsync is awaited inside the outer try; only its unwound catch can release selected.
+                // ReSharper disable once AccessToDisposedClosure
                 if (selected is null)
                 {
                     selected = row;
@@ -158,7 +173,9 @@ internal static class GraphRelationalMutationRows
 
                 using (row)
                 {
-                    if (!await SamePhysicalAsync(store, selected, row, operationToken)
+                    // WHY: The comparison finishes before the outer catch can release selected or this row ends.
+                    // ReSharper disable once AccessToDisposedClosure
+                    if (!await SamePhysicalAsync(store, selected, row, operationCancellationToken)
                         .ConfigureAwait(false))
                     {
                         throw Invariant("A logical graph identity resolves to multiple physical owners.");
@@ -172,7 +189,7 @@ internal static class GraphRelationalMutationRows
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow first,
         GraphRelationalMutationRow second,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var correspondence = GraphRelationalPhysicalIdentity.Correspondence(first.Source, second.Source);
@@ -184,6 +201,8 @@ internal static class GraphRelationalMutationRows
 
         var address = new Dictionary<IProperty, object?>(correspondence.Count);
 
+        // WHY: Keep ordered index access to compare native coordinates in their existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < correspondence.Count; index++)
         {
             var pair = correspondence[index];
@@ -191,7 +210,7 @@ internal static class GraphRelationalMutationRows
         }
 
         return await store
-            .MatchAsync(second, address, token)
+            .MatchAsync(second, address, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -203,25 +222,25 @@ internal static class GraphRelationalMutationRows
         object? first,
         object? second,
         EdgeKind? kind,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var values = new Dictionary<IProperty, object?>();
 
         if ((source.GraphKey is { } graph
-                && !await BindAsync(graph, graphKey, token)
+                && !await BindAsync(graph, graphKey, cancellationToken)
                     .ConfigureAwait(false))
             || (source.Key is { } identity
                 && key is not null
-                && !await BindAsync(identity, key, token)
+                && !await BindAsync(identity, key, cancellationToken)
                     .ConfigureAwait(false))
             || (source.SourceKey is { } from
                 && first is not null
-                && !await BindAsync(from, first, token)
+                && !await BindAsync(from, first, cancellationToken)
                     .ConfigureAwait(false))
             || (source.TargetKey is { } to
                 && second is not null
-                && !await BindAsync(to, second, token)
+                && !await BindAsync(to, second, cancellationToken)
                     .ConfigureAwait(false)))
         {
             return null;
@@ -241,11 +260,11 @@ internal static class GraphRelationalMutationRows
         async ValueTask<bool> BindAsync(
             GraphKeyDescriptor binding,
             object value,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             var bound = await store
-                .BindKeyAsync(source, binding, value, operationToken)
+                .BindKeyAsync(source, binding, value, operationCancellationToken)
                 .ConfigureAwait(false);
 
             if (bound is null)
@@ -253,6 +272,8 @@ internal static class GraphRelationalMutationRows
                 return false;
             }
 
+            // WHY: Merge bound coordinates as they are checked and stop at the first comparer-defined conflict.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var pair in bound)
             {
                 if (!values.TryAdd(pair.Key, pair.Value)
@@ -274,16 +295,16 @@ internal static class GraphRelationalMutationRows
         GraphRelationalMutationRow row,
         GraphKeyDescriptor key,
         object value,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var expected = await store
-            .BindKeyAsync(row.Source, key, value, token)
+            .BindKeyAsync(row.Source, key, value, cancellationToken)
             .ConfigureAwait(false);
 
         return expected is not null
             && await store
-                .MatchAsync(row, expected, token)
+                .MatchAsync(row, expected, cancellationToken)
                 .ConfigureAwait(false);
     }
 
@@ -292,13 +313,13 @@ internal static class GraphRelationalMutationRows
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow before,
         GraphRelationalMutationRow after,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         return !await store
-                .MatchAsync(after, before.Values, token)
+                .MatchAsync(after, before.Values, cancellationToken)
                 .ConfigureAwait(false)
-            || await StructureChangedAsync(store, before, after, token)
+            || await StructureChangedAsync(store, before, after, cancellationToken)
                 .ConfigureAwait(false);
     }
 
@@ -307,7 +328,7 @@ internal static class GraphRelationalMutationRows
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow before,
         GraphRelationalMutationRow after,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         for (var index = 0; index < 4; index++)
@@ -331,7 +352,7 @@ internal static class GraphRelationalMutationRows
                 throw Invariant("A semantic comparison requires canonical keys captured before the Host effect.");
             }
 
-            if (!await KeyMatchesAsync(store, after, key, original, token)
+            if (!await KeyMatchesAsync(store, after, key, original, cancellationToken)
                 .ConfigureAwait(false))
             {
                 return true;
@@ -339,9 +360,9 @@ internal static class GraphRelationalMutationRows
         }
 
         return before.Source.Kind is GraphSourceKind.Edge
-            && await KindAsync(store, before, token)
+            && await KindAsync(store, before, cancellationToken)
                 .ConfigureAwait(false)
-            != await KindAsync(store, after, token)
+            != await KindAsync(store, after, cancellationToken)
                 .ConfigureAwait(false);
     }
 
@@ -350,26 +371,26 @@ internal static class GraphRelationalMutationRows
             GraphRelationalMutationStore store,
             GraphMutationBinding<TGraphKey> binding,
             GraphRelationalMutationRow row,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
     {
         var from = (TNodeKey)await store
-            .ReadKeyAsync(row, row.Source.SourceKey!, token)
+            .ReadKeyAsync(row, row.Source.SourceKey!, cancellationToken)
             .ConfigureAwait(false);
 
         var to = (TNodeKey)await store
-            .ReadKeyAsync(row, row.Source.TargetKey!, token)
+            .ReadKeyAsync(row, row.Source.TargetKey!, cancellationToken)
             .ConfigureAwait(false);
 
-        var kind = await KindAsync(store, row, token)
+        var kind = await KindAsync(store, row, cancellationToken)
             .ConfigureAwait(false);
 
         var key = binding.Descriptor.IsMultigraph
             ? (TEdgeKey)await store
-                .ReadKeyAsync(row, row.Source.Key!, token)
+                .ReadKeyAsync(row, row.Source.Key!, cancellationToken)
                 .ConfigureAwait(false)
             : GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(from, to, kind);
 
@@ -379,7 +400,7 @@ internal static class GraphRelationalMutationRows
     internal static async ValueTask<EdgeKind> KindAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow row,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (row.CapturedKind is { } captured)
@@ -398,17 +419,21 @@ internal static class GraphRelationalMutationRows
             return kind;
         }
 
-        var directed = await Match(EdgeKind.Directed, token)
+        var directed = await Match(EdgeKind.Directed, cancellationToken)
             .ConfigureAwait(false);
 
-        var undirected = await Match(EdgeKind.Undirected, token)
+        var undirected = await Match(EdgeKind.Undirected, cancellationToken)
             .ConfigureAwait(false);
 
-        var resolved = directed != undirected
-            ? directed
-                ? EdgeKind.Directed
-                : EdgeKind.Undirected
-            : throw Invariant("An original edge has no unique mapped structural direction.");
+        var resolved = true switch
+        {
+            _ when directed != undirected => directed switch
+            {
+                true => EdgeKind.Directed,
+                _ => EdgeKind.Undirected,
+            },
+            _ => throw Invariant("An original edge has no unique mapped structural direction."),
+        };
 
         row.CaptureKind(resolved);
 
@@ -416,7 +441,7 @@ internal static class GraphRelationalMutationRows
 
         ValueTask<bool> Match(
             EdgeKind kind,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         ) => store.MatchAsync(
             row,
             new Dictionary<IProperty, object?>
@@ -424,18 +449,18 @@ internal static class GraphRelationalMutationRows
                 [property.Metadata] = GraphRelationalOriginalIdentity.KindConstant(row.Source, kind)
                     .Value,
             },
-            operationToken);
+            operationCancellationToken);
     }
 
     internal static async ValueTask CaptureKeysAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow row,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (row.Source.Kind is GraphSourceKind.Edge)
         {
-            _ = await KindAsync(store, row, token)
+            _ = await KindAsync(store, row, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -454,7 +479,7 @@ internal static class GraphRelationalMutationRows
                 row.CaptureKey(
                     key,
                     await store
-                        .ReadKeyAsync(row, key, token)
+                        .ReadKeyAsync(row, key, cancellationToken)
                         .ConfigureAwait(false));
             }
         }
@@ -462,6 +487,5 @@ internal static class GraphRelationalMutationRows
 
     internal static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

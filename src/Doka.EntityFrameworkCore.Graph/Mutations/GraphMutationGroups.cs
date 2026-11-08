@@ -21,7 +21,7 @@ public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
         GraphTelemetryOperation.Group,
         Binding.Descriptor.ProviderName,
         (Writer: this, Work: work),
-        static (state, operationToken) =>
+        static (state, operationCancellationToken) =>
             state
                 .Writer
                 .Binding
@@ -32,7 +32,7 @@ public sealed partial class GraphMutationWriter<TGraphKey, TNodeKey, TEdgeKey>
                     null,
                     null,
                     false,
-                    operationToken),
+                    operationCancellationToken),
         null,
         cancellationToken);
 
@@ -110,7 +110,7 @@ public sealed class GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>
             GraphTelemetryOperation.Group,
             _writer.Binding.Descriptor.ProviderName,
             (Writer: _writer, Work: work, Consume: consume, Delta: _delta, Direct: _direct),
-            static (state, operationToken) =>
+            static (state, operationCancellationToken) =>
                 state
                     .Writer
                     .Binding
@@ -121,7 +121,7 @@ public sealed class GraphMutationCapture<TGraphKey, TNodeKey, TEdgeKey>
                         state.Consume,
                         state.Delta,
                         state.Direct,
-                        operationToken),
+                        operationCancellationToken),
             null,
             cancellationToken);
     }

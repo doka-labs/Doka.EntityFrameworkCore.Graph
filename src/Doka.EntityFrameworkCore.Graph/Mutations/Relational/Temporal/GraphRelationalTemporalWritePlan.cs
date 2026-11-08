@@ -19,7 +19,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
 
     internal bool Changed => _effects.Count != 0;
 
-    /// <summary>Child replacements use native beforeimages; inline scalar writes use bounded point images.</summary>
+    /// <summary>Child replacements use native before images; inline scalar writes use bounded point images.</summary>
     internal bool RequiresDatabaseBeforeImages => _effects.Any(effect => IsChild(effect.Source));
 
     private GraphTimePolicy Policy => _store.Binding.Descriptor.TimePolicy ?? GraphTimePolicy.Ticks;
@@ -34,6 +34,8 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
 
         _disposed = true;
 
+        // WHY: Keep ordered index access to release retained values in their existing cleanup order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _effects.Count; index++)
         {
             _effects[index]
@@ -57,7 +59,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
         string? durationName,
         GraphDurationProfile? profile,
         TimeSpan? constant,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var plan = new GraphRelationalTemporalWritePlan(store, owner);
@@ -67,13 +69,13 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
             if (durationName is null)
             {
                 await plan
-                    .AvailabilityAsync(operation, windows!, token)
+                    .AvailabilityAsync(operation, windows!, cancellationToken)
                     .ConfigureAwait(false);
             }
             else
             {
                 await plan
-                    .DurationAsync(durationName, profile, constant, token)
+                    .DurationAsync(durationName, profile, constant, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -146,12 +148,14 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
     }
 
     internal async ValueTask ApplyAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
+        // WHY: Keep ordered index access to apply retained temporal effects in their recorded order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _effects.Count; index++)
         {
-            _store.Execution.Checkpoint(token);
+            _store.Execution.Checkpoint(cancellationToken);
             var effect = _effects[index];
             var before = effect.Before;
             var after = effect.After?.Values;
@@ -159,23 +163,23 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
             if (after is null)
             {
                 if (await _store
-                        .DeleteAsync(before!, token)
+                        .DeleteAsync(before!, cancellationToken)
                         .ConfigureAwait(false)
                     != 1
                     || await _store
-                        .MatchAsync(before!, new Dictionary<IProperty, object?>(), token)
+                        .MatchAsync(before!, new Dictionary<IProperty, object?>(), cancellationToken)
                         .ConfigureAwait(false))
                 {
                     throw Invalid("The temporal delete did not remove exactly its protected physical row.");
                 }
 
-                await FinishChildAsync(before, null, token)
+                await FinishChildAsync(before, null, cancellationToken)
                     .ConfigureAwait(false);
             }
             else if (before is null)
             {
                 var generated = await _store
-                    .InsertAsync(effect.Source, after, [], token)
+                    .InsertAsync(effect.Source, after, [], cancellationToken)
                     .ConfigureAwait(false);
 
                 var values = after.ToDictionary(pair => pair.Key, pair => pair.Value);
@@ -188,35 +192,35 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
                 using var inserted = new GraphRelationalMutationRow(effect.Source, values, _store.Execution);
 
                 if (!await _store
-                    .MatchAsync(inserted, after, token)
+                    .MatchAsync(inserted, after, cancellationToken)
                     .ConfigureAwait(false))
                 {
                     throw Invalid("The actual inserted temporal row differs from its closed write plan.");
                 }
 
-                using var actual = await ReloadChildAsync(inserted, token)
+                using var actual = await ReloadChildAsync(inserted, cancellationToken)
                         .ConfigureAwait(false)
                     ?? throw Invalid("The inserted temporal child did not enter its declared graph source.");
 
-                await FinishChildAsync(null, actual, token)
+                await FinishChildAsync(null, actual, cancellationToken)
                     .ConfigureAwait(false);
             }
             else if (await _store
-                    .UpdateAsync(before, after, token)
+                    .UpdateAsync(before, after, cancellationToken)
                     .ConfigureAwait(false)
                 != 1
                 || !await _store
-                    .MatchAsync(before, after, token)
+                    .MatchAsync(before, after, cancellationToken)
                     .ConfigureAwait(false))
             {
                 throw Invalid("The temporal update did not persist exactly its protected mapped assignments.");
             }
             else if (IsChild(effect.Source))
             {
-                using var actual = await ReloadChildAsync(before, token)
+                using var actual = await ReloadChildAsync(before, cancellationToken)
                     .ConfigureAwait(false);
 
-                await FinishChildAsync(before, actual, token)
+                await FinishChildAsync(before, actual, cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -225,9 +229,9 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
     private ValueTask FinishChildAsync(
         GraphRelationalMutationRow? before,
         GraphRelationalMutationRow? after,
-        CancellationToken token
+        CancellationToken cancellationToken
     ) => IsChild((before ?? after!).Source)
-        ? _store.FinishDerivedStateAsync(before, after, token)
+        ? _store.FinishDerivedStateAsync(before, after, cancellationToken)
         : ValueTask.CompletedTask;
 
     private static bool IsChild(
@@ -237,7 +241,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
 
     private async ValueTask<GraphRelationalMutationRow?> ReloadChildAsync(
         GraphRelationalMutationRow before,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var locator = before.Source.Metadata.FindPrimaryKey()
@@ -256,7 +260,11 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
                     null,
                     null,
                     predicates,
-                    token)
+                    cancellationToken)
+                // WHY: ReadRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 if (selected is not null)
@@ -283,8 +291,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
         Dictionary<IProperty, object?> values,
         GraphRoleDescriptor role,
         object? value
-    )
-        => GraphTemporalWriteValues.Put(values, role, value);
+    ) => GraphTemporalWriteValues.Put(values, role, value);
 
     private static GraphWindowSet Combine(
         GraphWindowSet before,
@@ -305,18 +312,15 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
 
     private IEnumerable<GraphSourceDescriptor> Children(
         GraphSourceDescriptor source
-    ) =>
-        _store.Binding.Descriptor.Sources.Where(child => child.OwnerPath == source.Path);
+    ) => _store.Binding.Descriptor.Sources.Where(child => child.OwnerPath == source.Path);
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        GraphRelationalMutationRows.Invariant(message);
+    ) => GraphRelationalMutationRows.Invariant(message);
 
     private static GraphQueryException Unsupported(
         string message
-    ) =>
-        new(GraphQueryFailureReason.UnsupportedCombination, message);
+    ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 
     private sealed record Effect(
         GraphSourceDescriptor Source,

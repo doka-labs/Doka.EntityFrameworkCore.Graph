@@ -103,7 +103,7 @@ internal static class MySqlGraphFiniteTextFacetReader
         count = reader.MemberCount;
 
         return valid
-            && count is > 0
+            && count > 0
             && count
             <= (set
                 ? 64

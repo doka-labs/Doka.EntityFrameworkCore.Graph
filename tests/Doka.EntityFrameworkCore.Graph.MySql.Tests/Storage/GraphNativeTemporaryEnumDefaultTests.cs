@@ -21,8 +21,13 @@ public sealed class GraphNativeTemporaryEnumDefaultTests
         get
         {
             var cases = new TheoryData<string, string, bool>();
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var grammar in new[] { "quoted", "hex" })
                 {
                     cases.Add(target.Alias, grammar, false);
@@ -68,26 +73,28 @@ public sealed class GraphNativeTemporaryEnumDefaultTests
         await connection.OpenAsync(cancellationToken);
         await ExecuteAsync(
             connection,
-            "SET SESSION sql_mode='NO_ENGINE_SUBSTITUTION"
-            + (strict
+            $$"""
+            SET SESSION sql_mode='NO_ENGINE_SUBSTITUTION{{(strict
                 ? ",STRICT_ALL_TABLES'"
-                : "'"),
+                : "'")}}
+            """,
             cancellationToken);
 
         var members = grammar is "quoted"
             ? "'first','second'"
             : "X'6669727374',X'7365636F6E64'";
 
-        var columns = "`Id` BIGINT NOT NULL PRIMARY KEY,`Value` ENUM("
-            + members
-            + ") CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL";
+        var columns = $$"""
+            `Id` BIGINT NOT NULL PRIMARY KEY,`Value` ENUM({{members}}) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin
+            NOT NULL
+            """;
 
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         foreach (var table in new[] { "Original", "Copied", "OmissionControl" })
         {
             await ExecuteAsync(
                 connection,
-                "CREATE TEMPORARY TABLE `" + table + "` (" + columns + ") ENGINE=InnoDB",
+                $$"""CREATE TEMPORARY TABLE `{{table}}` ({{columns}}) ENGINE=InnoDB""",
                 cancellationToken,
                 transaction);
         }
@@ -200,8 +207,7 @@ public sealed class GraphNativeTemporaryEnumDefaultTests
         await using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = "SELECT CONNECTION_ID(),@@sql_mode,`Value`,`Value` ^ 0 "
-                + "FROM `Copied`";
+            command.CommandText = """SELECT CONNECTION_ID(),@@sql_mode,`Value`,`Value` ^ 0 FROM `Copied`""";
 
             await using var native = Assert.IsType<MySqlDataReader>(
                 await command.ExecuteReaderAsync(cancellationToken));
@@ -309,7 +315,7 @@ public sealed class GraphNativeTemporaryEnumDefaultTests
                 .GetDbConnection()
                 .CreateCommand();
 
-            command.CommandText = "DROP USER " + _account;
+            command.CommandText = $$"""DROP USER {{_account}}""";
             await command.ExecuteNonQueryAsync(CancellationToken.None);
         }
 
@@ -329,13 +335,13 @@ public sealed class GraphNativeTemporaryEnumDefaultTests
                     .FindMapping(typeof(string))
                 ?? throw new InvalidOperationException("The native temporary fixture has no text mapping.");
 
-            var account = mapping.GenerateSqlLiteral(name) + "@'%'";
+            var account = $$"""{{mapping.GenerateSqlLiteral(name)}}@'%'""";
             await using var command = administrator
                 .Database
                 .GetDbConnection()
                 .CreateCommand();
 
-            command.CommandText = "CREATE USER " + account + " IDENTIFIED BY @password";
+            command.CommandText = $$"""CREATE USER {{account}} IDENTIFIED BY @password""";
             var input = command.CreateParameter();
             input.ParameterName = "@password";
             input.DbType = DbType.String;
@@ -346,12 +352,11 @@ public sealed class GraphNativeTemporaryEnumDefaultTests
             try
             {
                 command.Parameters.Clear();
-                command.CommandText = "GRANT CREATE TEMPORARY TABLES ON "
-                    + administrator
+                command.CommandText = $$"""
+                    GRANT CREATE TEMPORARY TABLES ON {{administrator
                         .GetService<ISqlGenerationHelper>()
-                        .DelimitIdentifier(database)
-                    + ".* TO "
-                    + account;
+                        .DelimitIdentifier(database)}}.* TO {{account}}
+                    """;
 
                 await command.ExecuteNonQueryAsync(cancellationToken);
                 var transport = new MySqlConnectionStringBuilder(
@@ -368,7 +373,7 @@ public sealed class GraphNativeTemporaryEnumDefaultTests
             catch (Exception primary)
             {
                 command.Parameters.Clear();
-                command.CommandText = "DROP USER " + account;
+                command.CommandText = $$"""DROP USER {{account}}""";
                 var cleanup = await Record.ExceptionAsync(async () =>
                     await command.ExecuteNonQueryAsync(CancellationToken.None));
 

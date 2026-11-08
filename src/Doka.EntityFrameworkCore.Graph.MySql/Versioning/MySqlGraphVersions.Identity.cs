@@ -5,8 +5,7 @@ internal static partial class MySqlGraphVersions
     private static string CoordinateName(
         GraphKeyComponentDescriptor component,
         int index
-    ) =>
-        GraphMutationVersionIdentity.CoordinateName(component, index);
+    ) => GraphMutationVersionIdentity.CoordinateName(component, index);
 
     private static GraphVersionIdentity CaptureIdentity(
         MySqlGraphWriteProtection protection,
@@ -138,11 +137,10 @@ internal static partial class MySqlGraphVersions
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        GraphMutationVersionIdentity.Bind<TGraphKey, TNodeKey, TEdgeKey>(
-            binding,
-            state,
-            static (property, value) => MySqlGraphValueReader.ProviderValue(property, value));
+        where TEdgeKey : notnull => GraphMutationVersionIdentity.Bind<TGraphKey, TNodeKey, TEdgeKey>(
+        binding,
+        state,
+        static (property, value) => MySqlGraphValueReader.ProviderValue(property, value));
 }
 
 internal sealed partial class MySqlGraphMutationExecutor
@@ -153,6 +151,5 @@ internal sealed partial class MySqlGraphMutationExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphVersions.BindIdentity<TGraphKey, TNodeKey, TEdgeKey>(binding, state);
+        where TEdgeKey : notnull => MySqlGraphVersions.BindIdentity<TGraphKey, TNodeKey, TEdgeKey>(binding, state);
 }

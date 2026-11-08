@@ -76,6 +76,8 @@ internal sealed class GraphGeneratedLocator : IDisposable
             var locator = locators[index];
             Expression exact = Expression.Constant(true);
 
+            // WHY: Build a left-associated exact locator predicate in the stored dictionary traversal order.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var pair in locator.Values)
             {
                 exact = Expression.AndAlso(

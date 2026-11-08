@@ -133,10 +133,11 @@ public sealed class GraphExecutionObservationsTests
         execution.Retain(2, GraphRetainedRole.ProjectionRow);
 
         // Act
-        ReadOnlySpan<GraphRetainedRelease> releases = stackalloc GraphRetainedRelease[]
-        {
-            new(1, GraphRetainedRole.ProjectionBatch), new(2, GraphRetainedRole.ProjectionRow),
-        };
+        ReadOnlySpan<GraphRetainedRelease> releases =
+        [
+            new(1, GraphRetainedRole.ProjectionBatch),
+            new(2, GraphRetainedRole.ProjectionRow),
+        ];
 
         var cleanup = GraphReadCleanup.ReleaseMany(execution, releases, null);
         var snapshot = observations.Capture();
@@ -213,10 +214,11 @@ public sealed class GraphExecutionObservationsTests
         var primary = new IOException("original operation");
 
         // Act
-        ReadOnlySpan<GraphRetainedRelease> releases = stackalloc GraphRetainedRelease[]
-        {
-            new(1, GraphRetainedRole.LabelPayload), new(1, GraphRetainedRole.StateKeyEntry),
-        };
+        ReadOnlySpan<GraphRetainedRelease> releases =
+        [
+            new(1, GraphRetainedRole.LabelPayload),
+            new(1, GraphRetainedRole.StateKeyEntry),
+        ];
 
         var error = GraphReadCleanup.ReleaseMany(execution, releases, primary);
         var unchanged = observations.Capture();

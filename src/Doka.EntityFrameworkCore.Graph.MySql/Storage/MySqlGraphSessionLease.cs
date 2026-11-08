@@ -69,10 +69,10 @@ internal sealed class MySqlGraphSessionLease : IAsyncDisposable
     internal MySqlGraphHostProofAuthority? HostProofAuthority => _connectionLease.Authority;
 
     /// <summary>Gets only this actual opted-in producer's optional origin observer.</summary>
-    internal MySqlGraphCommandExecutionObservation? ExecutionObservation =>
-        _executionObservation is { IsActive: true } observer
-            ? observer
-            : null;
+    internal MySqlGraphCommandExecutionObservation? ExecutionObservation => _executionObservation
+        is { IsActive: true } observer
+        ? observer
+        : null;
 
     /// <summary>Gets only the actual failure owner bound to this held mutation lease.</summary>
     internal MySqlGraphMutationBoundary? MutationBoundary { get; private set; }
@@ -268,10 +268,9 @@ internal sealed class MySqlGraphSessionLease : IAsyncDisposable
     /// <summary>Gets only an already observed optional payload, without allocating a connection entry.</summary>
     internal static MySqlGraphHostProofAuthority? PeekAuthority(
         DbConnection connection
-    ) =>
-        s_connectionLeases.TryGetValue(connection, out var lease)
-            ? lease.Authority
-            : null;
+    ) => s_connectionLeases.TryGetValue(connection, out var lease)
+        ? lease.Authority
+        : null;
 
     /// <summary>
     /// Routes actual fault objects through the existing held connection entry before Host error callbacks.
@@ -645,8 +644,7 @@ internal sealed class MySqlGraphSessionLease : IAsyncDisposable
 
         internal void ClearActive(
             MySqlGraphSessionLease session
-        ) =>
-            Interlocked.CompareExchange(ref _activeSession, null, session);
+        ) => Interlocked.CompareExchange(ref _activeSession, null, session);
 
         internal MySqlGraphHostProofAuthority ObserveAuthority(
             MySqlConnection connection,

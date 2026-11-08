@@ -60,8 +60,7 @@ internal abstract class ForwardingDbDataReader : DbDataReader
         byte[]? buffer,
         int start,
         int length
-    ) =>
-        Inner.GetBytes(ordinal, offset, buffer, start, length);
+    ) => Inner.GetBytes(ordinal, offset, buffer, start, length);
 
     /// <inheritdoc />
     public override char GetChar(
@@ -75,8 +74,7 @@ internal abstract class ForwardingDbDataReader : DbDataReader
         char[]? buffer,
         int start,
         int length
-    ) =>
-        Inner.GetChars(ordinal, offset, buffer, start, length);
+    ) => Inner.GetChars(ordinal, offset, buffer, start, length);
 
     /// <inheritdoc />
     public override string GetDataTypeName(
@@ -99,8 +97,7 @@ internal abstract class ForwardingDbDataReader : DbDataReader
     ) => Inner.GetDouble(ordinal);
 
     /// <inheritdoc />
-    public override IEnumerator GetEnumerator() =>
-        ((IEnumerable)Inner).GetEnumerator();
+    public override IEnumerator GetEnumerator() => ((IEnumerable)Inner).GetEnumerator();
 
     /// <inheritdoc />
     public override Type GetFieldType(
@@ -168,8 +165,7 @@ internal abstract class ForwardingDbDataReader : DbDataReader
     /// <inheritdoc />
     public override Task<bool> NextResultAsync(
         CancellationToken cancellationToken
-    ) =>
-        Inner.NextResultAsync(cancellationToken);
+    ) => Inner.NextResultAsync(cancellationToken);
 
     /// <inheritdoc />
     public override DataTable? GetSchemaTable() => Inner.GetSchemaTable();

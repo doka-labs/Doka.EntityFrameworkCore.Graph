@@ -50,27 +50,23 @@ internal static class GraphManifestCodeGenerator
     /// <summary>Selects retained expected storage for every explicitly declared private proof owner.</summary>
     internal static bool HasPrivateProofs(
         GraphModelDescriptor descriptor
-    ) =>
-        descriptor.PrivateInstanceProofs is not null
+    ) => descriptor.PrivateInstanceProofs is not null
         || descriptor.Sources.Any(source => source.PrivateProofs is not null);
 
     /// <summary>Retains the actual native parameter codecs introduced by query-only literal carriers.</summary>
     internal static bool HasLiteralCarriers(
         GraphModelDescriptor descriptor
-    ) =>
-        descriptor.Workset.LiteralCarriers.Any();
+    ) => descriptor.Workset.LiteralCarriers.Any();
 
     /// <summary>Retains actual migration-managed observed storage even without any private read proof.</summary>
     internal static bool HasInstalledObserved(
         GraphModelDescriptor descriptor
-    ) =>
-        descriptor.Workset.InstalledObservedEntities.Any();
+    ) => descriptor.Workset.InstalledObservedEntities.Any();
 
     /// <summary>Retains the complete explicitly installed operation-result inventory.</summary>
     internal static bool HasInstalledResults(
         GraphModelDescriptor descriptor
-    ) =>
-        descriptor.Workset.InstalledResultEntities.Any();
+    ) => descriptor.Workset.InstalledResultEntities.Any();
 
     internal static GraphStorageShape StorageShape(
         GraphModelDescriptor descriptor
@@ -135,12 +131,11 @@ internal static class GraphManifestCodeGenerator
 
     private static IReadOnlyProperty[] StorageProperties(
         GraphModelDescriptor descriptor
-    ) =>
-        GraphModelFactSelection
-            .SelectedProperties(descriptor)
-            .Concat(descriptor.Workset.LiteralCarriers.SelectMany(entity => entity.GetProperties()))
-            .Distinct()
-            .ToArray();
+    ) => GraphModelFactSelection
+        .SelectedProperties(descriptor)
+        .Concat(descriptor.Workset.LiteralCarriers.SelectMany(entity => entity.GetProperties()))
+        .Distinct()
+        .ToArray();
 
     internal static IReadOnlyList<GraphStorageCheckFacts> StorageChecks(
         GraphModelDescriptor descriptor
@@ -322,8 +317,7 @@ internal static class GraphManifestCodeGenerator
 
         private object?[] Source(
             GraphSourceDescriptor source
-        ) =>
-        [
+        ) => [
             source.Path, source.Metadata.Name, (int)source.Kind, source.GraphOwned, source.OwnerPath,
             Key(source.GraphKey), Key(source.Key), Key(source.SourceKey), Key(source.TargetKey),
             Property(source.EdgeKind),
@@ -370,8 +364,7 @@ internal static class GraphManifestCodeGenerator
 
         private static object?[] Creation(
             GraphNativeCreationFacts facts
-        ) =>
-            [facts.HasServerDefault, facts.IsComputed, facts.IsServerIdentity, (int)facts.BeforeSaveBehavior];
+        ) => [facts.HasServerDefault, facts.IsComputed, facts.IsServerIdentity, (int)facts.BeforeSaveBehavior];
 
         private object?[]? Key(
             GraphKeyDescriptor? key,
@@ -466,34 +459,33 @@ internal static class GraphManifestCodeGenerator
         private IProperty? LiteralAnchor(
             GraphKeyDescriptor key,
             GraphKeyComponentDescriptor component
-        ) =>
-            component.Literal is null
-                ? null
-                : GraphWorksetDescriptor.LiteralAnchor(_descriptor, key, component)
-                ?? _descriptor
-                    .Workset
-                    .Entities
-                    .Where(entity => !entity.Name.StartsWith(
-                        _descriptor.Workset.Prefix + ":Literal:",
-                        StringComparison.Ordinal))
-                    .SelectMany(entity => entity.GetProperties())
-                    .Concat(
-                        _descriptor.Adjacency?.Tables.SelectMany(table => _descriptor
-                            .Sources[0]
-                            .Metadata
-                            .Model
-                            .FindEntityType(table.EntityName)!.GetProperties())
-                        ?? [])
-                    .FirstOrDefault(property => component.NativeValue is { } native
-                        && GraphWorksetDescriptor.MatchesLiteral(
-                            property,
-                            component.ClrType,
-                            native,
-                            property.FindTypeMapping()))
+        ) => component.Literal is null
+            ? null
+            : GraphWorksetDescriptor.LiteralAnchor(_descriptor, key, component)
+            ?? _descriptor
+                .Workset
+                .Entities
+                .Where(entity => !entity.Name.StartsWith(
+                    _descriptor.Workset.Prefix + ":Literal:",
+                    StringComparison.Ordinal))
+                .SelectMany(entity => entity.GetProperties())
+                .Concat(
+                    _descriptor.Adjacency?.Tables.SelectMany(table => _descriptor
+                        .Sources[0]
+                        .Metadata
+                        .Model
+                        .FindEntityType(table.EntityName)!.GetProperties())
+                    ?? [])
+                .FirstOrDefault(property => component.NativeValue is { } native
+                    && GraphWorksetDescriptor.MatchesLiteral(
+                        property,
+                        component.ClrType,
+                        native,
+                        property.FindTypeMapping()))
 
-                // WHY: A named-edge literal may have no G/K workset carrier. Its exact declared
-                // private coordinate is supplied by the same schema projection used for storage.
-                ?? GraphPrivateProofSchema.LiteralAnchor(_descriptor, key, component);
+            // WHY: A named-edge literal may have no G/K workset carrier. Its exact declared
+            // private coordinate is supplied by the same schema projection used for storage.
+            ?? GraphPrivateProofSchema.LiteralAnchor(_descriptor, key, component);
 
         private object?[]? Adjacency(
             GraphAdjacencyDescriptor? adjacency,
@@ -628,11 +620,11 @@ internal static class GraphManifestCodeGenerator
                         entity.GetTableName(),
                         entity
                             .GetProperties()
-                            .Where(property => selected.Contains(property))
+                            .Where(selected.Contains)
                             .OrderBy(property => property.Name, StringComparer.Ordinal)
                             .Select(property =>
                             {
-                                var native = _descriptor.NativeFacts?.Properties.FirstOrDefault(fact =>
+                                var innerNative = _descriptor.NativeFacts?.Properties.FirstOrDefault(fact =>
                                     fact.EntityName == property.DeclaringType.Name
                                     && fact.PropertyName == property.Name
                                     && fact.TableName == entity.GetTableName()
@@ -640,7 +632,7 @@ internal static class GraphManifestCodeGenerator
 
                                 // WHY: HasConversion<TProvider>() can select a codec before EF publishes it
                                 // on the property. Generated models then materialize that same selected codec.
-                                var converter = native?.SelectedValueConverter
+                                var converter = innerNative?.SelectedValueConverter
                                     ?? property.FindTypeMapping()
                                         ?.Converter
                                     ?? property.GetValueConverter();
@@ -652,14 +644,14 @@ internal static class GraphManifestCodeGenerator
                                         property.GetColumnName(),
                                         property.IsNullable,
                                         (int)property.ValueGenerated,
-                                        native?.ColumnType,
+                                        innerNative?.ColumnType,
                                         property.GetMaxLength(),
                                         property.GetPrecision(),
                                         property.GetScale(),
 
                                         // WHY: Runtime collation metadata is removed; native facts retain the resolved
                                         // column.
-                                        native?.Collation,
+                                        innerNative?.Collation,
                                         property.IsUnicode(),
                                         property.IsFixedLength(),
                                         Expr(converter?.ConvertToProviderExpression),
@@ -672,12 +664,18 @@ internal static class GraphManifestCodeGenerator
                                                 ? property.FindAnnotation(RelationalAnnotationNames.DefaultValue) is not
                                                     null
                                                 : null,
-                                            observedEntities.Contains(entity.Name)
-                                                ? entity.Model is RuntimeModel
-                                                    ? native?.ExpectedStagingDefaultSql
-                                                    : property.FindAnnotation(RelationalAnnotationNames.DefaultValueSql)
-                                                        ?.Value
-                                                : null,
+                                            true switch
+                                            {
+                                                _ when observedEntities.Contains(entity.Name) => true switch
+                                                {
+                                                    _ when entity.Model is RuntimeModel => innerNative
+                                                        ?.ExpectedStagingDefaultSql,
+                                                    _ => property
+                                                        .FindAnnotation(RelationalAnnotationNames.DefaultValueSql)
+                                                        ?.Value,
+                                                },
+                                                _ => null,
+                                            },
                                             observedEntities.Contains(entity.Name)
                                                 ? property.FindAnnotation(RelationalAnnotationNames.ComputedColumnSql)
                                                         ?.Value
@@ -991,18 +989,14 @@ internal static class GraphManifestCodeGenerator
 
         private IProperty? FixedAddressProperty()
         {
-            if (_descriptor.PrivateInstanceProofs is null)
-            {
-                return null;
-            }
-
-            return _descriptor
-                .Sources[0]
-                .Metadata
-                .Model
-                .FindEntityType(
-                    GraphConstraintReconciler.ProofEntityName(_descriptor.Identity, null))
-                ?.FindProperty("GraphAddress0");
+            return _descriptor.PrivateInstanceProofs is null
+                ? null
+                : (_descriptor
+                    .Sources[0]
+                    .Metadata
+                    .Model
+                    .FindEntityType(GraphConstraintReconciler.ProofEntityName(_descriptor.Identity, null))
+                    ?.FindProperty("GraphAddress0"));
         }
 
         private object?[]? MappedConstant(

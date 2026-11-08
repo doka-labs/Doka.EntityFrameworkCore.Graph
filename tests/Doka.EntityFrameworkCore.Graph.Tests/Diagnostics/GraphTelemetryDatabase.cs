@@ -23,7 +23,7 @@ internal sealed class GraphTelemetryDatabase : IAsyncDisposable
     public ValueTask DisposeAsync() => Context.DisposeAsync();
 
     internal static async Task<GraphTelemetryDatabase> CreateAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var commands = new CommandCapture();
@@ -40,8 +40,8 @@ internal sealed class GraphTelemetryDatabase : IAsyncDisposable
 
         try
         {
-            await context.Database.OpenConnectionAsync(token);
-            await context.Database.EnsureCreatedAsync(token);
+            await context.Database.OpenConnectionAsync(cancellationToken);
+            await context.Database.EnsureCreatedAsync(cancellationToken);
             context.AddRange(
                 new TelemetryNode { Id = 1 },
                 new TelemetryNode { Id = 2 },
@@ -56,7 +56,7 @@ internal sealed class GraphTelemetryDatabase : IAsyncDisposable
                     Label = "private-payload-do-not-export",
                 });
 
-            await context.SaveChangesAsync(token);
+            await context.SaveChangesAsync(cancellationToken);
             context.ChangeTracker.Clear();
             commands.Sql.Clear();
 

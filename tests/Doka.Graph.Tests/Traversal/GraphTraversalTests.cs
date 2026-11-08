@@ -350,6 +350,8 @@ public sealed class GraphTraversalTests
         // Assert
         var actual = new HashSet<int>();
 
+        // WHY: Read the live indexed batch directly while collecting the emitted original identities.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < values.Count; index++)
         {
             actual.Add(values[index].Key);
@@ -484,6 +486,8 @@ public sealed class GraphTraversalTests
         var equivalentOriginals = 0;
         var independentOriginals = 0;
 
+        // WHY: Inspect the live indexed batch directly while counting comparer-equivalent originals.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < values.Count; index++)
         {
             equivalentOriginals += comparer.Equals(values[index].Key, 1)
@@ -562,6 +566,8 @@ public sealed class GraphTraversalTests
             relation[node, node] = true;
         }
 
+        // WHY: Read indexed edges directly while initializing the independent traversal relation.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < edges.Count; index++)
         {
             var edge = edges[index];
@@ -600,6 +606,8 @@ public sealed class GraphTraversalTests
     {
         var keys = new HashSet<int>();
 
+        // WHY: Read the indexed node batch directly while collecting its canonical keys.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < nodes.Count; index++)
         {
             keys.Add(nodes[index].Key);

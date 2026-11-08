@@ -250,8 +250,11 @@ public sealed class GraphNativeInputPayloadTests
         malformed.Add(oddText);
 
         // Act / Assert
-        foreach (var changed in malformed)
+        // WHY: Check every prepared malformed payload without changing the adversarial case order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var payloadIndex = 0; payloadIndex < malformed.Count; payloadIndex++)
         {
+            var changed = malformed[payloadIndex];
             Assert.Throws<GraphMutationRejectedException>(() =>
                 MySqlGraphNativeParameter.ReadInputPayload(changed, Array.MaxLength));
         }
@@ -388,8 +391,7 @@ public sealed class GraphNativeInputPayloadTests
 
     private static MySqlGraphNativeParameter Capture(
         object? value
-    ) =>
-        MySqlGraphNativeParameter.CaptureNative(Parameter(value));
+    ) => MySqlGraphNativeParameter.CaptureNative(Parameter(value));
 
     private static byte[] ChangeValueWord(
         object value,
@@ -413,15 +415,13 @@ public sealed class GraphNativeInputPayloadTests
         byte[] payload,
         int offset,
         int value
-    ) =>
-        BinaryPrimitives.WriteInt32LittleEndian(payload.AsSpan(offset), value);
+    ) => BinaryPrimitives.WriteInt32LittleEndian(payload.AsSpan(offset), value);
 
     private static void PutWord(
         byte[] payload,
         int offset,
         long value
-    ) =>
-        BinaryPrimitives.WriteInt64LittleEndian(payload.AsSpan(offset), value);
+    ) => BinaryPrimitives.WriteInt64LittleEndian(payload.AsSpan(offset), value);
 
     private static void AssertExactValue(
         object? expected,
@@ -452,13 +452,13 @@ public sealed class GraphNativeInputPayloadTests
 
                 break;
             case DateTime date:
-                Assert.Equal((date.Ticks, date.Kind), (((DateTime)actual!).Ticks, ((DateTime)actual!).Kind));
+                Assert.Equal((date.Ticks, date.Kind), (((DateTime)actual!).Ticks, ((DateTime)actual).Kind));
 
                 break;
             case DateTimeOffset date:
                 Assert.Equal(
                     (date.Ticks, date.Offset),
-                    (((DateTimeOffset)actual!).Ticks, ((DateTimeOffset)actual!).Offset));
+                    (((DateTimeOffset)actual!).Ticks, ((DateTimeOffset)actual).Offset));
 
                 break;
             default:

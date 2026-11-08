@@ -74,10 +74,20 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
         {
             var shared = new List<(GraphRoleDescriptor Role, int Present, int Value)>();
 
-            foreach (var source in descriptor.Sources)
+            // WHY: Use indexed traversal of the source list to validate and capture the supplied coordinate lists in
+            // their existing order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var sourceIndex = 0; sourceIndex < descriptor.Sources.Count; sourceIndex++)
             {
-                foreach (var role in source.Roles)
+                var source = descriptor.Sources[sourceIndex];
+
+                // WHY: Use indexed traversal of the role list to validate and capture the supplied coordinate lists in
+                // their existing order.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var roleIndex = 0; roleIndex < source.Roles.Count; roleIndex++)
                 {
+                    var role = source.Roles[roleIndex];
+
                     if (source.Kind is not GraphSourceKind.Edge
                         || role.Kind is not GraphRoleKind.DataAssignment
                         || role.Name != mapping.Name
@@ -141,7 +151,7 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
             CorrelationOrdinal = Add(Expression.Property(row, "Correlation"), correlationMapping);
         }
 
-        var body = new Reduce().Visit(Expression.NewArrayInit(typeof(object), expressions))!;
+        var body = new Reduce().Visit(Expression.NewArrayInit(typeof(object), expressions));
         Projection = Expression.Lambda<Func<TInput, object?[]>>(body, input);
         _normalize = request.Normalize.Compile();
         var local = expressions.ToArray();
@@ -152,30 +162,12 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
             local[field.Value] = Expression.Constant(null, typeof(object));
         }
 
-        var localBody = new Reduce().Visit(Expression.NewArrayInit(typeof(object), local))!;
+        var localBody = new Reduce().Visit(Expression.NewArrayInit(typeof(object), local));
         _read = Expression
             .Lambda<Func<TInput, object?[]>>(localBody, input)
             .Compile();
 
-        int Add(
-            Expression value,
-            RelationalTypeMapping mapping,
-            GraphSourceDescriptor? source = null,
-            IProperty? property = null
-        )
-        {
-            var index = _fields.Count;
-            _fields.Add(
-                new GraphRelationalMutationInputColumn(
-                    "c" + index.ToString(CultureInfo.InvariantCulture),
-                    mapping,
-                    source,
-                    property));
-
-            expressions.Add(Expression.Convert(value, typeof(object)));
-
-            return index;
-        }
+        return;
 
         int AddKey(
             Expression value,
@@ -185,16 +177,19 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
         {
             var start = _fields.Count;
 
+            // WHY: Keep ordered index access to validate and capture the supplied coordinate lists in their existing
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < key.Components.Count; index++)
             {
                 var component = key.Components[index];
-                var mapping = component.NativeMapping
+                var nativeMapping = component.NativeMapping
                     ?? mappings.FindMapping(component.ClrType)
                     ?? throw Invalid("A canonical bulk component has no qualified native mapping.");
 
                 Add(
                     GraphKeyExpressionShape.ReadComponent(value, component.Path),
-                    mapping,
+                    nativeMapping,
                     component.Property is not null
                         ? source
                         : null,
@@ -202,6 +197,26 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
             }
 
             return start;
+        }
+
+        int Add(
+            Expression value,
+            RelationalTypeMapping innerMapping,
+            GraphSourceDescriptor? source = null,
+            IProperty? property = null
+        )
+        {
+            var index = _fields.Count;
+            _fields.Add(
+                new GraphRelationalMutationInputColumn(
+                    "c" + index.ToString(CultureInfo.InvariantCulture),
+                    innerMapping,
+                    source,
+                    property));
+
+            expressions.Add(Expression.Convert(value, typeof(object)));
+
+            return index;
         }
     }
 
@@ -228,8 +243,12 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
         {
             var supplied = new GraphMutationValues.Input<TData>(mapping, row.Data.Value, snapshotAssignments: true);
 
-            foreach (var source in _request.Binding.Descriptor.Sources)
+            // WHY: Use indexed traversal of the source list to read mapped claims in their existing assignment order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var sourceIndex = 0; sourceIndex < _request.Binding.Descriptor.Sources.Count; sourceIndex++)
             {
+                var source = _request.Binding.Descriptor.Sources[sourceIndex];
+
                 if (source.Kind is not GraphSourceKind.Edge
                     || !supplied.IsMapped(source))
                 {
@@ -238,8 +257,12 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
 
                 using var claims = supplied.Read(source, execution);
 
-                foreach (var role in source.Roles)
+                // WHY: Use indexed traversal of the role list to read mapped claims in their existing assignment order.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var roleIndex = 0; roleIndex < source.Roles.Count; roleIndex++)
                 {
+                    var role = source.Roles[roleIndex];
+
                     if (_data.TryGetValue(role, out var field)
                         && claims.Values.TryGetValue(role.Properties[0].Metadata, out var value))
                     {
@@ -269,7 +292,7 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
     {
         var host = GraphQueryRelation.Host(source);
         var inlined = GraphQueryExpression.Replace(Projection.Body, Projection.Parameters[0], host.Selector.Body);
-        var array = (NewArrayExpression)new Reduce().Visit(inlined)!;
+        var array = (NewArrayExpression)new Reduce().Visit(inlined);
         var members = new List<Expression>(array.Expressions.Count);
 
         for (var index = 0; index < array.Expressions.Count; index++)
@@ -328,28 +351,26 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
             Type type
         )
         {
-            if (expression is UnaryExpression { NodeType: ExpressionType.Convert } convert
-                && convert.Type == typeof(object))
+            while (true)
             {
-                return Typed(convert.Operand, type);
-            }
+                if (expression is UnaryExpression { NodeType: ExpressionType.Convert } convert
+                    && convert.Type == typeof(object))
+                {
+                    expression = convert.Operand;
+                    continue;
+                }
 
-            if (expression is ConditionalExpression condition)
-            {
-                return Expression.Condition(
-                    condition.Test,
-                    Typed(condition.IfTrue, type),
-                    Typed(condition.IfFalse, type));
+                return expression is ConditionalExpression condition
+                    ? Expression.Condition(
+                        condition.Test,
+                        Typed(condition.IfTrue, type),
+                        Typed(condition.IfFalse, type))
+                    : expression is ConstantExpression { Value: null }
+                        ? Expression.Default(type)
+                        : expression.Type == type
+                            ? expression
+                            : Expression.Convert(expression, type);
             }
-
-            if (expression is ConstantExpression { Value: null })
-            {
-                return Expression.Default(type);
-            }
-
-            return expression.Type == type
-                ? expression
-                : Expression.Convert(expression, type);
         }
 
         static NewExpression Tuple(
@@ -467,19 +488,17 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
 
     internal GraphMutationValues.IInput? Input(
         object?[] values
-    ) =>
-        _request.Mapping is { } mapping
-            ? new FrozenInput(
-                mapping.Name,
-                _data,
-                values,
-                Convert.ToInt32(values[_hasData], CultureInfo.InvariantCulture) != 0)
-            : null;
+    ) => _request.Mapping is { } mapping
+        ? new FrozenInput(
+            mapping.Name,
+            _data,
+            values,
+            Convert.ToInt32(values[_hasData], CultureInfo.InvariantCulture) != 0)
+        : null;
 
     private static GraphQueryException Invalid(
         string message
-    ) =>
-        new(GraphQueryFailureReason.UnsupportedCombination, message);
+    ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 
     private sealed class FrozenInput : GraphMutationValues.IInput
     {
@@ -548,8 +567,7 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
         {
             var owner = Visit(node.Expression);
 
-            if (owner is NewExpression created
-                && created.Constructor is { } constructor)
+            if (owner is NewExpression { Constructor: { } constructor } created)
             {
                 var parameters = constructor.GetParameters();
 
@@ -564,8 +582,13 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
 
             if (owner is MemberInitExpression initialized)
             {
-                foreach (var binding in initialized.Bindings)
+                // WHY: Use indexed traversal of the binding list to resolve the first exact assignment in the existing
+                // expression-binding order.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var bindingIndex = 0; bindingIndex < initialized.Bindings.Count; bindingIndex++)
                 {
+                    var binding = initialized.Bindings[bindingIndex];
+
                     if (binding is MemberAssignment assignment
                         && assignment.Member == node.Member)
                     {
@@ -594,12 +617,9 @@ internal class GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, T
                 };
             }
 
-            if (owner is DefaultExpression)
-            {
-                return Expression.Default(node.Type);
-            }
-
-            return node.Update(owner);
+            return owner is DefaultExpression
+                ? Expression.Default(node.Type)
+                : node.Update(owner);
         }
     }
 }

@@ -66,8 +66,7 @@ internal sealed class MySqlGraphHostProofAuthority
     internal bool Matches(
         DbConnection connection,
         DbTransaction transaction
-    ) =>
-        ReferenceEquals(connection, _connection)
+    ) => ReferenceEquals(connection, _connection)
         && ReferenceEquals(transaction, Transaction)
         && _connection.State is ConnectionState.Open
         && _connection.ServerThread == _serverThread
@@ -309,8 +308,7 @@ internal sealed class MySqlGraphHostProofAuthority
         FrameRegistration frame,
         DbCommand command,
         Guid commandId
-    ) =>
-        frame.GraphDispatchDepth > 0
+    ) => frame.GraphDispatchDepth > 0
         && frame.GraphCommandId == commandId
         && ReferenceEquals(frame.GraphCommand, command);
 
@@ -537,8 +535,7 @@ internal sealed class MySqlGraphHostProofAuthority
 
     private static GraphQueryException Invalid(
         string message
-    ) =>
-        new(GraphQueryFailureReason.SessionChanged, message);
+    ) => new(GraphQueryFailureReason.SessionChanged, message);
 
     /// <summary>Starts a charged journal on this actual frame without creating a second transaction ledger.</summary>
     internal ProofOperation BeginProofOperation(
@@ -564,6 +561,8 @@ internal sealed class MySqlGraphHostProofAuthority
 
             if (existing is not null)
             {
+                // WHY: Count every retained owner with checked arithmetic before reserving the new proof operation.
+                // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
                 for (var index = 0; index < existing.Count; index++)
                 {
                     retained = checked(retained + existing[index].RetainedCount);
@@ -638,8 +637,7 @@ internal sealed class MySqlGraphHostProofAuthority
         private static object? Snapshot(
             IProperty property,
             object? value
-        ) =>
-            GraphHostProofValueSnapshots.Snapshot(property, value);
+        ) => GraphHostProofValueSnapshots.Snapshot(property, value);
 
         internal bool HasCoverage(
             GraphModelDescriptor definition,
@@ -1089,8 +1087,7 @@ internal sealed class MySqlGraphHostProofAuthority
         /// <summary>Lends the existing frame to an admitted rental while retaining its physical gate.</summary>
         internal EfLoan BeginEfChild(
             Participation participant
-        ) =>
-            (_owner ?? throw new ObjectDisposedException(nameof(FrameRegistration))).BeginEfChild(this, participant);
+        ) => (_owner ?? throw new ObjectDisposedException(nameof(FrameRegistration))).BeginEfChild(this, participant);
 
         /// <summary>Marks an actual Graph-owned EF savepoint invocation, without guessing its SQL text.</summary>
         internal MarkerObservation ObserveMarker()

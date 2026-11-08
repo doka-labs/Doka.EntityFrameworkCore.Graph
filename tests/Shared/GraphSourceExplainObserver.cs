@@ -54,7 +54,7 @@ internal sealed class GraphSourceExplainObserver : DbCommandInterceptor
             ?? throw new InvalidOperationException("A source diagnostic requires its actual native connection.");
 
         await using var explain = connection.CreateCommand();
-        explain.CommandText = _prefix + command.CommandText;
+        explain.CommandText = $$"""{{_prefix}}{{command.CommandText}}""";
         explain.CommandTimeout = command.CommandTimeout;
         explain.Transaction = command.Transaction;
         var parameters = new List<GraphExplainParameter>();

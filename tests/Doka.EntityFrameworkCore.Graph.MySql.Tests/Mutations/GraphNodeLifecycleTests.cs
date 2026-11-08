@@ -25,8 +25,13 @@ public sealed class GraphNodeLifecycleTests
         {
             var data = new TheoryData<string, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 data.Add(target.Alias, 8);
                 data.Add(target.Alias, 64);
             }
@@ -78,17 +83,19 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<LifecycleGraph>()
             .InGraph(7L)
@@ -96,35 +103,35 @@ public sealed class GraphNodeLifecycleTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         var writer = graph.Mutations();
 
         // Act
-        var added = await writer.AddNodeAsync(4L, s_data, new NodeValues("isolated"), token);
+        var added = await writer.AddNodeAsync(4L, s_data, new NodeValues("isolated"), cancellationToken);
         var repeated = await writer
             .Node(4L)
             .WithData(s_data)
-            .EnsureAsync(new NodeValues("isolated"), token);
+            .EnsureAsync(new NodeValues("isolated"), cancellationToken);
 
         var conflict = await Record.ExceptionAsync(() => writer
             .Node(4L)
             .WithData(s_data)
-            .EnsureAsync(new NodeValues("different"), token));
+            .EnsureAsync(new NodeValues("different"), cancellationToken));
 
         var actual = await host
             .Set<NativeNode>()
             .Where(row => row.Id == 4)
             .Select(row => row.Payload)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var maps = adjacency
             ? await MaintenanceFixture.ScalarAsync(
                 host,
                 "SELECT COUNT(*) FROM `Life_CompactNode` WHERE `N0` = 4",
-                token)
+                cancellationToken)
             : 0;
 
         // Assert
@@ -156,35 +163,37 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false, true),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<LifecycleGraph>()
             .InGraph(7L)
             .Structural();
 
-        await graph.RebuildAsync(token);
-        await host.Database.ExecuteSqlRawAsync("DELETE FROM `Life_CompactNode` WHERE `N0` = 1", token);
+        await graph.RebuildAsync(cancellationToken);
+        await host.Database.ExecuteSqlRawAsync("DELETE FROM `Life_CompactNode` WHERE `N0` = 1", cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => graph
             .Mutations()
             .Node(1L)
-            .AddUsingHostAsync(_ => Task.CompletedTask, token));
+            .AddUsingHostAsync(_ => Task.CompletedTask, cancellationToken));
 
         var maps = await MaintenanceFixture.ScalarAsync(
             host,
             "SELECT COUNT(*) FROM `Life_CompactNode` WHERE `N0` = 1",
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -197,7 +206,7 @@ public sealed class GraphNodeLifecycleTests
             3,
             await host
                 .Set<NativeNode>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
@@ -210,7 +219,7 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -231,26 +240,28 @@ public sealed class GraphNodeLifecycleTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = host
             .Graph<NodeOnlyGraph>()
             .InGraph(7L)
             .Mutations();
 
         // Act
-        var added = await writer.AddNodeAsync(4L, s_data, new NodeValues("isolated"), token);
-        var cleared = await writer.Instance.ClearEdgesAsync(token);
+        var added = await writer.AddNodeAsync(4L, s_data, new NodeValues("isolated"), cancellationToken);
+        var cleared = await writer.Instance.ClearEdgesAsync(cancellationToken);
         var removed = await writer
             .Node(4L)
-            .RemoveAsync(token);
+            .RemoveAsync(cancellationToken);
 
         var nodes = await host
             .Set<NativeNode>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphAddOutcome.Added, added.Outcome);
@@ -261,7 +272,7 @@ public sealed class GraphNodeLifecycleTests
             1,
             await host
                 .Set<NativeGraphInstance>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
     }
 
     /// <summary>Keeps typed omission distinct from explicit null and checks actual unchanged updates.</summary>
@@ -273,18 +284,20 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await SeedEdgesAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await SeedEdgesAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<LifecycleGraph>()
             .InGraph(7L)
@@ -292,7 +305,7 @@ public sealed class GraphNodeLifecycleTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         var node = graph
@@ -302,19 +315,19 @@ public sealed class GraphNodeLifecycleTests
         // Act
         var omitted = await node
             .WithData(s_patch)
-            .ReplaceAsync(new NodePatch(GraphValue.Omitted<string?>()), token);
+            .ReplaceAsync(new NodePatch(GraphValue.Omitted<string?>()), cancellationToken);
 
         var cleared = await node
             .WithData(s_patch)
             .ReplaceAsync(
                 new NodePatch(GraphValue.Specified<string?>(null)),
-                token);
+                cancellationToken);
 
         var actualNull = await host
             .Set<NativeNode>()
             .Where(row => row.Id == 1)
             .Select(row => row.Payload)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var optional = await node
             .WithData(s_patch)
@@ -322,7 +335,7 @@ public sealed class GraphNodeLifecycleTests
                 change => change.Set(
                     value => value.Payload,
                     GraphValue.Specified<string?>("optional")),
-                token);
+                cancellationToken);
 
         var omittedUpdate = await node
             .WithData(s_patch)
@@ -330,23 +343,23 @@ public sealed class GraphNodeLifecycleTests
                 change => change.Set(
                     value => value.Payload,
                     GraphValue.Omitted<string?>()),
-                token);
+                cancellationToken);
 
         var changed = await node
             .WithData(s_data)
             .UpdateAsync(
                 change => change.Set(value => value.Payload, "updated"),
-                token);
+                cancellationToken);
 
         var repeated = await node
             .WithData(s_data)
-            .ReplaceAsync(new NodeValues("updated"), token);
+            .ReplaceAsync(new NodeValues("updated"), cancellationToken);
 
         var actual = await host
             .Set<NativeNode>()
             .Where(row => row.Id == 1)
             .Select(row => row.Payload)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Unchanged, omitted.Outcome);
@@ -361,13 +374,13 @@ public sealed class GraphNodeLifecycleTests
             3,
             await host
                 .Set<NativeEdge>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
 
         Assert.Equal(
             3,
             await host
                 .Set<NativeNode>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -382,18 +395,20 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await SeedEdgesAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await SeedEdgesAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<LifecycleGraph>()
             .InGraph(7L)
@@ -401,7 +416,7 @@ public sealed class GraphNodeLifecycleTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         // Act
@@ -409,17 +424,17 @@ public sealed class GraphNodeLifecycleTests
             .Mutations()
             .Node(1L)
             .WithData(s_enabled)
-            .ReplaceAsync(false, token));
+            .ReplaceAsync(false, cancellationToken));
 
         var enabled = await host
             .Set<NativeNode>()
             .Where(row => row.Id == 1)
             .Select(row => row.Enabled)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var edges = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -429,7 +444,7 @@ public sealed class GraphNodeLifecycleTests
 
         Assert.True(enabled);
         Assert.Equal(3, edges);
-        Assert.Equal(GraphRollbackDisposition.ScopeRolledBackHostUsable, GraphFailures.Inspect(failure!)!.Disposition);
+        Assert.Equal(GraphRollbackDisposition.ScopeRolledBackHostUsable, GraphFailures.Inspect(failure)!.Disposition);
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
@@ -442,18 +457,20 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await SeedEdgesAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await SeedEdgesAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<LifecycleGraph>()
             .InGraph(7L)
@@ -461,8 +478,8 @@ public sealed class GraphNodeLifecycleTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         var node = graph
@@ -470,17 +487,17 @@ public sealed class GraphNodeLifecycleTests
             .Node(1L);
 
         // Act
-        var restricted = await Record.ExceptionAsync(() => node.RemoveAsync(token));
+        var restricted = await Record.ExceptionAsync(() => node.RemoveAsync(cancellationToken));
         var countBefore = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
-        var receipt = await node.DetachAsync(token);
+        var receipt = await node.DetachAsync(cancellationToken);
         var nodes = await host
             .Set<NativeNode>()
             .OrderBy(row => row.Id)
             .Select(row => row.Id)
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
         var edges = await host
             .Set<NativeEdge>()
@@ -489,13 +506,13 @@ public sealed class GraphNodeLifecycleTests
                 row.FromId,
                 row.ToId,
             })
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
         var maps = adjacency
             ? await MaintenanceFixture.ScalarAsync(
                 host,
                 "SELECT COUNT(*) FROM `Life_CompactNode` WHERE `N0` = 1",
-                token)
+                cancellationToken)
             : 0;
 
         // Assert
@@ -515,7 +532,7 @@ public sealed class GraphNodeLifecycleTests
             1,
             await host
                 .Set<NativeGraphInstance>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
@@ -528,24 +545,25 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false, false),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var setup = database.CreateContext())
         {
-            await SeedAsync(setup, token);
-            await SeedEdgesAsync(setup, token);
+            await SeedAsync(setup, cancellationToken);
+            await SeedEdgesAsync(setup, cancellationToken);
         }
 
         var expected = new InvalidOperationException("Injected after the first genuine incident-original delete.");
         var interceptor = new FailIncidentDelete(expected);
         await using var host = database.CreateContext(interceptor: interceptor);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => host
@@ -553,15 +571,15 @@ public sealed class GraphNodeLifecycleTests
             .InGraph(7L)
             .Mutations()
             .Node(1L)
-            .DetachAsync(token));
+            .DetachAsync(cancellationToken));
 
         var nodeCount = await host
             .Set<NativeNode>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var edgeCount = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Same(expected, failure);
@@ -584,30 +602,32 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false, false),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
+        await SeedAsync(host, cancellationToken);
 
         for (var index = 0; index < degree; index++)
         {
             var id = index + 10;
             await host.Database.ExecuteSqlInterpolatedAsync(
                 $"INSERT INTO `NativeNodes` (`GraphId`,`Id`,`TenantId`,`Enabled`) VALUES (7,{id},0,1)",
-                token);
+                cancellationToken);
 
             await host.Database.ExecuteSqlInterpolatedAsync(
                 $"INSERT INTO `NativeEdges` (`GraphId`,`FromId`,`ToId`,`TenantId`,`Enabled`) VALUES (7,1,{id},0,1)",
-                token);
+                cancellationToken);
         }
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var before = database.Probe.Commands.Count;
 
         // Act
@@ -616,12 +636,12 @@ public sealed class GraphNodeLifecycleTests
             .InGraph(7L)
             .Mutations()
             .Node(1L)
-            .DetachAsync(token);
+            .DetachAsync(cancellationToken);
 
         var commands = database.Probe.Commands.Count - before;
         var remaining = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphRemoveOutcome.Removed, removed.Outcome);
@@ -634,7 +654,7 @@ public sealed class GraphNodeLifecycleTests
             degree + 2,
             await host
                 .Set<NativeNode>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
 
         Assert.Equal(0, database.Probe.OpenReaders);
     }
@@ -648,18 +668,20 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await SeedEdgesAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await SeedEdgesAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<LifecycleGraph>()
             .InGraph(7L)
@@ -667,29 +689,29 @@ public sealed class GraphNodeLifecycleTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         var writer = graph.Mutations();
 
         // Act
-        var cleared = await writer.Instance.ClearEdgesAsync(token);
+        var cleared = await writer.Instance.ClearEdgesAsync(cancellationToken);
         var nodesAfterClear = await host
             .Set<NativeNode>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var ownersAfterClear = await host
             .Set<NativeGraphInstance>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
-        var ended = await writer.Instance.EndAsync(token);
+        var ended = await writer.Instance.EndAsync(cancellationToken);
         var next = await Record.ExceptionAsync(() => writer
             .Node(2L)
-            .EnsureAsync(token));
+            .EnsureAsync(cancellationToken));
 
         var ownerCount = await host
             .Set<NativeGraphInstance>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(3L, cleared.Removed);
@@ -702,13 +724,13 @@ public sealed class GraphNodeLifecycleTests
             0,
             await host
                 .Set<NativeNode>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
 
         Assert.Equal(
             0,
             await host
                 .Set<NativeEdge>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
@@ -722,17 +744,19 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, true, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<LifecycleGraph>()
             .InGraph(7L)
@@ -740,32 +764,32 @@ public sealed class GraphNodeLifecycleTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         var writer = graph.Mutations();
         var calls = 0;
         var saved = 0;
-        CancellationToken observed = default;
+        var observedCancellationToken = CancellationToken.None;
 
         // Act
         var implicitDelete = await Record.ExceptionAsync(() => writer
             .Node(1L)
-            .RemoveAsync(token));
+            .RemoveAsync(cancellationToken));
 
         var falseSuccess = await Record.ExceptionAsync(() => writer
             .Node(1L)
             .RemoveUsingHostAsync(
                 _ =>
                     Task.CompletedTask,
-                token));
+                cancellationToken));
 
         var added = await writer
             .Node(4L)
             .AddUsingHostAsync(
-                async signal =>
+                async signalCancellationToken =>
                 {
-                    observed = signal;
+                    observedCancellationToken = signalCancellationToken;
                     calls++;
                     host.Add(
                         new NativeNode
@@ -775,24 +799,28 @@ public sealed class GraphNodeLifecycleTests
                             Enabled = true,
                         });
 
-                    saved = await host.SaveGraphHostChangesAsync(save => host.SaveChangesAsync(save), signal);
+                    saved = await host.SaveGraphHostChangesAsync(
+                        saveCancellationToken => host.SaveChangesAsync(saveCancellationToken),
+                        signalCancellationToken);
                 },
-                token);
+                cancellationToken);
 
         var entity = await host
             .Set<NativeNode>()
-            .SingleAsync(row => row.Id == 4, token);
+            .SingleAsync(row => row.Id == 4, cancellationToken);
 
         var removed = await writer
             .Node(4L)
             .RemoveUsingHostAsync(
-                async signal =>
+                async signalCancellationToken =>
                 {
                     calls++;
                     host.Remove(entity);
-                    await host.SaveGraphHostChangesAsync(save => host.SaveChangesAsync(save), signal);
+                    await host.SaveGraphHostChangesAsync(
+                        saveCancellationToken => host.SaveChangesAsync(saveCancellationToken),
+                        signalCancellationToken);
                 },
-                token);
+                cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -808,13 +836,13 @@ public sealed class GraphNodeLifecycleTests
         Assert.Equal(GraphAddOutcome.Added, added.Outcome);
         Assert.Equal(GraphRemoveOutcome.Removed, removed.Outcome);
         Assert.Equal(2, calls);
-        Assert.Equal(token, observed);
+        Assert.Equal(cancellationToken, observedCancellationToken);
         Assert.Equal(1, saved);
         Assert.Equal(
             3,
             await host
                 .Set<NativeNode>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
 
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
@@ -827,25 +855,26 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, true, false),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
+        await SeedAsync(host, cancellationToken);
         var owner = await host
             .Set<NativeGraphInstance>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var node = await host
             .Set<NativeNode>()
-            .SingleAsync(row => row.Id == 1, token);
+            .SingleAsync(row => row.Id == 1, cancellationToken);
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => host
@@ -854,25 +883,39 @@ public sealed class GraphNodeLifecycleTests
             .Mutations()
             .Node(1L)
             .RemoveUsingHostAsync(
-                async signal =>
+                async signalCancellationToken =>
                 {
+                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     host.Remove(node);
+
+                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     host
                         .Entry(owner)
                         .Property("Alive")
                         .CurrentValue = false;
 
-                    await host.SaveGraphHostChangesAsync(save => host.SaveChangesAsync(save), signal);
+                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
+                    await host.SaveGraphHostChangesAsync(saveCancellationToken =>
+
+                            // ReSharper disable once AccessToDisposedClosure
+                            host.SaveChangesAsync(saveCancellationToken),
+                        signalCancellationToken);
                 },
-                token));
+                cancellationToken));
 
         var owners = await host
             .Set<NativeGraphInstance>()
-            .CountAsync(row => EF.Property<bool>(row, "Alive"), token);
+            .CountAsync(row => EF.Property<bool>(row, "Alive"), cancellationToken);
 
         var nodes = await host
             .Set<NativeNode>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.IsAssignableFrom<GraphException>(failure);
@@ -891,17 +934,19 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<LifecycleGraph>()
             .InGraph(7L)
@@ -909,7 +954,7 @@ public sealed class GraphNodeLifecycleTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         var expected = new InvalidOperationException("The enclosing Host graph unit failed after its child effects.");
@@ -919,13 +964,16 @@ public sealed class GraphNodeLifecycleTests
         var failure = await Record.ExceptionAsync(() => graph
             .Mutations()
             .ExecuteAsync(
-                async (writer, signal) =>
+                async (writer, signalCancellationToken) =>
                 {
                     await writer
                         .Node(4L)
                         .AddUsingHostAsync(
-                            async save =>
+                            async saveCancellationToken =>
                             {
+                                // WHY: The awaited mutation or Host-save operation finishes its callback before this
+                                // context is disposed.
+                                // ReSharper disable once AccessToDisposedClosure
                                 host.Add(
                                     new NativeNode
                                     {
@@ -934,26 +982,37 @@ public sealed class GraphNodeLifecycleTests
                                         Enabled = true,
                                     });
 
-                                await host.SaveGraphHostChangesAsync(native => host.SaveChangesAsync(native), save);
-                            },
-                            signal);
+                                // WHY: The awaited mutation or Host-save operation finishes its callback before this
+                                // context is disposed.
+                                // ReSharper disable once AccessToDisposedClosure
+                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
 
-                    await writer.AddEdgeAsync(1L, 4L, signal);
+                                        // ReSharper disable once AccessToDisposedClosure
+                                        host.SaveChangesAsync(nativeCancellationToken),
+                                    saveCancellationToken);
+                            },
+                            signalCancellationToken);
+
+                    await writer.AddEdgeAsync(1L, 4L, signalCancellationToken);
+
+                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     observed = await host
                         .Set<NativeEdge>()
-                        .CountAsync(signal);
+                        .CountAsync(signalCancellationToken);
 
                     throw expected;
                 },
-                token));
+                cancellationToken));
 
         var nodes = await host
             .Set<NativeNode>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var edges = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Same(expected, failure);
@@ -976,22 +1035,24 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, true, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await SeedEdgesAsync(host, token);
+        await SeedAsync(host, cancellationToken);
+        await SeedEdgesAsync(host, cancellationToken);
         var owner = await host
             .Set<NativeGraphInstance>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<LifecycleGraph>()
             .InGraph(7L)
@@ -999,7 +1060,7 @@ public sealed class GraphNodeLifecycleTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         var callbackCount = 0;
@@ -1009,7 +1070,7 @@ public sealed class GraphNodeLifecycleTests
             .Mutations()
             .Instance
             .EndUsingHostAsync(
-                async signal =>
+                async signalCancellationToken =>
                 {
                     callbackCount++;
                     host
@@ -1017,21 +1078,23 @@ public sealed class GraphNodeLifecycleTests
                         .Property("Alive")
                         .CurrentValue = false;
 
-                    await host.SaveGraphHostChangesAsync(save => host.SaveChangesAsync(save), signal);
+                    await host.SaveGraphHostChangesAsync(
+                        saveCancellationToken => host.SaveChangesAsync(saveCancellationToken),
+                        signalCancellationToken);
                 },
-                token);
+                cancellationToken);
 
         var owners = await host
             .Set<NativeGraphInstance>()
-            .CountAsync(row => EF.Property<bool>(row, "Alive"), token);
+            .CountAsync(row => EF.Property<bool>(row, "Alive"), cancellationToken);
 
         var resources = await host
             .Set<NativeNode>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var edges = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(7L, receipt.Graph.Key);
@@ -1041,7 +1104,7 @@ public sealed class GraphNodeLifecycleTests
             1,
             await host
                 .Set<NativeGraphInstance>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
 
         Assert.Equal(3, resources);
         Assert.Equal(0, edges);
@@ -1058,18 +1121,20 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, true, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await SeedEdgesAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await SeedEdgesAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<LifecycleGraph>()
             .InGraph(7L)
@@ -1077,7 +1142,7 @@ public sealed class GraphNodeLifecycleTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         var expected = new InvalidOperationException("The explicit Host lifecycle callback failed.");
@@ -1088,23 +1153,26 @@ public sealed class GraphNodeLifecycleTests
             .Mutations()
             .Node(1L)
             .DetachUsingHostAsync(
-                async signal =>
+                async signalCancellationToken =>
                 {
+                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     observedRemovedEdges = await host
                         .Set<NativeEdge>()
-                        .CountAsync(signal);
+                        .CountAsync(signalCancellationToken);
 
                     throw expected;
                 },
-                token));
+                cancellationToken));
 
         var nodes = await host
             .Set<NativeNode>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var edges = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Same(expected, failure);
@@ -1127,18 +1195,20 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, false, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await SeedEdgesAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await SeedEdgesAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<LifecycleGraph>()
             .InGraph(7L)
@@ -1146,26 +1216,26 @@ public sealed class GraphNodeLifecycleTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         // Act
         var failure = await Record.ExceptionAsync(() => graph
             .Mutations()
             .Instance
-            .EndUsingHostAsync(_ => Task.CompletedTask, token));
+            .EndUsingHostAsync(_ => Task.CompletedTask, cancellationToken));
 
         var nodes = await host
             .Set<NativeNode>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var edges = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var owners = await host
             .Set<NativeGraphInstance>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -1187,7 +1257,7 @@ public sealed class GraphNodeLifecycleTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -1208,12 +1278,13 @@ public sealed class GraphNodeLifecycleTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedAsync(host, token);
-        await SeedEdgesAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await SeedEdgesAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => host
@@ -1221,11 +1292,11 @@ public sealed class GraphNodeLifecycleTests
             .InGraph(7L)
             .Mutations()
             .Instance
-            .EndAsync(token));
+            .EndAsync(cancellationToken));
 
         var edges = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -1238,13 +1309,13 @@ public sealed class GraphNodeLifecycleTests
             3,
             await host
                 .Set<NativeNode>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
 
         Assert.Equal(
             1,
             await host
                 .Set<NativeGraphInstance>()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
     }
 
     private static void Configure(
@@ -1325,26 +1396,27 @@ public sealed class GraphNodeLifecycleTests
 
     private static async Task SeedAsync(
         NativeContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await host.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (7)", token);
+        await host.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (7)", cancellationToken);
         await host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeNodes` "
-            + "(`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`,`Payload`) VALUES "
-            + "(101,7,1,0,1,'one'),(102,7,2,0,1,'two'),(103,7,3,0,1,'three')",
-            token);
+            """
+            INSERT INTO `NativeNodes` (`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`,`Payload`)
+            VALUES (101,7,1,0,1,'one'),(102,7,2,0,1,'two'),(103,7,3,0,1,'three')
+            """,
+            cancellationToken);
     }
 
     private static Task<int> SeedEdgesAsync(
         NativeContext host,
-        CancellationToken token
-    ) =>
-        host.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeEdges` "
-            + "(`GraphId`,`FromId`,`ToId`,`TenantId`,`Enabled`) VALUES "
-            + "(7,1,2,0,1),(7,3,1,0,1),(7,2,3,0,1)",
-            token);
+        CancellationToken cancellationToken
+    ) => host.Database.ExecuteSqlRawAsync(
+        """
+        INSERT INTO `NativeEdges` (`GraphId`,`FromId`,`ToId`,`TenantId`,`Enabled`)
+        VALUES (7,1,2,0,1),(7,3,1,0,1),(7,2,3,0,1)
+        """,
+        cancellationToken);
 
     private sealed class NodeValues
     {

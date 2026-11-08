@@ -131,7 +131,7 @@ public sealed class GraphEffectSet<T>
         Expression<Func<T, bool>> predicate
     )
     {
-        _validate(default);
+        _validate(CancellationToken.None);
         ArgumentNullException.ThrowIfNull(predicate);
 
         return new GraphEffectSet<T>(_relation.Where(predicate), _validate, _lifetime);
@@ -145,7 +145,7 @@ public sealed class GraphEffectSet<T>
         Expression<Func<T, TResult>> selector
     )
     {
-        _validate(default);
+        _validate(CancellationToken.None);
         ArgumentNullException.ThrowIfNull(selector);
 
         return new GraphEffectSet<TResult>(_relation.Select(selector), _validate, _lifetime);
@@ -161,6 +161,10 @@ public sealed class GraphEffectSet<T>
         var result = new List<T>();
 
         await foreach (var batch in ReadBatchesAsync(256, cancellationToken)
+            // WHY: ReadBatchesAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             result.AddRange(batch);

@@ -52,8 +52,8 @@ internal sealed partial class MySqlGraphWriteProtection
 
         internal GenerationProtection.HeaderObservation Header => Protection.GenerationState.Header;
 
-        internal IReadOnlyList<GenerationProtection.GenerationObservation> ObservedGenerations =>
-            Protection.GenerationState.ObservedGenerations;
+        internal IReadOnlyList<GenerationProtection.GenerationObservation> ObservedGenerations => Protection
+            .GenerationState.ObservedGenerations;
 
         internal long EffectVersion => Protection._maintenanceEffectVersion;
         internal bool IsCurrentReadback { get; }
@@ -67,18 +67,15 @@ internal sealed partial class MySqlGraphWriteProtection
         /// <summary>Reobserves only actually requested populations before the source stage is sealed.</summary>
         internal ValueTask ObserveCreatedRelationsAsync(
             CancellationToken cancellationToken
-        ) =>
-            _observedRelations?.ObserveAllAsync(cancellationToken) ?? ValueTask.CompletedTask;
+        ) => _observedRelations?.ObserveAllAsync(cancellationToken) ?? ValueTask.CompletedTask;
 
         /// <summary>Quiesces the captured owner without forward validation after cancellation or failure.</summary>
-        internal ValueTask QuiesceObservedAsync() =>
-            _observedRelations?.DisposeAsync() ?? ValueTask.CompletedTask;
+        internal ValueTask QuiesceObservedAsync() => _observedRelations?.DisposeAsync() ?? ValueTask.CompletedTask;
 
         /// <summary>Opens the actual declared participation source under the already acquired barriers.</summary>
         internal CurrentSource OpenSource(
             GraphSourceDescriptor source
-        ) =>
-            OpenSource(source, RequiredProperties(source));
+        ) => OpenSource(source, RequiredProperties(source));
 
         /// <summary>Reads only current originals still absent from the owned online target.</summary>
         internal CurrentSource OpenOnlineSource(
@@ -286,8 +283,7 @@ internal sealed partial class MySqlGraphWriteProtection
         /// <summary>Validates already captured proofs without acquiring a new ordinary baseline.</summary>
         internal ValueTask ValidateCapturedProofsAsync(
             CancellationToken cancellationToken
-        ) =>
-            Protection._sourceGuard?.ValidateCapturedProofsAsync(cancellationToken) ?? ValueTask.CompletedTask;
+        ) => Protection._sourceGuard?.ValidateCapturedProofsAsync(cancellationToken) ?? ValueTask.CompletedTask;
 
         /// <summary>Requires the preacquired complete private range and installed storage qualification.</summary>
         internal ValueTask RequireProofStorageAsync(
@@ -305,8 +301,7 @@ internal sealed partial class MySqlGraphWriteProtection
         /// <summary>Opens only the actual shared-schema private projection prepared before any source read.</summary>
         internal PrivateProofSource OpenProofSource(
             GraphPrivateProofSchema.Binding binding
-        ) =>
-            PrivateProofSource.Create(this, binding);
+        ) => PrivateProofSource.Create(this, binding);
 
         internal static IProperty[] RequiredProperties(
             GraphSourceDescriptor source
@@ -344,6 +339,8 @@ internal sealed partial class MySqlGraphWriteProtection
                     ? key.DependentForeignKey
                     : key.Properties;
 
+                // WHY: RequiredProperties appends mapped entries directly in their existing traversal order.
+                // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
                 for (var index = 0; index < mapped.Count; index++)
                 {
                     properties.Add(mapped[index].Metadata);
@@ -371,8 +368,7 @@ internal sealed partial class MySqlGraphWriteProtection
         /// <summary>Rechecks actual current instance existence while the complete barriers remain held.</summary>
         internal ValueTask RecheckInstanceAsync(
             CancellationToken cancellationToken
-        ) =>
-            Protection.RequireGraphAsync(cancellationToken);
+        ) => Protection.RequireGraphAsync(cancellationToken);
 
         /// <summary>Ends the mutating acquisition only after the exact native publication succeeded.</summary>
         internal void MarkPublished()
@@ -393,6 +389,8 @@ internal sealed partial class MySqlGraphWriteProtection
 
             _protection = null;
 
+            // WHY: Release _sources entries in traversal order and merge each cleanup failure before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var index = 0; index < _sources.Count; index++)
             {
                 failure = _sources[index]
@@ -417,8 +415,8 @@ internal sealed partial class MySqlGraphWriteProtection
             CurrentSource source
         ) => _sources.Remove(source);
 
-        private static InvalidOperationException InvalidOperation() =>
-            new("The maintenance work does not belong to this actual protected acquisition.");
+        private static InvalidOperationException InvalidOperation() => new(
+            "The maintenance work does not belong to this actual protected acquisition.");
     }
 
     /// <summary>Opens physical proof cursors under the original qualified private graph-address range.</summary>
@@ -782,8 +780,12 @@ internal sealed partial class MySqlGraphWriteProtection
                 return;
             }
 
-            foreach (var parent in parents)
+            // WHY: Validate each canonical parent's pointer and completed observation before checking its parent chain.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var parentIndex = 0; parentIndex < parents.Count; parentIndex++)
             {
+                var parent = parents[parentIndex];
+
                 if (!ReferenceEquals(parent._attachedTo, this)
                     || parent._root is null
                     || parent._canonical is not { } purpose
@@ -949,8 +951,12 @@ internal sealed partial class MySqlGraphWriteProtection
                     .Append(", ")
                     .Append(helper.DelimitIdentifier(target.SequenceProperty.Name));
 
-                foreach (var field in target.Fields)
+                // WHY: Append carrier columns in the same captured field order used by the source projection below.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var fieldIndex = 0; fieldIndex < target.Fields.Count; fieldIndex++)
                 {
+                    var field = target.Fields[fieldIndex];
+
                     sql
                         .Append(", ")
                         .Append(helper.DelimitIdentifier(field.Carrier.Name));
@@ -975,8 +981,12 @@ internal sealed partial class MySqlGraphWriteProtection
 
                 sql.Append("ELSE -1 END");
 
-                foreach (var field in target.Fields)
+                // WHY: Append source expressions in the same captured field order as the preceding carrier columns.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var fieldIndex = 0; fieldIndex < target.Fields.Count; fieldIndex++)
                 {
+                    var field = target.Fields[fieldIndex];
+
                     sql
                         .Append(", ")
                         .Append(table.Column(field.Origin, "p"));
@@ -1016,7 +1026,7 @@ internal sealed partial class MySqlGraphWriteProtection
                             MySqlGraphProjection.Snapshot(property, value),
                             false));
 
-                    return "@" + name;
+                    return $$"""@{{name}}""";
                 }
             }
             catch (Exception primary)
@@ -1124,8 +1134,8 @@ internal sealed partial class MySqlGraphWriteProtection
         }
 
         /// <summary>Borrows this actual source's current view without changing its native page ownership.</summary>
-        internal MySqlGraphWriterSourceQuery.BoundRoot.CurrentView CurrentView =>
-            MySqlGraphWriterSourceQuery.BoundRoot.CurrentView.ForPage(this);
+        internal MySqlGraphWriterSourceQuery.BoundRoot.CurrentView CurrentView => MySqlGraphWriterSourceQuery
+            .BoundRoot.CurrentView.ForPage(this);
 
         /// <summary>Borrows only the actual validated native ordinal relation for this page.</summary>
         internal MySqlGraphDirectQuery.PointRelation NativeRelation

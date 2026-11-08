@@ -34,6 +34,8 @@ internal static class GraphConstraintReconciler
         var retainedKeys = new HashSet<IConventionKey>();
         var retainedForeignKeys = new HashSet<IConventionForeignKey>();
 
+        // WHY: Keep ordered index access to reconcile native keys and foreign keys in plan order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var keyIndex = 0; keyIndex < plan.Keys.Count; keyIndex++)
         {
             var requirement = plan.Keys[keyIndex];
@@ -51,6 +53,8 @@ internal static class GraphConstraintReconciler
             }
         }
 
+        // WHY: Keep ordered index access to reconcile native keys and foreign keys in plan order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var foreignKeyIndex = 0; foreignKeyIndex < plan.ForeignKeys.Count; foreignKeyIndex++)
         {
             var requirement = plan.ForeignKeys[foreignKeyIndex];
@@ -121,6 +125,8 @@ internal static class GraphConstraintReconciler
             }
         }
 
+        // WHY: Keep ordered index access to reconcile native keys and foreign keys in plan order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var proofIndex = 0; proofIndex < plan.PrivateProofs.Count; proofIndex++)
         {
             var proof = plan.PrivateProofs[proofIndex];
@@ -191,6 +197,8 @@ internal static class GraphConstraintReconciler
         owned.RemoveAll(item => !item.IsUnchanged);
         var retained = new HashSet<IConventionCheckConstraint>();
 
+        // WHY: Keep ordered index access to validate and install kind checks in plan order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var checkIndex = 0; checkIndex < plan.KindChecks.Count; checkIndex++)
         {
             var requirement = plan.KindChecks[checkIndex];
@@ -332,8 +340,15 @@ internal static class GraphConstraintReconciler
     {
         var retained = new HashSet<IConventionCheckConstraint>();
 
-        foreach (var requirement in plan.AdjacencyChecks ?? [])
+        var requirements = plan.AdjacencyChecks ?? [];
+
+        // WHY: Use indexed traversal of the requirement list to validate and install each required adjacency predicate
+        // in plan order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var requirementIndex = 0; requirementIndex < requirements.Count; requirementIndex++)
         {
+            var requirement = requirements[requirementIndex];
+
             if (string.IsNullOrWhiteSpace(requirement.Sql))
             {
                 throw Conflict("Every required adjacency invariant needs an actual total native predicate.");
@@ -631,6 +646,8 @@ internal static class GraphConstraintReconciler
 
             var alternatives = new SortedSet<string>(StringComparer.Ordinal);
 
+            // WHY: Keep ordered index access to preserve the existing proof-coordinate and family traversal order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var branch = 0; branch < family.Count; branch++)
             {
                 var clauses = new List<string>();
@@ -641,12 +658,10 @@ internal static class GraphConstraintReconciler
                             .Components[index].Literal is { } literal)
                     {
                         clauses.Add(
-                            "("
-                            + plan.Policy.ComponentLiteralCheckSql(
+                            $"({plan.Policy.ComponentLiteralCheckSql(
                                 proofEntity,
                                 graphAddress[index],
-                                literal)
-                            + ")");
+                                literal)})");
                     }
                 }
 
@@ -657,7 +672,7 @@ internal static class GraphConstraintReconciler
                     return;
                 }
 
-                alternatives.Add("(" + string.Join(" AND ", clauses) + ")");
+                alternatives.Add($"({string.Join(" AND ", clauses)})");
             }
 
             var sql = string.Join(" OR ", alternatives);
@@ -670,6 +685,8 @@ internal static class GraphConstraintReconciler
             List<IConventionProperty> destination
         )
         {
+            // WHY: Keep ordered index access to preserve the existing proof-coordinate and family traversal order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < components.Count; index++)
             {
                 var component = components[index];
@@ -819,8 +836,7 @@ internal static class GraphConstraintReconciler
         IConventionEntityType principal,
         IReadOnlyList<IConventionProperty> properties
     ) => GraphIndexOwnership
-        .Name(string.Empty, principal, properties)
-        .Substring(0, 12);
+        .Name(string.Empty, principal, properties)[..12];
 
     private static GraphMappingException Conflict(
         string message

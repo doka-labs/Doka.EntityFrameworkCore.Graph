@@ -187,20 +187,19 @@ internal sealed class GraphInstalledObservedLayout
 
     internal static IReadOnlyList<GraphSourceDescriptor> Sources(
         GraphModelDescriptor definition
-    ) =>
-        definition
-            .Sources
-            .Where(source => GraphSourceScope.RequiresOwnerImage(definition, source)
-                || (source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode
-                    && definition
-                        .Sources
-                        .SelectMany(GraphWorksetDescriptor.KeySlots)
-                        .Any(item =>
-                            item.Key.NavigationName is not null
-                            && item.Key.PrincipalSourcePath == source.Path
-                            && item.Key.PrincipalEntityName == source.Metadata.Name)))
-            .OrderBy(source => source.Path, StringComparer.Ordinal)
-            .ToArray();
+    ) => definition
+        .Sources
+        .Where(source => GraphSourceScope.RequiresOwnerImage(definition, source)
+            || (source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode
+                && definition
+                    .Sources
+                    .SelectMany(GraphWorksetDescriptor.KeySlots)
+                    .Any(item =>
+                        item.Key.NavigationName is not null
+                        && item.Key.PrincipalSourcePath == source.Path
+                        && item.Key.PrincipalEntityName == source.Metadata.Name)))
+        .OrderBy(source => source.Path, StringComparer.Ordinal)
+        .ToArray();
 
     internal static ReadOnlyCollection<IReadOnlyList<string>> Tuples(
         GraphBoundDefinition definition,
@@ -355,6 +354,8 @@ internal sealed class GraphInstalledObservedLayout
             throw Invalid("Installed observed storage acquired an incompatible shape, filter or value producer.");
         }
 
+        // WHY: Validate each mapped property against its retained native staging-default contract.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var property in entity.GetProperties())
         {
             var expected = workset.ExpectedStagingDefault(property);
@@ -406,6 +407,5 @@ internal sealed class GraphInstalledObservedLayout
 
     private static GraphMappingException Invalid(
         string message
-    ) =>
-        new(GraphMappingFailureReason.InvalidManifest, message);
+    ) => new(GraphMappingFailureReason.InvalidManifest, message);
 }

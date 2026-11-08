@@ -23,8 +23,15 @@ public sealed class ProviderMutationTests
         {
             var data = new TheoryData<string, int>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 for (var source = 0; source < 3; source++)
                 {
                     data.Add(target.Alias, source);
@@ -46,13 +53,13 @@ public sealed class ProviderMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token);
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = ProviderSeed.Writer(host);
         var query = host
@@ -62,27 +69,27 @@ public sealed class ProviderMutationTests
                 row.EdgeId,
                 new EdgeInput<long>(row.Source, row.Target)));
 
-        var rows = await query.ToListAsync(token);
+        var rows = await query.ToListAsync(cancellationToken);
         var operation = source switch
         {
             0 => writer.AddNamedEdges(rows),
-            1 => writer.AddNamedEdges(Stream(rows, token)),
+            1 => writer.AddNamedEdges(Stream(rows, cancellationToken)),
             _ => writer.AddNamedEdgesFrom(query),
         };
 
         // Act
-        var added = await operation.ExecuteAsync(token);
-        var repeated = await operation.ExecuteAsync(token);
+        var added = await operation.ExecuteAsync(cancellationToken);
+        var repeated = await operation.ExecuteAsync(cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
             .OrderBy(row => row.Id)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var report = await ProviderSeed
             .Scope(host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new GraphAddBatchReceipt(2, 0), added);
@@ -112,13 +119,13 @@ public sealed class ProviderMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token);
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = ProviderSeed.Writer(host);
         var query = host
@@ -133,11 +140,11 @@ public sealed class ProviderMutationTests
                             ? 2L
                             : 3L)));
 
-        var rows = await query.ToListAsync(token);
+        var rows = await query.ToListAsync(cancellationToken);
         var operation = source switch
         {
             0 => writer.CreateCorrelatedEdges(rows),
-            1 => writer.CreateCorrelatedEdges(Stream(rows, token)),
+            1 => writer.CreateCorrelatedEdges(Stream(rows, cancellationToken)),
             _ => writer.CreateCorrelatedEdgesFrom(query),
         };
 
@@ -146,20 +153,20 @@ public sealed class ProviderMutationTests
 
         // Act
         var receipt = await operation.ExecuteWithReferencesAsync(
-            async (references, cancellation) =>
+            async (references, callbackCancellationToken) =>
             {
                 borrowed = references;
                 owned = await references
                     .Select(row => new CreatedProjection(row.Correlation, row.Edge.Key))
-                    .ToListAsync(cancellation);
+                    .ToListAsync(callbackCancellationToken);
             },
-            token);
+            cancellationToken);
 
-        var expired = await Record.ExceptionAsync(() => borrowed!.LongCountAsync(token));
+        var expired = await Record.ExceptionAsync(() => borrowed!.LongCountAsync(cancellationToken));
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new GraphCreateBatchReceipt(2), receipt);
@@ -192,38 +199,38 @@ public sealed class ProviderMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token);
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = ProviderSeed.Writer(host);
         var created = await writer
             .WithData(ProviderGraph.EdgeData)
-            .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ProviderEdgeData("before"), token);
+            .CreateEdgeAsync(new EdgeInput<long>(1, 2), new ProviderEdgeData("before"), cancellationToken);
 
         var data = writer
             .Edge(created)
             .WithData(ProviderGraph.EdgeData);
 
         // Act
-        var changed = await data.UpdateAsync(change => change.Set(value => value.Label, "after"), token);
+        var changed = await data.UpdateAsync(change => change.Set(value => value.Label, "after"), cancellationToken);
         var version = await writer
             .Edge(created)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
-        var unchanged = await data.ReplaceAsync(new ProviderEdgeData("after"), token);
+        var unchanged = await data.ReplaceAsync(new ProviderEdgeData("after"), cancellationToken);
         var same = await writer
             .Edge(created)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         var stored = await host
             .Edges
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, changed.Outcome);
@@ -246,13 +253,13 @@ public sealed class ProviderMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
             ProviderSeed.Edge(12, 2, 4),
             ProviderSeed.Edge(13, 1, 3),
@@ -260,7 +267,7 @@ public sealed class ProviderMutationTests
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = ProviderSeed.Writer(host);
         var delta = writer
@@ -276,35 +283,35 @@ public sealed class ProviderMutationTests
             .WithReachabilityDelta(delta)
             .WithDirectChanges()
             .ExecuteAsync(
-                async (group, ct) =>
+                async (group, callbackCancellationToken) =>
                 {
                     await group
                         .Edge(12L)
-                        .RemoveAsync(ct);
+                        .RemoveAsync(callbackCancellationToken);
                 },
-                async (effects, ct) =>
+                async (effects, callbackCancellationToken) =>
                 {
                     borrowed = effects.Reachability!.Removed;
                     lost = await borrowed
                         .Select(pair => pair.Target.Key)
-                        .ToListAsync(ct);
+                        .ToListAsync(callbackCancellationToken);
 
                     direct = await effects.DirectEdges!
                         .Select(change => change.Edge.Key)
-                        .ToListAsync(ct);
+                        .ToListAsync(callbackCancellationToken);
                 },
-                token);
+                cancellationToken);
 
-        var expired = await Record.ExceptionAsync(() => borrowed!.LongCountAsync(token));
+        var expired = await Record.ExceptionAsync(() => borrowed!.LongCountAsync(cancellationToken));
         var reached = await ProviderSeed
             .Scope(host)
             .ReachableFrom(1)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var valid = await ProviderSeed
             .Scope(host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.True(receipt.HasDirectChanges);
@@ -330,13 +337,13 @@ public sealed class ProviderMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 2));
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 2));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         await host
             .Inputs
@@ -344,35 +351,35 @@ public sealed class ProviderMutationTests
             .ExecuteUpdateAsync(
                 update => update
                     .SetProperty(row => row.Correlation, "outer-prefix"),
-                token);
+                cancellationToken);
 
         var writer = ProviderSeed.Writer(host);
 
         // Act
         var failure = await Record.ExceptionAsync(() => writer.ExecuteAsync(
-            async (group, ct) =>
+            async (group, callbackCancellationToken) =>
             {
-                await group.AddNamedEdgeAsync(101L, new EdgeInput<long>(2, 4), ct);
-                await group.AddNamedEdgeAsync(102L, new EdgeInput<long>(4, 999), ct);
+                await group.AddNamedEdgeAsync(101L, new EdgeInput<long>(2, 4), callbackCancellationToken);
+                await group.AddNamedEdgeAsync(102L, new EdgeInput<long>(4, 999), callbackCancellationToken);
             },
-            token));
+            cancellationToken));
 
         var stored = await host
             .Edges
             .AsNoTracking()
             .OrderBy(row => row.Id)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var prefix = await host
             .Inputs
             .Where(row => row.Id == 1)
             .Select(row => row.Correlation)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var valid = await ProviderSeed
             .Scope(host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -401,52 +408,52 @@ public sealed class ProviderMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
             ProviderSeed.Edge(12, 2, 4),
             ProviderSeed.Edge(13, 3, 4));
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = ProviderSeed.Writer(host);
 
         // Act
         var restricted = await Record.ExceptionAsync(() => writer
             .Node(2)
-            .RemoveAsync(token));
+            .RemoveAsync(cancellationToken));
 
         var detached = await writer
             .Node(2)
-            .DetachAsync(token);
+            .DetachAsync(cancellationToken);
 
         var retained = await host
             .Edges
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var cleared = await writer.Instance.ClearEdgesAsync(token);
+        var cleared = await writer.Instance.ClearEdgesAsync(cancellationToken);
         var nodes = await ProviderSeed
             .Scope(host)
             .Nodes
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var edges = await ProviderSeed
             .Scope(host)
             .Edges
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var valid = await ProviderSeed
             .Scope(host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.IsType<GraphMutationRejectedException>(restricted);
@@ -471,30 +478,30 @@ public sealed class ProviderMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token);
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var original = new InvalidOperationException("Fixture input failed after its first item.");
         var operation = ProviderSeed
             .Writer(host)
-            .AddNamedEdges(FailingSource(original, token));
+            .AddNamedEdges(FailingSource(original, cancellationToken));
 
         // Act
-        var failure = await Record.ExceptionAsync(() => operation.ExecuteAsync(token));
+        var failure = await Record.ExceptionAsync(() => operation.ExecuteAsync(cancellationToken));
         var stored = await host
             .Edges
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var recovered = await ProviderSeed
             .Scope(host)
             .Nodes
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Same(original, failure);
@@ -512,13 +519,13 @@ public sealed class ProviderMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 2));
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 2));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var operation = ProviderSeed
             .Writer(host)
@@ -529,11 +536,11 @@ public sealed class ProviderMutationTests
                     .Select(row => new EdgeInput<long>(row.Source, row.Target)));
 
         // Act
-        var receipt = await operation.ExecuteAsync(token);
+        var receipt = await operation.ExecuteAsync(cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new GraphCreateBatchReceipt(1), receipt);
@@ -621,6 +628,8 @@ public sealed class ProviderMutationTests
     {
         cancellationToken.ThrowIfCancellationRequested();
 
+        // WHY: Read the indexed input in order while preserving each pending yield and cancellation check.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < values.Count; index++)
         {
             // WHY: A genuinely pending MoveNextAsync exercises asynchronous source ownership.

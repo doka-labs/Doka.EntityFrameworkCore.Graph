@@ -10,6 +10,8 @@ public sealed partial class GraphAdjacencyComparisonTests
             var cases = new TheoryData<string, string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var target = 0; target < targets.Count; target++)
             {
                 foreach (var layout in new[] { "canonical-original", "directed-pair-guard" })
@@ -69,12 +71,12 @@ public sealed partial class GraphAdjacencyComparisonTests
                 context,
                 database,
                 stages,
-                async operationToken =>
+                async operationCancellationToken =>
                 {
-                    await graph.RebuildAsync(operationToken);
+                    await graph.RebuildAsync(operationCancellationToken);
                     return true;
                 },
-                operationToken: cancellationToken);
+                operationCancellationToken: cancellationToken);
         }
 
         var first = await MeasureAsync(
@@ -82,30 +84,30 @@ public sealed partial class GraphAdjacencyComparisonTests
             context,
             database,
             stages,
-            operationToken => graph
+            operationCancellationToken => graph
                 .Mutations()
-                .AddEdgeAsync(from, to, operationToken),
-            operationToken: cancellationToken);
+                .AddEdgeAsync(from, to, operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var reversed = await MeasureAsync(
             "reversed-ensure",
             context,
             database,
             stages,
-            operationToken => graph
+            operationCancellationToken => graph
                 .Mutations()
-                .AddEdgeAsync(to, new NativeCode("RESUME"), operationToken),
-            operationToken: cancellationToken);
+                .AddEdgeAsync(to, new NativeCode("RESUME"), operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var path = await MeasureAsync(
             "reverse-read",
             context,
             database,
             stages,
-            operationToken => graph
+            operationCancellationToken => graph
                 .PathsBetween(to, from)
-                .ShortestAsync(operationToken),
-            operationToken: cancellationToken);
+                .ShortestAsync(operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var original = await context
             .Set<CanonicalSignatureOriginal>()
@@ -120,11 +122,11 @@ public sealed partial class GraphAdjacencyComparisonTests
             context,
             database,
             stages,
-            operationToken => graph
+            operationCancellationToken => graph
                 .Mutations()
                 .Edge(to, from)
-                .RemoveAsync(operationToken),
-            operationToken: cancellationToken);
+                .RemoveAsync(operationCancellationToken),
+            operationCancellationToken: cancellationToken);
 
         var countAfter = await context
             .Set<CanonicalSignatureOriginal>()
@@ -167,9 +169,7 @@ public sealed partial class GraphAdjacencyComparisonTests
         Assert.Equal(
             layout is "canonical-original",
             indexes.Any(index =>
-                index.Table == "CanonicalSignatureOriginals"
-                && index.Index == "UX_CanonicalSignature"
-                && index.Unique));
+                index is { Table: "CanonicalSignatureOriginals", Index: "UX_CanonicalSignature", Unique: true }));
 
         Assert.All(indexes, index => Assert.Null(index.PrefixLength));
         Assert.Equal(
@@ -207,7 +207,10 @@ public sealed partial class GraphAdjacencyComparisonTests
                 To = new NativeCode("target"),
             });
 
-        await setup.SaveGraphHostChangesAsync(token => setup.SaveChangesAsync(token), cancellationToken);
+        await setup.SaveGraphHostChangesAsync(
+            callbackCancellationToken => setup.SaveChangesAsync(callbackCancellationToken),
+            cancellationToken);
+
         await using var contender = database.CreateContext();
         contender.Add(
             new CanonicalSignatureOriginal
@@ -219,7 +222,10 @@ public sealed partial class GraphAdjacencyComparisonTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => contender.SaveGraphHostChangesAsync(
-            token => contender.SaveChangesAsync(token),
+
+            // WHY: The awaited Host save and comparison callback finish before this test disposes the context.
+            // ReSharper disable once AccessToDisposedClosure
+            callbackCancellationToken => contender.SaveChangesAsync(callbackCancellationToken),
             cancellationToken));
 
         var rows = await setup

@@ -83,11 +83,11 @@ public sealed class ConsumerDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
 
     internal async Task<ConsumerDatabase> CreateAsync(
         string alias,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool initializeScim = true
     )
     {
-        token.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
 
         var target = MariaDbTarget
             .Selected()
@@ -101,7 +101,7 @@ public sealed class ConsumerDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
                     () => MariaDbGraphServer.StartAsync(target, _lifetimeToken),
                     LazyThreadSafetyMode.ExecutionAndPublication))
             .Value
-            .WaitAsync(token);
+            .WaitAsync(cancellationToken);
 
         var name = "dg_consumer_"
             + Guid
@@ -110,10 +110,10 @@ public sealed class ConsumerDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
 
         var connectionString = server.ConnectionString(name, pooling: false, reset: true);
         var administration = server.ConnectionString("mysql", pooling: false, reset: true);
-        await using var admin = await server.OpenAdministrationAsync(token);
+        await using var admin = await server.OpenAdministrationAsync(cancellationToken);
         await using var command = admin.CreateCommand();
-        command.CommandText = "CREATE DATABASE `" + name + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci";
-        await command.ExecuteNonQueryAsync(token);
+        command.CommandText = $$"""CREATE DATABASE `{{name}}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci""";
+        await command.ExecuteNonQueryAsync(cancellationToken);
         var database = new ConsumerDatabase(connectionString, administration, name, target.NativeVersion);
 
         try
@@ -121,7 +121,7 @@ public sealed class ConsumerDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
             if (initializeScim)
             {
                 await using var context = database.CreateContext();
-                await context.Database.EnsureCreatedAsync(token);
+                await context.Database.EnsureCreatedAsync(cancellationToken);
             }
 
             return database;
@@ -164,7 +164,7 @@ internal sealed class ConsumerDatabase
         await using var command = connection.CreateCommand();
 
         // WHY: Only the freshly created, fixture-generated name is eligible for this cleanup.
-        command.CommandText = "DROP DATABASE `" + _name + "`";
+        command.CommandText = $$"""DROP DATABASE `{{_name}}`""";
         await command.ExecuteNonQueryAsync();
     }
 

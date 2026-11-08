@@ -20,8 +20,7 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
     /// <inheritdoc />
     public bool CanCreateOptionalIndex(
         IReadOnlyList<IConventionProperty> properties
-    ) =>
-        MySqlGraphResultLookupLayout.ModelEligible(properties, _typeMappings);
+    ) => MySqlGraphResultLookupLayout.ModelEligible(properties, _typeMappings);
 
     public bool IsServerIdentity(
         IConventionProperty property
@@ -84,8 +83,12 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
                     .Where(dependency => !dependency.FixedDomain)
                     .Select(dependency => dependency.DomainKey)))
         {
-            foreach (var component in key.Components)
+            // WHY: Capture each configured literal's native value at its existing bound key-component position.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var componentIndex = 0; componentIndex < key.Components.Count; componentIndex++)
             {
+                var component = key.Components[componentIndex];
+
                 if (component.Literal is { } literal)
                 {
                     component.NativeValue = CaptureLiteral(literal);
@@ -130,10 +133,15 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
 
         QualifyFamily(nodeKeys);
 
+        // WHY: Qualify checks definition.Sources in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < definition.Sources.Count; sourceIndex++)
         {
             var source = definition.Sources[sourceIndex];
 
+            // WHY: Qualify checks this declared source sequence in stored order and stops at the first invalid
+            // coordinate.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var key in new[] { source.GraphKey, source.Key, source.SourceKey, source.TargetKey })
             {
                 if (key is not null
@@ -178,8 +186,7 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
                     var layout = GraphIndexPlanner.SimpleOwnerLayout(role, owner);
 
                     if (layout is not null
-                        && owner.SourceKey is { } first
-                        && owner.TargetKey is { } second)
+                        && owner is { SourceKey: { } first, TargetKey: { } second })
                     {
                         QualifyPair(GraphIndexPlanner.CanonicalEndpointProperties(first), layout.First);
                         QualifyPair(GraphIndexPlanner.CanonicalEndpointProperties(second), layout.Second);
@@ -271,6 +278,9 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
 
         if (providerValue is string text)
         {
+            // WHY: Stop scanning this literal at the first character that requires an escaped textual CHECK
+            // representation.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var index = 0; index < text.Length; index++)
             {
                 if (text[index] is '\'' or '\\'
@@ -289,8 +299,7 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
                 .Single(facts => facts.TableName == table.Name
                     && facts.Schema == table.Schema);
 
-            if (facets.CharacterSet is { Value: { } charset }
-                && facets.Collation is { } collation)
+            if (facets is { CharacterSet.Value: { } charset, Collation: { } collation })
             {
                 if (charset
                         .AsSpan()
@@ -310,14 +319,14 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
                 // constants differently under NO_BACKSLASH_ESCAPES. Explicit constant conversions retain
                 // the bytes and the mapped comparison domain without casting the indexed destination.
                 var hexadecimal = Convert.ToHexString(Encoding.UTF8.GetBytes(literalText));
-                sqlLiteral = "CONVERT(X'" + hexadecimal + "' USING utf8mb4)";
+                sqlLiteral = $$"""CONVERT(X'{{hexadecimal}}' USING utf8mb4)""";
 
                 if (!charset.Equals("utf8mb4", StringComparison.OrdinalIgnoreCase))
                 {
-                    sqlLiteral = "CONVERT(" + sqlLiteral + " USING " + charset + ")";
+                    sqlLiteral = $$"""CONVERT({{sqlLiteral}} USING {{charset}})""";
                 }
 
-                return column + " IS NOT NULL AND " + column + " = " + sqlLiteral + " COLLATE " + collation;
+                return $$"""{{column}} IS NOT NULL AND {{column}} = {{sqlLiteral}} COLLATE {{collation}}""";
             }
         }
 
@@ -375,7 +384,7 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
                 .ToString();
         }
 
-        return column + " IS NOT NULL AND " + column + " = " + sqlLiteral;
+        return $$"""{{column}} IS NOT NULL AND {{column}} = {{sqlLiteral}}""";
     }
 
     /// <summary>Joins actual native coordinate mappings without narrowing a branch's value domain.</summary>
@@ -407,8 +416,7 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
 
             mappings[index] = mapping;
 
-            if (member.Property is { } mapped
-                && mapped.DeclaringType is IConventionEntityType entity)
+            if (member.Property is { DeclaringType: IConventionEntityType entity } mapped)
             {
                 foreach (var facts in CaptureProperty(entity, mapped))
                 {
@@ -437,6 +445,8 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
         var providerType = prototype.Converter?.ProviderClrType ?? prototype.ClrType;
         var storeBase = prototype.StoreTypeNameBase;
 
+        // WHY: CaptureAddressFamily checks mappings in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < mappings.Length; index++)
         {
             var mapping = mappings[index];
@@ -473,9 +483,9 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
             int? firstSize = null;
             var differentWidths = false;
 
-            for (var index = 0; index < mappings.Length; index++)
+            foreach (var mapping in mappings)
             {
-                var actual = Facets(mappings[index]);
+                var actual = Facets(mapping);
                 var width = actual.Size ?? MySqlGraphIdentityFacts.DeclaredSize(actual.StoreType);
 
                 if (width is null)
@@ -503,12 +513,12 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
                     : scalar;
 
                 joined = prototype.WithStoreTypeAndSize(
-                    destination
-                    + "("
-                    + size.Value.ToString(
-                        CultureInfo.InvariantCulture)
-                    + ")"
-                    + modifier,
+                    $$"""
+                    {{destination}}({{
+                        size.Value.ToString(
+                            CultureInfo.InvariantCulture)
+                    }}){{modifier}}
+                    """,
                     size);
             }
         }
@@ -517,9 +527,9 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
             var integral = 0;
             var fractional = 0;
 
-            for (var index = 0; index < mappings.Length; index++)
+            foreach (var mapping in mappings)
             {
-                var actual = Facets(mappings[index]);
+                var actual = Facets(mapping);
                 var digits = actual.Precision
                     ?? throw Unsupported("A decimal address member has no resolved native precision.");
 
@@ -543,13 +553,13 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
             joined = prototype
                 .WithPrecisionAndScale(precision, scale)
                 .WithStoreTypeAndSize(
-                    scalar
-                    + "("
-                    + precision.Value.ToString(CultureInfo.InvariantCulture)
-                    + ","
-                    + scale.Value.ToString(CultureInfo.InvariantCulture)
-                    + ")"
-                    + modifier,
+                    $$"""
+                    {{scalar}}({{
+                        precision.Value.ToString(CultureInfo.InvariantCulture)
+                    }},{{
+                        scale.Value.ToString(CultureInfo.InvariantCulture)
+                    }}){{modifier}}
+                    """,
                     prototype.Size);
         }
         else if (scalar is "datetime" or "timestamp" or "time")
@@ -560,7 +570,11 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
             joined = prototype
                 .WithPrecisionAndScale(precision, prototype.Scale)
                 .WithStoreTypeAndSize(
-                    scalar + "(" + precision.Value.ToString(CultureInfo.InvariantCulture) + ")" + modifier,
+                    $$"""
+                    {{scalar}}({{
+                        precision.Value.ToString(CultureInfo.InvariantCulture)
+                    }}){{modifier}}
+                    """,
                     prototype.Size);
         }
         else if (scalar is "bit")
@@ -575,16 +589,14 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
             }
 
             joined = prototype.WithStoreTypeAndSize(
-                "bit("
-                + size.Value.ToString(CultureInfo.InvariantCulture)
-                + ")",
+                $$"""bit({{size.Value.ToString(CultureInfo.InvariantCulture)}})""",
                 size);
         }
         else if (scalar is "tinyint" or "smallint" or "mediumint" or "int" or "integer" or "bigint" or "year")
         {
             // WHY: Integer display widths do not narrow their value domain. Retain the qualified
             // scalar/sign family while removing display facets that otherwise select an arbitrary branch.
-            joined = prototype.WithStoreTypeAndSize(scalar + modifier, prototype.Size);
+            joined = prototype.WithStoreTypeAndSize($$"""{{scalar}}{{modifier}}""", prototype.Size);
         }
         else if (scalar is "enum" or "set")
         {
@@ -604,19 +616,24 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
 
                 size = 1;
 
-                for (var index = 0; index < mappings.Length; index++)
+                // WHY: Fold the maximum finite character width, rejecting a missing facet at its original mapping
+                // position.
+                // ReSharper disable once LoopCanBeConvertedToQuery
+                foreach (var mapping in mappings)
                 {
-                    var facet = FiniteTextFacet(mappings[index])
+                    var facet = FiniteTextFacet(mapping)
                         ?? throw Unsupported("A finite address family lost its qualified literal-list shape.");
 
                     size = Math.Max(size.Value, facet.MaximumCharacters);
                 }
 
                 joined = prototype.WithStoreTypeAndSize(
-                    "varchar("
-                    + size.Value.ToString(
-                        CultureInfo.InvariantCulture)
-                    + ")",
+                    $$"""
+                    varchar({{
+                        size.Value.ToString(
+                            CultureInfo.InvariantCulture)
+                    }})
+                    """,
                     size);
             }
         }
@@ -795,13 +812,13 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
 
         var predicate = kind switch
         {
-            GraphKind.Directed => column + " = " + directed,
-            GraphKind.Undirected => column + " = " + undirected,
-            GraphKind.Mixed => column + " IN (" + directed + ", " + undirected + ")",
+            GraphKind.Directed => $$"""{{column}} = {{directed}}""",
+            GraphKind.Undirected => $$"""{{column}} = {{undirected}}""",
+            GraphKind.Mixed => $$"""{{column}} IN ({{directed}}, {{undirected}})""",
             _ => throw Unsupported("The owner kind rule is unknown."),
         };
 
-        return column + " IS NOT NULL AND " + predicate;
+        return $$"""{{column}} IS NOT NULL AND {{predicate}}""";
     }
 
     public bool OwnerKindColumnsMatch(
@@ -878,7 +895,7 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
                     .Sources
                     .SelectMany(source => source
                         .Roles
-                        .Where(role => role.Kind == GraphRoleKind.EntityProjection && role.NavigationName is not null)
+                        .Where(role => role is { Kind: GraphRoleKind.EntityProjection, NavigationName: not null })
                         .Select(role => role.NavigationName is { } name
                             ? source.Metadata.FindNavigation(name)
                             : null))
@@ -1061,10 +1078,8 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
         var requiresQualification = false;
         var selected = selectedProperties.ToHashSet();
 
-        for (var entityIndex = 0; entityIndex < entities.Length; entityIndex++)
+        foreach (var entity in entities)
         {
-            var entity = entities[entityIndex];
-
             var tables = MySqlGraphIdentityFacts
                 .PhysicalTables(entity)
                 .ToArray();
@@ -1101,6 +1116,8 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
                         stagedProperties?.Contains(property) is true));
             }
 
+            // WHY: CaptureEntities appends candidates entries directly in their existing traversal order.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var index in candidates)
             {
                 indexes.Add(
@@ -1115,6 +1132,8 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
                         false));
             }
 
+            // WHY: CaptureEntities appends keys entries directly in their existing traversal order.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var key in keys)
             {
                 indexes.Add(
@@ -1155,6 +1174,9 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
             .Select(navigation => navigation.ForeignKey)
             .Distinct())
         {
+            // WHY: Collect dependent foreign-key facets in declared property order before collecting principal
+            // facets.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var propertyIndex = 0; propertyIndex < foreignKey.Properties.Count; propertyIndex++)
             {
                 var property = foreignKey.Properties[propertyIndex];
@@ -1162,6 +1184,8 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
                 columns.AddRange(CaptureProperty(foreignKey.DeclaringEntityType, property));
             }
 
+            // WHY: Append principal-key facets in their declared property order after the dependent facets.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var propertyIndex = 0; propertyIndex < foreignKey.PrincipalKey.Properties.Count; propertyIndex++)
             {
                 var property = foreignKey.PrincipalKey.Properties[propertyIndex];
@@ -1568,15 +1592,17 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
         {
             var mapping = Mapping(property);
             var providerType = mapping.Converter?.ProviderClrType ?? mapping.ClrType;
-            var precision = providerType == typeof(DateTime)
-                && mapping.StoreTypeNameBase.ToLowerInvariant() is "datetime" or "timestamp"
-                && MySqlGraphIdentityFacts.TemporalPrecision(mapping) == 6
-                    ? GraphTimePrecision.Microseconds
-                    : providerType == typeof(long)
-                    && mapping.Converter is DateTimeToTicksConverter or DateTimeToBinaryConverter
-                        ? GraphTimePrecision.Ticks
-                        : throw Unsupported(
-                            "An active graph time field has no qualified lossless native precision.");
+            var precision = true switch
+            {
+                _ when providerType == typeof(DateTime)
+                    && mapping.StoreTypeNameBase.ToLowerInvariant() is "datetime" or "timestamp"
+                    && MySqlGraphIdentityFacts.TemporalPrecision(mapping) == 6 => GraphTimePrecision.Microseconds,
+                _ when providerType == typeof(long)
+                    && mapping.Converter is DateTimeToTicksConverter or DateTimeToBinaryConverter => GraphTimePrecision
+                        .Ticks,
+                _ => throw Unsupported(
+                    "An active graph time field has no qualified lossless native precision."),
+            };
 
             if (result is not null
                 && result != precision)

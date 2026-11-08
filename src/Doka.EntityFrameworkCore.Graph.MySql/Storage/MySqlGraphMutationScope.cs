@@ -192,8 +192,8 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
     /// <summary>Gets the optional lifecycle observation; it supplies no protected Host-domain proof.</summary>
     internal MySqlGraphHostProofAuthority.FrameRegistration? NativeFrame { get; private set; }
 
-    internal IReadOnlyList<MySqlGraphWriteProtection.ProtectedRow> LifecycleRetirementRows =>
-        _lifecycleRetirements?.Rows ?? Array.Empty<MySqlGraphWriteProtection.ProtectedRow>();
+    internal IReadOnlyList<MySqlGraphWriteProtection.ProtectedRow> LifecycleRetirementRows => _lifecycleRetirements
+        ?.Rows ?? Array.Empty<MySqlGraphWriteProtection.ProtectedRow>();
 
     /// <summary>Gets this unit's private marker name, including for explicit missing-marker diagnostics.</summary>
     internal string MarkerName { get; }
@@ -204,14 +204,13 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
 
     ValueTask IGraphRelationalMutationScope<MySqlGraphMutationWitness>.CompensateAsync(
         Exception primary,
-        CancellationToken cleanupToken
-    ) => CompensateAsync(primary, cleanupToken);
+        CancellationToken cleanupCancellationToken
+    ) => CompensateAsync(primary, cleanupCancellationToken);
 
     ValueTask<MySqlGraphMutationWitness?> IGraphRelationalMutationScope<MySqlGraphMutationWitness>
         .CaptureWitnessAsync(
-            CancellationToken cleanupToken
-        ) =>
-        MySqlGraphMutationWitness.CaptureAsync(this, cleanupToken);
+            CancellationToken cleanupCancellationToken
+        ) => MySqlGraphMutationWitness.CaptureAsync(this, cleanupCancellationToken);
 
     /// <summary>
     /// Finishes an abandoned marker conservatively and releases the original shared gates exactly once.
@@ -283,6 +282,9 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
 
         if (_hostBindings is not null)
         {
+            // WHY: Validate each requested Host binding before the captured binding array becomes this frame's
+            // envelope.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < bindings.Count; index++)
             {
                 RequireHostBinding(bindings[index]);
@@ -332,11 +334,11 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
 
         if (_hostBindings is not null)
         {
-            for (var index = 0; index < _hostBindings.Length; index++)
+            foreach (var binding in _hostBindings)
             {
-                if (ReferenceEquals(_hostBindings[index].Descriptor, definition))
+                if (ReferenceEquals(binding.Descriptor, definition))
                 {
-                    return _hostBindings[index];
+                    return binding;
                 }
             }
         }
@@ -354,9 +356,11 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
 
         if (_hostBindings is not null)
         {
-            for (var index = 0; index < _hostBindings.Length; index++)
+            // WHY: Stop at the exact captured binding instance before the existing unmatched-binding rejection.
+            // ReSharper disable once LoopCanBeConvertedToQuery
+            foreach (var bindingItem in _hostBindings)
             {
-                if (ReferenceEquals(_hostBindings[index], binding))
+                if (ReferenceEquals(bindingItem, binding))
                 {
                     return;
                 }
@@ -383,8 +387,12 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
             throw new InvalidOperationException("An ended instance requires its actual retained before owners.");
         }
 
-        foreach (var owner in owners)
+        // WHY: Validate instance-owner addresses before recording native absence evidence for the ended instance.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var ownerIndex = 0; ownerIndex < owners.Count; ownerIndex++)
         {
+            var owner = owners[ownerIndex];
+
             if (owner.Source.Kind is not GraphSourceKind.Instance)
             {
                 throw new InvalidOperationException("An ended instance cannot be proved by another source role.");
@@ -415,8 +423,12 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
             throw new InvalidOperationException("Lifecycle retirement requires its unique actual frame owner.");
         }
 
-        foreach (var row in rows)
+        // WHY: Validate each retained lifecycle address before storing the nested Host save admission.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var rowIndex = 0; rowIndex < rows.Count; rowIndex++)
         {
+            var row = rows[rowIndex];
+
             _ = protection.LifecycleAddress(row);
         }
 
@@ -453,8 +465,12 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
             throw new InvalidOperationException("Instance ending requires its unique actual protected owner set.");
         }
 
-        foreach (var owner in owners)
+        // WHY: Require actual instance-source owner addresses before creating the instance-end intent.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var ownerIndex = 0; ownerIndex < owners.Count; ownerIndex++)
         {
+            var owner = owners[ownerIndex];
+
             if (owner.Source.Kind is not GraphSourceKind.Instance)
             {
                 throw new InvalidOperationException("Instance ending cannot be admitted by another source role.");
@@ -773,8 +789,7 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
     /// <remarks>This loan supplies neither native participation nor permission to establish a marker.</remarks>
     internal NativeObservation BeginNativeScalarObservation(
         CancellationToken cancellationToken
-    ) =>
-        BeginNativeObservation(this, cancellationToken);
+    ) => BeginNativeObservation(this, cancellationToken);
 
     private NativeObservation BeginNativeObservation(
         object owner,
@@ -816,7 +831,7 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
     {
         if (!Boundary.ProtectionEstablished
             || Boundary.SupportsSavepoints is null
-            || (Boundary.SupportsSavepoints is true && !Boundary.HasQualifiedRollbackMarker))
+            || Boundary is { SupportsSavepoints: true, HasQualifiedRollbackMarker: false })
         {
             throw new GraphMutationRejectedException(
                 GraphMutationRejectionReason.StateInvariantViolation,
@@ -838,9 +853,9 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
 
             if (_hostBindings is not null)
             {
-                for (var index = 0; index < _hostBindings.Length; index++)
+                foreach (var binding in _hostBindings)
                 {
-                    ValidateHostBinding(_hostBindings[index]);
+                    ValidateHostBinding(binding);
                 }
             }
         }
@@ -911,7 +926,7 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
     /// </remarks>
     internal async ValueTask CompensateAsync(
         Exception primary,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         if (_state is State.Closed or State.Disposed)
@@ -926,18 +941,17 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
         Boundary.FinalIdentityVerified = false;
         Boundary.FinalTransactionActive = null;
 
-        if (Boundary.MarkerCreated
-            && !Boundary.MarkerReleased)
+        if (Boundary is { MarkerCreated: true, MarkerReleased: false })
         {
             try
             {
-                cleanupToken.ThrowIfCancellationRequested();
+                cleanupCancellationToken.ThrowIfCancellationRequested();
                 using var call = MarkerDiagnostics()
                     .Observe(this, MySqlGraphNativeMarkerAction.Rollback);
 
                 using var observation = ObserveMarker();
                 await CurrentTransaction()
-                    .RollbackToSavepointAsync(MarkerName, cleanupToken)
+                    .RollbackToSavepointAsync(MarkerName, cleanupCancellationToken)
                     .ConfigureAwait(false);
 
                 call.RequireCompleted();
@@ -950,13 +964,13 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
 
             try
             {
-                cleanupToken.ThrowIfCancellationRequested();
+                cleanupCancellationToken.ThrowIfCancellationRequested();
                 using var call = MarkerDiagnostics()
                     .Observe(this, MySqlGraphNativeMarkerAction.Release);
 
                 using var observation = ObserveMarker();
                 await CurrentTransaction()
-                    .ReleaseSavepointAsync(MarkerName, cleanupToken)
+                    .ReleaseSavepointAsync(MarkerName, cleanupCancellationToken)
                     .ConfigureAwait(false);
 
                 call.RequireCompleted();
@@ -972,7 +986,7 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
             .TryReadCleanupTransactionStateAsync(
                 Lease,
                 Boundary,
-                cleanupToken)
+                cleanupCancellationToken)
             .ConfigureAwait(false);
 
         if (final is { } observed)
@@ -1008,12 +1022,11 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
     }
 
     /// <summary>Tags only this existing frame's actual marker call; public events do not carry marker names.</summary>
-    private MySqlGraphHostProofAuthority.MarkerObservation ObserveMarker() =>
-        NativeFrame?.ObserveMarker() ?? default;
+    private MySqlGraphHostProofAuthority.MarkerObservation ObserveMarker() => NativeFrame?.ObserveMarker() ?? default;
 
-    private MySqlGraphNativeMarkerDiagnostics MarkerDiagnostics() =>
-        Lease.Context.GetService<IDiagnosticsLogger<DbLoggerCategory.Database.Transaction>>()
-            as MySqlGraphNativeMarkerDiagnostics
+    private MySqlGraphNativeMarkerDiagnostics MarkerDiagnostics() => Lease
+        .Context.GetService<IDiagnosticsLogger<DbLoggerCategory.Database.Transaction>>()
+        as MySqlGraphNativeMarkerDiagnostics
         ?? throw new InvalidOperationException("The actual native marker diagnostics are unavailable.");
 
     /// <summary>Validates the complete captured binding envelope during same-lease cleanup observation.</summary>
@@ -1056,9 +1069,8 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
 
         if (_hostBindings is not null)
         {
-            for (var index = 0; index < _hostBindings.Length; index++)
+            foreach (var binding in _hostBindings)
             {
-                var binding = _hostBindings[index];
                 ValidateHostBinding(binding);
                 binding.ReferenceProvider.ValidateExecutionAddress(
                     binding.ReferenceDomain.StoreAddress,

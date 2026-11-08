@@ -27,6 +27,8 @@ internal static class GraphMutationValues
 
         if (supplied is not null)
         {
+            // WHY: Insert claims one at a time so a duplicate cannot replace a protected structural value.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var pair in supplied)
             {
                 if (!values.TryAdd(pair.Key, pair.Value))
@@ -38,6 +40,8 @@ internal static class GraphMutationValues
 
         var assigned = 0;
 
+        // WHY: Keep ordered index access to fill selected creation properties in their declared coordinate order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < source.CreationProperties.Count; index++)
         {
             var creation = source.CreationProperties[index];
@@ -72,12 +76,9 @@ internal static class GraphMutationValues
             }
         }
 
-        if (assigned != values.Count)
-        {
-            throw Invalid("An original creation contains a destination outside its actual mapped source.");
-        }
-
-        return values;
+        return assigned != values.Count
+            ? throw Invalid("An original creation contains a destination outside its actual mapped source.")
+            : values;
     }
 
     /// <summary>Resolves selected fields against the existing typed assignment authority.</summary>
@@ -92,6 +93,8 @@ internal static class GraphMutationValues
 
         try
         {
+            // WHY: Keep ordered index access to snapshot mapped changes in their supplied assignment order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < changes.Assignments.Count; index++)
             {
                 var assignment = changes.Assignments[index];
@@ -188,8 +191,7 @@ internal static class GraphMutationValues
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     /// <summary>Retains the typed request without boxing its data or evaluating getters during inquiry.</summary>
     internal interface IInput
@@ -243,6 +245,9 @@ internal static class GraphMutationValues
             GraphSourceDescriptor source
         )
         {
+            // WHY: Keep ordered index access to stop at the first role matching the mapped input.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var index = 0; index < source.Roles.Count; index++)
             {
                 if (Matches(source.Roles[index]))
@@ -266,6 +271,8 @@ internal static class GraphMutationValues
             {
                 var mapped = false;
 
+                // WHY: Keep ordered index access to read mapped claims in their existing assignment order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < source.Roles.Count; index++)
                 {
                     var role = source.Roles[index];
@@ -316,6 +323,8 @@ internal static class GraphMutationValues
 
             _snapshots ??= [];
 
+            // WHY: Keep ordered index access to resolve prior snapshots in their stored order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _snapshots.Count; index++)
             {
                 var prior = _snapshots[index];

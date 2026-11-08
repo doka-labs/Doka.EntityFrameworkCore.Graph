@@ -23,8 +23,13 @@ public sealed class GraphWriterReadBasisTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "Default");
                 cases.Add(target.Alias, "Off");
                 cases.Add(target.Alias, "On");
@@ -41,8 +46,13 @@ public sealed class GraphWriterReadBasisTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var profile in new[] { "Default", "Off", "On" })
                 {
                     cases.Add(target.Alias, profile, false);
@@ -61,8 +71,13 @@ public sealed class GraphWriterReadBasisTests
         {
             var cases = new TheoryData<string, string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var profile in new[] { "Default", "Off", "On" })
                 {
                     foreach (var update in new[] { false, true })
@@ -84,8 +99,13 @@ public sealed class GraphWriterReadBasisTests
         {
             var cases = new TheoryData<string, string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var profile in new[] { "Default", "Off", "On" })
                 {
                     foreach (var property in new[] { "Enabled", "Deleted", "Tenant" })
@@ -107,8 +127,13 @@ public sealed class GraphWriterReadBasisTests
         {
             var cases = new TheoryData<string, string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var profile in new[] { "Default", "Off", "On" })
                 {
                     cases.Add(target.Alias, profile, "Tenant");
@@ -127,8 +152,13 @@ public sealed class GraphWriterReadBasisTests
         {
             var cases = new TheoryData<string, string, string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var profile in new[] { "Default", "Off", "On" })
                 {
                     foreach (var change in new[] { "deleted", "new", "unchanged", "own" })
@@ -152,8 +182,13 @@ public sealed class GraphWriterReadBasisTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var profile in new[] { "Default", "Off", "On" })
                 {
                     cases.Add(target.Alias, profile, false);
@@ -172,8 +207,13 @@ public sealed class GraphWriterReadBasisTests
         {
             var cases = new TheoryData<string, string, WriterReadFilterProfile, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var profile in new[] { "Default", "Off", "On" })
                 {
                     foreach (var filter in new[]
@@ -200,8 +240,13 @@ public sealed class GraphWriterReadBasisTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var profile in new[] { "Default", "Off", "On" })
                 {
                     cases.Add(target.Alias, profile, false);
@@ -220,8 +265,13 @@ public sealed class GraphWriterReadBasisTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var profile in new[] { "Default", "Off", "On" })
                 {
                     cases.Add(target.Alias, profile, false);
@@ -684,8 +734,10 @@ public sealed class GraphWriterReadBasisTests
         Assert.Contains("FROM (", candidate.Sql, StringComparison.Ordinal);
         Assert.Contains(
             candidate.Parameters,
+            // WHY: Equals retains object dispatch for captured values; a constant pattern restricts their type.
+            // ReSharper disable once MergeIntoPattern
             parameter => parameter.Name.TrimStart('@') == "graph"
-                && parameter.DbType == DbType.Int64
+                && parameter.DbType is DbType.Int64
                 && Equals(parameter.Value, 7L));
 
         Assert.Contains(candidate.Parameters, parameter => parameter.Name.TrimStart('@') == "node");
@@ -909,11 +961,15 @@ public sealed class GraphWriterReadBasisTests
             Deleted = property == "Deleted"
                 ? !admittedAfter
                 : expectedBefore.Deleted,
-            TenantId = property == "Tenant"
-                ? admittedAfter
-                    ? 1
-                    : 2
-                : expectedBefore.TenantId,
+            TenantId = property switch
+            {
+                "Tenant" => (long)(admittedAfter switch
+                {
+                    true => 1,
+                    _ => 2,
+                }),
+                _ => expectedBefore.TenantId,
+            },
             Version = 2,
             Payload = "predicate-after",
         };
@@ -1354,19 +1410,21 @@ public sealed class GraphWriterReadBasisTests
 
         Assert.Equal(1, changed);
         Assert.Equal(
-            change == "deleted"
-                ? deletedBefore
-                : change == "new"
-                    ? null
-                    : BeforeRow(),
+            change switch
+            {
+                "deleted" => deletedBefore,
+                "new" => null,
+                _ => BeforeRow(),
+            },
             before);
 
         Assert.Equal(
-            change == "deleted"
-                ? null
-                : change == "new"
-                    ? insertedAfter
-                    : BeforeRow(),
+            change switch
+            {
+                "deleted" => null,
+                "new" => insertedAfter,
+                _ => BeforeRow(),
+            },
             oracle);
 
         if (read != "ordinary"
@@ -1625,6 +1683,8 @@ public sealed class GraphWriterReadBasisTests
 
         if (filter is WriterReadFilterProfile.Flat)
         {
+            // WHY: The EF query is executed inside this test while its captured Host context is still alive.
+            // ReSharper disable once AccessToDisposedClosure
             ordinary = ordinary.Where(row => host.Rules.Any(rule => rule.GraphId == row.GraphId
                 && rule.NodeStorageId == row.StorageId
                 && rule.Enabled));
@@ -1668,6 +1728,8 @@ public sealed class GraphWriterReadBasisTests
 
         if (filter is WriterReadFilterProfile.Flat)
         {
+            // WHY: The EF query is executed inside this test while its captured Host context is still alive.
+            // ReSharper disable once AccessToDisposedClosure
             current = current.Where(row => host.Rules.Any(rule => rule.GraphId == row.GraphId
                 && rule.NodeStorageId == row.StorageId
                 && rule.Enabled));
@@ -1832,10 +1894,12 @@ public sealed class GraphWriterReadBasisTests
             .CreateCommand();
 
         command.Transaction = transaction.GetDbTransaction();
-        command.CommandText = WriterReadBasisFixture.NodeSql(host, WriterReadLock.None)
-            + " AND EXISTS (SELECT 1 FROM `WriterRules` AS r WHERE r.`GraphId` = n.`GraphId`"
-            + " AND r.`NodeStorageId` = n.`StorageId` AND r.`TenantId` = @tenant"
-            + " AND r.`Enabled` AND NOT r.`Deleted` LOCK IN SHARE MODE) LOCK IN SHARE MODE";
+        command.CommandText = $$"""
+            {{WriterReadBasisFixture.NodeSql(host, WriterReadLock.None)}} AND EXISTS (SELECT 1
+            FROM `WriterRules` AS r
+            WHERE r.`GraphId` = n.`GraphId` AND r.`NodeStorageId` = n.`StorageId` AND r.`TenantId` = @tenant AND
+            r.`Enabled` AND NOT r.`Deleted` LOCK IN SHARE MODE) LOCK IN SHARE MODE
+            """;
 
         foreach (var parameter in WriterReadBasisFixture.NodeParameters(host, 7, node))
         {
@@ -2020,18 +2084,22 @@ public sealed class GraphWriterReadBasisTests
         Assert.All(reads, read => Assert.Equal(reads[0].Sql, read.Sql));
         Assert.Contains(
             reads[0].Parameters,
+            // WHY: Equals retains object dispatch for captured values; a constant pattern restricts their type.
+            // ReSharper disable once MergeIntoPattern
             parameter => parameter.Name.Contains(
                     "minimumVersion",
                     StringComparison.Ordinal)
-                && parameter.DbType == DbType.Int64
+                && parameter.DbType is DbType.Int64
                 && Equals(parameter.Value, 1L));
 
         Assert.Contains(
             reads[1].Parameters,
+            // WHY: Equals retains object dispatch for captured values; a constant pattern restricts their type.
+            // ReSharper disable once MergeIntoPattern
             parameter => parameter.Name.Contains(
                     "minimumVersion",
                     StringComparison.Ordinal)
-                && parameter.DbType == DbType.Int64
+                && parameter.DbType is DbType.Int64
                 && Equals(parameter.Value, 2L));
 
         Assert.True(afterFacts.InTransaction);
@@ -2279,7 +2347,7 @@ public sealed class GraphWriterReadBasisTests
         Exception? primary,
         Exception? cleanup,
         IReadOnlyList<NativeCommandObservation> efCommands,
-        IReadOnlyList<NativeCommandObservation> nativeCommands
+        NativeCommandObservation[] nativeCommands
     )
     {
         _output.WriteLine(scenario + "; target=" + target + "; requestedProfile=" + requestedProfile);
@@ -2313,8 +2381,11 @@ public sealed class GraphWriterReadBasisTests
 
         _output.WriteLine("cleanup=" + (cleanup?.ToString() ?? "none"));
 
-        foreach (var command in efCommands)
+        // WHY: Report the supplied EF command snapshot in its recorded order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var commandIndex = 0; commandIndex < efCommands.Count; commandIndex++)
         {
+            var command = efCommands[commandIndex];
             _output.WriteLine("EF " + JsonSerializer.Serialize(command));
         }
 

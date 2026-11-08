@@ -20,8 +20,15 @@ public sealed class ProviderIndexMigrationTests
         {
             var data = new TheoryData<string, bool>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 data.Add(target.Alias, false);
                 data.Add(target.Alias, true);
             }
@@ -39,8 +46,8 @@ public sealed class ProviderIndexMigrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using DbContext host = installed
             ? database.CreateContext<CollatedIdentityContext>(options => new CollatedIdentityContext(options))
             : database.CreateContext();
@@ -106,11 +113,11 @@ public sealed class ProviderIndexMigrationTests
                 new MigrationExecutionState(),
                 commitTransaction: true,
                 isolationLevel: null,
-                cancellationToken: token);
+                cancellationToken: cancellationToken);
 
-        await host.Database.OpenConnectionAsync(token);
-        var indexes = await ReadIndexesAsync(host, database.Target, relational, token);
-        var actualForeignKeys = await ReadForeignKeysAsync(host, database.Target, relational, token);
+        await host.Database.OpenConnectionAsync(cancellationToken);
+        var indexes = await ReadIndexesAsync(host, database.Target, relational, cancellationToken);
+        var actualForeignKeys = await ReadForeignKeysAsync(host, database.Target, relational, cancellationToken);
 
         // Assert
         Assert.NotEmpty(operations.OfType<CreateTableOperation>());
@@ -142,7 +149,7 @@ public sealed class ProviderIndexMigrationTests
         {
             Assert.Contains(indexes, index => index.Table == "CollatedEdges" && index.Columns[0] == "From");
             Assert.Contains(indexes, index => index.Table == "CollatedEdges" && index.Columns[0] == "To");
-            var visited = Assert.Single(indexes, index => index.Table == "CollationWorkVisited" && index.Primary);
+            var visited = Assert.Single(indexes, index => index is { Table: "CollationWorkVisited", Primary: true });
             Assert.Equal(s_expectedProviderIndexMigration1, visited.Columns);
         }
         else
@@ -158,7 +165,7 @@ public sealed class ProviderIndexMigrationTests
         DbContext host,
         ProviderTarget target,
         IRelationalModel model,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var rows = new List<IndexColumn>();
@@ -172,14 +179,18 @@ public sealed class ProviderIndexMigrationTests
                     .GetDbConnection()
                     .CreateCommand();
 
-                command.CommandText = "SELECT il.name, il.[unique], ix.seqno, ix.name "
-                    + "FROM pragma_index_list(@table) AS il JOIN pragma_index_info(il.name) AS ix "
-                    + "WHERE il.origin <> 'pk' ORDER BY il.name, ix.seqno";
+                command.CommandText = """
+                SELECT il.name, il.[unique], ix.seqno, ix.name
+                FROM pragma_index_list(@table) AS il
+                JOIN pragma_index_info(il.name) AS ix
+                WHERE il.origin <> 'pk'
+                ORDER BY il.name, ix.seqno
+                """;
 
                 Parameter(command, "table", table.Name);
-                await using (var reader = await command.ExecuteReaderAsync(token))
+                await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
                 {
-                    while (await reader.ReadAsync(token))
+                    while (await reader.ReadAsync(cancellationToken))
                     {
                         rows.Add(
                             new IndexColumn(
@@ -193,9 +204,9 @@ public sealed class ProviderIndexMigrationTests
                 }
 
                 command.CommandText = "SELECT name, pk FROM pragma_table_xinfo(@table) WHERE pk > 0 ORDER BY pk";
-                await using var primary = await command.ExecuteReaderAsync(token);
+                await using var primary = await command.ExecuteReaderAsync(cancellationToken);
 
-                while (await primary.ReadAsync(token))
+                while (await primary.ReadAsync(cancellationToken))
                 {
                     rows.Add(
                         new IndexColumn(
@@ -216,23 +227,30 @@ public sealed class ProviderIndexMigrationTests
                 .CreateCommand();
 
             command.CommandText = target.IsPostgres
-                ? "SELECT t.relname::text, i.relname::text, x.indisunique, x.indisprimary, "
-                + "k.ordinality::int, a.attname::text FROM pg_catalog.pg_index x "
-                + "JOIN pg_catalog.pg_class t ON t.oid = x.indrelid "
-                + "JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace "
-                + "JOIN pg_catalog.pg_class i ON i.oid = x.indexrelid "
-                + "CROSS JOIN LATERAL unnest(x.indkey) WITH ORDINALITY k(attnum, ordinality) "
-                + "JOIN pg_catalog.pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum "
-                + "WHERE n.nspname = current_schema() AND k.ordinality <= x.indnkeyatts"
-                : "SELECT t.name, i.name, i.is_unique, i.is_primary_key, ic.key_ordinal, c.name "
-                + "FROM sys.tables t JOIN sys.indexes i ON i.object_id = t.object_id "
-                + "JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id "
-                + "JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id "
-                + "WHERE t.is_ms_shipped = 0 AND ic.key_ordinal > 0";
+                ? """
+                SELECT t.relname::text, i.relname::text, x.indisunique, x.indisprimary,
+                k.ordinality::int, a.attname::text
+                FROM pg_catalog.pg_index x
+                JOIN pg_catalog.pg_class t ON t.oid = x.indrelid
+                JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace
+                JOIN pg_catalog.pg_class i ON i.oid = x.indexrelid
+                CROSS JOIN LATERAL unnest(x.indkey) WITH ORDINALITY k(attnum, ordinality)
+                JOIN pg_catalog.pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.attnum
+                WHERE n.nspname = current_schema() AND k.ordinality <= x.indnkeyatts
+                """
+                : """
+                SELECT t.name, i.name, i.is_unique, i.is_primary_key, ic.key_ordinal, c.name
+                FROM sys.tables t
+                JOIN sys.indexes i ON i.object_id = t.object_id
+                JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id =
+                i.index_id
+                JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+                WHERE t.is_ms_shipped = 0 AND ic.key_ordinal > 0
+                """;
 
-            await using var reader = await command.ExecuteReaderAsync(token);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
-            while (await reader.ReadAsync(token))
+            while (await reader.ReadAsync(cancellationToken))
             {
                 rows.Add(
                     new IndexColumn(
@@ -263,7 +281,7 @@ public sealed class ProviderIndexMigrationTests
         DbContext host,
         ProviderTarget target,
         IRelationalModel model,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var rows = new List<ForeignKeyColumn>();
@@ -279,9 +297,9 @@ public sealed class ProviderIndexMigrationTests
 
                 command.CommandText = "SELECT id, seq, [table], [from], [to] FROM pragma_foreign_key_list(@table)";
                 Parameter(command, "table", table.Name);
-                await using var reader = await command.ExecuteReaderAsync(token);
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
-                while (await reader.ReadAsync(token))
+                while (await reader.ReadAsync(cancellationToken))
                 {
                     rows.Add(
                         new ForeignKeyColumn(
@@ -305,27 +323,34 @@ public sealed class ProviderIndexMigrationTests
                 .CreateCommand();
 
             command.CommandText = target.IsPostgres
-                ? "SELECT t.relname::text, f.conname::text, k.ordinality::int, a.attname::text, "
-                + "p.relname::text, b.attname::text FROM pg_catalog.pg_constraint f "
-                + "JOIN pg_catalog.pg_class t ON t.oid = f.conrelid "
-                + "JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace "
-                + "JOIN pg_catalog.pg_class p ON p.oid = f.confrelid "
-                + "CROSS JOIN LATERAL unnest(f.conkey, f.confkey) "
-                + "WITH ORDINALITY k(dependent, principal, ordinality) "
-                + "JOIN pg_catalog.pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.dependent "
-                + "JOIN pg_catalog.pg_attribute b ON b.attrelid = p.oid AND b.attnum = k.principal "
-                + "WHERE f.contype = 'f' AND n.nspname = current_schema()"
-                : "SELECT t.name, f.name, k.constraint_column_id, a.name, p.name, b.name "
-                + "FROM sys.foreign_keys f JOIN sys.tables t ON t.object_id = f.parent_object_id "
-                + "JOIN sys.tables p ON p.object_id = f.referenced_object_id "
-                + "JOIN sys.foreign_key_columns k ON k.constraint_object_id = f.object_id "
-                + "JOIN sys.columns a ON a.object_id = k.parent_object_id AND a.column_id = k.parent_column_id "
-                + "JOIN sys.columns b ON b.object_id = k.referenced_object_id "
-                + "AND b.column_id = k.referenced_column_id";
+                ? """
+                SELECT t.relname::text, f.conname::text, k.ordinality::int, a.attname::text,
+                p.relname::text, b.attname::text
+                FROM pg_catalog.pg_constraint f
+                JOIN pg_catalog.pg_class t ON t.oid = f.conrelid
+                JOIN pg_catalog.pg_namespace n ON n.oid = t.relnamespace
+                JOIN pg_catalog.pg_class p ON p.oid = f.confrelid
+                CROSS JOIN LATERAL unnest(f.conkey, f.confkey) WITH ORDINALITY k(dependent, principal,
+                ordinality)
+                JOIN pg_catalog.pg_attribute a ON a.attrelid = t.oid AND a.attnum = k.dependent
+                JOIN pg_catalog.pg_attribute b ON b.attrelid = p.oid AND b.attnum = k.principal
+                WHERE f.contype = 'f' AND n.nspname = current_schema()
+                """
+                : """
+                SELECT t.name, f.name, k.constraint_column_id, a.name, p.name, b.name
+                FROM sys.foreign_keys f
+                JOIN sys.tables t ON t.object_id = f.parent_object_id
+                JOIN sys.tables p ON p.object_id = f.referenced_object_id
+                JOIN sys.foreign_key_columns k ON k.constraint_object_id = f.object_id
+                JOIN sys.columns a ON a.object_id = k.parent_object_id AND a.column_id =
+                k.parent_column_id
+                JOIN sys.columns b ON b.object_id = k.referenced_object_id AND b.column_id =
+                k.referenced_column_id
+                """;
 
-            await using var reader = await command.ExecuteReaderAsync(token);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
-            while (await reader.ReadAsync(token))
+            while (await reader.ReadAsync(cancellationToken))
             {
                 rows.Add(
                     new ForeignKeyColumn(

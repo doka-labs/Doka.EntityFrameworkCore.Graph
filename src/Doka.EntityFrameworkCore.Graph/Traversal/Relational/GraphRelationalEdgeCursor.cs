@@ -364,8 +364,7 @@ internal sealed class GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
     /// <summary>Selects feature facts only when this previously raw-prefetched source is demanded.</summary>
     internal void SelectFeatures(
         Func<GraphSourceDescriptor, IReadOnlyList<GraphRoleDescriptor>> roles
-    ) =>
-        _roles = roles;
+    ) => _roles = roles;
 
     private int Capacity()
     {

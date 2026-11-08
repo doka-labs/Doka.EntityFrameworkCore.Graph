@@ -29,6 +29,8 @@ public sealed partial class GraphOnlineRebuildTests
             var cases = new TheoryData<string, bool, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var target = 0; target < targets.Count; target++)
             {
                 foreach (var named in new[] { false, true })
@@ -64,13 +66,13 @@ public sealed partial class GraphOnlineRebuildTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, layout, named, true, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, layout, named, true, cancellationToken);
 
         // Act
         var result = named
-            ? await SuccessAsync(database, NamedScope, true, token)
-            : await SuccessAsync(database, SimpleScope, false, token);
+            ? await SuccessAsync(database, NamedScope, true, cancellationToken)
+            : await SuccessAsync(database, SimpleScope, false, cancellationToken);
 
         _output.WriteLine(
             "ONLINE_REBUILD_NATIVE "
@@ -119,13 +121,13 @@ public sealed partial class GraphOnlineRebuildTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, "both", named, false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, "both", named, false, cancellationToken);
 
         // Act
         var result = named
-            ? await FailureAsync(database, NamedScope, scenario, token)
-            : await FailureAsync(database, SimpleScope, scenario, token);
+            ? await FailureAsync(database, NamedScope, scenario, cancellationToken)
+            : await FailureAsync(database, SimpleScope, scenario, cancellationToken);
 
         _output.WriteLine(
             "ONLINE_REBUILD_NATIVE_FAILURE "
@@ -205,8 +207,10 @@ public sealed partial class GraphOnlineRebuildTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await MaintenanceFixture.CreateAsync(_servers, target, "native", false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database =
+            await MaintenanceFixture.CreateAsync(_servers, target, "native", false, cancellationToken);
+
         await using var caller = database.CreateContext();
         var invoked = false;
 
@@ -219,7 +223,7 @@ public sealed partial class GraphOnlineRebuildTests
                     invoked = true;
                     return Task.CompletedTask;
                 },
-                token));
+                cancellationToken));
 
         // Assert
         Assert.IsType<GraphQueryException>(failure);
@@ -232,37 +236,38 @@ public sealed partial class GraphOnlineRebuildTests
         string layout,
         bool named,
         bool large,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        var database = await MaintenanceFixture.CreateAsync(_servers, target, layout, named, token, online: true);
+        var database =
+            await MaintenanceFixture.CreateAsync(_servers, target, layout, named, cancellationToken, online: true);
 
         try
         {
             await using var setup = database.CreateContext();
-            await setup.Database.OpenConnectionAsync(token);
+            await setup.Database.OpenConnectionAsync(cancellationToken);
 
             if (large)
             {
-                await SeedChainAsync(setup, token);
+                await SeedChainAsync(setup, cancellationToken);
             }
 
             await using var transaction = await setup.Database.BeginTransactionAsync(
                 IsolationLevel.RepeatableRead,
-                token);
+                cancellationToken);
 
             if (named)
             {
                 await NamedScope(setup, 7L)
-                    .RebuildAsync(token);
+                    .RebuildAsync(cancellationToken);
             }
             else
             {
                 await SimpleScope(setup, 7L)
-                    .RebuildAsync(token);
+                    .RebuildAsync(cancellationToken);
             }
 
-            await transaction.CommitAsync(token);
+            await transaction.CommitAsync(cancellationToken);
 
             return database;
         }
@@ -285,7 +290,7 @@ public sealed partial class GraphOnlineRebuildTests
         NativeDatabase database,
         Func<NativeContext, long, GraphScope<long, string, TEdgeKey>> scope,
         bool named,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TEdgeKey : notnull
     {
@@ -299,30 +304,31 @@ public sealed partial class GraphOnlineRebuildTests
         var receipt = await scope(caller, 7L)
             .Maintenance()
             .RebuildOnlineAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
                     phases.Add(phase.Kind);
-                    await ExecuteAsync(database, scope, phase, cancellation);
+                    await ExecuteAsync(database, scope, phase, callbackCancellationToken);
 
                     if (phase.Kind is GraphRebuildPhaseKind.PrepareCapture)
                     {
                         await using var writer = database.CreateContext();
                         await using var transaction = await writer.Database.BeginTransactionAsync(
                             IsolationLevel.RepeatableRead,
-                            cancellation);
+                            callbackCancellationToken);
 
                         removal = named
                             ? (await NamedScope(writer, 7L)
                                 .Mutations()
                                 .Edge(s_removedOriginal)
-                                .RemoveAsync(cancellation)).Outcome
+                                .RemoveAsync(callbackCancellationToken)).Outcome
                             : (await SimpleScope(writer, 7L)
                                 .Mutations()
                                 .Edge("first", "second", EdgeKind.Directed)
-                                .RemoveAsync(cancellation)).Outcome;
+                                .RemoveAsync(callbackCancellationToken)).Outcome;
 
-                        await transaction.CommitAsync(cancellation);
-                        readAfterCapture = await ReadPairAsync(database, scope, "first", "second", cancellation);
+                        await transaction.CommitAsync(callbackCancellationToken);
+                        readAfterCapture =
+                            await ReadPairAsync(database, scope, "first", "second", callbackCancellationToken);
                     }
 
                     if (phase.Kind is GraphRebuildPhaseKind.Build
@@ -332,14 +338,14 @@ public sealed partial class GraphOnlineRebuildTests
                         await using var writer = database.CreateContext();
                         await using var transaction = await writer.Database.BeginTransactionAsync(
                             IsolationLevel.RepeatableRead,
-                            cancellation);
+                            callbackCancellationToken);
 
                         var original = await writer
                             .Set<MaintenanceFixture.Original>()
                             .SingleAsync(
                                 row =>
                                     row.StorageId == s_changedOriginal,
-                                cancellation);
+                                callbackCancellationToken);
 
                         original.To = "lonely";
                         writer.Add(
@@ -353,46 +359,54 @@ public sealed partial class GraphOnlineRebuildTests
                                 Enabled = true,
                             });
 
-                        hostSaved = await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync, cancellation);
-                        await transaction.CommitAsync(cancellation);
-                        readAfterHostChange = await ReadPairAsync(database, scope, "first", "isolate", cancellation);
+                        hostSaved = await writer.SaveGraphHostChangesAsync(writer.SaveChangesAsync,
+                            callbackCancellationToken);
+
+                        await transaction.CommitAsync(callbackCancellationToken);
+                        readAfterHostChange = await ReadPairAsync(database,
+                            scope,
+                            "first",
+                            "isolate",
+                            callbackCancellationToken);
                     }
                 },
-                token);
+                cancellationToken);
 
         var status = await scope(caller, 7L)
             .Maintenance()
-            .InspectOnlineRebuildAsync(token);
+            .InspectOnlineRebuildAsync(cancellationToken);
 
-        await caller.Database.OpenConnectionAsync(token);
-        await using var inspection = await caller.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await caller.Database.OpenConnectionAsync(cancellationToken);
+        await using var inspection =
+            await caller.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = scope(caller, 7L);
         var valid = await graph
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
-        var oldPair = await graph.CanReachAsync("first", "second", token);
-        var newPair = await graph.CanReachAsync("first", "isolate", token);
+        var oldPair = await graph.CanReachAsync("first", "second", cancellationToken);
+        var newPair = await graph.CanReachAsync("first", "isolate", cancellationToken);
         var path = await graph
             .PathsBetween("first", "isolate")
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         var removed = await caller
             .Set<MaintenanceFixture.Original>()
             .AsNoTracking()
-            .AnyAsync(row => row.StorageId == s_removedOriginal, token);
+            .AnyAsync(row => row.StorageId == s_removedOriginal, cancellationToken);
 
         var changed = await caller
             .Set<MaintenanceFixture.Original>()
             .AsNoTracking()
             .Where(row => row.StorageId == s_changedOriginal)
             .Select(row => row.To)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var targets = await MaintenanceFixture.ScalarAsync(
             caller,
             "SELECT COUNT(*) FROM `Maint_Scope` WHERE `TargetGeneration` IS NOT NULL",
-            token);
+            cancellationToken);
 
         return new SuccessResult(
             receipt.Mode,
@@ -415,14 +429,16 @@ public sealed partial class GraphOnlineRebuildTests
         NativeDatabase database,
         Func<NativeContext, long, GraphScope<long, string, TEdgeKey>> scope,
         GraphRebuildPhase<long, string, TEdgeKey> phase,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TEdgeKey : notnull
     {
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(phase.RequiredIsolation, token);
-        await phase.ExecuteAsync(scope(host, phase.Graph.Key), token);
-        await transaction.CommitAsync(token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(phase.RequiredIsolation, cancellationToken);
+
+        await phase.ExecuteAsync(scope(host, phase.Graph.Key), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private static async Task<bool> ReadPairAsync<TEdgeKey>(
@@ -430,20 +446,21 @@ public sealed partial class GraphOnlineRebuildTests
         Func<NativeContext, long, GraphScope<long, string, TEdgeKey>> scope,
         string from,
         string to,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TEdgeKey : notnull
     {
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         return await scope(host, 7L)
-            .CanReachAsync(from, to, token);
+            .CanReachAsync(from, to, cancellationToken);
     }
 
     private static async Task SeedChainAsync(
         NativeContext context,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         for (var index = 1; index <= 80; index++)
@@ -452,10 +469,10 @@ public sealed partial class GraphOnlineRebuildTests
             var name = "chain-" + index.ToString("D3", CultureInfo.InvariantCulture);
             await context.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO `MaintNodes` (`StorageId`,`GraphId`,`Id`,`Enabled`,`Payload`)
-                 VALUES (UNHEX({physical}),7,{name},1,'ok')
-                 """,
-                token);
+                INSERT INTO `MaintNodes` (`StorageId`,`GraphId`,`Id`,`Enabled`,`Payload`)
+                VALUES (UNHEX({physical}),7,{name},1,'ok')
+                """,
+                cancellationToken);
 
             if (index < 80)
             {
@@ -463,10 +480,10 @@ public sealed partial class GraphOnlineRebuildTests
                 var next = "chain-" + (index + 1).ToString("D3", CultureInfo.InvariantCulture);
                 await context.Database.ExecuteSqlInterpolatedAsync(
                     $"""
-                     INSERT INTO `MaintOriginals` (`StorageId`,`GraphId`,`From`,`To`,`Kind`,`Enabled`)
-                     VALUES (UNHEX({original}),7,{name},{next},'D',1)
-                     """,
-                    token);
+                    INSERT INTO `MaintOriginals` (`StorageId`,`GraphId`,`From`,`To`,`Kind`,`Enabled`)
+                    VALUES (UNHEX({original}),7,{name},{next},'D',1)
+                    """,
+                    cancellationToken);
             }
         }
     }
@@ -474,18 +491,16 @@ public sealed partial class GraphOnlineRebuildTests
     private static GraphScope<long, string, Guid> NamedScope(
         NativeContext context,
         long graph
-    ) =>
-        context
-            .Graph<MaintenanceFixture.NamedGraph>()
-            .InGraph(graph);
+    ) => context
+        .Graph<MaintenanceFixture.NamedGraph>()
+        .InGraph(graph);
 
     private static GraphScope<long, string, SimpleEdgeKey<string>> SimpleScope(
         NativeContext context,
         long graph
-    ) =>
-        context
-            .Graph<MaintenanceFixture.SimpleGraph>()
-            .InGraph(graph);
+    ) => context
+        .Graph<MaintenanceFixture.SimpleGraph>()
+        .InGraph(graph);
 
     private sealed record SuccessResult(
         GraphRebuildMode Mode,

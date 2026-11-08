@@ -18,8 +18,13 @@ public sealed class GraphNativeAdmittedStageDomainTests
         get
         {
             var cases = new TheoryData<string, string, bool>();
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var kind in new[] { "window", "recurrence", "duration", "exception" })
                 {
                     cases.Add(target.Alias, kind, false);
@@ -154,8 +159,13 @@ public sealed class GraphNativeAdmittedStageDomainTests
 
             layout.RequireDefinition(binding.Descriptor);
             domains.RequireCurrent(frame, binding, domains.Table, layout);
-            foreach (var field in layout.Fields)
+            var layoutFields = layout.Fields;
+
+            // WHY: Verify staged native domains in the declared admitted field order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var fieldIndex = 0; fieldIndex < layoutFields.Count; fieldIndex++)
             {
+                var field = layoutFields[fieldIndex];
                 var actual = domains.RequireField(frame, binding, domains.Table, layout, field.Origin, field.Carrier);
                 var original = columns.RequireSource(frame, binding.Descriptor, source, field.Origin);
                 Assert.NotSame(original, actual);
@@ -204,7 +214,7 @@ public sealed class GraphNativeAdmittedStageDomainTests
         var connection = Assert.IsType<MySqlConnection>(context.Database.GetDbConnection());
         await using var command = connection.CreateCommand();
         command.Transaction = Assert.IsType<MySqlTransaction>(context.Database.CurrentTransaction!.GetDbTransaction());
-        command.CommandText = "SHOW INDEX FROM " + address;
+        command.CommandText = $$"""SHOW INDEX FROM {{address}}""";
         await using var native = Assert.IsType<MySqlDataReader>(await command.ExecuteReaderAsync(cancellationToken));
         var indexes = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         while (await native.ReadAsync(cancellationToken))

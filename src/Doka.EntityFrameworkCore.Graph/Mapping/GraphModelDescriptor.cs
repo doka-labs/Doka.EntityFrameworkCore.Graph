@@ -163,8 +163,10 @@ internal sealed class GraphModelDescriptor
     /// <summary>
     /// Uses the existing mapped private instance address as the fixed canonical key comparison authority.
     /// </summary>
-    internal ValueComparer FixedInstanceComparer() =>
-        FixedInstanceComparer(Sources[0].Metadata.Model, Identity, GraphKeyType, NativeFacts?.FixedInstanceKey);
+    internal ValueComparer FixedInstanceComparer() => FixedInstanceComparer(Sources[0].Metadata.Model,
+        Identity,
+        GraphKeyType,
+        NativeFacts?.FixedInstanceKey);
 
     /// <summary>
     /// Shares actual fixed-key comparison between ordinary capture and closed generated-model reading.

@@ -198,11 +198,11 @@ public sealed class ProviderRegistrationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using (var seed = database.CreateContext())
         {
-            await ProviderSeed.InitializeAsync(database, seed, token, ProviderSeed.Edge(11, 1, 4));
+            await ProviderSeed.InitializeAsync(database, seed, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         }
 
         await using var restricted = database.CreateContext(graph => graph
@@ -219,7 +219,7 @@ public sealed class ProviderRegistrationTests
         await using var unrestricted = database.CreateContext();
         await using var restrictedView = await restricted.Database.BeginTransactionAsync(
             database.Target.ReadIsolation,
-            token);
+            cancellationToken);
 
         var query = ProviderSeed
             .Scope(restricted)
@@ -228,7 +228,7 @@ public sealed class ProviderRegistrationTests
             .PathsBetween(1, 4);
 
         // Act
-        var failure = await Record.ExceptionAsync(() => query.ShortestAsync(token));
+        var failure = await Record.ExceptionAsync(() => query.ShortestAsync(cancellationToken));
         var retainedRestrictedView = ReferenceEquals(restrictedView, restricted.Database.CurrentTransaction);
 
         // WHY: SQLite's ordinary Serializable transaction reserves its writer slot immediately.
@@ -236,12 +236,12 @@ public sealed class ProviderRegistrationTests
         await restrictedView.DisposeAsync();
         await using var unrestrictedView = await unrestricted.Database.BeginTransactionAsync(
             database.Target.ReadIsolation,
-            token);
+            cancellationToken);
 
         var successful = await ProviderSeed
             .Scope(unrestricted)
             .PathsBetween(1, 4)
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         // Assert
         var budget = Assert.IsType<GraphBudgetExceededException>(failure);
@@ -261,8 +261,7 @@ public sealed class ProviderRegistrationTests
 
     private static IDbContextOptionsExtension GraphExtension(
         DbContextOptions options
-    ) =>
-        options.Extensions.Single(extension => extension.Info.LogFragment == "using Graphs ");
+    ) => options.Extensions.Single(extension => extension.Info.LogFragment == "using Graphs ");
 
     private static void Configure(
         DbContextOptionsBuilder<ProviderContext> options,

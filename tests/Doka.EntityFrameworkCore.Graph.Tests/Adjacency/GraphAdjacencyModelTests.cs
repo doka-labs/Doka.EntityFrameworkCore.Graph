@@ -216,6 +216,8 @@ public sealed class GraphAdjacencyModelTests
         });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => GraphCompiledModelBindings.Read(context.Model, typeof(BasicGraph)));
 
         // Assert
@@ -641,6 +643,8 @@ public sealed class GraphAdjacencyModelTests
         });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => _ = context.Model);
 
         // Assert
@@ -675,8 +679,7 @@ public sealed class GraphAdjacencyModelTests
         public void AddFinalizingConvention(
             ConventionSet conventions,
             IModelFinalizingConvention convention
-        ) =>
-            _native.AddFinalizingConvention(conventions, convention);
+        ) => _native.AddFinalizingConvention(conventions, convention);
 
         public void Qualify(
             GraphBoundDefinition definition
@@ -685,8 +688,7 @@ public sealed class GraphAdjacencyModelTests
         /// <inheritdoc />
         public bool CanCreateOptionalIndex(
             IReadOnlyList<IConventionProperty> properties
-        ) =>
-            _native.CanCreateOptionalIndex(properties);
+        ) => _native.CanCreateOptionalIndex(properties);
 
         public GraphProviderModelFacts Capture(
             GraphBoundDefinition definition
@@ -694,8 +696,7 @@ public sealed class GraphAdjacencyModelTests
 
         public GraphNativeValueFacts CaptureFixedAddress(
             IConventionProperty property
-        ) =>
-            _native.CaptureFixedAddress(property);
+        ) => _native.CaptureFixedAddress(property);
 
         public GraphNativeValueFacts CaptureLiteral(
             GraphConstantValue literal
@@ -707,8 +708,7 @@ public sealed class GraphAdjacencyModelTests
 
         public GraphNativeValueFacts CaptureAddressFamily(
             IReadOnlyList<GraphBoundKeyComponent> members
-        ) =>
-            _native.CaptureAddressFamily(members);
+        ) => _native.CaptureAddressFamily(members);
 
         public string ComponentLiteralCheckSql(
             IConventionEntityType entity,
@@ -720,16 +720,14 @@ public sealed class GraphAdjacencyModelTests
             IConventionEntityType entity,
             IConventionProperty property,
             GraphKind kind
-        ) =>
-            _native.OwnerKindCheckSql(entity, property, kind);
+        ) => _native.OwnerKindCheckSql(entity, property, kind);
 
         public bool OwnerKindColumnsMatch(
             IConventionProperty owner,
             IConventionProperty principal,
             GraphConstantValue directed,
             GraphConstantValue undirected
-        ) =>
-            _native.OwnerKindColumnsMatch(owner, principal, directed, undirected);
+        ) => _native.OwnerKindColumnsMatch(owner, principal, directed, undirected);
 
         public string Fingerprint(
             GraphModelDescriptor descriptor

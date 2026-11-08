@@ -9,34 +9,34 @@ internal static partial class GraphRelationalVersions
         IReadOnlyList<GraphVersionState> expected,
         GraphVersionRole role,
         object? ownerKey,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (expected.Count == 0
             && store.Binding.Descriptor.PrivateInstanceProofs is null
             && !store.Binding.Descriptor.Sources.Any(source => source.PrivateProofs is not null
                 || (source.Kind is GraphSourceKind.Instance
-                    && source.Roles.Any(role =>
-                        role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation))))
+                    && source.Roles.Any(sourceRole =>
+                        sourceRole.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation))))
         {
             return;
         }
 
         if (store.Binding.Descriptor.PrivateInstanceProofs is not null)
         {
-            await RequirePrivateInitializedAsync(store, null, token)
+            await RequirePrivateInitializedAsync(store, null, cancellationToken)
                 .ConfigureAwait(false);
         }
 
-        await PrepareInstanceAsync(store, token)
+        await PrepareInstanceAsync(store, cancellationToken)
             .ConfigureAwait(false);
 
-        using var instance = await InstanceAsync(store, token)
+        using var instance = await InstanceAsync(store, cancellationToken)
             .ConfigureAwait(false);
 
         if (instance?.Source.PrivateProofs is not null)
         {
-            await RequirePrivateInitializedAsync(store, instance, token)
+            await RequirePrivateInitializedAsync(store, instance, cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -48,24 +48,26 @@ internal static partial class GraphRelationalVersions
                     store.GraphKey,
                     GraphSourceKind.Edge,
                     ownerKey,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false),
             GraphVersionRole.Node when ownerKey is not null => await GraphRelationalMutationRows
                 .FindNodeAsync(
                     store,
                     store.GraphKey,
                     ownerKey,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false),
             _ => null,
         };
 
         if (owner?.Source.PrivateProofs is not null)
         {
-            await RequirePrivateInitializedAsync(store, owner, token)
+            await RequirePrivateInitializedAsync(store, owner, cancellationToken)
                 .ConfigureAwait(false);
         }
 
+        // WHY: Keep ordered index access to validate transported requirements in their supplied order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < expected.Count; index++)
         {
             var requirement = expected[index];
@@ -98,7 +100,7 @@ internal static partial class GraphRelationalVersions
                         requirement.Role is GraphVersionRole.Instance
                             ? null
                             : ownerKey,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (GraphReferenceException)
@@ -114,10 +116,10 @@ internal static partial class GraphRelationalVersions
                 throw Conflict("The supplied proof has another complete logical owner identity.");
             }
 
-            await RequireProofAsync(store, requirement.Version, actual.Version, token)
+            await RequireProofAsync(store, requirement.Version, actual.Version, cancellationToken)
                 .ConfigureAwait(false);
 
-            await RequireProofAsync(store, requirement.Incarnation, actual.Incarnation, token)
+            await RequireProofAsync(store, requirement.Incarnation, actual.Incarnation, cancellationToken)
                 .ConfigureAwait(false);
 
             if (requirement.InstanceIncarnation is null != actual.InstanceIncarnation is null)
@@ -128,7 +130,7 @@ internal static partial class GraphRelationalVersions
             if (requirement.InstanceIncarnation is { } supplied
                 && actual.InstanceIncarnation is { } observed)
             {
-                await RequireProofAsync(store, supplied, observed, token)
+                await RequireProofAsync(store, supplied, observed, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -138,14 +140,16 @@ internal static partial class GraphRelationalVersions
                         store,
                         requirement.LogicalIdentity[identity],
                         actual.LogicalIdentity[identity],
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
             }
 
-            await RequireGraphAsync(store, requirement, actual, token)
+            await RequireGraphAsync(store, requirement, actual, cancellationToken)
                 .ConfigureAwait(false);
 
             // WHY: Native graph equality and the exact transported coordinate layout are separate checks.
+            // WHY: Compare aligned transported graph coordinates directly before accepting the version proof.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var field = 0; field < actual.Graph.Count; field++)
             {
                 if (requirement.Graph[field].Property != actual.Graph[field].Property)
@@ -199,7 +203,7 @@ internal static partial class GraphRelationalVersions
         GraphRelationalMutationStore store,
         GraphVersionProof supplied,
         GraphVersionProof actual,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (supplied.Entity != actual.Entity
@@ -244,12 +248,12 @@ internal static partial class GraphRelationalVersions
 
         expected.Add(stamp, Model(stamp, supplied.Value));
         using var current = await store
-            .ReadPhysicalRowAsync(metadata, address, token)
+            .ReadPhysicalRowAsync(metadata, address, cancellationToken)
             .ConfigureAwait(false);
 
         if (current is null
             || !await store
-                .MatchAsync(current, expected, token)
+                .MatchAsync(current, expected, cancellationToken)
                 .ConfigureAwait(false))
         {
             throw Conflict("The supplied version or incarnation no longer matches its protected native owner.");
@@ -260,7 +264,7 @@ internal static partial class GraphRelationalVersions
         GraphRelationalMutationStore store,
         GraphVersionIdentity supplied,
         GraphVersionIdentity actual,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (supplied.Source != actual.Source
@@ -302,12 +306,12 @@ internal static partial class GraphRelationalVersions
                 store.GraphKey,
                 source.Kind,
                 currentKey,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         if (owner is null
             || !await GraphRelationalMutationRows
-                .KeyMatchesAsync(store, owner, key, suppliedKey, token)
+                .KeyMatchesAsync(store, owner, key, suppliedKey, cancellationToken)
                 .ConfigureAwait(false))
         {
             throw Conflict("The supplied canonical identity differs from its actual native owner.");
@@ -318,7 +322,7 @@ internal static partial class GraphRelationalVersions
         GraphRelationalMutationStore store,
         GraphVersionState supplied,
         GraphVersionState actual,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var shape = store
@@ -364,6 +368,8 @@ internal static partial class GraphRelationalVersions
 
         var requested = GraphRelationalProjection.Compose(shape, values);
 
+        // WHY: Keep ordered index access to validate graph membership before accepting the read.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < store.Binding.Descriptor.Sources.Count; sourceIndex++)
         {
             var source = store.Binding.Descriptor.Sources[sourceIndex];
@@ -380,14 +386,19 @@ internal static partial class GraphRelationalVersions
                     null,
                     null,
                     null,
-                    token,
+                    cancellationToken,
                     maximumRows: 1)
+
+                // WHY: ReadRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 using (row)
                 {
                     if (!await GraphRelationalMutationRows
-                        .KeyMatchesAsync(store, row, graph, requested, token)
+                        .KeyMatchesAsync(store, row, graph, requested, cancellationToken)
                         .ConfigureAwait(false))
                     {
                         throw Conflict("The supplied proof belongs to another actual native graph instance.");
@@ -401,7 +412,7 @@ internal static partial class GraphRelationalVersions
         if (store.Binding.Descriptor.PrivateInstanceProofs is not null)
         {
             var binding = GraphPrivateProofSchema.Bind(store.Binding.Descriptor, null);
-            using var current = await PrivateAsync(store, null, token)
+            using var current = await PrivateAsync(store, null, cancellationToken)
                 .ConfigureAwait(false);
 
             if (current is not null
@@ -411,7 +422,7 @@ internal static partial class GraphRelationalVersions
                         current,
                         binding.Source.GraphKey!,
                         requested,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false))
             {
                 return;
@@ -424,8 +435,7 @@ internal static partial class GraphRelationalVersions
     private static object? Model(
         IProperty property,
         object? provider
-    ) =>
-        Model(property.GetRelationalTypeMapping(), provider);
+    ) => Model(property.GetRelationalTypeMapping(), provider);
 
     private static object? Model(
         RelationalTypeMapping mapping,
@@ -448,8 +458,7 @@ internal static partial class GraphRelationalVersions
 
     private static GraphMutationRejectedException Conflict(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.VersionConflict, message);
+    ) => new(GraphMutationRejectionReason.VersionConflict, message);
 
     private sealed class Consumed
     {

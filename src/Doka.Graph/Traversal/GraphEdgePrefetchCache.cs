@@ -1,7 +1,7 @@
 namespace Doka.Graph;
 
 /// <summary>Loads bounded raw source addresses without examining or validating their eventual edge facts.</summary>
-internal interface IGraphEdgePrefetchSource<TNodeKey>
+internal interface IGraphEdgePrefetchSource<in TNodeKey>
     where TNodeKey : notnull
 {
     /// <summary>Gets whether this request selected actual early-source reading.</summary>

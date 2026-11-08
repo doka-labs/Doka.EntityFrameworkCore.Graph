@@ -50,7 +50,7 @@ internal abstract partial class GraphRelationalMutationExecutor
     internal async ValueTask RecordDirectAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphDirectEdgeChangeKind kind,
         EdgeReference<TGraphKey, TNodeKey, TEdgeKey> edge,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
@@ -68,7 +68,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                         frame.Completed,
                         kind,
                         edge),
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
     }

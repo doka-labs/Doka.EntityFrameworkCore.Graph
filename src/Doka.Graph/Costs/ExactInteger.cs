@@ -33,15 +33,9 @@ internal readonly struct ExactInteger : IComparable<ExactInteger>, IEquatable<Ex
     internal ExactInteger Negate() => new(-Value);
 
     /// <summary>Projects a proved result to its declared native type without rounding or saturation.</summary>
-    internal long ToInt64()
-    {
-        if (!TryToInt64(out var value))
-        {
-            throw new GraphCostRangeException();
-        }
-
-        return value;
-    }
+    internal long ToInt64() => TryToInt64(out var value)
+        ? value
+        : throw new GraphCostRangeException();
 
     /// <summary>Tests final representability without throwing for an ordinary provisional label.</summary>
     internal bool TryToInt64(
@@ -51,7 +45,7 @@ internal readonly struct ExactInteger : IComparable<ExactInteger>, IEquatable<Ex
         if (Value < long.MinValue
             || Value > long.MaxValue)
         {
-            value = default;
+            value = 0;
 
             return false;
         }

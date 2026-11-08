@@ -30,15 +30,14 @@ internal static class GraphTestExecutionPolicy
 
     /// <summary>Links caller cancellation and adds a watchdog only when explicitly configured.</summary>
     internal static CancellationTokenSource CreateWatchdog(
-        CancellationToken parentToken
+        CancellationToken parentCancellationToken
     ) => CreateWatchdog(
         ParseWatchdogSeconds(
             Environment.GetEnvironmentVariable(WatchdogTimeoutVariable)),
-        parentToken);
+        parentCancellationToken);
 
     /// <summary>Keeps test recovery independent of an already canceled forward operation.</summary>
-    internal static CancellationTokenSource CreateCleanupWatchdog() =>
-        CreateWatchdog(CancellationToken.None);
+    internal static CancellationTokenSource CreateCleanupWatchdog() => CreateWatchdog(CancellationToken.None);
 
     /// <summary>Parses a nonnegative, invariant second count; missing or empty configuration means unlimited.</summary>
     internal static int ParseSeconds(
@@ -85,13 +84,13 @@ internal static class GraphTestExecutionPolicy
     /// <summary>Constructs the same cancellation owner from a previously validated, explicit configuration.</summary>
     internal static CancellationTokenSource CreateWatchdog(
         int seconds,
-        CancellationToken parentToken
+        CancellationToken parentCancellationToken
     )
     {
         ArgumentOutOfRangeException.ThrowIfNegative(seconds);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(seconds, MaximumWatchdogSeconds);
-        var source = parentToken.CanBeCanceled
-            ? CancellationTokenSource.CreateLinkedTokenSource(parentToken)
+        var source = parentCancellationToken.CanBeCanceled
+            ? CancellationTokenSource.CreateLinkedTokenSource(parentCancellationToken)
             : new CancellationTokenSource();
 
         // WHY: A slow but correct database operation must not fail against an implicit fixture stopwatch.

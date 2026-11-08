@@ -23,8 +23,13 @@ public sealed class GraphObservedRelationTests
         {
             var result = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var scenario in new[]
                     {
                         "ordinary",
@@ -103,8 +108,7 @@ public sealed class GraphObservedRelationTests
         for (var index = 1; index <= 70; index++)
         {
             await context.Database.ExecuteSqlRawAsync(
-                "INSERT INTO `SharedProofNodes` (`Id`,`AltA`,`AltB`)"
-                + " VALUES ({0},{1},{2})",
+                """INSERT INTO `SharedProofNodes` (`Id`,`AltA`,`AltB`) VALUES ({0},{1},{2})""",
                 [
                     scenario == "aliases" && index == 2
                         ? 1
@@ -182,8 +186,8 @@ public sealed class GraphObservedRelationTests
                     GraphRelationalProjection.Parameter(1, typeof(int)));
 
                 var selected = MySqlGraphSourceQuery.Where(root, Expression.Lambda(predicate, principal));
-                total = await CountAsync(root, operationToken: cancellationToken);
-                claims = await CountAsync(selected, operationToken: cancellationToken);
+                total = await CountAsync(root, operationCancellationToken: cancellationToken);
+                claims = await CountAsync(selected, operationCancellationToken: cancellationToken);
                 var repeatedCount = Expression.Call(
                     typeof(Queryable),
                     nameof(Queryable.LongCount),
@@ -237,12 +241,13 @@ public sealed class GraphObservedRelationTests
                     {
                         Assert.Same(edge, dependent);
 
-                        return ReferenceEquals(endpoint, edge.SourceKey)
-                            ? relation
-                            : ReferenceEquals(endpoint, edge.TargetKey)
-                                ? targetRelation
-                                : throw new InvalidOperationException(
-                                    "The observed address selected another endpoint.");
+                        return true switch
+                        {
+                            _ when ReferenceEquals(endpoint, edge.SourceKey) => relation,
+                            _ when ReferenceEquals(endpoint, edge.TargetKey) => targetRelation,
+                            _ => throw new InvalidOperationException(
+                                "The observed address selected another endpoint."),
+                        };
                     });
 
                 using (var agreementInputs = MySqlGraphObservedRelation.ObservedQueryInputs.FromOwner(
@@ -251,23 +256,46 @@ public sealed class GraphObservedRelationTests
                     owner.NativeRelation,
                     [relation, targetRelation]))
                 {
-                    Assert.True(await BranchAsync(agreement.Forward, operationToken: cancellationToken));
-                    Assert.False(await BranchAsync(agreement.Reverse!.Value, operationToken: cancellationToken));
+                    Assert.True(await BranchAsync(agreement.Forward, operationCancellationToken: cancellationToken));
+                    Assert.False(await BranchAsync(agreement.Reverse!.Value,
+                        operationCancellationToken: cancellationToken));
 
                     async ValueTask<bool> BranchAsync(
                         int branch,
-                        CancellationToken operationToken
+                        CancellationToken operationCancellationToken
                     )
                     {
-                        await agreementInputs.ObserveAsync(operationToken);
-                        var ownersRoot = features.PageQuery(owner);
+                        // WHY: Every local observation call is awaited inside the scopes owning these captured inputs
+                        // and readers.
+                        // ReSharper disable once AccessToDisposedClosure
+                        await agreementInputs.ObserveAsync(operationCancellationToken);
+
+                        // WHY: Every local observation call is awaited inside the scopes owning these captured inputs
+                        // and readers.
+                        // ReSharper disable once AccessToDisposedClosure
+                        var ownersRoot = features.PageQuery(
+
+                            // ReSharper disable once AccessToDisposedClosure
+                            owner);
+
                         var query = MySqlGraphObservedQueryPlan.Select<bool>(
                             ownersRoot,
                             agreement.Row,
                             agreement.Reads[branch],
+
+                            // WHY: Every local observation call is awaited inside the scopes owning these captured
+                            // inputs and readers.
+                            // ReSharper disable once AccessToDisposedClosure
                             owner.NativeRelation.Ordinal(agreement.Row),
+
+                            // WHY: Every local observation call is awaited inside the scopes owning these captured
+                            // inputs and readers.
+                            // ReSharper disable once AccessToDisposedClosure
                             agreementInputs);
 
+                        // WHY: Every local observation call is awaited inside the scopes owning these captured inputs
+                        // and readers.
+                        // ReSharper disable once AccessToDisposedClosure
                         if (!context.Database.IsMariaDb())
                         {
                             _output.WriteLine(
@@ -279,19 +307,29 @@ public sealed class GraphObservedRelationTests
 
                         bool valid;
 
-                        using (var loan = frame.BeginNativeScalarObservation(operationToken))
+                        // WHY: Every local observation call is awaited inside the scopes owning these captured inputs
+                        // and readers.
+                        // ReSharper disable once AccessToDisposedClosure
+                        using (var loan = frame.BeginNativeScalarObservation(operationCancellationToken))
                         using (var answer = await MySqlGraphRows<bool>.ReadDependencyAsync(
                             query,
                             execution,
                             1,
+
+                            // WHY: Every local observation call is awaited inside the scopes owning these captured
+                            // inputs and readers.
+                            // ReSharper disable once AccessToDisposedClosure
                             dependency: MySqlGraphNativeReadDependency.FromObservedInputs(agreementInputs),
                             actualObservation: loan,
-                            cancellationToken: operationToken))
+                            cancellationToken: operationCancellationToken))
                         {
                             valid = Assert.Single(answer!.Rows);
                         }
 
-                        await agreementInputs.ObserveAsync(operationToken);
+                        // WHY: Every local observation call is awaited inside the scopes owning these captured inputs
+                        // and readers.
+                        // ReSharper disable once AccessToDisposedClosure
+                        await agreementInputs.ObserveAsync(operationCancellationToken);
 
                         return valid;
                     }
@@ -333,11 +371,12 @@ public sealed class GraphObservedRelationTests
                     },
                     cancellationToken))
                 {
-                    var expectedPrincipal = scenario is "empty" or "host-filtered"
-                        ? 0
-                        : scenario is "aliases"
-                            ? 2
-                            : 1;
+                    var expectedPrincipal = scenario switch
+                    {
+                        "empty" or "host-filtered" => 0,
+                        "aliases" => 2,
+                        _ => 1,
+                    };
 
                     Assert.Equal(expectedPrincipal, principalRead.Count);
 
@@ -367,34 +406,54 @@ public sealed class GraphObservedRelationTests
 
                 async ValueTask<long> CountAsync(
                     IQueryable population,
-                    CancellationToken operationToken
+                    CancellationToken operationCancellationToken
                 )
                 {
-                    await inputs.ObserveAsync(operationToken);
+                    // WHY: Every local observation call is awaited inside the scopes owning these captured inputs and
+                    // readers.
+                    // ReSharper disable once AccessToDisposedClosure
+                    await inputs.ObserveAsync(operationCancellationToken);
                     var count = Expression.Call(
                         typeof(Queryable),
                         nameof(Queryable.LongCount),
                         [population.ElementType],
                         population.Expression);
 
-                    var query = features.PageQuery(owner);
+                    // WHY: Every local observation call is awaited inside the scopes owning these captured inputs and
+                    // readers.
+                    // ReSharper disable once AccessToDisposedClosure
+                    var query = features.PageQuery(
+
+                        // ReSharper disable once AccessToDisposedClosure
+                        owner);
+
                     var row = Expression.Parameter(query.ElementType, "observedOwner");
                     var projected = MySqlGraphSourceQuery.Select<long>(query, Expression.Lambda(count, row));
                     long value;
 
-                    using (var loan = frame.BeginNativeScalarObservation(operationToken))
+                    // WHY: Every local observation call is awaited inside the scopes owning these captured inputs and
+                    // readers.
+                    // ReSharper disable once AccessToDisposedClosure
+                    using (var loan = frame.BeginNativeScalarObservation(operationCancellationToken))
                     using (var answer = await MySqlGraphRows<long>.ReadDependencyAsync(
                         projected,
                         execution,
                         1,
+
+                        // WHY: Every local observation call is awaited inside the scopes owning these captured inputs
+                        // and readers.
+                        // ReSharper disable once AccessToDisposedClosure
                         dependency: MySqlGraphNativeReadDependency.FromObservedInputs(inputs),
                         actualObservation: loan,
-                        cancellationToken: operationToken))
+                        cancellationToken: operationCancellationToken))
                     {
                         value = Assert.Single(answer!.Rows);
                     }
 
-                    await inputs.ObserveAsync(operationToken);
+                    // WHY: Every local observation call is awaited inside the scopes owning these captured inputs and
+                    // readers.
+                    // ReSharper disable once AccessToDisposedClosure
+                    await inputs.ObserveAsync(operationCancellationToken);
 
                     return value;
                 }
@@ -441,11 +500,12 @@ public sealed class GraphObservedRelationTests
                                 operand.Parameter(original, "observedOriginal"));
 
                             var sequence = page.NativePage.StageSequence(ordinal);
-                            var expectedKey = scenario is "aliases"
-                                ? sequence * 10
-                                : scenario is "host-filtered" && sequence >= 2
-                                    ? sequence + 1
-                                    : sequence;
+                            var expectedKey = true switch
+                            {
+                                _ when scenario is "aliases" => sequence * 10,
+                                _ when scenario is "host-filtered" && sequence >= 2 => sequence + 1,
+                                _ => sequence,
+                            };
 
                             Assert.Equal(expectedKey, Convert.ToInt64(parameter.Value, CultureInfo.InvariantCulture));
                             var business = relation.Layout.Fields.Single(item => item.Origin.Name == "Sequence")
@@ -551,20 +611,22 @@ public sealed class GraphObservedRelationTests
         }
 
         // Assert
-        var expected = scenario is "empty"
-            ? 0
-            : scenario is "host-filtered"
-                ? 69
-                : 70;
+        var expected = scenario switch
+        {
+            "empty" => 0,
+            "host-filtered" => 69,
+            _ => 70,
+        };
 
         Assert.Equal(expected, observed);
         Assert.Equal(expected, total);
         Assert.Equal(
-            scenario is "empty"
-                ? 0
-                : scenario is "aliases"
-                    ? 2
-                    : 1,
+            scenario switch
+            {
+                "empty" => 0,
+                "aliases" => 2,
+                _ => 1,
+            },
             claims);
 
         Assert.Equal(
@@ -673,9 +735,10 @@ public sealed class GraphObservedRelationTests
         await using var context = database.CreateContext();
         await context.Database.OpenConnectionAsync(cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `ObservedCodecNodes`"
-            + " (`Physical`,`Canonical`,`AltA`,`AltB`) VALUES"
-            + " ('first','native:alpha',10,11),('FIRST','native:ALPHA',20,10)",
+            """
+            INSERT INTO `ObservedCodecNodes` (`Physical`,`Canonical`,`AltA`,`AltB`)
+            VALUES ('first','native:alpha',10,11),('FIRST','native:ALPHA',20,10)
+            """,
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
@@ -747,13 +810,15 @@ public sealed class GraphObservedRelationTests
 
             counts =
             [
-                await CountAsync(canonical, new NativeCode("alpha"), operationToken: cancellationToken),
-                await CountAsync(canonical, new NativeCode("ALPHA"), operationToken: cancellationToken),
-                await CountAsync(canonical, new NativeCode("missing"), operationToken: cancellationToken),
-                await CountAsync(canonical, new NativeCode("native:alpha"), operationToken: cancellationToken),
-                await CountAsync(physical, "first", operationToken: cancellationToken),
-                await CountAsync(physical, "FIRST", operationToken: cancellationToken),
-                await CountAsync(physical, "First", operationToken: cancellationToken),
+                await CountAsync(canonical, new NativeCode("alpha"), operationCancellationToken: cancellationToken),
+                await CountAsync(canonical, new NativeCode("ALPHA"), operationCancellationToken: cancellationToken),
+                await CountAsync(canonical, new NativeCode("missing"), operationCancellationToken: cancellationToken),
+                await CountAsync(canonical,
+                    new NativeCode("native:alpha"),
+                    operationCancellationToken: cancellationToken),
+                await CountAsync(physical, "first", operationCancellationToken: cancellationToken),
+                await CountAsync(physical, "FIRST", operationCancellationToken: cancellationToken),
+                await CountAsync(physical, "First", operationCancellationToken: cancellationToken),
             ];
 
             var actualOwners = features.PageQuery(owner);
@@ -798,10 +863,13 @@ public sealed class GraphObservedRelationTests
             async ValueTask<long> CountAsync(
                 GraphWorksetDescriptor.AddressField field,
                 object operand,
-                CancellationToken operationToken
+                CancellationToken operationCancellationToken
             )
             {
-                await inputs.ObserveAsync(operationToken);
+                // WHY: Every local observation call is awaited inside the scopes owning these captured inputs and
+                // readers.
+                // ReSharper disable once AccessToDisposedClosure
+                await inputs.ObserveAsync(operationCancellationToken);
                 var equal = Expression.Equal(
                     GraphRelationalProjection.Property(row, field.Carrier),
                     GraphRelationalProjection.Parameter(operand, field.Carrier.ClrType));
@@ -813,17 +881,35 @@ public sealed class GraphObservedRelationTests
                     [selected.ElementType],
                     selected.Expression);
 
-                var ownerRoot = features.PageQuery(owner);
+                // WHY: Every local observation call is awaited inside the scopes owning these captured inputs and
+                // readers.
+                // ReSharper disable once AccessToDisposedClosure
+                var ownerRoot = features.PageQuery(
+
+                    // ReSharper disable once AccessToDisposedClosure
+                    owner);
+
                 var ownerRow = Expression.Parameter(ownerRoot.ElementType, "observedCodecCountOwner");
                 var query = MySqlGraphObservedQueryPlan.Select<long>(
                     ownerRoot,
                     ownerRow,
                     Expression.Add(count, count),
+
+                    // WHY: Every local observation call is awaited inside the scopes owning these captured inputs and
+                    // readers.
+                    // ReSharper disable once AccessToDisposedClosure
                     owner.NativeRelation.Ordinal(ownerRow),
+
+                    // WHY: Every local observation call is awaited inside the scopes owning these captured inputs and
+                    // readers.
+                    // ReSharper disable once AccessToDisposedClosure
                     inputs);
 
                 using (var command = query.CreateDbCommand())
                 {
+                    // WHY: Every local observation call is awaited inside the scopes owning these captured inputs and
+                    // readers.
+                    // ReSharper disable once AccessToDisposedClosure
                     if (!context.Database.IsMariaDb())
                     {
                         commands.Add((command.CommandText, relation.Domains.Table.Address));
@@ -831,14 +917,21 @@ public sealed class GraphObservedRelationTests
                     }
                 }
 
-                using var loan = frame.BeginNativeScalarObservation(operationToken);
+                // WHY: Every local observation call is awaited inside the scopes owning these captured inputs and
+                // readers.
+                // ReSharper disable once AccessToDisposedClosure
+                using var loan = frame.BeginNativeScalarObservation(operationCancellationToken);
                 using var answer = await MySqlGraphRows<long>.ReadDependencyAsync(
                     query,
                     execution,
                     1,
+
+                    // WHY: Every local observation call is awaited inside the scopes owning these captured inputs and
+                    // readers.
+                    // ReSharper disable once AccessToDisposedClosure
                     dependency: MySqlGraphNativeReadDependency.FromObservedInputs(inputs),
                     actualObservation: loan,
-                    cancellationToken: operationToken);
+                    cancellationToken: operationCancellationToken);
 
                 var result = answer!.Rows.Single();
                 doubledCounts.Add(result);
@@ -866,8 +959,11 @@ public sealed class GraphObservedRelationTests
         Assert.Equal(2, pageCount);
         Assert.All(doubledCounts, count => Assert.Equal(0L, count % 2));
 
-        foreach (var (sql, address) in commands)
+        // WHY: Assert every recorded command against its paired address in recorded order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var commandIndex = 0; commandIndex < commands.Count; commandIndex++)
         {
+            var (sql, address) = commands[commandIndex];
             Assert.Equal(
                 1,
                 sql.Split(address)

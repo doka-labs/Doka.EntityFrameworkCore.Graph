@@ -370,7 +370,7 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
         var removed = await MySqlGraphCommand
             .ExecuteAsync(
                 Session,
-                "DELETE FROM " + CurrentTable + " WHERE " + ScopePredicate(),
+                $$"""DELETE FROM {{CurrentTable}} WHERE {{ScopePredicate()}}""",
                 ScopeParameters(),
                 cancellationToken)
             .ConfigureAwait(false);
@@ -396,15 +396,12 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
         string table
     )
     {
-        var sql = "SELECT "
-            + string.Join(
-                ", ",
-                Columns()
-                    .Select(Quote))
-            + " FROM "
-            + table
-            + " WHERE "
-            + ScopePredicate();
+        var columnSql = string.Join(
+            ", ",
+            Columns()
+                .Select(Quote));
+
+        var sql = $$"""SELECT {{columnSql}} FROM {{table}} WHERE {{ScopePredicate()}}""";
 
         return Session
             .Context
@@ -419,11 +416,10 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
 
     protected string Quote(
         string identifier
-    ) =>
-        Session
-            .Context
-            .GetService<ISqlGenerationHelper>()
-            .DelimitIdentifier(identifier);
+    ) => Session
+        .Context
+        .GetService<ISqlGenerationHelper>()
+        .DelimitIdentifier(identifier);
 
     protected IReadOnlyList<string> Columns() => s_prefixColumns
         .Concat(_graphParts.Select((_, index) => "G" + index.ToString(CultureInfo.InvariantCulture)))
@@ -439,6 +435,8 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
             new(prefix + "op", _row.FindProperty("OperationId")!.GetRelationalTypeMapping(), OperationId, false),
         };
 
+        // WHY: ScopeParameters appends _graphParts entries directly in their existing traversal order.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < _graphParts.Length; index++)
         {
             result.Add(
@@ -455,25 +453,25 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
     internal string ScopePredicate(
         string? alias = null,
         string prefix = ""
-    ) => Column("OperationId", alias)
-        + " = @"
-        + prefix
-        + "op"
-        + string.Concat(
-            _graphParts.Select((_, index) => " AND "
-                + Column("G" + index.ToString(CultureInfo.InvariantCulture), alias)
-                + " = @"
-                + prefix
-                + "g"
-                + index.ToString(CultureInfo.InvariantCulture)));
+    ) => $$"""
+        {{Column("OperationId", alias)}} = @{{prefix}}op{{
+            string.Concat(
+                _graphParts.Select((_, index) => $$"""
+                     AND {{
+                         Column("G" + index.ToString(CultureInfo.InvariantCulture), alias)
+                     }} = @{{prefix}}g{{
+                         index.ToString(CultureInfo.InvariantCulture)
+                     }}
+                    """))
+        }}
+        """;
 
     private string Column(
         string name,
         string? alias = null
-    ) =>
-        alias is null
-            ? Quote(name)
-            : Quote(alias) + "." + Quote(name);
+    ) => alias is null
+        ? Quote(name)
+        : Quote(alias) + "." + Quote(name);
 
     protected abstract ValueTask CleanupAsync(
         CancellationToken cancellationToken
@@ -558,6 +556,8 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
 
             var values = MySqlGraphProjection.Split(Key, key);
 
+            // WHY: Append values SQL fragments in their current coordinate order within InsertSeedAsync.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var index = 0; index < values.Length; index++)
             {
                 parameters.Add(
@@ -573,20 +573,18 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
                 Columns()
                     .Select(Quote));
 
-            var arguments = "@op, @seq"
-                + string.Concat(
-                    _graphParts.Select((_, index) => ", @g"
-                        + index.ToString(CultureInfo.InvariantCulture)))
-                + string.Concat(values.Select((_, index) => ", @k" + index.ToString(CultureInfo.InvariantCulture)));
+            var graphArguments = string.Concat(
+                _graphParts.Select((_, index) =>
+                    $$""", @g{{index.ToString(CultureInfo.InvariantCulture)}}"""));
+
+            var keyArguments = string.Concat(
+                values.Select((_, index) =>
+                    $$""", @k{{index.ToString(CultureInfo.InvariantCulture)}}"""));
+
+            var arguments = $$"""@op, @seq{{graphArguments}}{{keyArguments}}""";
 
             await ExecuteBatchCommandAsync(
-                    "INSERT INTO "
-                    + VisitedTable
-                    + " ("
-                    + columns
-                    + ") VALUES ("
-                    + arguments
-                    + ")",
+                    $$"""INSERT INTO {{VisitedTable}} ({{columns}}) VALUES ({{arguments}})""",
                     parameters,
                     cancellationToken,
                     affected =>
@@ -602,13 +600,7 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
                 .ConfigureAwait(false);
 
             await ExecuteBatchCommandAsync(
-                    "INSERT INTO "
-                    + CurrentTable
-                    + " ("
-                    + columns
-                    + ") VALUES ("
-                    + arguments
-                    + ")",
+                    $$"""INSERT INTO {{CurrentTable}} ({{columns}}) VALUES ({{arguments}})""",
                     parameters,
                     cancellationToken,
                     affected =>
@@ -684,12 +676,12 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
                     var arguments = new List<string>
                     {
                         "@op",
-                        "@" + sequenceName,
+                        $$"""@{{sequenceName}}""",
                     };
 
                     for (var component = 0; component < _graphParts.Length; component++)
                     {
-                        arguments.Add("@g" + component.ToString(CultureInfo.InvariantCulture));
+                        arguments.Add($$"""@g{{component.ToString(CultureInfo.InvariantCulture)}}""");
                     }
 
                     for (var component = 0; component < values.Length; component++)
@@ -702,25 +694,19 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
                                 values[component],
                                 false));
 
-                        arguments.Add("@" + name);
+                        arguments.Add($$"""@{{name}}""");
                     }
 
-                    rows[index] = "(" + string.Join(", ", arguments) + ")";
+                    rows[index] = $$"""({{string.Join(", ", arguments)}})""";
                 }
 
                 // WHY: A no-op duplicate update preserves the first attempt's Sequence
                 // without suppressing other errors.
                 await ExecuteBatchCommandAsync(
-                        "INSERT INTO "
-                        + NextTable
-                        + " ("
-                        + columnSql
-                        + ") VALUES "
-                        + string.Join(", ", rows)
-                        + " ON DUPLICATE KEY UPDATE "
-                        + Quote("Sequence")
-                        + " = "
-                        + Quote("Sequence"),
+                        $$"""
+                        INSERT INTO {{NextTable}} ({{columnSql}}) VALUES {{string.Join(", ", rows)}}
+                         ON DUPLICATE KEY UPDATE {{Quote("Sequence")}} = {{Quote("Sequence")}}
+                        """,
                         parameters,
                         cancellationToken)
                     .ConfigureAwait(false);
@@ -741,12 +727,10 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
                 new("hi", sequenceMapping, _sequence, false),
             };
 
-            var range = ScopePredicate("n")
-                + " AND "
-                + Column("Sequence", "n")
-                + " > @lo AND "
-                + Column("Sequence", "n")
-                + " <= @hi";
+            var range = $$"""
+                {{ScopePredicate("n")}} AND {{Column("Sequence", "n")}} > @lo AND {{Column("Sequence", "n")}}
+                 <= @hi
+                """;
 
             var identity = columns
                 .Where(name => name != "Sequence")
@@ -755,24 +739,14 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
             var join = string.Join(
                 " AND ",
                 identity.Select(name =>
-                    Column(name, "n") + " = " + Column(name, "v")));
+                    $$"""{{Column(name, "n")}} = {{Column(name, "v")}}"""));
 
             var removed = 0;
             await ExecuteBatchCommandAsync(
-                    "DELETE "
-                    + Quote("n")
-                    + " FROM "
-                    + NextTable
-                    + " AS "
-                    + Quote("n")
-                    + " INNER JOIN "
-                    + VisitedTable
-                    + " AS "
-                    + Quote("v")
-                    + " ON "
-                    + join
-                    + " WHERE "
-                    + range,
+                    $$"""
+                    DELETE {{Quote("n")}} FROM {{NextTable}} AS {{Quote("n")}} INNER JOIN {{VisitedTable}}
+                     AS {{Quote("v")}} ON {{join}} WHERE {{range}}
+                    """,
                     rangeParameters,
                     cancellationToken,
                     affected =>
@@ -792,18 +766,12 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
 
             var inserted = 0;
             await ExecuteBatchCommandAsync(
-                    "INSERT INTO "
-                    + VisitedTable
-                    + " ("
-                    + columnSql
-                    + ") SELECT "
-                    + string.Join(", ", columns.Select(name => Column(name, "n")))
-                    + " FROM "
-                    + NextTable
-                    + " AS "
-                    + Quote("n")
-                    + " WHERE "
-                    + range,
+                    $$"""
+                    INSERT INTO {{VisitedTable}} ({{columnSql}}) SELECT {{
+                        string.Join(", ", columns.Select(name => Column(name, "n")))
+                    }} FROM {{NextTable}} AS
+                     {{Quote("n")}} WHERE {{range}}
+                    """,
                     rangeParameters,
                     cancellationToken,
                     affected =>
@@ -871,7 +839,7 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
 
             for (var component = 0; component < _graphParts.Length; component++)
             {
-                arguments.Add("@g" + component.ToString(CultureInfo.InvariantCulture));
+                arguments.Add($$"""@g{{component.ToString(CultureInfo.InvariantCulture)}}""");
             }
 
             for (var component = 0; component < values.Length; component++)
@@ -884,7 +852,7 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
                         values[component],
                         false));
 
-                arguments.Add("@" + name);
+                arguments.Add($$"""@{{name}}""");
             }
 
             // WHY: Membership and insertion replay one prepared native input without encoding a Host value twice.
@@ -909,13 +877,9 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
             }
 
             await ExecuteBatchCommandAsync(
-                    "INSERT INTO "
-                    + NextTable
-                    + " ("
-                    + columns
-                    + ") VALUES ("
-                    + string.Join(", ", arguments)
-                    + ")",
+                    $$"""
+                    INSERT INTO {{NextTable}} ({{columns}}) VALUES ({{string.Join(", ", arguments)}})
+                    """,
                     parameters,
                     cancellationToken,
                     affected =>
@@ -938,32 +902,24 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
         var equality = string.Join(
             " AND ",
             Key.Components.Select((_, index) =>
-                Quote("K" + index.ToString(CultureInfo.InvariantCulture))
-                + " = @k"
-                + index.ToString(CultureInfo.InvariantCulture)));
+                $$"""
+                {{
+                    Quote("K" + index.ToString(CultureInfo.InvariantCulture))
+                }} = @k{{
+                    index.ToString(CultureInfo.InvariantCulture)
+                }}
+                """));
 
         // WHY: One operation exclusively owns its rows. Each physical TEMP occurs once in this native proof.
         var sql = DiscoveryRounds
-            ? "SELECT EXISTS (SELECT 1 FROM "
-            + VisitedTable
-            + " WHERE "
-            + ScopePredicate()
-            + " AND "
-            + equality
-            + ")"
-            : "SELECT EXISTS (SELECT 1 FROM "
-            + NextTable
-            + " WHERE "
-            + ScopePredicate()
-            + " AND "
-            + equality
-            + ") OR EXISTS (SELECT 1 FROM "
-            + VisitedTable
-            + " WHERE "
-            + ScopePredicate()
-            + " AND "
-            + equality
-            + ")";
+            ? $$"""
+            SELECT EXISTS (SELECT 1 FROM {{VisitedTable}} WHERE {{ScopePredicate()}} AND {{equality}})
+            """
+            : $$"""
+            SELECT EXISTS (SELECT 1 FROM {{NextTable}} WHERE {{ScopePredicate()}} AND
+             {{equality}}) OR EXISTS (SELECT 1 FROM {{VisitedTable}} WHERE {{ScopePredicate()}} AND
+             {{equality}})
+            """;
 
         var exists = false;
         RelationalDataReader? reader = null;
@@ -1079,15 +1035,16 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
                         values[component],
                         false));
 
-                fields[component] = "@"
-                    + name
-                    + " AS "
-                    + Quote(
-                        "K"
-                        + component.ToString(CultureInfo.InvariantCulture));
+                fields[component] = $$"""
+                    @{{name}} AS {{
+                        Quote(
+                            "K"
+                            + component.ToString(CultureInfo.InvariantCulture))
+                    }}
+                    """;
             }
 
-            inputs[index] = "SELECT " + string.Join(", ", fields);
+            inputs[index] = $$"""SELECT {{string.Join(", ", fields)}}""";
         }
 
         var equality = string.Join(
@@ -1096,22 +1053,14 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
             {
                 var name = "K" + index.ToString(CultureInfo.InvariantCulture);
 
-                return Column(name, "v") + " = " + Column(name, "p");
+                return $$"""{{Column(name, "v")}} = {{Column(name, "p")}}""";
             }));
 
-        var sql = "SELECT NOT EXISTS (SELECT 1 FROM ("
-            + string.Join(" UNION ALL ", inputs)
-            + ") AS "
-            + Quote("p")
-            + " WHERE NOT EXISTS (SELECT 1 FROM "
-            + VisitedTable
-            + " AS "
-            + Quote("v")
-            + " WHERE "
-            + ScopePredicate("v")
-            + " AND "
-            + equality
-            + "))";
+        var sql = $$"""
+            SELECT NOT EXISTS (SELECT 1 FROM ({{string.Join(" UNION ALL ", inputs)}}) AS {{Quote("p")}} WHERE
+             NOT EXISTS (SELECT 1 FROM {{VisitedTable}} AS {{Quote("v")}} WHERE {{ScopePredicate("v")}} AND
+             {{equality}}))
+            """;
 
         var result = false;
         RelationalDataReader? reader = null;
@@ -1565,6 +1514,9 @@ internal static class MySqlGraphWorksetQuery
 
             var locator = MySqlGraphSourceQuery.Locator(edge);
 
+            // WHY: Append physical locator ordering columns in declared key order to stabilize the observed-row
+            // join output.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var index = 0; index < locator.Count; index++)
             {
                 joined = Order(joined, row, MySqlGraphProjection.Property(host, locator[index]), true);
@@ -1586,6 +1538,9 @@ internal static class MySqlGraphWorksetQuery
 
             Expression present = Expression.Constant(false);
 
+            // WHY: Matches folds _source.Identity.Nodes operands into the native expression tree in their current
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _source.Identity.Nodes.Count; index++)
             {
                 var source = _source.Identity.Nodes[index];
@@ -1689,8 +1644,7 @@ internal static class MySqlGraphWorksetQuery
         private Expression Kind(
             GraphSourceDescriptor source,
             Expression row
-        ) =>
-            MySqlGraphProjection.EdgeKind(source, row, _request.Binding.Descriptor.Kind);
+        ) => MySqlGraphProjection.EdgeKind(source, row, _request.Binding.Descriptor.Kind);
 
         private static IQueryable Order(
             IQueryable source,

@@ -66,7 +66,7 @@ internal static class GraphAdjacencyReadRegressionScenario
     /// <summary>Uses the explicit instance-first initialization contract and public coordinated persistence.</summary>
     internal static async Task<long[]> PrepareAsync(
         DbContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var graph = host
@@ -75,11 +75,11 @@ internal static class GraphAdjacencyReadRegressionScenario
             .Structural();
 
         host.Add(new GraphScaleInstance { Id = 1 });
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         await graph
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         host.AddRange(
             new GraphScaleNode
@@ -116,11 +116,11 @@ internal static class GraphAdjacencyReadRegressionScenario
                 Target = 3,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var before = await graph
             .IncomingNeighborsOf(2L)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         return before
             .Select(row => row.Key)
@@ -130,7 +130,7 @@ internal static class GraphAdjacencyReadRegressionScenario
     /// <summary>Retains every coordinate while withdrawing original11 from its authoritative source.</summary>
     internal static async Task<GraphOwnerWitnessResult> CorruptAndReadAsync(
         DbContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         // WHY: The full native FK binds logical and physical IDs together. Source withdrawal
@@ -138,7 +138,7 @@ internal static class GraphAdjacencyReadRegressionScenario
         var changed = await host
             .Set<GraphOwnerWitnessOriginal>()
             .Where(row => row.StorageId == 101)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Enabled, false), token);
+            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Enabled, false), cancellationToken);
 
         var graph = host
             .Graph<GraphOwnerWitnessAccess>()
@@ -147,11 +147,11 @@ internal static class GraphAdjacencyReadRegressionScenario
 
         var after = await graph
             .IncomingNeighborsOf(2L)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var report = await graph
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         return new GraphOwnerWitnessResult(changed, after.Count, report.IsValid);
     }
@@ -160,7 +160,7 @@ internal static class GraphAdjacencyReadRegressionScenario
     internal static async Task PrepareContinuationAsync(
         DbContext host,
         bool adjacency,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sql = host.GetService<ISqlGenerationHelper>();
@@ -174,13 +174,13 @@ internal static class GraphAdjacencyReadRegressionScenario
             command.Transaction = host.Database.CurrentTransaction?.GetDbTransaction();
 
             // WHY: Identifiers come from the native delimiter; data remains a typed parameter.
-            command.CommandText = "INSERT INTO " + instances + " (" + id + ") VALUES (@instance)";
+            command.CommandText = $$"""INSERT INTO {{instances}} ({{id}}) VALUES (@instance)""";
             var parameter = command.CreateParameter();
             parameter.ParameterName = "@instance";
             parameter.DbType = DbType.Int64;
             parameter.Value = 1L;
             command.Parameters.Add(parameter);
-            await command.ExecuteNonQueryAsync(token);
+            await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
         await InsertAsync(
@@ -188,7 +188,7 @@ internal static class GraphAdjacencyReadRegressionScenario
             ["GraphId", "Id"],
             302,
             index => [1L, index + 1L],
-            token
+            cancellationToken
         );
 
         await InsertAsync(
@@ -211,7 +211,7 @@ internal static class GraphAdjacencyReadRegressionScenario
                     local + 3L,
                 ];
             },
-            token
+            cancellationToken
         );
 
         if (adjacency)
@@ -221,7 +221,7 @@ internal static class GraphAdjacencyReadRegressionScenario
                 .InGraph(1L)
                 .Structural()
                 .Maintenance()
-                .RebuildAsync(token);
+                .RebuildAsync(cancellationToken);
         }
 
         async Task InsertAsync(
@@ -229,7 +229,7 @@ internal static class GraphAdjacencyReadRegressionScenario
             string[] columns,
             int count,
             Func<int, long[]> values,
-            CancellationToken localToken
+            CancellationToken localCancellationToken
         )
         {
             // WHY: Fixture commands stay bounded on every provider; no graph-owned row is inserted directly.
@@ -272,7 +272,7 @@ internal static class GraphAdjacencyReadRegressionScenario
                     command.Append(')');
                 }
 
-                await host.Database.ExecuteSqlRawAsync(command.ToString(), input, localToken);
+                await host.Database.ExecuteSqlRawAsync(command.ToString(), input, localCancellationToken);
             }
         }
     }

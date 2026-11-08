@@ -27,19 +27,19 @@ public sealed class GraphDefaultOrderQueryTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: true,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, token);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var nodes = context
             .Graph<NativeDirectedGraph>()
@@ -50,10 +50,10 @@ public sealed class GraphDefaultOrderQueryTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var defaults = await nodes.ToListAsync(token);
+        var defaults = await nodes.ToListAsync(cancellationToken);
         var explicitOrder = await nodes
             .OrderByDescending(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new long[] { 2, 3, 1 }, defaults.Select(node => node.Key));
@@ -73,19 +73,19 @@ public sealed class GraphDefaultOrderQueryTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: true,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, token);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = context
             .Graph<NativeDirectedGraph>()
@@ -98,7 +98,11 @@ public sealed class GraphDefaultOrderQueryTests
         using var observation = database.Probe.Observe();
 
         // Act
-        await foreach (var value in query.AsAsyncEnumerable(token))
+        await foreach (var value in query.AsAsyncEnumerable(cancellationToken)
+            // WHY: AsAsyncEnumerable already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken))
         {
             values.Add(value);
         }
@@ -120,19 +124,19 @@ public sealed class GraphDefaultOrderQueryTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: true,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, token);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var nodes = context
             .Graph<NativeDirectedGraph>()
@@ -154,7 +158,7 @@ public sealed class GraphDefaultOrderQueryTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var values = await query.ToListAsync(token);
+        var values = await query.ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(s_expectedString2010, values);
@@ -180,7 +184,7 @@ public sealed class GraphDefaultOrderQueryTests
 
     private static async Task SeedAsync(
         NativeDatabase database,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var seed = database.CreateContext();
@@ -219,6 +223,6 @@ public sealed class GraphDefaultOrderQueryTests
                 Payload = "90",
             });
 
-        await seed.SaveChangesAsync(token);
+        await seed.SaveChangesAsync(cancellationToken);
     }
 }

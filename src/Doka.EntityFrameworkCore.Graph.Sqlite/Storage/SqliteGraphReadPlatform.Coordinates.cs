@@ -19,6 +19,8 @@ internal sealed partial class SqliteGraphReadPlatform
             var addresses = ColumnAddresses(property);
             GraphRelationalCoordinateFacts? result = null;
 
+            // WHY: Compare native facts at each stored column address in its existing index order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < addresses.Count; index++)
             {
                 var address = addresses[index];
@@ -69,6 +71,8 @@ internal sealed partial class SqliteGraphReadPlatform
         {
             Validate(Execution, cancellationToken);
 
+            // WHY: Validate every declared native facet directly from its ordered mapped list.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < declaration.NativeFacts.Count; index++)
             {
                 if (declaration.NativeFacts[index].Collation is { } expected
@@ -103,19 +107,18 @@ internal sealed partial class SqliteGraphReadPlatform
         {
             var normalized = NormalizeAscii(type ?? string.Empty);
 
-            return normalized.Contains("INT", StringComparison.Ordinal)
-                ? "sqlite:INTEGER"
-                : normalized.Contains("CHAR", StringComparison.Ordinal)
-                || normalized.Contains("CLOB", StringComparison.Ordinal)
-                || normalized.Contains("TEXT", StringComparison.Ordinal)
-                    ? "sqlite:TEXT"
-                    : normalized.Length == 0 || normalized.Contains("BLOB", StringComparison.Ordinal)
-                        ? "sqlite:BLOB"
-                        : normalized.Contains("REAL", StringComparison.Ordinal)
-                        || normalized.Contains("FLOA", StringComparison.Ordinal)
-                        || normalized.Contains("DOUB", StringComparison.Ordinal)
-                            ? "sqlite:REAL"
-                            : "sqlite:NUMERIC";
+            return true switch
+            {
+                _ when normalized.Contains("INT", StringComparison.Ordinal) => "sqlite:INTEGER",
+                _ when normalized.Contains("CHAR", StringComparison.Ordinal)
+                    || normalized.Contains("CLOB", StringComparison.Ordinal)
+                    || normalized.Contains("TEXT", StringComparison.Ordinal) => "sqlite:TEXT",
+                _ when normalized.Length == 0 || normalized.Contains("BLOB", StringComparison.Ordinal) => "sqlite:BLOB",
+                _ when normalized.Contains("REAL", StringComparison.Ordinal)
+                    || normalized.Contains("FLOA", StringComparison.Ordinal)
+                    || normalized.Contains("DOUB", StringComparison.Ordinal) => "sqlite:REAL",
+                _ => "sqlite:NUMERIC",
+            };
         }
 
         private static string NormalizeAscii(

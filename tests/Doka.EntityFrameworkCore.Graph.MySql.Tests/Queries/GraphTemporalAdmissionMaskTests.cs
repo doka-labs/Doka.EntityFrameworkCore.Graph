@@ -40,6 +40,8 @@ public sealed class GraphTemporalAdmissionMaskTests
             var data = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 data.Add(targets[index].Alias, false);
@@ -127,13 +129,13 @@ public sealed class GraphTemporalAdmissionMaskTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var seed = database.CreateContext())
         {
@@ -169,28 +171,29 @@ public sealed class GraphTemporalAdmissionMaskTests
                     });
             }
 
-            await seed.SaveChangesAsync(token);
+            await seed.SaveChangesAsync(cancellationToken);
         }
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
             "CREATE TEMPORARY TABLE `graph_pair_admission` (`Id` bigint NOT NULL) ENGINE=InnoDB",
-            token);
+            cancellationToken);
 
         if (!empty)
         {
-            await context.Database.ExecuteSqlRawAsync("INSERT INTO `graph_pair_admission` VALUES (1),(1),(2)", token);
+            await context.Database.ExecuteSqlRawAsync("INSERT INTO `graph_pair_admission` VALUES (1),(1),(2)",
+                cancellationToken);
         }
 
         using var observation = database.Probe.Observe();
 
         // Act
         var masks = await Query(context)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -216,7 +219,7 @@ public sealed class GraphTemporalAdmissionMaskTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -290,7 +293,7 @@ public sealed class GraphTemporalAdmissionMaskTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var seed = database.CreateContext())
         {
@@ -306,7 +309,7 @@ public sealed class GraphTemporalAdmissionMaskTests
                     Allowed = unrestrictedAllowed,
                 });
 
-            await seed.SaveChangesAsync(token);
+            await seed.SaveChangesAsync(cancellationToken);
             seed.AddRange(
                 new AliasNode
                 {
@@ -329,13 +332,13 @@ public sealed class GraphTemporalAdmissionMaskTests
                     Target = 2,
                 });
 
-            await seed.SaveChangesAsync(token);
+            await seed.SaveChangesAsync(cancellationToken);
         }
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var graph = context
             .Graph<AliasGraph>()
@@ -357,9 +360,9 @@ public sealed class GraphTemporalAdmissionMaskTests
         var reached = await graph
             .ReachableFrom(1)
             .Select(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var pair = await graph.CanReachAsync(1, 2, token);
+        var pair = await graph.CanReachAsync(1, 2, cancellationToken);
 
         // Assert
         Assert.Equal(

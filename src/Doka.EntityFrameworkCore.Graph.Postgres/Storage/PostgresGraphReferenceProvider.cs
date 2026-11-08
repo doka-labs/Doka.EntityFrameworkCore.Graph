@@ -16,10 +16,9 @@ internal sealed class PostgresGraphReferenceProvider : GraphRelationalReferenceP
 
     internal override GraphStoreAddress CaptureAddress(
         DbContext context
-    ) =>
-        CaptureAddress(
-            context.GetService<IRelationalConnection>()
-                .DbConnection);
+    ) => CaptureAddress(
+        context.GetService<IRelationalConnection>()
+            .DbConnection);
 
     internal override void ValidateExecutionAddress(
         GraphStoreAddress captured,

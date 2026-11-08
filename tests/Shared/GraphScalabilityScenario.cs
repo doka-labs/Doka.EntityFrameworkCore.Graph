@@ -15,6 +15,5 @@ internal static class GraphScalabilityScenario
     internal static void AssertOutcome(
         GraphScaleOutcome result,
         int edges
-    ) =>
-        Assert.Null(GraphScaleExpectations.Mismatch(result, edges));
+    ) => Assert.Null(GraphScaleExpectations.Mismatch(result, edges));
 }

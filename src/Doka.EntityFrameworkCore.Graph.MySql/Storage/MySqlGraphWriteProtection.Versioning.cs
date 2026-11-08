@@ -69,6 +69,10 @@ internal sealed partial class MySqlGraphWriteProtection
     )
     {
         ProtectedRow? result = null;
+
+        // WHY: VersionInstanceAsync walks Descriptor.Sources in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < Descriptor.Sources.Count; index++)
         {
             var source = Descriptor.Sources[index];

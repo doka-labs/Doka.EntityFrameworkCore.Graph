@@ -5,10 +5,10 @@ internal static class GraphPopulationRegressionScenario
 {
     internal static async Task PrepareIncompleteRootAsync(
         DbContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await InitializeInstanceAsync(host, token);
+        await InitializeInstanceAsync(host, cancellationToken);
         host.AddRange(
             new GraphScaleNode
             {
@@ -21,7 +21,7 @@ internal static class GraphPopulationRegressionScenario
                 Id = 2,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var sql = host.GetService<ISqlGenerationHelper>();
         await using (var command = host
@@ -30,17 +30,14 @@ internal static class GraphPopulationRegressionScenario
             .CreateCommand())
         {
             command.Transaction = host.Database.CurrentTransaction?.GetDbTransaction();
-            command.CommandText = "INSERT INTO "
-                + sql.DelimitIdentifier("ScaleNodes")
-                + " ("
-                + sql.DelimitIdentifier("GraphId")
-                + ", "
-                + sql.DelimitIdentifier("Id")
-                + ", "
-                + sql.DelimitIdentifier("NodeKind")
-                + ") VALUES (1, 3, 'excluded')";
+            command.CommandText = $$"""
+                INSERT INTO {{sql.DelimitIdentifier("ScaleNodes")}}
+                    ({{sql.DelimitIdentifier("GraphId")}}, {{sql.DelimitIdentifier("Id")}},
+                     {{sql.DelimitIdentifier("NodeKind")}})
+                VALUES (1, 3, 'excluded')
+                """;
 
-            await command.ExecuteNonQueryAsync(token);
+            await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
         await using (var command = host
@@ -52,21 +49,15 @@ internal static class GraphPopulationRegressionScenario
 
             // WHY: A coordinated Graph write must reject this invalid endpoint. Native fixture
             // corruption deliberately arranges a physically valid row outside typed participation.
-            command.CommandText = "INSERT INTO "
-                + sql.DelimitIdentifier("ScaleEdges")
-                + " ("
-                + sql.DelimitIdentifier("GraphId")
-                + ", "
-                + sql.DelimitIdentifier("Id")
-                + ", "
-                + sql.DelimitIdentifier("Source")
-                + ", "
-                + sql.DelimitIdentifier("Target")
-                + ", "
-                + sql.DelimitIdentifier("Payload")
-                + ") VALUES (1, 11, 1, 3, 'excluded endpoint')";
+            command.CommandText = $$"""
+                INSERT INTO {{sql.DelimitIdentifier("ScaleEdges")}}
+                    ({{sql.DelimitIdentifier("GraphId")}}, {{sql.DelimitIdentifier("Id")}},
+                     {{sql.DelimitIdentifier("Source")}}, {{sql.DelimitIdentifier("Target")}},
+                     {{sql.DelimitIdentifier("Payload")}})
+                VALUES (1, 11, 1, 3, 'excluded endpoint')
+                """;
 
-            await command.ExecuteNonQueryAsync(token);
+            await command.ExecuteNonQueryAsync(cancellationToken);
         }
 
         host.ChangeTracker.Clear();
@@ -74,10 +65,10 @@ internal static class GraphPopulationRegressionScenario
 
     internal static async Task PrepareAsync(
         DbContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await InitializeInstanceAsync(host, token);
+        await InitializeInstanceAsync(host, cancellationToken);
         host.AddRange(
             new GraphScaleNode
             {
@@ -118,32 +109,32 @@ internal static class GraphPopulationRegressionScenario
                 Payload = "second",
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
     }
 
     private static async Task InitializeInstanceAsync(
         DbContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         // WHY: The native Host-save contract publishes an instance before dependent writers
         // can consume coverage. Its first empty adjacency is created by explicit maintenance.
         host.Add(new GraphScaleInstance { Id = 1 });
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         await host
             .Graph<GraphScalabilityAccess>()
             .InGraph(1L)
             .Structural()
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
     }
 
     internal static async Task CorruptAsync(
         DbContext host,
         bool missing,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var metadata = host
@@ -159,28 +150,28 @@ internal static class GraphPopulationRegressionScenario
         var address = sql.DelimitIdentifier(store.Name, store.Schema);
         var logical = sql.DelimitIdentifier(metadata.FindProperty("L0")!.GetColumnName(store)!);
         var generation = sql.DelimitIdentifier(metadata.FindProperty("Generation")!.GetColumnName(store)!);
-        var active = await ActiveAsync(host, token);
-        var selected = logical + " = 11 AND " + generation + " = " + active.ToString(CultureInfo.InvariantCulture);
+        var active = await ActiveAsync(host, cancellationToken);
+        var selected = $$"""{{logical}} = 11 AND {{generation}} = {{active.ToString(CultureInfo.InvariantCulture)}}""";
         string mutation;
 
         if (missing)
         {
-            mutation = "DELETE FROM " + address + " WHERE " + selected;
+            mutation = $$"""DELETE FROM {{address}} WHERE {{selected}}""";
         }
         else
         {
             // WHY: This fixture declares one native node principal and a direct Int64 key. Its
             // From scalar is both the canonical coordinate and complete non-scope FK witness.
             var from = sql.DelimitIdentifier(metadata.FindProperty("F0")!.GetColumnName(store)!);
-            mutation = "UPDATE " + address + " SET " + from + " = 3 WHERE " + selected;
+            mutation = $$"""UPDATE {{address}} SET {{from}} = 3 WHERE {{selected}}""";
         }
 
-        Assert.Equal(1, await host.Database.ExecuteSqlRawAsync(mutation, token));
+        Assert.Equal(1, await host.Database.ExecuteSqlRawAsync(mutation, cancellationToken));
     }
 
     internal static async Task<GraphPopulationRepairResult> RepairAsync(
         DbContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var graph = host
@@ -190,19 +181,19 @@ internal static class GraphPopulationRegressionScenario
 
         var before = await graph
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         await graph
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var after = await graph
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         var path = await graph
             .PathsBetween(1L, 3L)
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         return new GraphPopulationRepairResult(
             before.IsValid,
@@ -210,12 +201,12 @@ internal static class GraphPopulationRegressionScenario
             path.Path?.Count,
             await host
                 .Set<GraphScaleEdge>()
-                .LongCountAsync(token));
+                .LongCountAsync(cancellationToken));
     }
 
     internal static async Task<ulong> ActiveAsync(
         DbContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var metadata = host
@@ -234,14 +225,14 @@ internal static class GraphPopulationRegressionScenario
             .CreateCommand();
 
         command.Transaction = host.Database.CurrentTransaction?.GetDbTransaction();
-        command.CommandText = "SELECT "
-            + sql.DelimitIdentifier(
+        command.CommandText = $$"""
+            SELECT {{sql.DelimitIdentifier(
                 metadata.FindProperty("ActiveGeneration")!
-                    .GetColumnName(store)!)
-            + " FROM "
-            + sql.DelimitIdentifier(store.Name, store.Schema);
+                    .GetColumnName(store)!)}}
+            FROM {{sql.DelimitIdentifier(store.Name, store.Schema)}}
+            """;
 
-        return Convert.ToUInt64(await command.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+        return Convert.ToUInt64(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
     }
 }
 

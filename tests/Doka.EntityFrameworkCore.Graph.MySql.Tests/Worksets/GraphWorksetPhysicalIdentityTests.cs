@@ -111,8 +111,10 @@ public sealed class GraphWorksetPhysicalIdentityTests
         RequireColumn(source, "utf8mb4|utf8mb4_bin");
         var before = await KeyShapeAsync(context, "IdentityWorkNext", cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "ALTER TABLE `IdentityWorkNext` MODIFY COLUMN `K0` "
-            + "varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL",
+            """
+            ALTER TABLE `IdentityWorkNext` MODIFY COLUMN `K0` varchar(64) CHARACTER SET utf8mb4 COLLATE
+            utf8mb4_unicode_ci NOT NULL
+            """,
             cancellationToken);
 
         var after = await KeyShapeAsync(context, "IdentityWorkNext", cancellationToken);
@@ -236,8 +238,10 @@ public sealed class GraphWorksetPhysicalIdentityTests
 
         // WHY: Native parameter inserts exercise database identity without EF's tracker merging aliases.
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `ConvertedNodes` (`StorageId`, `GraphId`, `Id`) "
-            + "VALUES ({0}, {1}, {2}), ({3}, {4}, {5}), ({6}, {7}, {8})",
+            """
+            INSERT INTO `ConvertedNodes` (`StorageId`, `GraphId`, `Id`)
+            VALUES ({0}, {1}, {2}), ({3}, {4}, {5}), ({6}, {7}, {8})
+            """,
             new object[]
             {
                 1L,
@@ -262,9 +266,11 @@ public sealed class GraphWorksetPhysicalIdentityTests
     {
         var rows = await ReadSchemaAsync(
             context,
-            "SELECT CONCAT(CHARACTER_SET_NAME, '|', COLLATION_NAME) "
-            + "FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
-            + "AND TABLE_NAME = @table AND COLUMN_NAME = @column",
+            """
+            SELECT CONCAT(CHARACTER_SET_NAME, '|', COLLATION_NAME)
+            FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @table AND COLUMN_NAME = @column
+            """,
             table,
             column,
             cancellationToken);
@@ -278,13 +284,18 @@ public sealed class GraphWorksetPhysicalIdentityTests
         CancellationToken cancellationToken
     ) => ReadSchemaAsync(
         context,
-        "SELECT CONCAT('I|', INDEX_NAME, '|', SEQ_IN_INDEX, '|', COLUMN_NAME, '|', "
-        + "COALESCE(SUB_PART, 0), '|', NON_UNIQUE, '|', INDEX_TYPE) AS shape "
-        + "FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @table "
-        + "UNION ALL SELECT CONCAT('F|', CONSTRAINT_NAME, '|', ORDINAL_POSITION, '|', COLUMN_NAME, '|', "
-        + "REFERENCED_TABLE_NAME, '|', REFERENCED_COLUMN_NAME) AS shape "
-        + "FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() "
-        + "AND TABLE_NAME = @table AND REFERENCED_TABLE_NAME IS NOT NULL ORDER BY shape",
+        """
+        SELECT CONCAT('I|', INDEX_NAME, '|', SEQ_IN_INDEX, '|', COLUMN_NAME, '|', COALESCE(SUB_PART, 0),
+        '|', NON_UNIQUE, '|', INDEX_TYPE) AS shape
+        FROM information_schema.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @table
+        UNION ALL
+        SELECT CONCAT('F|', CONSTRAINT_NAME, '|', ORDINAL_POSITION, '|', COLUMN_NAME, '|',
+        REFERENCED_TABLE_NAME, '|', REFERENCED_COLUMN_NAME) AS shape
+        FROM information_schema.KEY_COLUMN_USAGE
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @table AND REFERENCED_TABLE_NAME IS NOT NULL
+        ORDER BY shape
+        """,
         table,
         null,
         cancellationToken);

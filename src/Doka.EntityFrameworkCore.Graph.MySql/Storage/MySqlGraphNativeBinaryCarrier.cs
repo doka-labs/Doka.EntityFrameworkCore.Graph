@@ -95,8 +95,7 @@ internal static class MySqlGraphNativeBinaryCarrier
     private static byte[] ReadBytes(
         MySqlGraphDirectQuery.Origin origin,
         MySqlDataReader original
-    ) =>
-        ReadProjection(original, origin.Ordinal);
+    ) => ReadProjection(original, origin.Ordinal);
 
     /// <summary>
     /// Copies only a previously qualified binary scalar; callers retain their distinct row authority.
@@ -200,6 +199,5 @@ internal static class MySqlGraphNativeBinaryCarrier
 
     private static GraphQueryException Unqualified(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 }

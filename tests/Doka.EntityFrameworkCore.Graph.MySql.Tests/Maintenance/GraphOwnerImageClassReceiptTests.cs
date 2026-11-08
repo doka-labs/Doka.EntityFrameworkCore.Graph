@@ -3,9 +3,11 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Probes comparison-class receipts without granting input-domain or Graph population authority.</summary>
 public sealed class GraphOwnerImageClassReceiptTests
 {
-    private const string UpsertSql = "INSERT INTO `InputClasses` (`Sequence`,`Input`) VALUES (@attempt,@input)"
-        + " ON DUPLICATE KEY UPDATE `Sequence`=`Sequence` RETURNING `Sequence`,@attempt,"
-        + "(`Input` <=> @input),HEX(`Input`),HEX(@input)";
+    private const string UpsertSql = """
+        INSERT INTO `InputClasses` (`Sequence`,`Input`)
+        VALUES (@attempt,@input) ON DUPLICATE KEY UPDATE `Sequence`=`Sequence` RETURNING
+        `Sequence`,@attempt,(`Input` <=> @input),HEX(`Input`),HEX(@input)
+        """;
 
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
@@ -45,9 +47,11 @@ public sealed class GraphOwnerImageClassReceiptTests
         await ExecuteAsync(
             connection,
             null,
-            "CREATE TABLE `ClassChildren` (`Scope` BIGINT NOT NULL,"
-            + "`Id` BIGINT NOT NULL,`Owner` VARCHAR(96) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,"
-            + "PRIMARY KEY (`Scope`,`Id`),KEY `OwnerLookup` (`Owner`)) ENGINE=InnoDB",
+            """
+            CREATE TABLE `ClassChildren` (`Scope` BIGINT NOT NULL,`Id` BIGINT NOT NULL,`Owner` VARCHAR(96)
+            CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,PRIMARY KEY (`Scope`,`Id`),KEY
+            `OwnerLookup` (`Owner`)) ENGINE=InnoDB
+            """,
             [],
             cancellationToken);
 
@@ -124,9 +128,11 @@ public sealed class GraphOwnerImageClassReceiptTests
             await ExecuteAsync(
                 connection,
                 transaction,
-                "CREATE TEMPORARY TABLE `InputClasses`"
-                + " (`Sequence` BIGINT NOT NULL PRIMARY KEY,`Input` LONGTEXT CHARACTER SET utf8mb4"
-                + " COLLATE utf8mb4_unicode_ci NULL,UNIQUE KEY `InputIdentity` (`Input`)) ENGINE=InnoDB",
+                """
+                CREATE TEMPORARY TABLE `InputClasses` (`Sequence` BIGINT NOT NULL PRIMARY KEY,`Input`
+                LONGTEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,UNIQUE KEY `InputIdentity`
+                (`Input`)) ENGINE=InnoDB
+                """,
                 [],
                 cancellationToken);
 
@@ -134,9 +140,11 @@ public sealed class GraphOwnerImageClassReceiptTests
             await ExecuteAsync(
                 connection,
                 transaction,
-                "CREATE TEMPORARY TABLE `InputAssociations`"
-                + " (`Parent` BIGINT NOT NULL PRIMARY KEY,`Orientation` TINYINT NOT NULL,"
-                + "`ClassSequence` BIGINT NOT NULL,KEY `ClassLookup` (`ClassSequence`)) ENGINE=InnoDB",
+                """
+                CREATE TEMPORARY TABLE `InputAssociations` (`Parent` BIGINT NOT NULL PRIMARY
+                KEY,`Orientation` TINYINT NOT NULL,`ClassSequence` BIGINT NOT NULL,KEY `ClassLookup`
+                (`ClassSequence`)) ENGINE=InnoDB
+                """,
                 [],
                 cancellationToken);
 
@@ -183,8 +191,10 @@ public sealed class GraphOwnerImageClassReceiptTests
                 await ExecuteAsync(
                     connection,
                     transaction,
-                    "INSERT INTO `InputAssociations`"
-                    + " (`Parent`,`Orientation`,`ClassSequence`) VALUES (@parent,@orientation,@class)",
+                    """
+                    INSERT INTO `InputAssociations` (`Parent`,`Orientation`,`ClassSequence`)
+                    VALUES (@parent,@orientation,@class)
+                    """,
                     [Number("parent", attempt), Number("orientation", ordinal % 2), Number("class", sequence)],
                     cancellationToken);
 
@@ -267,8 +277,12 @@ public sealed class GraphOwnerImageClassReceiptTests
             var children = await RowsAsync(
                 connection,
                 transaction,
-                "SELECT c.`Scope`,c.`Id` FROM `InputClasses` d STRAIGHT_JOIN `ClassChildren` c"
-                + " FORCE INDEX (`OwnerLookup`) ON c.`Owner`=d.`Input` ORDER BY c.`Scope`,c.`Id`",
+                """
+                SELECT c.`Scope`,c.`Id`
+                FROM `InputClasses` d STRAIGHT_JOIN `ClassChildren` c FORCE INDEX (`OwnerLookup`) ON
+                c.`Owner`=d.`Input`
+                ORDER BY c.`Scope`,c.`Id`
+                """,
                 [],
                 cancellationToken);
 
@@ -280,9 +294,13 @@ public sealed class GraphOwnerImageClassReceiptTests
             var associations = await RowsAsync(
                 connection,
                 transaction,
-                "SELECT a.`Parent`,c.`Id` FROM `InputAssociations` a INNER JOIN `InputClasses` d"
-                + " ON d.`Sequence`=a.`ClassSequence` INNER JOIN `ClassChildren` c"
-                + " ON c.`Owner`=d.`Input` ORDER BY a.`Parent`,c.`Id`",
+                """
+                SELECT a.`Parent`,c.`Id`
+                FROM `InputAssociations` a
+                INNER JOIN `InputClasses` d ON d.`Sequence`=a.`ClassSequence`
+                INNER JOIN `ClassChildren` c ON c.`Owner`=d.`Input`
+                ORDER BY a.`Parent`,c.`Id`
+                """,
                 [],
                 cancellationToken);
 
@@ -334,7 +352,7 @@ public sealed class GraphOwnerImageClassReceiptTests
                 await ExecuteAsync(
                     connection,
                     transaction,
-                    "DROP TEMPORARY TABLE `" + created[index] + "`",
+                    $$"""DROP TEMPORARY TABLE `{{created[index]}}`""",
                     [],
                     CancellationToken.None);
             }
@@ -350,29 +368,33 @@ public sealed class GraphOwnerImageClassReceiptTests
     private async Task AssertMySqlReturningRejectionAsync(
         NativeContext context,
         MySqlConnection connection,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await using var host = await context.Database.BeginTransactionAsync(token);
+        await using var host = await context.Database.BeginTransactionAsync(cancellationToken);
         var transaction = Assert.IsType<MySqlTransaction>(host.GetDbTransaction());
         await ExecuteAsync(
             connection,
             transaction,
-            "CREATE TEMPORARY TABLE `MySqlClassReference` "
-            + "(`Sequence` BIGINT NOT NULL PRIMARY KEY,`Input` VARCHAR(96) CHARACTER SET utf8mb4 "
-            + "COLLATE utf8mb4_unicode_ci NULL,UNIQUE KEY `InputIdentity` (`Input`)) ENGINE=InnoDB",
+            """
+            CREATE TEMPORARY TABLE `MySqlClassReference` (`Sequence` BIGINT NOT NULL PRIMARY KEY,`Input`
+            VARCHAR(96) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,UNIQUE KEY `InputIdentity`
+            (`Input`)) ENGINE=InnoDB
+            """,
             [],
-            token);
+            cancellationToken);
 
         try
         {
             var rejected = await Record.ExceptionAsync(() => RowsAsync(
                 connection,
                 transaction,
-                "INSERT INTO `MySqlClassReference` (`Sequence`,`Input`) VALUES (@attempt,@input) "
-                + "ON DUPLICATE KEY UPDATE `Sequence`=`Sequence` RETURNING `Sequence`",
+                """
+                INSERT INTO `MySqlClassReference` (`Sequence`,`Input`)
+                VALUES (@attempt,@input) ON DUPLICATE KEY UPDATE `Sequence`=`Sequence` RETURNING `Sequence`
+                """,
                 [Number("attempt", 777), Input(Capture("not-inserted"))],
-                token));
+                cancellationToken));
 
             string?[] values = ["Alpha", "alpha", null, null, "ss", "\u00df"];
             var actual = new List<long>();
@@ -383,10 +405,12 @@ public sealed class GraphOwnerImageClassReceiptTests
                 await ExecuteAsync(
                     connection,
                     transaction,
-                    "INSERT INTO `MySqlClassReference` (`Sequence`,`Input`) VALUES (@attempt,@input) "
-                    + "ON DUPLICATE KEY UPDATE `Sequence`=`Sequence`",
+                    """
+                    INSERT INTO `MySqlClassReference` (`Sequence`,`Input`)
+                    VALUES (@attempt,@input) ON DUPLICATE KEY UPDATE `Sequence`=`Sequence`
+                    """,
                     [Number("attempt", attempt), Input(Capture(values[index]))],
-                    token);
+                    cancellationToken);
 
                 var row = Assert.Single(
                     await RowsAsync(
@@ -398,12 +422,12 @@ public sealed class GraphOwnerImageClassReceiptTests
                         values[index] is null
                             ? [Number("attempt", attempt)]
                             : [Input(Capture(values[index]))],
-                        token));
+                        cancellationToken));
 
                 actual.Add(Convert.ToInt64(row[0], CultureInfo.InvariantCulture));
             }
 
-            var active = await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, token);
+            var active = await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken);
             Assert.Equal(
                 1064,
                 Assert.IsType<MySqlException>(rejected)
@@ -447,29 +471,26 @@ public sealed class GraphOwnerImageClassReceiptTests
 
     private static MySqlGraphNativeParameter Capture(
         string? value
-    ) =>
-        MySqlGraphNativeParameter.CaptureNative(
-            new MySqlParameter(
-                "@input",
-                MySqlDbType.VarChar)
-            {
-                Value = value is null
-                    ? DBNull.Value
-                    : value,
-                Size = 96,
-                IsNullable = true,
-            });
+    ) => MySqlGraphNativeParameter.CaptureNative(
+        new MySqlParameter(
+            "@input",
+            MySqlDbType.VarChar)
+        {
+            Value = value is null
+                ? DBNull.Value
+                : value,
+            Size = 96,
+            IsNullable = true,
+        });
 
     private static MySqlParameter Input(
         MySqlGraphNativeParameter captured
-    ) =>
-        captured.CreateNativeParameter();
+    ) => captured.CreateNativeParameter();
 
     private static MySqlParameter Number(
         string name,
         long value
-    ) =>
-        new("@" + name, MySqlDbType.Int64) { Value = value };
+    ) => new($$"""@{{name}}""", MySqlDbType.Int64) { Value = value };
 
     private static async Task ExecuteAsync(
         MySqlConnection connection,
@@ -482,8 +503,12 @@ public sealed class GraphOwnerImageClassReceiptTests
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = sql;
-        foreach (var parameter in parameters)
+
+        // WHY: Bind the prepared native parameters in their declared order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var parameterIndex = 0; parameterIndex < parameters.Count; parameterIndex++)
         {
+            var parameter = parameters[parameterIndex];
             command.Parameters.Add(parameter);
         }
 
@@ -503,8 +528,12 @@ public sealed class GraphOwnerImageClassReceiptTests
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = sql;
-        foreach (var parameter in parameters)
+
+        // WHY: Bind the prepared native parameters in their declared order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var parameterIndex = 0; parameterIndex < parameters.Count; parameterIndex++)
         {
+            var parameter = parameters[parameterIndex];
             command.Parameters.Add(parameter);
         }
 

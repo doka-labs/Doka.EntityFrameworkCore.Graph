@@ -68,11 +68,11 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
     )
     {
         var parameters = new List<MySqlGraphParameter>();
-        var sql = Select("0") + " FROM " + From(parameters) + " AS " + Quote("p");
+        var sql = $$"""{{Select("0")}} FROM {{From(parameters)}} AS {{Quote("p")}}""";
 
         if (_after is not null)
         {
-            sql += " WHERE " + After(parameters);
+            sql += $$""" WHERE {{After(parameters)}}""";
         }
 
         var original = Expression.Parameter(source.ElementType, "original");
@@ -103,36 +103,22 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
         var sequenceMapping = _shape.Metadata.FindProperty("Sequence")!.GetRelationalTypeMapping();
         parameters.Add(new MySqlGraphParameter("seek_first", sequenceMapping, portion.FirstSequence, false));
         parameters.Add(new MySqlGraphParameter("seek_last", sequenceMapping, portion.LastSequence, false));
-        var nativeSequence = Quote("c") + "." + Quote("Sequence");
-        var sql = Select(nativeSequence)
-            + " FROM "
-            + workset.CurrentTable
-            + " AS "
-            + Quote("c")
-            + " CROSS JOIN "
-            + From(parameters)
-            + " AS "
-            + Quote("p")
-            + " WHERE "
-            + workset.ScopePredicate("c", "seek_")
-            + " AND "
-            + nativeSequence
-            + " >= @seek_first AND "
-            + nativeSequence
-            + " <= @seek_last";
+        var nativeSequence = $$"""{{Quote("c")}}.{{Quote("Sequence")}}""";
+        var sql = $$"""
+            {{Select(nativeSequence)}} FROM {{workset.CurrentTable}} AS {{Quote("c")}} CROSS JOIN
+             {{From(parameters)}} AS {{Quote("p")}} WHERE {{workset.ScopePredicate("c", "seek_")}} AND
+             {{nativeSequence}} >= @seek_first AND {{nativeSequence}} <= @seek_last
+            """;
 
         if (_after is not null)
         {
             parameters.Add(new MySqlGraphParameter("seek_sequence", sequenceMapping, _sequence, false));
 
             // WHY: A smaller locator at a later anchor is still after the previous (sequence, locator) pair.
-            sql += " AND ("
-                + nativeSequence
-                + " > @seek_sequence OR ("
-                + nativeSequence
-                + " = @seek_sequence AND ("
-                + After(parameters)
-                + ")))";
+            sql += $$"""
+                 AND ({{nativeSequence}} > @seek_sequence OR ({{nativeSequence}} = @seek_sequence AND
+                 ({{After(parameters)}})))
+                """;
         }
 
         return MatchFrontier(joined, sql, parameters, currentMetadata);
@@ -152,16 +138,11 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
         }
 
         var parameters = new List<MySqlGraphParameter>(currentParameters);
-        var nativeSequence = Quote("c") + "." + Quote("Sequence");
-        var sql = Select(nativeSequence)
-            + " FROM ("
-            + ownedCurrentSql
-            + ") AS "
-            + Quote("c")
-            + " CROSS JOIN "
-            + From(parameters)
-            + " AS "
-            + Quote("p");
+        var nativeSequence = $$"""{{Quote("c")}}.{{Quote("Sequence")}}""";
+        var sql = $$"""
+            {{Select(nativeSequence)}} FROM ({{ownedCurrentSql}}) AS {{Quote("c")}} CROSS JOIN
+             {{From(parameters)}} AS {{Quote("p")}}
+            """;
 
         if (_after is not null)
         {
@@ -172,13 +153,10 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
                     _sequence,
                     false));
 
-            sql += " WHERE ("
-                + nativeSequence
-                + " > @seek_sequence OR ("
-                + nativeSequence
-                + " = @seek_sequence AND ("
-                + After(parameters)
-                + ")))";
+            sql += $$"""
+                 WHERE ({{nativeSequence}} > @seek_sequence OR ({{nativeSequence}} = @seek_sequence AND
+                 ({{After(parameters)}})))
+                """;
         }
 
         return MatchFrontier(joined, sql, parameters, currentMetadata);
@@ -194,7 +172,7 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
         var original = Expression.Property(row, "Original");
         var address = Expression.Parameter(typeof(Dictionary<string, object>), "address");
         var parameters = new List<MySqlGraphParameter>();
-        var physical = Root(Select("0") + " FROM " + From(parameters) + " AS " + Quote("p"), parameters);
+        var physical = Root($$"""{{Select("0")}} FROM {{From(parameters)}} AS {{Quote("p")}}""", parameters);
         var predicate = MySqlGraphSourceQuery.Any(
             physical,
             Expression.Lambda(Match(original, address), address));
@@ -388,7 +366,7 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
 
     private string Column(
         int index
-    ) => Quote("p") + "." + Quote(_shape.Columns[index]);
+    ) => $$"""{{Quote("p")}}.{{Quote(_shape.Columns[index])}}""";
 
     private string Table() => _session
         .Context
@@ -399,7 +377,11 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
         List<MySqlGraphParameter> parameters
     ) => _currentRoot is null
         ? Table()
-        : "(" + _currentRoot.CurrentLocatorSql(_session, _source, _shape.Properties, parameters) + ")";
+        : $$"""
+        ({{
+            _currentRoot.CurrentLocatorSql(_session, _source, _shape.Properties, parameters)
+        }})
+        """;
 
     private string Quote(
         string identifier
@@ -431,11 +413,14 @@ internal sealed class MySqlGraphAddressQuery : IDisposable
         if (tables.Length != 1
             || descriptor.NativeFacts is not { } facts
             || !facts.Indexes.Any(index => index.EntityName == source.Metadata.Name
-                && index.IsPrincipalKey
-                && index.IsUnique
-                && index.SupportsLeftPrefix
-                && !index.HasPrefixLengths
-                && !index.HasUnsupportedOptions
+                && index is
+                {
+                    IsPrincipalKey: true,
+                    IsUnique: true,
+                    SupportsLeftPrefix: true,
+                    HasPrefixLengths: false,
+                    HasUnsupportedOptions: false,
+                }
                 && index.Properties.SequenceEqual(key.Properties.Select(property => property.Name))))
         {
             return null;

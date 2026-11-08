@@ -116,12 +116,14 @@ internal static class GraphRelationalProjection
         for (var index = 0; index < components.Length; index++)
         {
             var component = key.Components[index];
-            components[index] = component.Property is { } property
-                ? Snapshot(property.Metadata, values[index])
-                : component.NativeMapping is { } mapping
-                    ? GraphHostProofValueSnapshots.Snapshot(mapping.Comparer, values[index])
-                    ?? throw Invariant("A virtual key coordinate has no qualified native snapshot value.")
-                    : throw Invariant("A virtual key coordinate has no qualified native snapshot mapping.");
+            components[index] = true switch
+            {
+                _ when component.Property is { } property => Snapshot(property.Metadata, values[index]),
+                _ when component.NativeMapping is { } mapping => GraphHostProofValueSnapshots.Snapshot(mapping.Comparer,
+                        values[index])
+                    ?? throw Invariant("A virtual key coordinate has no qualified native snapshot value."),
+                _ => throw Invariant("A virtual key coordinate has no qualified native snapshot mapping."),
+            };
         }
 
         return key.Compose is null
@@ -281,8 +283,7 @@ internal static class GraphRelationalProjection
     internal static GraphConstantValue KindConstant(
         GraphSourceDescriptor source,
         EdgeKind kind
-    ) =>
-        source.Roles.Single(role => role.Kind is GraphRoleKind.EdgeKind
+    ) => source.Roles.Single(role => role.Kind is GraphRoleKind.EdgeKind
                 && role.Name == kind.ToString())
             .Constant
         ?? throw new GraphQueryException(
@@ -348,7 +349,7 @@ internal static class GraphRelationalProjection
         LambdaExpression predicate,
         Type referenceType,
         IReadOnlyDictionary<string, Expression> members
-    ) => new ReferenceMembers(predicate.Parameters[0], referenceType, members).Visit(predicate.Body)!;
+    ) => new ReferenceMembers(predicate.Parameters[0], referenceType, members).Visit(predicate.Body);
 
     private static Expression Capture<T>(
         object? value
@@ -364,8 +365,7 @@ internal static class GraphRelationalProjection
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     private sealed class KeyParts
     {

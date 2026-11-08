@@ -31,6 +31,8 @@ internal sealed class MySqlGraphStoredRowIdentity : IEquatable<MySqlGraphStoredR
             return false;
         }
 
+        // WHY: Equals keeps the existing first-match or first-failure exit while walking _values.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < _values.Length; index++)
         {
             if (!ProviderEquals(_values[index], other._values[index]))
@@ -80,17 +82,17 @@ internal sealed class MySqlGraphStoredRowIdentity : IEquatable<MySqlGraphStoredR
         hash.Add(RuntimeHelpers.GetHashCode(_owner));
         hash.Add(_occurrence);
 
-        for (var index = 0; index < _values.Length; index++)
+        foreach (var value in _values)
         {
-            switch (_values[index])
+            switch (value)
             {
                 case string text:
                     hash.Add(text, StringComparer.Ordinal);
                     break;
                 case byte[] bytes:
-                    for (var position = 0; position < bytes.Length; position++)
+                    foreach (var byteValue in bytes)
                     {
-                        hash.Add(bytes[position]);
+                        hash.Add(byteValue);
                     }
 
                     break;
@@ -113,10 +115,10 @@ internal sealed class MySqlGraphStoredRowIdentity : IEquatable<MySqlGraphStoredR
                     or bool
                     or float
                     or double:
-                    hash.Add(_values[index]);
+                    hash.Add(value);
                     break;
                 default:
-                    hash.Add(RuntimeHelpers.GetHashCode(_values[index]!));
+                    hash.Add(RuntimeHelpers.GetHashCode(value));
                     break;
             }
         }

@@ -4,11 +4,10 @@ internal abstract partial class GraphRelationalEfQueryExecutor
 {
     internal override GraphQueryRelation<TResult> DescribeSet<TGraphKey, TNodeKey, TEdgeKey, TResult>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request
-    ) =>
-        GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>.Describe<TResult>(
-            request,
-            ReadPlatform,
-            ReadPlatform.WorkspaceDialect);
+    ) => GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>.Describe<TResult>(
+        request,
+        ReadPlatform,
+        ReadPlatform.WorkspaceDialect);
 
     protected override GraphSupport QualifySetCore<TGraphKey, TNodeKey, TEdgeKey>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
@@ -53,7 +52,7 @@ internal abstract partial class GraphRelationalEfQueryExecutor
             context.PageBasisPlatform ??= new GraphQueryPageBasisPlatform(
                 session.Context,
                 context.Execution,
-                token => session.Validate(context.Execution, token),
+                callbackCancellationToken => session.Validate(context.Execution, callbackCancellationToken),
                 session.ValidateCleanup,
                 dialect.CreateCopiedResultBasisSql,
                 dialect.DropTemporaryTableSql,

@@ -264,11 +264,15 @@ public sealed class GraphJourneyContinuationTests
                 2,
                 "V",
                 "T",
-                mode is "missing"
-                    ? null
-                    : mode is "negative"
-                        ? TimeSpan.FromTicks(-1)
-                        : TimeSpan.Zero,
+                mode switch
+                {
+                    "missing" => null,
+                    _ => (TimeSpan?)(mode switch
+                    {
+                        "negative" => TimeSpan.FromTicks(-1),
+                        _ => TimeSpan.Zero,
+                    }),
+                },
                 DurationSource: mode is "conflict"
                     ? durations
                     : null,
@@ -405,6 +409,9 @@ public sealed class GraphJourneyContinuationTests
 
                 if (cancel)
                 {
+                    // WHY: The awaited journey invokes this read hook before the operation cancellation source is
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     operation.Cancel();
                 }
                 else
@@ -960,6 +967,8 @@ public sealed class GraphJourneyContinuationTests
         clock.Armed = mode == 2;
 
         // Act
+        // WHY: Record.Exception completes this callback before agenda is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => agenda.RaiseArrivalFloor(10));
         execution.Release(filler);
 
@@ -1025,8 +1034,7 @@ public sealed class GraphJourneyContinuationTests
 
     private static GraphJourneyReadSourceFixture<string> Source(
         JourneyTestEdge<string>[] edges
-    ) =>
-        new([Node("S"), Node("V"), Node("T")], edges);
+    ) => new([Node("S"), Node("V"), Node("T")], edges);
 
     private static GraphJourneyNodeFacts<string> Node(
         string key,

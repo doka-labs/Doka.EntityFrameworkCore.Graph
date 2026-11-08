@@ -101,6 +101,8 @@ internal sealed class PostgresGraphModelPolicy
         bool principal
     )
     {
+        // WHY: Callers supply EF metadata annotations; synchronous index capture does not change that metadata.
+        // ReSharper disable once PossibleMultipleEnumeration
         var facts = base.CaptureIndex(
             entity,
             name,
@@ -111,9 +113,13 @@ internal sealed class PostgresGraphModelPolicy
             filter,
             principal);
 
+        // WHY: The same unchanged EF annotation set is repeatable; this lookup selects the native access method.
+        // ReSharper disable once PossibleMultipleEnumeration
         var method = annotations.FirstOrDefault(annotation => annotation.Name == "Npgsql:IndexMethod")
             ?.Value;
 
+        // WHY: Inspect the unchanged EF annotation set separately for options that invalidate complete tuple access.
+        // ReSharper disable once PossibleMultipleEnumeration
         var incomplete = annotations.Any(annotation =>
             annotation.Name is "Npgsql:IndexExpression" or "Npgsql:IndexOperators"
             && annotation.Value is not null);

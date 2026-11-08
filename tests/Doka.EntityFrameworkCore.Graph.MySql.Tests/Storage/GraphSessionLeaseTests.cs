@@ -18,8 +18,13 @@ public sealed class GraphSessionLeaseTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -34,8 +39,13 @@ public sealed class GraphSessionLeaseTests
         {
             var cases = new TheoryData<string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false, false);
                 cases.Add(target.Alias, false, true);
                 cases.Add(target.Alias, true, false);
@@ -355,7 +365,11 @@ public sealed class GraphSessionLeaseTests
         await original!.DisposeAsync();
         await using var replacement = await context.Database.UseTransactionAsync(native, cancellationToken);
         var ownershipError = Record.Exception(lease.ValidateOwnership);
+        // WHY: Record.Exception completes this transaction-wrapper check before the captured lease is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var nativeError = Record.Exception(() => lease.ValidateNativeTransaction());
+        // WHY: Record.Exception completes this transaction-wrapper check before the captured lease is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var strictError = Record.Exception(() => lease.ValidateNativeTransaction(requireOriginalWrapper: true));
         var cleanupError = await Record.ExceptionAsync(async () => await lease.DisposeAsync());
         var answer = await GraphTemporaryWorksetTests.ScalarAsync(context, "SELECT 1", cancellationToken);
@@ -631,6 +645,8 @@ public sealed class GraphSessionLeaseTests
             cancellationToken: cancellationToken);
 
         var services = new ServiceCollection();
+        // WHY: The local provider and all pooled rentals are disposed before the enclosing database.
+        // ReSharper disable once AccessToDisposedClosure
         services.AddDbContextPool<NativeContext>(options => database.ConfigureOptions(options, false, true), 1);
         await using var provider = services.BuildServiceProvider();
         var firstScope = provider.CreateAsyncScope();
@@ -768,10 +784,16 @@ public sealed class GraphSessionLeaseTests
 
             // WHY: xUnit returns ValueTask; retain one Task for completion inspection and later draining.
             disposing = Record
+                // WHY: The close barrier is released and both probe tasks are drained before the captured lease leaves
+                // scope.
+                // ReSharper disable once AccessToDisposedClosure
                 .ExceptionAsync(async () => await lease.DisposeAsync())
                 .AsTask();
 
             repeatedClose = Record
+                // WHY: The close barrier is released and both probe tasks are drained before the captured lease leaves
+                // scope.
+                // ReSharper disable once AccessToDisposedClosure
                 .ExceptionAsync(async () => await lease.CloseOpenReferenceAsync())
                 .AsTask();
 
@@ -903,6 +925,8 @@ public sealed class GraphSessionLeaseTests
         // Act
         var error = Record.Exception(() =>
         {
+            // WHY: Record.Exception completes this foreign-model check before the enclosing context is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             _ = GraphContextRental.Capture(context, foreign);
         });
 

@@ -42,6 +42,8 @@ internal static class GraphIndexPlanner
             obligations.Add(GraphSchemaIntegrityObligation.MultiSourceEdgeIdentity);
         }
 
+        // WHY: Keep ordered index access to assemble requirements in their existing source and proof order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < definition.Sources.Count; sourceIndex++)
         {
             var source = definition.Sources[sourceIndex];
@@ -69,8 +71,7 @@ internal static class GraphIndexPlanner
             }
 
             if (source.Kind == GraphSourceKind.Edge
-                && !definition.IsMultigraph
-                && definition.Kind is GraphKind.Undirected or GraphKind.Mixed)
+                && definition is { IsMultigraph: false, Kind: GraphKind.Undirected or GraphKind.Mixed })
             {
                 // WHY: Ordered pair uniqueness does not prevent the reverse representation of an undirected edge.
                 obligations.Add(GraphSchemaIntegrityObligation.UndirectedSimpleIdentity);
@@ -201,6 +202,8 @@ internal static class GraphIndexPlanner
             }
         }
 
+        // WHY: Keep ordered index access to assemble requirements in their existing source and proof order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var proofIndex = 0; proofIndex < definition.HostReadProofs.Count; proofIndex++)
         {
             var proof = definition.HostReadProofs[proofIndex];
@@ -210,12 +213,16 @@ internal static class GraphIndexPlanner
                 AddProofRange(owner.EntityType, owner.GraphKey);
             }
 
+            // WHY: Keep ordered index access to assemble requirements in their existing source and proof order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var sourceIndex = 0; sourceIndex < proof.Sources.Count; sourceIndex++)
             {
                 var source = proof.Sources[sourceIndex];
                 AddProofRange(source.EntityType, source.GraphKey);
             }
 
+            // WHY: Keep ordered index access to assemble requirements in their existing source and proof order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var dependencyIndex = 0; dependencyIndex < proof.Dependencies.Count; dependencyIndex++)
             {
                 var dependency = proof.Dependencies[dependencyIndex];
@@ -243,6 +250,8 @@ internal static class GraphIndexPlanner
                     InstanceGraphFamily: family));
         }
 
+        // WHY: Keep ordered index access to assemble requirements in their existing source and proof order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var proofIndex = 0; proofIndex < proofs.Count; proofIndex++)
         {
             var proof = proofs[proofIndex];
@@ -352,13 +361,14 @@ internal static class GraphIndexPlanner
                 return;
             }
 
-            var candidates = endpoint.PrincipalSource is { } selected
-                ? [selected]
-                : endpoint.PrincipalEntityType is { } principal
-                    ? nodes
-                        .Where(node => node.EntityType == principal)
-                        .ToArray()
-                    : nodes;
+            var candidates = true switch
+            {
+                _ when endpoint.PrincipalSource is { } selected => [selected],
+                _ when endpoint.PrincipalEntityType is { } principal => nodes
+                    .Where(node => node.EntityType == principal)
+                    .ToArray(),
+                _ => nodes,
+            };
 
             if (candidates.Length != 1)
             {
@@ -691,27 +701,24 @@ internal static class GraphIndexPlanner
             }
         }
 
+        // WHY: Discovery starts without a graph operand. Graph-first paths cannot lock
+        // every matching owner, and owner identity is intentionally not globally unique.
         void AddLookup(
             GraphBoundSource source,
             IReadOnlyList<IConventionProperty> identity,
             IReadOnlyList<IConventionProperty> owner
-        ) =>
-
-            // WHY: Discovery starts without a graph operand. Graph-first paths cannot lock
-            // every matching owner, and owner identity is intentionally not globally unique.
-            AddIndex(
-                indexes,
-                source.EntityType,
-                Tuple(identity, source.GraphKey?.Properties ?? [], owner, Locator(source.EntityType)),
-                [],
-                false,
-                true,
-                "FeatureDomainOwner");
+        ) => AddIndex(
+            indexes,
+            source.EntityType,
+            Tuple(identity, source.GraphKey?.Properties ?? [], owner, Locator(source.EntityType)),
+            [],
+            false,
+            true,
+            "FeatureDomainOwner");
 
         static IReadOnlyList<IConventionProperty> Locator(
             IConventionEntityType entity
-        ) =>
-            entity.FindPrimaryKey()
+        ) => entity.FindPrimaryKey()
                 ?.Properties
             ?? entity
                 .GetKeys()
@@ -783,12 +790,12 @@ internal static class GraphIndexPlanner
 
             if (principal.EdgeKind is { } parentKind)
             {
-                var directed = principal.Roles.First(role => role.Kind == GraphRoleKind.EdgeKind
-                        && role.Name == nameof(EdgeKind.Directed))
+                var directed = principal.Roles.First(innerRole =>
+                        innerRole is { Kind: GraphRoleKind.EdgeKind, Name: nameof(EdgeKind.Directed) })
                     .Constant;
 
-                var undirected = principal.Roles.First(role => role.Kind == GraphRoleKind.EdgeKind
-                        && role.Name == nameof(EdgeKind.Undirected))
+                var undirected = principal.Roles.First(innerRole =>
+                        innerRole is { Kind: GraphRoleKind.EdgeKind, Name: nameof(EdgeKind.Undirected) })
                     .Constant;
 
                 if (directed is null
@@ -883,36 +890,6 @@ internal static class GraphIndexPlanner
         EndpointLookup(from, to, "AdjacencyOut");
         EndpointLookup(to, from, "AdjacencyIn");
 
-        void EndpointLookup(
-            IReadOnlyList<IConventionProperty> endpoint,
-            IReadOnlyList<IConventionProperty> opposite,
-            string purpose
-        )
-        {
-            var leading = Tuple(adjacency.ScopeTuple(arc), endpoint, Named(arc, "Generation"));
-            var reference = Tuple(leading, kind, opposite);
-            var logical = adjacency.Definition.IsMultigraph
-                ? Prefix(arc, "L", adjacency.Originals[0].LogicalComponents.Count)
-                : [];
-
-            var candidate = Tuple(leading, logical, kind, opposite);
-
-            // WHY: Candidate reads bind both endpoint and original identity. Keep that complete
-            // prefix searchable, but never reject an existing wide domain to widen its lookup index.
-            var selected = logical.Count != 0 && policy.CanCreateOptionalIndex(candidate)
-                ? candidate
-                : reference;
-
-            AddIndex(
-                indexes,
-                arc,
-                selected,
-                [],
-                false,
-                true,
-                purpose);
-        }
-
         if (adjacency.CompactNodes)
         {
             var map = adjacency.Table(GraphAdjacencyTableRole.CompactNode);
@@ -944,8 +921,13 @@ internal static class GraphIndexPlanner
                 map,
                 technical);
 
-            foreach (var original in adjacency.Originals)
+            // WHY: Use indexed traversal of the original list to append selected adjacency witness requirements in
+            // their stored order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var originalIndex = 0; originalIndex < adjacency.Originals.Count; originalIndex++)
             {
+                var original = adjacency.Originals[originalIndex];
+
                 // WHY: Only the selected source witness is populated. Native uniqueness admits the
                 // other null groups; an EF principal key would incorrectly make every group required.
                 AddIndex(
@@ -964,16 +946,31 @@ internal static class GraphIndexPlanner
             }
         }
 
-        foreach (var original in adjacency.Originals)
+        // WHY: Use indexed traversal of the original list to append selected adjacency witness requirements in their
+        // stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var originalIndex = 0; originalIndex < adjacency.Originals.Count; originalIndex++)
         {
+            var original = adjacency.Originals[originalIndex];
+
             var dependent = (IConventionEntityType)original.Witness[0].DeclaringType;
             Foreign(dependent, original.Witness, original.PrincipalEntity, original.Principal, DeleteBehavior.Cascade);
         }
 
-        foreach (var endpoint in adjacency.Endpoints)
+        // WHY: Use indexed traversal of the endpoint list to append selected adjacency witness requirements in their
+        // stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var endpointIndex = 0; endpointIndex < adjacency.Endpoints.Count; endpointIndex++)
         {
-            foreach (var use in endpoint.Uses)
+            var endpoint = adjacency.Endpoints[endpointIndex];
+
+            // WHY: Use indexed traversal of the use list to append selected adjacency witness requirements in their
+            // stored order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var useIndex = 0; useIndex < endpoint.Uses.Count; useIndex++)
             {
+                var use = endpoint.Uses[useIndex];
+
                 Foreign(use.EntityType, use.Witness, endpoint.PrincipalEntity, use.Principal, DeleteBehavior.Cascade);
             }
         }
@@ -995,36 +992,62 @@ internal static class GraphIndexPlanner
 
         return checks;
 
+        void EndpointLookup(
+            IReadOnlyList<IConventionProperty> endpoint,
+            IReadOnlyList<IConventionProperty> opposite,
+            string purpose
+        )
+        {
+            var leading = Tuple(adjacency.ScopeTuple(arc), endpoint, Named(arc, "Generation"));
+            var reference = Tuple(leading, kind, opposite);
+            var logical = adjacency.Definition.IsMultigraph
+                ? Prefix(arc, "L", adjacency.Originals[0].LogicalComponents.Count)
+                : [];
+
+            var candidate = Tuple(leading, logical, kind, opposite);
+
+            // WHY: Candidate reads bind both endpoint and original identity. Keep that complete
+            // prefix searchable, but never reject an existing wide domain to widen its lookup index.
+            var selected = logical.Count != 0 && policy.CanCreateOptionalIndex(candidate)
+                ? candidate
+                : reference;
+
+            AddIndex(
+                indexes,
+                arc,
+                selected,
+                [],
+                false,
+                true,
+                purpose);
+        }
+
         IReadOnlyList<IConventionProperty> Scoped(
             IConventionEntityType entity
-        ) =>
-            Tuple(adjacency.ScopeTuple(entity), Named(entity, "Generation"));
+        ) => Tuple(adjacency.ScopeTuple(entity), Named(entity, "Generation"));
 
         static IReadOnlyList<IConventionProperty> Named(
             IConventionEntityType entity,
             params string[] names
-        ) =>
-            GraphBoundAdjacency.Properties(entity, names);
+        ) => GraphBoundAdjacency.Properties(entity, names);
 
         static IReadOnlyList<IConventionProperty> Prefix(
             IConventionEntityType entity,
             string prefix,
             int count
-        ) =>
-            GraphBoundAdjacency.Properties(
-                entity,
-                Enumerable
-                    .Range(0, count)
-                    .Select(index => prefix + index.ToString(CultureInfo.InvariantCulture)));
+        ) => GraphBoundAdjacency.Properties(
+            entity,
+            Enumerable
+                .Range(0, count)
+                .Select(index => prefix + index.ToString(CultureInfo.InvariantCulture)));
 
         IReadOnlyList<IConventionProperty> Endpoint(
             IConventionEntityType entity,
             string prefix,
             string compact
-        ) =>
-            adjacency.CompactNodes
-                ? Named(entity, compact)
-                : Prefix(entity, prefix, adjacency.NodeReference.Count);
+        ) => adjacency.CompactNodes
+            ? Named(entity, compact)
+            : Prefix(entity, prefix, adjacency.NodeReference.Count);
 
         void Key(
             IConventionEntityType entity,
@@ -1070,8 +1093,7 @@ internal static class GraphIndexPlanner
             ?? throw new GraphMappingException("An owner role must retain its typed key binding.");
 
         if (key.Properties.Count == 1
-            && key.CanonicalPaths.Count == 1
-            && key.CanonicalPaths[0].Count == 0)
+            && key.CanonicalPaths is [{ Count: 0 }])
         {
             return null;
         }
@@ -1201,14 +1223,6 @@ internal static class GraphIndexPlanner
             }
         }
 
-        bool MapsTable(
-            IReadOnlyEntityType entity
-        ) =>
-            StoreObjectIdentifier.Create(entity, StoreObjectType.Table) == table
-            || entity
-                .GetMappingFragments(StoreObjectType.Table)
-                .Any(fragment => fragment.StoreObject == table);
-
         return definitions
                 .SelectMany(definition => definition.Sources)
                 .Count(item => MapsTable(item.EntityType))
@@ -1219,6 +1233,13 @@ internal static class GraphIndexPlanner
                 .GetEntityTypes()
                 .Count(MapsTable)
             == 1;
+
+        bool MapsTable(
+            IReadOnlyEntityType entity
+        ) => StoreObjectIdentifier.Create(entity, StoreObjectType.Table) == table
+            || entity
+                .GetMappingFragments(StoreObjectType.Table)
+                .Any(fragment => fragment.StoreObject == table);
     }
 
     private static bool HasPopulationFilter(
@@ -1333,8 +1354,7 @@ internal static class GraphIndexPlanner
             && facts.Indexes.Any(native => native.IsPrincipalKey
                 && StringComparer.Ordinal.Equals(native.EntityName, entity.Name)
                 && StringComparer.Ordinal.Equals(native.Name, GraphIndexOwnership.KeyFactName(entity, key))
-                && !native.HasPrefixLengths
-                && !native.HasUnsupportedOptions));
+                && native is { HasPrefixLengths: false, HasUnsupportedOptions: false }));
 
     private static void AddOrderedIndex(
         List<GraphIndexRequirement> indexes,
@@ -1349,6 +1369,8 @@ internal static class GraphIndexPlanner
             .Repeat(false, properties.Count)
             .ToList();
 
+        // WHY: Keep ordered index access to append missing order and identity coordinates in their existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var orderIndex = 0; orderIndex < source.Order.Count; orderIndex++)
         {
             var order = source.Order[orderIndex];
@@ -1360,6 +1382,8 @@ internal static class GraphIndexPlanner
             }
         }
 
+        // WHY: Keep ordered index access to append missing order and identity coordinates in their existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var identityIndex = 0; identityIndex < identity.Count; identityIndex++)
         {
             var property = identity[identityIndex];

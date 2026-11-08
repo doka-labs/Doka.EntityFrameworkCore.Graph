@@ -21,6 +21,8 @@ public sealed class GraphInternalCarrierFilterTests
             conventions: conventions => ConfigureFilter(conventions, named, beforeCapture));
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => context.Model);
 
         // Assert

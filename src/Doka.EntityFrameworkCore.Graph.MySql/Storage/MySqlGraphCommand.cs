@@ -17,7 +17,7 @@ internal static partial class MySqlGraphCommand
         MySqlGraphParameter parameter
     )
     {
-        var name = "@" + parameter.Name;
+        var name = $$"""@{{parameter.Name}}""";
 
         if (parameter.Value is NativeValue observed)
         {
@@ -99,13 +99,15 @@ internal static partial class MySqlGraphCommand
 
             try
             {
+                // WHY: CreateCore appends parameters entries directly in their existing traversal order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < parameters.Count; index++)
                 {
                     var parameter = parameters[index];
 
                     var replay = MySqlGraphNativeParameter.ReplayParameter(
                         parameter.Value,
-                        "@" + parameter.Name);
+                        $$"""@{{parameter.Name}}""");
 
                     if (replay is not null)
                     {
@@ -122,7 +124,7 @@ internal static partial class MySqlGraphCommand
                     {
                         builder.AddParameter(
                             parameter.Name,
-                            "@" + parameter.Name,
+                            $$"""@{{parameter.Name}}""",
                             parameter.Mapping,
                             parameter.IsNullable);
 
@@ -399,10 +401,10 @@ internal static partial class MySqlGraphCommand
         MySqlGraphSessionLease lease,
         string sql,
         IReadOnlyList<MySqlGraphParameter>? inputs,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
-        cleanupToken.ThrowIfCancellationRequested();
+        cleanupCancellationToken.ThrowIfCancellationRequested();
         var (command, sealedInputs) = CreateWorkspaceCommand(lease, sql, inputs);
 
         return ExecuteWorkspaceCoreAsync(
@@ -414,7 +416,7 @@ internal static partial class MySqlGraphCommand
             null,
             default,
             true,
-            cleanupToken);
+            cleanupCancellationToken);
     }
 
     private static async ValueTask<int> ExecuteWorkspaceCoreAsync(
@@ -475,11 +477,14 @@ internal static partial class MySqlGraphCommand
         }
         catch (Exception completionFailure)
         {
-            failure = failure is null
-                ? completionFailure
-                : lease.MutationBoundary is { } boundary
-                    ? MySqlGraphMutationCleanup.Append(boundary, failure, completionFailure)
-                    : GraphReadCleanup.Combine(failure, completionFailure);
+            failure = true switch
+            {
+                _ when failure is null => completionFailure,
+                _ when lease.MutationBoundary is { } boundary => MySqlGraphMutationCleanup.Append(boundary,
+                    failure,
+                    completionFailure),
+                _ => GraphReadCleanup.Combine(failure, completionFailure),
+            };
         }
 
         try
@@ -489,11 +494,14 @@ internal static partial class MySqlGraphCommand
         }
         catch (Exception inputFailure)
         {
-            failure = failure is null
-                ? inputFailure
-                : lease.MutationBoundary is { } boundary
-                    ? MySqlGraphMutationCleanup.Append(boundary, failure, inputFailure)
-                    : GraphReadCleanup.Combine(failure, inputFailure);
+            failure = true switch
+            {
+                _ when failure is null => inputFailure,
+                _ when lease.MutationBoundary is { } boundary => MySqlGraphMutationCleanup.Append(boundary,
+                    failure,
+                    inputFailure),
+                _ => GraphReadCleanup.Combine(failure, inputFailure),
+            };
         }
 
         GraphReadCleanup.Throw(failure);
@@ -621,18 +629,17 @@ internal static partial class MySqlGraphCommand
         ReadNativeMetadataCleanupAsync(
             MySqlGraphSessionLease lease,
             string sql,
-            CancellationToken cleanupToken,
+            CancellationToken cleanupCancellationToken,
             Action<MySqlGraphNativeCommandFailure>? failed = null
-        ) =>
-        ReadSealedAsync(
-            lease,
-            null,
-            sql,
-            [],
-            false,
-            cleanupToken,
-            cleanup: true,
-            failed: failed);
+        ) => ReadSealedAsync(
+        lease,
+        null,
+        sql,
+        [],
+        false,
+        cleanupCancellationToken,
+        cleanup: true,
+        failed: failed);
 
     /// <summary>Consumes a closed ordinary query's genuine prepared inputs before native source execution.</summary>
     internal static async ValueTask<(RelationalDataReader Reader, MySqlDataReader? NativeReader)>
@@ -861,7 +868,7 @@ internal static partial class MySqlGraphCommand
                     ? BindNativeParameter(binding, parameter)
                     : parameter.Mapping.CreateParameter(
                         binding,
-                        "@" + parameter.Name,
+                        $$"""@{{parameter.Name}}""",
                         parameter.Value,
                         parameter.IsNullable);
 
@@ -967,8 +974,8 @@ internal static partial class MySqlGraphCommand
         MySqlGraphSessionLease lease,
         string sql,
         IReadOnlyList<MySqlGraphParameter>? parameters,
-        CancellationToken cleanupToken
-    ) => ReadCoreAsync(lease, sql, parameters, true, cleanupToken);
+        CancellationToken cleanupCancellationToken
+    ) => ReadCoreAsync(lease, sql, parameters, true, cleanupCancellationToken);
 
     /// <summary>Shares actual reader dispatch while preserving the caller's explicit forward/cleanup purpose.</summary>
     private static async ValueTask<RelationalDataReader> ReadCoreAsync(
@@ -976,15 +983,15 @@ internal static partial class MySqlGraphCommand
         string sql,
         IReadOnlyList<MySqlGraphParameter>? parameters,
         bool cleanup,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
-        cleanupToken.ThrowIfCancellationRequested();
+        cleanupCancellationToken.ThrowIfCancellationRequested();
         var (command, values) = Create(lease, sql, parameters);
         using var executionOrigin = lease.BeginCommandExecution(cleanup);
         using var observation = ObserveDispatch(lease, cleanup);
 
-        return await ExecuteReaderAsync(lease, command, values, cleanupToken)
+        return await ExecuteReaderAsync(lease, command, values, cleanupCancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -992,13 +999,13 @@ internal static partial class MySqlGraphCommand
         MySqlGraphSessionLease lease,
         IRelationalCommand command,
         RelationalCommandParameterObject values,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         try
         {
             return await command
-                .ExecuteReaderAsync(values, cleanupToken)
+                .ExecuteReaderAsync(values, cleanupCancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception primary) when (values.Logger is MySqlGraphCommandDiagnostics diagnostics
@@ -1028,8 +1035,7 @@ internal static partial class MySqlGraphCommand
     private static MySqlGraphHostProofAuthority.DispatchObservation ObserveDispatch(
         MySqlGraphSessionLease lease,
         bool cleanup
-    ) =>
-        lease.HostProofAuthority?.ObserveGraphDispatch(lease, cleanup) ?? default;
+    ) => lease.HostProofAuthority?.ObserveGraphDispatch(lease, cleanup) ?? default;
 
     private sealed record NativeValue(object? Value);
 }

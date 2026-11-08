@@ -37,6 +37,8 @@ public sealed class GraphWriterSourceShapeTests
             var cases = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 var target = targets[index];
@@ -57,6 +59,8 @@ public sealed class GraphWriterSourceShapeTests
             var cases = new TheoryData<string, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 var target = targets[index];
@@ -77,6 +81,8 @@ public sealed class GraphWriterSourceShapeTests
             var cases = new TheoryData<string, bool, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 var target = targets[index];
@@ -99,6 +105,8 @@ public sealed class GraphWriterSourceShapeTests
             var cases = new TheoryData<string, string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 var target = targets[index];
@@ -123,15 +131,19 @@ public sealed class GraphWriterSourceShapeTests
     )
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, ct);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = fixture.CreateContext();
-        var profile = await WriterReadBasisFixture.OpenOwnedSessionAsync(host, WriterSnapshotProfile.Off, ct);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        await WriteSentinelAsync(host, ct);
-        var before = await WriterReadBasisFixture.ReadSessionAsync(host, ct);
+        var profile =
+            await WriterReadBasisFixture.OpenOwnedSessionAsync(host, WriterSnapshotProfile.Off, cancellationToken);
+
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        await WriteSentinelAsync(host, cancellationToken);
+        var before = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
         var old = await OrdinaryPrincipal(host, named, 7, s_primaryId)
-            .SingleAsync(ct);
+            .SingleAsync(cancellationToken);
 
         await using (var writer = fixture.CreateContext())
         {
@@ -144,7 +156,7 @@ public sealed class GraphWriterSourceShapeTests
                         update => update
                             .SetProperty(row => row.Version, 2)
                             .SetProperty(row => row.Payload, "after"),
-                        ct);
+                        cancellationToken);
             }
             else
             {
@@ -155,37 +167,37 @@ public sealed class GraphWriterSourceShapeTests
                         update => update
                             .SetProperty(row => row.Version, 2)
                             .SetProperty(row => row.Payload, "after"),
-                        ct);
+                        cancellationToken);
             }
         }
 
         await using var waiter = fixture.CreateContext();
         await using var audit = fixture.CreateContext();
-        await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, ct);
+        await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, cancellationToken);
         WriterReadRow? current = null;
         using var observation = fixture.Probe.Observe();
 
         // Act
         var error = await Record.ExceptionAsync(async () => current =
             await CurrentPrincipal(host, named, 7, s_primaryId)
-                .SingleOrDefaultAsync(ct));
+                .SingleOrDefaultAsync(cancellationToken));
 
         var sibling = await CurrentPrincipal(host, named, 8, s_primaryId)
-            .SingleOrDefaultAsync(ct);
+            .SingleOrDefaultAsync(cancellationToken);
 
         var absent = await CurrentPrincipal(host, named, 9, s_primaryId)
-            .SingleOrDefaultAsync(ct);
+            .SingleOrDefaultAsync(cancellationToken);
 
         var original = await host
             .Edges
             .AsNoTracking()
             .Where(row => row.StorageId == 201)
             .Select(row => new OriginalRead(row.GraphId, row.PublicId, row.FromStorageId, row.ToStorageId))
-            .SingleAsync(ct);
+            .SingleAsync(cancellationToken);
 
-        var after = await WriterReadBasisFixture.ReadSessionAsync(host, ct);
-        var ownSentinel = await ReadSentinelAsync(host, audit, ct);
-        var externalSentinel = await fixture.ReadFreshSentinelAsync(1, ct);
+        var after = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
+        var ownSentinel = await ReadSentinelAsync(host, audit, cancellationToken);
+        var externalSentinel = await fixture.ReadFreshSentinelAsync(1, cancellationToken);
         var protection = await FinishWithProtectionAsync(
             host,
             waiter,
@@ -195,9 +207,9 @@ public sealed class GraphWriterSourceShapeTests
             "Payload",
             101,
             error is null,
-            ct);
+            cancellationToken);
 
-        await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, profile, ct);
+        await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, profile, cancellationToken);
         Evidence(
             "RV10 "
             + (named
@@ -428,26 +440,24 @@ public sealed class GraphWriterSourceShapeTests
             .Select(property => property.GetColumnName(store))
             .OfType<string>()
             .Distinct(StringComparer.Ordinal)
-            .Select(name => "n." + helper.DelimitIdentifier(name));
+            .Select(name => $$"""n.{{helper.DelimitIdentifier(name)}}""");
 
-        var sql = "SELECT "
-            + string.Join(", ", columns)
-            + " FROM "
-            + helper.DelimitIdentifier(store.Name, store.Schema)
-            + " AS n WHERE n."
-            + helper.DelimitIdentifier(entity.FindProperty("GraphId")!.GetColumnName(store)!)
-            + " = @graph AND n."
-            + helper.DelimitIdentifier(entity.FindProperty("PublicId")!.GetColumnName(store)!)
-            + " = @node";
+        var sql = $$"""
+            SELECT {{string.Join(", ", columns)}}
+            FROM {{helper.DelimitIdentifier(store.Name, store.Schema)}} AS n
+            WHERE n.{{helper.DelimitIdentifier(entity.FindProperty("GraphId")!.GetColumnName(store)!)}} = @graph
+            AND n.{{helper.DelimitIdentifier(entity.FindProperty("PublicId")!.GetColumnName(store)!)}} = @node
+            """;
 
         if (includeTenant)
         {
-            sql += " AND n."
-                + helper.DelimitIdentifier(entity.FindProperty("TenantId")!.GetColumnName(store)!)
-                + " = @tenant";
+            sql += $$"""
+                 AND n.{{helper.DelimitIdentifier(entity.FindProperty("TenantId")!.GetColumnName(store)!)}} =
+                @tenant
+                """;
         }
 
-        return sql + " LOCK IN SHARE MODE";
+        return $$"""{{sql}} LOCK IN SHARE MODE""";
     }
 
     private static StoreObjectIdentifier Store(
@@ -475,7 +485,7 @@ public sealed class GraphWriterSourceShapeTests
     private static async Task InitializeShapeAsync(
         WriterReadBasisFixture fixture,
         ShapeProfile profile,
-        CancellationToken ct
+        CancellationToken cancellationToken
     )
     {
         await using var context = CreateShape(fixture, profile);
@@ -483,7 +493,7 @@ public sealed class GraphWriterSourceShapeTests
         // WHY: The shared fixture's base tables already exist; EnsureCreated would omit these distinct tables.
         await context
             .GetService<IRelationalDatabaseCreator>()
-            .CreateTablesAsync(ct);
+            .CreateTablesAsync(cancellationToken);
 
         if (profile is ShapeProfile.Converted)
         {
@@ -608,7 +618,7 @@ public sealed class GraphWriterSourceShapeTests
                 });
         }
 
-        await context.SaveChangesAsync(ct);
+        await context.SaveChangesAsync(cancellationToken);
     }
 
     private static async Task<ProtectionResult> FinishWithProtectionAsync(
@@ -620,7 +630,7 @@ public sealed class GraphWriterSourceShapeTests
         string payload,
         long storage,
         bool attempt,
-        CancellationToken ct
+        CancellationToken cancellationToken
     )
     {
         WriterLockWaitObservation? wait = null;
@@ -628,13 +638,13 @@ public sealed class GraphWriterSourceShapeTests
         Exception? completionError = null;
         int? affected = null;
         Task<int>? task = null;
-        using var watchdog = TestExecutionPolicy.CreateWatchdog(ct);
+        using var watchdog = TestExecutionPolicy.CreateWatchdog(cancellationToken);
 
         try
         {
             if (attempt)
             {
-                await waiter.Database.OpenConnectionAsync(ct);
+                await waiter.Database.OpenConnectionAsync(cancellationToken);
                 var waiting = ((MySqlConnection)waiter.Database.GetDbConnection()).ServerThread;
                 var blocking = ((MySqlConnection)host.Database.GetDbConnection()).ServerThread;
                 var store = Store(entity);
@@ -654,13 +664,12 @@ public sealed class GraphWriterSourceShapeTests
                         .CreateParameter(parameterCommand, "storage", storage, false),
                 };
 
-                var sql = "UPDATE "
-                    + helper.DelimitIdentifier(store.Name, store.Schema)
-                    + " SET "
-                    + helper.DelimitIdentifier(entity.FindProperty(payload)!.GetColumnName(store)!)
-                    + " = @payload WHERE "
-                    + helper.DelimitIdentifier(entity.FindProperty("StorageId")!.GetColumnName(store)!)
-                    + " = @storage";
+                var sql = $$"""
+                    UPDATE {{helper.DelimitIdentifier(store.Name, store.Schema)}} SET
+                    {{helper.DelimitIdentifier(entity.FindProperty(payload)!.GetColumnName(store)!)}} = @payload
+                    WHERE {{helper.DelimitIdentifier(entity.FindProperty("StorageId")!.GetColumnName(store)!)}}
+                    = @storage
+                    """;
 
                 task = waiter.Database.ExecuteSqlRawAsync(sql, parameters, watchdog.Token);
                 wait = await WriterReadBasisFixture.WaitForLockAsync(audit, task, waiting, blocking, watchdog.Token);
@@ -672,7 +681,7 @@ public sealed class GraphWriterSourceShapeTests
         }
 
         // WHY: Always release the holder before draining the original waiter and disposing its context.
-        var rollbackError = await Record.ExceptionAsync(() => transaction.RollbackAsync(ct));
+        var rollbackError = await Record.ExceptionAsync(() => transaction.RollbackAsync(cancellationToken));
         var disposeError = await Record.ExceptionAsync(async () => await transaction.DisposeAsync());
 
         if (task is not null)
@@ -687,14 +696,14 @@ public sealed class GraphWriterSourceShapeTests
         ShapeContext context,
         WriterReadBasisContext audit,
         bool? derivedMerge,
-        CancellationToken ct
+        CancellationToken cancellationToken
     )
     {
-        await context.Database.OpenConnectionAsync(ct);
-        var original = await ReadFactsAsync(context, audit, ct);
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        var original = await ReadFactsAsync(context, audit, cancellationToken);
         if (original.IsMariaDb)
         {
-            await ExecuteNativeAsync(context, audit, "SET SESSION innodb_snapshot_isolation=0", ct);
+            await ExecuteNativeAsync(context, audit, "SET SESSION innodb_snapshot_isolation=0", cancellationToken);
         }
 
         if (derivedMerge is { } merge)
@@ -702,24 +711,25 @@ public sealed class GraphWriterSourceShapeTests
             await ExecuteNativeAsync(
                 context,
                 audit,
-                "SET SESSION optimizer_switch='derived_merge="
-                + (merge
+                $$"""
+                SET SESSION optimizer_switch='derived_merge={{(merge
                     ? "on'"
-                    : "off'"),
-                ct);
+                    : "off'")}}
+                """,
+                cancellationToken);
         }
 
-        return new WriterOwnedSessionProfile(original, await ReadFactsAsync(context, audit, ct));
+        return new WriterOwnedSessionProfile(original, await ReadFactsAsync(context, audit, cancellationToken));
     }
 
     private static async Task RestoreShapeSessionAsync(
         ShapeContext context,
         WriterReadBasisContext audit,
         WriterOwnedSessionProfile profile,
-        CancellationToken ct
+        CancellationToken cancellationToken
     )
     {
-        var current = await ReadFactsAsync(context, audit, ct);
+        var current = await ReadFactsAsync(context, audit, cancellationToken);
 
         if (current.InTransaction
             || context.Database.CurrentTransaction is not null
@@ -734,11 +744,12 @@ public sealed class GraphWriterSourceShapeTests
             await ExecuteNativeAsync(
                 context,
                 audit,
-                "SET SESSION innodb_snapshot_isolation="
-                + (profile.Original.SnapshotIsolation
+                $$"""
+                SET SESSION innodb_snapshot_isolation={{(profile.Original.SnapshotIsolation
                     ? "1"
-                    : "0"),
-                ct);
+                    : "0")}}
+                """,
+                cancellationToken);
         }
 
         await using var command = Command(context, "SET SESSION optimizer_switch=@optimizer");
@@ -748,8 +759,8 @@ public sealed class GraphWriterSourceShapeTests
         parameter.Value = profile.Original.OptimizerSwitch;
         command.Parameters.Add(parameter);
         audit.RecordNative(command, "nonquery");
-        await command.ExecuteNonQueryAsync(ct);
-        var restored = await ReadFactsAsync(context, audit, ct);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+        var restored = await ReadFactsAsync(context, audit, cancellationToken);
         Assert.Equal(profile.Original.SnapshotIsolation, restored.SnapshotIsolation);
         Assert.Equal(profile.Original.OptimizerSwitch, restored.OptimizerSwitch);
     }
@@ -757,19 +768,19 @@ public sealed class GraphWriterSourceShapeTests
     private static Task<WriterSessionFacts> ReadFactsAsync(
         DbContext context,
         WriterReadBasisContext audit,
-        CancellationToken ct
-    ) => WriterReadBasisFixture.ReadSessionAsync(context, audit, ct);
+        CancellationToken cancellationToken
+    ) => WriterReadBasisFixture.ReadSessionAsync(context, audit, cancellationToken);
 
     private static async Task ExecuteNativeAsync(
         DbContext context,
         WriterReadBasisContext audit,
         string sql,
-        CancellationToken ct
+        CancellationToken cancellationToken
     )
     {
         await using var command = Command(context, sql);
         audit.RecordNative(command, "nonquery");
-        await command.ExecuteNonQueryAsync(ct);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static DbCommand Command(
@@ -790,21 +801,21 @@ public sealed class GraphWriterSourceShapeTests
 
     private static Task<int> WriteSentinelAsync(
         DbContext context,
-        CancellationToken ct
+        CancellationToken cancellationToken
     ) => context.Database.ExecuteSqlInterpolatedAsync(
         $"UPDATE `WriterSentinels` SET `Value`={"shape-host-pending"} WHERE `Id`={1L}",
-        ct);
+        cancellationToken);
 
     private static async Task<string?> ReadSentinelAsync(
         DbContext context,
         WriterReadBasisContext audit,
-        CancellationToken ct
+        CancellationToken cancellationToken
     )
     {
         await using var command = Command(context, "SELECT `Value` FROM `WriterSentinels` WHERE `Id`=1");
         audit.RecordNative(command, "scalar");
 
-        return (string?)await command.ExecuteScalarAsync(ct);
+        return (string?)await command.ExecuteScalarAsync(cancellationToken);
     }
 
     private static async Task<string> ReadColumnAsync(
@@ -812,14 +823,16 @@ public sealed class GraphWriterSourceShapeTests
         WriterReadBasisContext audit,
         string table,
         string column,
-        CancellationToken ct
+        CancellationToken cancellationToken
     )
     {
         await using var command = Command(
             context,
-            "SELECT CONCAT(COLUMN_TYPE,'|',CHARACTER_SET_NAME,'|',"
-            + "COLLATION_NAME,'|',IS_NULLABLE) FROM information_schema.COLUMNS "
-            + "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=@table AND COLUMN_NAME=@column");
+            """
+            SELECT CONCAT(COLUMN_TYPE,'|',CHARACTER_SET_NAME,'|',COLLATION_NAME,'|',IS_NULLABLE)
+            FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=@table AND COLUMN_NAME=@column
+            """);
 
         foreach (var pair in new[] { ("table", table), ("column", column) })
         {
@@ -833,7 +846,7 @@ public sealed class GraphWriterSourceShapeTests
 
         audit.RecordNative(command, "scalar");
 
-        return (string)(await command.ExecuteScalarAsync(ct)
+        return (string)(await command.ExecuteScalarAsync(cancellationToken)
             ?? throw new InvalidOperationException("The selected native source column is absent."));
     }
 
@@ -842,11 +855,11 @@ public sealed class GraphWriterSourceShapeTests
         ShapeProfile profile,
         IEntityType entity,
         WriterReadBasisContext audit,
-        CancellationToken ct
+        CancellationToken cancellationToken
     )
     {
         await using var context = CreateShape(fixture, profile);
-        await context.Database.OpenConnectionAsync(ct);
+        await context.Database.OpenConnectionAsync(cancellationToken);
         var store = Store(entity);
         var helper = context.GetService<ISqlGenerationHelper>();
 
@@ -856,25 +869,19 @@ public sealed class GraphWriterSourceShapeTests
 
         await using var command = Command(
             context,
-            "SELECT "
-            + Column("Enabled")
-            + ","
-            + Column("Version")
-            + ","
-            + Column("Payload")
-            + " FROM "
-            + helper.DelimitIdentifier(store.Name, store.Schema)
-            + " WHERE "
-            + Column("StorageId")
-            + "=101");
+            $$"""
+            SELECT {{Column("Enabled")}},{{Column("Version")}},{{Column("Payload")}}
+            FROM {{helper.DelimitIdentifier(store.Name, store.Schema)}}
+            WHERE {{Column("StorageId")}}=101
+            """);
 
         audit.RecordNative(command, "reader");
-        await using var reader = await command.ExecuteReaderAsync(ct);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         audit.NativeReaderOpened();
 
         try
         {
-            if (!await reader.ReadAsync(ct))
+            if (!await reader.ReadAsync(cancellationToken))
             {
                 throw new InvalidOperationException("The independent current dependency oracle is absent.");
             }
@@ -899,7 +906,7 @@ public sealed class GraphWriterSourceShapeTests
 
     private static async Task CreateViewsAsync(
         ShapeContext context,
-        CancellationToken ct
+        CancellationToken cancellationToken
     )
     {
         var entity = context.Model.FindEntityType(ViewEntityName("Physical"))!;
@@ -914,16 +921,14 @@ public sealed class GraphWriterSourceShapeTests
         foreach (var algorithm in new[] { "MERGE", "TEMPTABLE", "UNDEFINED" })
         {
             var view = context.Model.FindEntityType(ViewEntityName(algorithm))!;
-            var sql = "CREATE ALGORITHM="
-                + algorithm
-                + " VIEW "
-                + helper.DelimitIdentifier(view.GetViewName()!, view.GetViewSchema())
-                + " AS SELECT "
-                + columns
-                + " FROM "
-                + helper.DelimitIdentifier(table.Name, table.Schema);
+            var sql = $$"""
+                CREATE ALGORITHM={{algorithm}} VIEW
+                {{helper.DelimitIdentifier(view.GetViewName()!, view.GetViewSchema())}} AS
+                SELECT {{columns}}
+                FROM {{helper.DelimitIdentifier(table.Name, table.Schema)}}
+                """;
 
-            await context.Database.ExecuteSqlRawAsync(sql, ct);
+            await context.Database.ExecuteSqlRawAsync(sql, cancellationToken);
         }
     }
 
@@ -931,23 +936,24 @@ public sealed class GraphWriterSourceShapeTests
         ShapeContext context,
         WriterReadBasisContext audit,
         string view,
-        CancellationToken ct
+        CancellationToken cancellationToken
     )
     {
         await using var command = Command(
             context,
-            "SHOW CREATE VIEW "
-            + context
+            $$"""
+            SHOW CREATE VIEW {{context
                 .GetService<ISqlGenerationHelper>()
-                .DelimitIdentifier(view));
+                .DelimitIdentifier(view)}}
+            """);
 
         audit.RecordNative(command, "reader");
-        await using var reader = await command.ExecuteReaderAsync(ct);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         audit.NativeReaderOpened();
 
         try
         {
-            if (!await reader.ReadAsync(ct))
+            if (!await reader.ReadAsync(cancellationToken))
             {
                 throw new InvalidOperationException("The actual stored view definition is absent.");
             }
@@ -975,7 +981,7 @@ public sealed class GraphWriterSourceShapeTests
         string name
     ) => settings
         .Split(',')
-        .Single(setting => setting.StartsWith(name + "=", StringComparison.Ordinal))
+        .Single(setting => setting.StartsWith($$"""{{name}}=""", StringComparison.Ordinal))
         [(name.Length + 1)..];
 
     private static void AssertSession(
@@ -1173,15 +1179,19 @@ public sealed class GraphWriterSourceShapeTests
     )
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, ct);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = fixture.CreateContext();
-        var profile = await WriterReadBasisFixture.OpenOwnedSessionAsync(host, WriterSnapshotProfile.Off, ct);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        var before = await WriterReadBasisFixture.ReadSessionAsync(host, ct);
+        var profile =
+            await WriterReadBasisFixture.OpenOwnedSessionAsync(host, WriterSnapshotProfile.Off, cancellationToken);
+
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        var before = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
         await using var waiter = fixture.CreateContext(tenant: 2);
         await using var audit = fixture.CreateContext();
-        await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, ct);
+        await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, cancellationToken);
         var excluded = new List<WriterReadRow?>();
         using var observation = fixture.Probe.Observe();
 
@@ -1196,15 +1206,15 @@ public sealed class GraphWriterSourceShapeTests
         {
             excluded.Add(
                 await CurrentPrincipal(host, named, 7, id)
-                    .SingleOrDefaultAsync(ct));
+                    .SingleOrDefaultAsync(cancellationToken));
         }
 
         // WHY: Tenant values change only between complete executions, not inside one query.
         host.TenantId = 2;
         var ownTenant = await CurrentPrincipal(host, named, 7, WriterReadBasisFixture.OtherTenantNodeId)
-            .SingleOrDefaultAsync(ct);
+            .SingleOrDefaultAsync(cancellationToken);
 
-        var after = await WriterReadBasisFixture.ReadSessionAsync(host, ct);
+        var after = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
         var protection = await FinishWithProtectionAsync(
             host,
             waiter,
@@ -1214,9 +1224,9 @@ public sealed class GraphWriterSourceShapeTests
             "Payload",
             105,
             true,
-            ct);
+            cancellationToken);
 
-        await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, profile, ct);
+        await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, profile, cancellationToken);
         Evidence(
             "RV10 excluded "
             + (named
@@ -1264,16 +1274,18 @@ public sealed class GraphWriterSourceShapeTests
     )
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, ct);
-        await InitializeShapeAsync(fixture, ShapeProfile.Converted, ct);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
+        await InitializeShapeAsync(fixture, ShapeProfile.Converted, cancellationToken);
         await using var host = CreateShape(fixture, ShapeProfile.Converted);
         await using var audit = fixture.CreateContext();
-        await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, ct);
-        var profile = await OpenShapeSessionAsync(host, audit, null, ct);
-        var facets = await ReadColumnAsync(host, audit, "WriterConvertedNodes", "PublicId", ct);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        var before = await ReadFactsAsync(host, audit, ct);
+        await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, cancellationToken);
+        var profile = await OpenShapeSessionAsync(host, audit, null, cancellationToken);
+        var facets = await ReadColumnAsync(host, audit, "WriterConvertedNodes", "PublicId", cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        var before = await ReadFactsAsync(host, audit, cancellationToken);
         var old = await host
             .Set<ConvertedNode>()
             .AsNoTracking()
@@ -1285,7 +1297,7 @@ public sealed class GraphWriterSourceShapeTests
                 row.Enabled,
                 row.Version,
                 row.Payload))
-            .SingleAsync(ct);
+            .SingleAsync(cancellationToken);
 
         await using (var writer = CreateShape(fixture, ShapeProfile.Converted))
         {
@@ -1296,7 +1308,7 @@ public sealed class GraphWriterSourceShapeTests
                     update => update
                         .SetProperty(row => row.Version, 2)
                         .SetProperty(row => row.Payload, "after"),
-                    ct);
+                    cancellationToken);
         }
 
         await using var waiter = CreateShape(fixture, ShapeProfile.Converted);
@@ -1306,19 +1318,19 @@ public sealed class GraphWriterSourceShapeTests
 
         // Act
         var error = await Record.ExceptionAsync(async () => current = await ConvertedRoot(host, 1, 7)
-            .SingleOrDefaultAsync(ct));
+            .SingleOrDefaultAsync(cancellationToken));
 
         var sibling = await ConvertedRoot(host, 1, 8)
-            .SingleOrDefaultAsync(ct);
+            .SingleOrDefaultAsync(cancellationToken);
 
         var wrongTenant = await ConvertedRoot(host, 2, 7)
-            .SingleOrDefaultAsync(ct);
+            .SingleOrDefaultAsync(cancellationToken);
 
         host.TenantId = 2;
         var ownTenant = await ConvertedRoot(host, 2, 7)
-            .SingleOrDefaultAsync(ct);
+            .SingleOrDefaultAsync(cancellationToken);
 
-        var after = await ReadFactsAsync(host, audit, ct);
+        var after = await ReadFactsAsync(host, audit, cancellationToken);
         var protection = await FinishWithProtectionAsync(
             host,
             waiter,
@@ -1328,9 +1340,9 @@ public sealed class GraphWriterSourceShapeTests
             "Payload",
             101,
             error is null,
-            ct);
+            cancellationToken);
 
-        await RestoreShapeSessionAsync(host, audit, profile, ct);
+        await RestoreShapeSessionAsync(host, audit, profile, cancellationToken);
         Evidence(
             "RV10 converted composite " + facets,
             before,
@@ -1433,15 +1445,17 @@ public sealed class GraphWriterSourceShapeTests
     )
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, ct);
-        await InitializeShapeAsync(fixture, ShapeProfile.Tph, ct);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
+        await InitializeShapeAsync(fixture, ShapeProfile.Tph, cancellationToken);
         await using var host = CreateShape(fixture, ShapeProfile.Tph);
         await using var audit = fixture.CreateContext();
-        await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, ct);
-        var profile = await OpenShapeSessionAsync(host, audit, null, ct);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        var before = await ReadFactsAsync(host, audit, ct);
+        await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, cancellationToken);
+        var profile = await OpenShapeSessionAsync(host, audit, null, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        var before = await ReadFactsAsync(host, audit, cancellationToken);
         var old = await host
             .Set<MemberNode>()
             .AsNoTracking()
@@ -1453,7 +1467,7 @@ public sealed class GraphWriterSourceShapeTests
                 row.Enabled,
                 row.Version,
                 row.MemberNote))
-            .SingleAsync(ct);
+            .SingleAsync(cancellationToken);
 
         await using (var writer = CreateShape(fixture, ShapeProfile.Tph))
         {
@@ -1464,7 +1478,7 @@ public sealed class GraphWriterSourceShapeTests
                     update => update
                         .SetProperty(row => row.Version, 2)
                         .SetProperty(row => row.MemberNote, "member-after"),
-                    ct);
+                    cancellationToken);
         }
 
         await using var waiter = CreateShape(fixture, ShapeProfile.Tph);
@@ -1473,21 +1487,21 @@ public sealed class GraphWriterSourceShapeTests
 
         // Act
         var error = await Record.ExceptionAsync(async () => current = await TphRoot(host, derivedRoot, s_primaryId)
-            .SingleOrDefaultAsync(ct));
+            .SingleOrDefaultAsync(cancellationToken));
 
         var wrongSubtype = await TphRoot(host, derivedRoot, WriterReadBasisFixture.SecondaryNodeId)
-            .SingleOrDefaultAsync(ct);
+            .SingleOrDefaultAsync(cancellationToken);
 
         var disabled = await TphRoot(host, derivedRoot, WriterReadBasisFixture.DisabledNodeId)
-            .SingleOrDefaultAsync(ct);
+            .SingleOrDefaultAsync(cancellationToken);
 
         var deleted = await TphRoot(host, derivedRoot, WriterReadBasisFixture.DeletedNodeId)
-            .SingleOrDefaultAsync(ct);
+            .SingleOrDefaultAsync(cancellationToken);
 
         var wrongTenant = await TphRoot(host, derivedRoot, WriterReadBasisFixture.OtherTenantNodeId)
-            .SingleOrDefaultAsync(ct);
+            .SingleOrDefaultAsync(cancellationToken);
 
-        var after = await ReadFactsAsync(host, audit, ct);
+        var after = await ReadFactsAsync(host, audit, cancellationToken);
         var protection = await FinishWithProtectionAsync(
             host,
             waiter,
@@ -1497,9 +1511,9 @@ public sealed class GraphWriterSourceShapeTests
             "MemberNote",
             101,
             error is null,
-            ct);
+            cancellationToken);
 
-        await RestoreShapeSessionAsync(host, audit, profile, ct);
+        await RestoreShapeSessionAsync(host, audit, profile, cancellationToken);
         Evidence(
             "RV11 TPH "
             + (derivedRoot
@@ -1543,42 +1557,44 @@ public sealed class GraphWriterSourceShapeTests
     )
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var shape = owned
             ? ShapeProfile.Owned
             : ShapeProfile.Split;
 
-        await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, ct);
-        await InitializeShapeAsync(fixture, shape, ct);
+        await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
+        await InitializeShapeAsync(fixture, shape, cancellationToken);
         await using var host = CreateShape(fixture, shape);
         await using var audit = fixture.CreateContext();
-        await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, ct);
-        var profile = await OpenShapeSessionAsync(host, audit, null, ct);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        var before = await ReadFactsAsync(host, audit, ct);
+        await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, cancellationToken);
+        var profile = await OpenShapeSessionAsync(host, audit, null, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        var before = await ReadFactsAsync(host, audit, cancellationToken);
         var old = await SharedProjection(
                 host
                     .Set<SharedOwner>()
                     .AsNoTracking())
-            .SingleAsync(ct);
+            .SingleAsync(cancellationToken);
 
         await using (var writer = CreateShape(fixture, shape))
         {
             var row = await writer
                 .Set<SharedOwner>()
                 .Include(value => value.Detail)
-                .SingleAsync(ct);
+                .SingleAsync(cancellationToken);
 
             row.Detail.Enabled = enabledAfter;
             row.Detail.Version = 2;
             row.Detail.Payload = "detail-after";
-            await writer.SaveChangesAsync(ct);
+            await writer.SaveChangesAsync(cancellationToken);
         }
 
         var detail = host.Model.FindEntityType(typeof(SharedOwner))!
             .FindNavigation(nameof(SharedOwner.Detail))!.TargetEntityType;
 
-        var oracle = await ReadDetailOracleAsync(fixture, shape, detail, audit, ct);
+        var oracle = await ReadDetailOracleAsync(fixture, shape, detail, audit, cancellationToken);
         await using var waiter = CreateShape(fixture, shape);
         ShapeRead? current = null;
         ShapeRead? admitted = null;
@@ -1595,17 +1611,17 @@ public sealed class GraphWriterSourceShapeTests
                 s_primaryId);
 
             admitted = await SharedProjection(source.Where(row => row.Detail.Enabled))
-                .SingleOrDefaultAsync(ct);
+                .SingleOrDefaultAsync(cancellationToken);
 
             // WHY: The unchanged-enabled case uses only its admitted query before the protection probe.
             // The disabled case separately diagnoses data; that read's lock is not attributed to rejection alone.
             current = enabledAfter
                 ? admitted
                 : await SharedProjection(source)
-                    .SingleOrDefaultAsync(ct);
+                    .SingleOrDefaultAsync(cancellationToken);
         });
 
-        var after = await ReadFactsAsync(host, audit, ct);
+        var after = await ReadFactsAsync(host, audit, cancellationToken);
         var protection = await FinishWithProtectionAsync(
             host,
             waiter,
@@ -1615,9 +1631,9 @@ public sealed class GraphWriterSourceShapeTests
             "Payload",
             101,
             error is null,
-            ct);
+            cancellationToken);
 
-        await RestoreShapeSessionAsync(host, audit, profile, ct);
+        await RestoreShapeSessionAsync(host, audit, profile, cancellationToken);
         Evidence(
             "RV11 unqualified current-read candidate " + shape + "/enabledAfter=" + enabledAfter,
             before,
@@ -1672,8 +1688,8 @@ public sealed class GraphWriterSourceShapeTests
     )
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, ct);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = CreateShape(
             fixture,
             strategy == "TPT"
@@ -1682,14 +1698,19 @@ public sealed class GraphWriterSourceShapeTests
 
         var root = host.Model.FindEntityType(typeof(HierarchyNode))!;
         var derived = host.Model.FindEntityType(typeof(MemberNode))!;
-        const string sql = "SELECT `StorageId`, `GraphId`, `PublicId`, `TenantId`, `Enabled`, `Deleted`, "
-            + "`Version`, `Payload`, `MemberNote` FROM `WriterHierarchyMembers`";
+        const string sql = """
+            SELECT `StorageId`, `GraphId`, `PublicId`, `TenantId`, `Enabled`, `Deleted`, `Version`, `Payload`,
+            `MemberNote`
+            FROM `WriterHierarchyMembers`
+            """;
 
         using var observation = fixture.Probe.Observe();
 
         // Act
         var rootError = Record.Exception(() =>
         {
+            // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             _ = host
                 .Set<HierarchyNode>()
                 .FromSqlRaw(sql);
@@ -1697,6 +1718,8 @@ public sealed class GraphWriterSourceShapeTests
 
         var derivedError = Record.Exception(() =>
         {
+            // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             _ = host
                 .Set<MemberNode>()
                 .FromSqlRaw(sql);
@@ -1730,35 +1753,37 @@ public sealed class GraphWriterSourceShapeTests
     )
     {
         // Arrange
-        var ct = TestContext.Current.CancellationToken;
-        await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, ct);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = CreateShape(fixture, ShapeProfile.Views);
         await using var audit = fixture.CreateContext();
-        await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, ct);
-        await CreateViewsAsync(host, ct);
+        await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, cancellationToken);
+        await CreateViewsAsync(host, cancellationToken);
         var profile = await OpenShapeSessionAsync(
             host,
             audit,
             disableDerivedMerge
                 ? false
                 : null,
-            ct);
+            cancellationToken);
 
         var name = ViewEntityName(algorithm);
         var entity = host.Model.FindEntityType(name)!;
         var actualAlgorithm = algorithm == "Physical"
             ? "Physical"
-            : await ReadViewAlgorithmAsync(host, audit, entity.GetViewName()!, ct);
+            : await ReadViewAlgorithmAsync(host, audit, entity.GetViewName()!, cancellationToken);
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        await WriteSentinelAsync(host, ct);
-        var before = await ReadFactsAsync(host, audit, ct);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        await WriteSentinelAsync(host, cancellationToken);
+        var before = await ReadFactsAsync(host, audit, cancellationToken);
         var old = await ViewProjection(
                 host
                     .Set<ViewRow>(name)
                     .AsNoTracking()
                     .Where(row => row.GraphId == 7 && row.PublicId == s_primaryId && row.Enabled))
-            .SingleAsync(ct);
+            .SingleAsync(cancellationToken);
 
         await using (var writer = fixture.CreateContext())
         {
@@ -1769,10 +1794,10 @@ public sealed class GraphWriterSourceShapeTests
                     update => update
                         .SetProperty(row => row.Version, 2)
                         .SetProperty(row => row.Payload, "after"),
-                    ct);
+                    cancellationToken);
         }
 
-        var oracle = await fixture.ReadFreshNodeAsync(7, s_primaryId, ct);
+        var oracle = await fixture.ReadFreshNodeAsync(7, s_primaryId, cancellationToken);
         await using var waiter = fixture.CreateContext();
         ShapeRead? current = null;
         using var observation = fixture.Probe.Observe();
@@ -1781,11 +1806,11 @@ public sealed class GraphWriterSourceShapeTests
         var error = await Record.ExceptionAsync(async () => current = await ViewProjection(
                 Locked(host.Set<ViewRow>(name), host, entity, 7, s_primaryId)
                     .Where(row => row.Enabled))
-            .SingleOrDefaultAsync(ct));
+            .SingleOrDefaultAsync(cancellationToken));
 
-        var after = await ReadFactsAsync(host, audit, ct);
-        var ownSentinel = await ReadSentinelAsync(host, audit, ct);
-        var externalSentinel = await fixture.ReadFreshSentinelAsync(1, ct);
+        var after = await ReadFactsAsync(host, audit, cancellationToken);
+        var ownSentinel = await ReadSentinelAsync(host, audit, cancellationToken);
+        var externalSentinel = await fixture.ReadFreshSentinelAsync(1, cancellationToken);
         var protection = await FinishWithProtectionAsync(
             host,
             waiter,
@@ -1795,9 +1820,9 @@ public sealed class GraphWriterSourceShapeTests
             "Payload",
             101,
             error is null,
-            ct);
+            cancellationToken);
 
-        await RestoreShapeSessionAsync(host, audit, profile, ct);
+        await RestoreShapeSessionAsync(host, audit, profile, cancellationToken);
         Evidence(
             "RV12 "
             + (algorithm == "TEMPTABLE"

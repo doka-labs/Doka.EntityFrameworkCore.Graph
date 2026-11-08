@@ -21,24 +21,26 @@ public sealed class ProviderOwnedServerPolicyTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var context = database.CreateContext();
-        await context.Database.OpenConnectionAsync(token);
+        await context.Database.OpenConnectionAsync(cancellationToken);
         await using var command = context
             .Database
             .GetDbConnection()
             .CreateCommand();
 
         command.CommandTimeout = 0;
-        command.CommandText = "SELECT current_setting('shared_buffers'), current_setting('work_mem'), "
-            + "current_setting('temp_buffers'), current_setting('maintenance_work_mem'), "
-            + "current_setting('max_connections'), current_setting('statement_timeout'), "
-            + "current_setting('lock_timeout'), current_setting('idle_in_transaction_session_timeout')";
+        command.CommandText = """
+        SELECT current_setting('shared_buffers'), current_setting('work_mem'),
+        current_setting('temp_buffers'), current_setting('maintenance_work_mem'),
+        current_setting('max_connections'), current_setting('statement_timeout'),
+        current_setting('lock_timeout'), current_setting('idle_in_transaction_session_timeout')
+        """;
 
         // Act
-        await using var reader = await command.ExecuteReaderAsync(token);
-        var present = await reader.ReadAsync(token);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        var present = await reader.ReadAsync(cancellationToken);
 
         // Assert
         Assert.True(present);

@@ -19,8 +19,13 @@ public sealed class GraphPrivateProofStorageFootprintTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var shape in new[] { "empty", "unexpected-check", "unexpected-fk", "missing-column" })
                 {
                     result.Add(target.Alias, shape);
@@ -71,22 +76,17 @@ public sealed class GraphPrivateProofStorageFootprintTests
         {
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "ALTER TABLE "
-                + table
-                + " ADD CONSTRAINT `UnexpectedPrivateCheck` CHECK ("
-                + column
-                + ">=0)",
+                $$"""ALTER TABLE {{table}} ADD CONSTRAINT `UnexpectedPrivateCheck` CHECK ({{column}}>=0)""",
                 cancellationToken);
         }
         else if (shape is "unexpected-fk")
         {
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "ALTER TABLE "
-                + table
-                + " ADD CONSTRAINT `UnexpectedPrivateOwner` FOREIGN KEY ("
-                + column
-                + ") REFERENCES `EmptyScopeOwners` (`Id`)",
+                $$"""
+                ALTER TABLE {{table}} ADD CONSTRAINT `UnexpectedPrivateOwner` FOREIGN KEY ({{column}})
+                REFERENCES `EmptyScopeOwners` (`Id`)
+                """,
                 cancellationToken);
         }
         else if (shape is "missing-column")
@@ -94,10 +94,7 @@ public sealed class GraphPrivateProofStorageFootprintTests
             var version = binding.Components.Single(property => property.Name == "PrivateVersion");
             await MaintenanceFixture.ExecuteAsync(
                 context,
-                "ALTER TABLE "
-                + table
-                + " DROP COLUMN "
-                + helper.DelimitIdentifier(version.GetColumnName(store)!),
+                $$"""ALTER TABLE {{table}} DROP COLUMN {{helper.DelimitIdentifier(version.GetColumnName(store)!)}}""",
                 cancellationToken);
         }
 

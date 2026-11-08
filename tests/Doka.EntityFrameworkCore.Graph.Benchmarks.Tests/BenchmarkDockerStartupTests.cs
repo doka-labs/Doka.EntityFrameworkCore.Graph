@@ -25,7 +25,7 @@ public sealed class BenchmarkDockerStartupTests
     public async Task EmptyChildSelectionCannotPassAsAStartup()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
@@ -35,7 +35,7 @@ public sealed class BenchmarkDockerStartupTests
                 "MissingStartupProbe",
                 false,
                 static _ => throw new InvalidOperationException("No startup should be selected."),
-                token);
+                cancellationToken);
         });
 
         // Assert
@@ -68,25 +68,23 @@ public sealed class BenchmarkDockerStartupTests
     /// <summary>The native benchmark branch configures the first real cached client in a fresh process.</summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public Task NativeBenchmarkStartupUsesTheUnlimitedClient() =>
-        CheckAsync(
-            "mariadb123",
-            nameof(NativeBenchmarkStartupUsesTheUnlimitedClient),
-            TestContext.Current.CancellationToken);
+    public Task NativeBenchmarkStartupUsesTheUnlimitedClient() => CheckAsync(
+        "mariadb123",
+        nameof(NativeBenchmarkStartupUsesTheUnlimitedClient),
+        TestContext.Current.CancellationToken);
 
     /// <summary>The independent PostgreSQL benchmark branch cannot rely on an earlier native startup.</summary>
     [Fact(Explicit = true, DisableParallelization = true)]
     [Trait("Lane", "ContainerStartup")]
-    public Task PostgresBenchmarkStartupUsesTheUnlimitedClient() =>
-        CheckAsync(
-            "postgres18",
-            nameof(PostgresBenchmarkStartupUsesTheUnlimitedClient),
-            TestContext.Current.CancellationToken);
+    public Task PostgresBenchmarkStartupUsesTheUnlimitedClient() => CheckAsync(
+        "postgres18",
+        nameof(PostgresBenchmarkStartupUsesTheUnlimitedClient),
+        TestContext.Current.CancellationToken);
 
     private static async Task CheckAsync(
         string engine,
         string methodName,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         // Arrange
@@ -99,11 +97,12 @@ public sealed class BenchmarkDockerStartupTests
             typeof(BenchmarkDockerStartupTests),
             methodName,
             false,
-            async current =>
+            async currentCancellationToken =>
             {
-                await using var database = await GraphBenchmarkDatabase.OpenAsync(engine, Configure, current);
+                await using var database =
+                    await GraphBenchmarkDatabase.OpenAsync(engine, Configure, currentCancellationToken);
             },
-            token);
+            cancellationToken);
 
         // Assert
         Assert.True(result.ExitCode == 0, result.Output);

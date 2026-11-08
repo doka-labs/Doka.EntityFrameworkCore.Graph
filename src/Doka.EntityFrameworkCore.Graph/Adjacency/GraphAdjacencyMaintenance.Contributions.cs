@@ -26,12 +26,12 @@ internal interface IGraphAdjacencyContributionRows
 
     ValueTask<bool> ReadOwnerAsync(
         GraphAdjacencyOriginalReferences references,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     ValueTask<GraphAdjacencyContributionEvidence> ReadOrientationsAsync(
         GraphAdjacencyOriginalReferences references,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 }
 
@@ -142,21 +142,14 @@ internal static partial class GraphAdjacencyMaintenance
     internal static GraphAdjacencyContributionEvidence RequireContribution(
         GraphAdjacencyContributionEvidence evidence,
         int expected
-    )
-    {
-        if (!IsCompleteContribution(evidence, expected))
-        {
-            throw ContributionFailure("A retained original is missing its complete native owner/orientation relation.");
-        }
-
-        return evidence;
-    }
+    ) => IsCompleteContribution(evidence, expected)
+        ? evidence
+        : throw ContributionFailure("A retained original is missing its complete native owner/orientation relation.");
 
     internal static bool IsCompleteContribution(
         GraphAdjacencyContributionEvidence evidence,
         int expected
-    ) =>
-        expected is 1 or 2
+    ) => expected is 1 or 2
         && evidence.Owner
         && evidence.Count == expected
         && evidence.Orientations == (1U << expected) - 1;
@@ -164,19 +157,19 @@ internal static partial class GraphAdjacencyMaintenance
     internal static async ValueTask<GraphAdjacencyContributionEvidence> ReadContributionAsync<TRows>(
         TRows rows,
         GraphAdjacencyOriginalReferences references,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TRows : struct, IGraphAdjacencyContributionRows
     {
         if (!await rows
-            .ReadOwnerAsync(references, token)
+            .ReadOwnerAsync(references, cancellationToken)
             .ConfigureAwait(false))
         {
             throw ContributionFailure("Validated adjacency coverage is missing its complete actual original witness.");
         }
 
         var evidence = await rows
-            .ReadOrientationsAsync(references, token)
+            .ReadOrientationsAsync(references, cancellationToken)
             .ConfigureAwait(false);
 
         return RequireContribution(evidence with { Owner = true }, rows.OrientationCount);
@@ -215,6 +208,5 @@ internal static partial class GraphAdjacencyMaintenance
 
     private static GraphMutationRejectedException ContributionFailure(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

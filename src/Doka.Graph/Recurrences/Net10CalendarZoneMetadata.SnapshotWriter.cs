@@ -44,13 +44,13 @@ internal static partial class Net10CalendarZoneMetadata
         }
 
         /// <inheritdoc />
-        public override WriteState WriteState => _closed
-            ? WriteState.Closed
-            : _attribute is not AttributeKind.None
-                ? WriteState.Attribute
-                : _depth is 0
-                    ? WriteState.Start
-                    : WriteState.Content;
+        public override WriteState WriteState => true switch
+        {
+            _ when _closed => WriteState.Closed,
+            _ when _attribute is not AttributeKind.None => WriteState.Attribute,
+            _ when _depth is 0 => WriteState.Start,
+            _ => WriteState.Content,
+        };
 
         /// <summary>Publishes completed descriptors with their explicitly frozen native clock authority.</summary>
         internal CalendarZoneSnapshot Complete(
@@ -253,7 +253,9 @@ internal static partial class Net10CalendarZoneMetadata
                 case AttributeKind.Nil:
                     frame.Nil = ReadBoolean(value);
                     break;
+                case AttributeKind.None:
                 default:
+                    // WHY: An attribute must be opened before any value can be committed to its frame.
                     throw SchemaFailure();
             }
 
@@ -495,9 +497,28 @@ internal static partial class Net10CalendarZoneMetadata
                     }
 
                     break;
-                default:
+                case Node.Id:
+                case Node.DisplayName:
+                case Node.StandardName:
+                case Node.DaylightName:
+                case Node.Basis:
+                case Node.SupportsDaylight:
+                case Node.DateStart:
+                case Node.DateEnd:
+                case Node.DaylightDelta:
+                case Node.BaseDelta:
+                case Node.NoTransitions:
+                case Node.TimeOfDay:
+                case Node.Month:
+                case Node.Week:
+                case Node.Day:
+                case Node.Weekday:
+                case Node.Fixed:
+                    // WHY: Only declared scalar members delegate to value decoding; containers finish above.
                     ReadScalar(frame);
                     break;
+                default:
+                    throw SchemaFailure();
             }
 
             _bindings.RemoveRange(frame.BindingCount, _bindings.Count - frame.BindingCount);
@@ -520,17 +541,19 @@ internal static partial class Net10CalendarZoneMetadata
                 return;
             }
 
-            if (frame.Nil
-                && frame.Kind is not (Node.Rules or Node.DisplayName or Node.StandardName or Node.DaylightName))
+            if (frame is
+                {
+                    Nil: true, Kind: not (Node.Rules or Node.DisplayName or Node.StandardName or Node.DaylightName),
+                })
             {
                 throw SchemaFailure();
             }
 
             // WHY: The qualified ISerializable route supplies exact runtime type metadata for every non-null member.
             // Root and statically typed array items have no type override, reference identity or size attributes.
-            if ((frame.Nil && frame.Type is not null)
+            if (frame is { Nil: true, Type: not null }
                 || (frame.Kind is Node.Root or Node.Rule && frame.Type is not null)
-                || (!frame.Nil && frame.Kind is not (Node.Root or Node.Rule) && frame.Type is null))
+                || frame is { Nil: false, Kind: not (Node.Root or Node.Rule), Type: null })
             {
                 throw SchemaFailure();
             }
@@ -639,7 +662,13 @@ internal static partial class Net10CalendarZoneMetadata
                     case Node.Fixed:
                         _transition.Fixed = ReadBoolean(value);
                         break;
+                    case Node.Root:
+                    case Node.Rule:
+                    case Node.Rules:
+                    case Node.TransitionStart:
+                    case Node.TransitionEnd:
                     default:
+                        // WHY: Container frames finish in EndElement and cannot be decoded as scalar values.
                         throw SchemaFailure();
                 }
             }
@@ -652,7 +681,7 @@ internal static partial class Net10CalendarZoneMetadata
         private void AddRule()
         {
             if (_rule.DateStart > _rule.DateEnd
-                || (_rules.Count is not 0 && _rule.DateStart <= _rules[_rules.Count - 1].DateEnd)
+                || (_rules.Count is not 0 && _rule.DateStart <= _rules[^1].DateEnd)
                 || _rule.Daylight < -23 * TimeSpan.TicksPerHour
                 || _rule.Daylight > 14 * TimeSpan.TicksPerHour
                 || _rule.Daylight % TimeSpan.TicksPerMinute is not 0

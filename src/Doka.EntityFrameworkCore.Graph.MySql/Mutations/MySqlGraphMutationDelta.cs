@@ -84,7 +84,7 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
         GraphMutationBinding<TGraphKey> binding,
         MySqlGraphMutationScope scope,
         MySqlGraphWriteProtection protection,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var capture = new MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey>(request, binding, scope, protection);
@@ -101,7 +101,7 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
                         GraphMutationOldView.Facts(capture._selection, steps: false),
                         scope,
                         protection,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 capture._oldSteps = await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
@@ -109,13 +109,13 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
                         GraphMutationOldView.Facts(capture._selection, steps: true),
                         scope,
                         protection,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
             }
             else
             {
                 capture._initial = await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
-                    .CaptureAsync(capture._selection, scope, protection, token)
+                    .CaptureAsync(capture._selection, scope, protection, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -135,7 +135,7 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
     internal async ValueTask<GraphReachabilityDelta<TGraphKey, TNodeKey>> FinishAsync(
         Action<CancellationToken> validate,
         GraphEffectLifetime lifetime,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (_finished)
@@ -143,7 +143,7 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
             throw new InvalidOperationException("An exact delta captures one initial and one final relation.");
         }
 
-        _scope.Validate(token);
+        _scope.Validate(cancellationToken);
         using var query = _queryExecution?.Activate();
 
         if (_initial is null
@@ -156,7 +156,7 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
                     _scope,
                     nodes,
                     steps,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             _oldNodes = null;
@@ -178,18 +178,18 @@ internal sealed class MySqlGraphMutationDelta<TGraphKey, TNodeKey, TEdgeKey> : I
         _finished = true;
         _final = _scope.Ended is { } ended
             ? await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
-                .CaptureEmptyAsync(_selection, _scope, _protection, ended, token)
+                .CaptureEmptyAsync(_selection, _scope, _protection, ended, cancellationToken)
                 .ConfigureAwait(false)
             : await MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
-                .CaptureAsync(_selection, _scope, _protection, token)
+                .CaptureAsync(_selection, _scope, _protection, cancellationToken)
                 .ConfigureAwait(false);
 
         var validateQuery = _queryExecution is null
             ? validate
-            : current =>
+            : currentCancellationToken =>
             {
-                validate(current);
-                _queryExecution.Checkpoint(current);
+                validate(currentCancellationToken);
+                _queryExecution.Checkpoint(currentCancellationToken);
             };
 
         return new GraphReachabilityDelta<TGraphKey, TNodeKey>(

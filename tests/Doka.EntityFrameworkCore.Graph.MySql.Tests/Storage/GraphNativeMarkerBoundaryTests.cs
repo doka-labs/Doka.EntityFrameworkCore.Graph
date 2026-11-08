@@ -22,6 +22,8 @@ public sealed class GraphNativeMarkerBoundaryTests
             var cases = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, false);
@@ -40,6 +42,8 @@ public sealed class GraphNativeMarkerBoundaryTests
             var cases = new TheoryData<string, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 foreach (var mode in new[]
@@ -996,8 +1000,7 @@ public sealed class GraphNativeMarkerBoundaryTests
 
         public override Task<bool> NextResultAsync(
             CancellationToken cancellationToken
-        ) =>
-            _inner.NextResultAsync(cancellationToken);
+        ) => _inner.NextResultAsync(cancellationToken);
 
         public override bool GetBoolean(
             int ordinal
@@ -1013,8 +1016,7 @@ public sealed class GraphNativeMarkerBoundaryTests
             byte[]? buffer,
             int bufferOffset,
             int length
-        ) =>
-            _inner.GetBytes(ordinal, offset, buffer, bufferOffset, length);
+        ) => _inner.GetBytes(ordinal, offset, buffer, bufferOffset, length);
 
         public override char GetChar(
             int ordinal
@@ -1026,8 +1028,7 @@ public sealed class GraphNativeMarkerBoundaryTests
             char[]? buffer,
             int bufferOffset,
             int length
-        ) =>
-            _inner.GetChars(ordinal, offset, buffer, bufferOffset, length);
+        ) => _inner.GetChars(ordinal, offset, buffer, bufferOffset, length);
 
         public override string GetDataTypeName(
             int ordinal
@@ -1093,8 +1094,7 @@ public sealed class GraphNativeMarkerBoundaryTests
             int ordinal
         ) => _inner.IsDBNull(ordinal);
 
-        public override IEnumerator GetEnumerator() =>
-            ((IEnumerable)_inner).GetEnumerator();
+        public override IEnumerator GetEnumerator() => ((IEnumerable)_inner).GetEnumerator();
 
         public override async ValueTask DisposeAsync()
         {

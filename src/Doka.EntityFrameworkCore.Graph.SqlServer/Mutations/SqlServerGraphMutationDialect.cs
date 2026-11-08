@@ -26,8 +26,11 @@ internal sealed partial class SqlServerGraphMutationDialect : GraphRelationalMut
             throw Incompatible();
         }
 
-        const string sql = "SELECT XACT_STATE(), @@TRANCOUNT, transaction_isolation_level "
-            + "FROM sys.dm_exec_sessions WHERE session_id = @@SPID";
+        const string sql = """
+            SELECT XACT_STATE(), @@TRANCOUNT, transaction_isolation_level
+            FROM sys.dm_exec_sessions
+            WHERE session_id = @@SPID
+            """;
 
         await using var command = lease.CreateCommand(sql, cancellationToken);
         await using var reader = await command
@@ -77,10 +80,10 @@ internal sealed partial class SqlServerGraphMutationDialect : GraphRelationalMut
 
         // WHY: SERIALIZABLE plus native update/range locks covers absent physical coordinates.
         // A source without local scope columns uses its complete table; it never guesses a join inverse.
-        command.CommandText = "SELECT 1 FROM "
-            + table.Address
-            + " WITH (UPDLOCK, HOLDLOCK) WHERE "
-            + table.Match(command, values);
+        command.CommandText = $$"""
+            SELECT 1 FROM {{table.Address}} WITH (UPDLOCK, HOLDLOCK)
+            WHERE {{table.Match(command, values)}}
+            """;
 
         await GraphRelationalMutationProtection
             .DrainAsync(command, lease, cancellationToken)
@@ -89,11 +92,11 @@ internal sealed partial class SqlServerGraphMutationDialect : GraphRelationalMut
 
     internal override string SavepointSql(
         string marker
-    ) => "SAVE TRANSACTION " + marker;
+    ) => $$"""SAVE TRANSACTION {{marker}}""";
 
     internal override string RollbackSql(
         string marker
-    ) => "ROLLBACK TRANSACTION " + marker;
+    ) => $$"""ROLLBACK TRANSACTION {{marker}}""";
 
     internal override string? ReleaseSql(
         string marker
@@ -109,57 +112,49 @@ internal sealed partial class SqlServerGraphMutationDialect : GraphRelationalMut
         var output = string.Join(", ", returning.Select(value => value.Column));
         var declaration = string.Join(
             ", ",
-            returning.Select(value => value.Column
-                + " "
-                + OutputType(value.StoreType)
-                + " NULL"));
+            returning.Select(value => $$"""{{value.Column}} {{OutputType(value.StoreType)}} NULL"""));
 
-        var inserted = string.Join(", ", returning.Select(value => "INSERTED." + value.Column));
+        var inserted = string.Join(", ", returning.Select(value => $$"""INSERTED.{{value.Column}}"""));
 
         // WHY: OUTPUT INTO also supports tables with enabled triggers; direct OUTPUT does not.
         // Exact native locator reinspection remains the common store's responsibility.
-        return "DECLARE @dg_output TABLE ("
-            + declaration
-            + "); INSERT INTO "
-            + table
-            + (columns.Count == 0
-                ? string.Empty
-                : " (" + string.Join(", ", columns) + ")")
-            + " OUTPUT "
-            + inserted
-            + " INTO @dg_output ("
-            + output
-            + ") "
-            + (columns.Count == 0
-                ? "DEFAULT VALUES"
-                : "VALUES (" + string.Join(", ", slots) + ")")
-            + "; SELECT "
-            + output
-            + " FROM @dg_output";
+        return $$"""
+            DECLARE @dg_output TABLE ({{declaration}}); INSERT INTO {{table}}{{
+                (columns.Count == 0
+                    ? string.Empty
+                    : $$""" ({{string.Join(", ", columns)}})""")
+            }}
+            OUTPUT {{inserted}} INTO @dg_output ({{output}}) {{
+                (columns.Count == 0
+                    ? "DEFAULT VALUES"
+                    : $$"""VALUES ({{string.Join(", ", slots)}})""")
+            }}; SELECT {{output}}
+            FROM @dg_output
+            """;
     }
 
     internal override string UpdateCountSql(
         string table,
         string assignments,
         string predicate
-    ) =>
-        "DECLARE @dg_changed TABLE (N int); UPDATE "
-        + table
-        + " SET "
-        + assignments
-        + " OUTPUT 1 INTO @dg_changed WHERE "
-        + predicate
-        + "; SELECT COUNT_BIG(*) FROM @dg_changed";
+    ) => $$"""
+        DECLARE @dg_changed TABLE (N int); UPDATE {{table}}
+        SET {{assignments}}
+        OUTPUT 1 INTO @dg_changed
+        WHERE {{predicate}}; SELECT COUNT_BIG(*)
+        FROM @dg_changed
+        """;
 
     internal override string DeleteCountSql(
         string table,
         string predicate
-    ) =>
-        "DECLARE @dg_changed TABLE (N int); DELETE FROM "
-        + table
-        + " OUTPUT 1 INTO @dg_changed WHERE "
-        + predicate
-        + "; SELECT COUNT_BIG(*) FROM @dg_changed";
+    ) => $$"""
+        DECLARE @dg_changed TABLE (N int); DELETE
+        FROM {{table}}
+        OUTPUT 1 INTO @dg_changed
+        WHERE {{predicate}}; SELECT COUNT_BIG(*)
+        FROM @dg_changed
+        """;
 
     internal override async ValueTask<bool> IsTransactionActiveAsync(
         GraphRelationalSessionLease lease,

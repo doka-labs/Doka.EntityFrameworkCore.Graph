@@ -44,7 +44,7 @@ internal sealed class GraphConnectionExistential<TGraphKey, TNodeKey, TEdgeKey>
             node,
             nameof(GraphConnectionPair<TGraphKey, TNodeKey>.Target));
 
-        var body = rewrite.Visit(predicate.Body)!;
+        var body = rewrite.Visit(predicate.Body);
 
         if (rewrite.Unqualified)
         {

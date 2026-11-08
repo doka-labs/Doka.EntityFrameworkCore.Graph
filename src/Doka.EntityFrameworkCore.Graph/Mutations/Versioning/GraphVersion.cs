@@ -54,14 +54,13 @@ internal sealed class GraphVersionState
 
     private static ReadOnlyCollection<GraphVersionField> Copy(
         IReadOnlyList<GraphVersionField> values
-    ) =>
-        Array.AsReadOnly(
-            values
-                .Select(value => value with
-                {
-                    Value = GraphScalarValueCodec.Clone(value.Value),
-                })
-                .ToArray());
+    ) => Array.AsReadOnly(
+        values
+            .Select(value => value with
+            {
+                Value = GraphScalarValueCodec.Clone(value.Value),
+            })
+            .ToArray());
 
     private static GraphVersionProof CopyProof(
         GraphVersionProof proof
@@ -186,7 +185,7 @@ public sealed class GraphInstanceVersion<TGraphKey>
     public byte[] Export() => GraphVersionTransport.Export(State);
 }
 
-/// <summary>Shares one provider registration for role-specific current proof reads.</summary>
+/// <summary>Shares one provider registration for role-specific current proofreads.</summary>
 internal interface IGraphVersionExecutor
 {
     GraphVersionIdentityValues<TGraphKey, TNodeKey, TEdgeKey> BindVersionIdentity<TGraphKey, TNodeKey, TEdgeKey>(
@@ -263,8 +262,7 @@ internal static class GraphVersionOperations
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        (binding.ResolveExecutor() as IGraphVersionExecutor
+        where TEdgeKey : notnull => (binding.ResolveExecutor() as IGraphVersionExecutor
             ?? throw new GraphQueryException(
                 GraphQueryFailureReason.MissingExecutor,
                 "The selected provider does not bind transported canonical version identities."))
@@ -311,12 +309,12 @@ internal static class GraphVersionOperations
             GraphTelemetryOperation.Version,
             binding.Descriptor.ProviderName,
             (Executor: executor, Binding: binding, Role: role, Key: key),
-            static (state, operationToken) =>
+            static (state, operationCancellationToken) =>
                 state.Executor.ReadVersionAsync<TGraphKey, TNodeKey, TEdgeKey>(
                     state.Binding,
                     state.Role,
                     state.Key,
-                    operationToken),
+                    operationCancellationToken),
             null,
             cancellationToken);
     }

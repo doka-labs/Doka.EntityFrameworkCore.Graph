@@ -76,8 +76,13 @@ internal abstract class GraphRelationalWorksetModelPolicy : IConventionSetPlugin
             var model = modelBuilder.Metadata;
             var definitions = GraphModelCompiler.Bind(model, GraphDeclarationStore.Get((IMutableModel)model));
 
-            foreach (var definition in definitions)
+            // WHY: Use indexed traversal of the definition list to qualify workset addresses in their bound definition
+            // and source order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var definitionIndex = 0; definitionIndex < definitions.Count; definitionIndex++)
             {
+                var definition = definitions[definitionIndex];
+
                 GraphWorksetModelConvention.ApplyAddresses(model, definition, _mappings);
                 var prefix = GraphWorksetDescriptor.Name(definition.Identity) + ":";
 
@@ -96,8 +101,13 @@ internal abstract class GraphRelationalWorksetModelPolicy : IConventionSetPlugin
                     }
                 }
 
-                foreach (var source in definition.Sources)
+                // WHY: Use indexed traversal of the source list to qualify workset addresses in their bound definition
+                // and source order.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var sourceIndex = 0; sourceIndex < definition.Sources.Count; sourceIndex++)
                 {
+                    var source = definition.Sources[sourceIndex];
+
                     if (StoreObjectIdentifier.Create(source.EntityType, StoreObjectType.Table) is not { } table)
                     {
                         continue;
@@ -145,15 +155,20 @@ internal abstract class GraphRelationalWorksetModelPolicy : IConventionSetPlugin
                 return;
             }
 
-            foreach (var field in fields)
+            // WHY: Use indexed traversal of the field list to copy native collations in the selected address-field
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var fieldIndex = 0; fieldIndex < fields.Count; fieldIndex++)
             {
-                var property = destination.FindProperty(field.Alias)
+                var (origin, alias) = fields[fieldIndex];
+
+                var property = destination.FindProperty(alias)
                     ?? throw new GraphMappingException(
                         GraphMappingFailureReason.NativeFacetUnsupported,
                         "A native workspace lost its actual source coordinate.");
 
                 var facts = _policy
-                    .CaptureProperty(source.EntityType, field.Origin)
+                    .CaptureProperty(source.EntityType, origin)
                     .Single(fact =>
                         fact.TableName == table.Name && fact.Schema == table.Schema);
 

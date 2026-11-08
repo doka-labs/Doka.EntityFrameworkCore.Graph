@@ -291,27 +291,25 @@ internal sealed partial class MySqlGraphWriteProtection
                 .ConfigureAwait(false);
 
             var parameters = new List<MySqlGraphParameter>();
-            var sql = "SELECT "
-                + Column(table, table.Property("Generation"))
-                + ", "
-                + Column(table, table.Property("ShapeFormat"))
-                + ", "
-                + Column(table, table.Property("ShapeDigest"))
-                + ", "
-                + Column(table, table.Property("CoverageValidated"))
-                + ", OCTET_LENGTH("
-                + Column(table, table.Property("ShapeDocument"))
-                + "), "
-                + Column(table, table.Property("ShapeDocument"))
-                + " FROM "
-                + Address(table)
-                + " FORCE INDEX ("
-                + _owner.Quote("PRIMARY")
-                + ") WHERE "
-                + Match(table, scope, parameters)
-                + " ORDER BY "
-                + Column(table, table.Property("Generation"))
-                + " LOCK IN SHARE MODE";
+            var sql = $$"""
+                SELECT {{
+                    Column(table, table.Property("Generation"))
+                }}, {{
+                    Column(table, table.Property("ShapeFormat"))
+                }}, {{
+                    Column(table, table.Property("ShapeDigest"))
+                }}, {{
+                    Column(table, table.Property("CoverageValidated"))
+                }}, OCTET_LENGTH({{
+                    Column(table, table.Property("ShapeDocument"))
+                }}), {{
+                    Column(table, table.Property("ShapeDocument"))
+                }} FROM {{Address(table)}}
+                 FORCE INDEX ({{_owner.Quote("PRIMARY")}}) WHERE {{Match(table, scope, parameters)}} ORDER BY
+                 {{
+                     Column(table, table.Property("Generation"))
+                 }} LOCK IN SHARE MODE
+                """;
 
             var shape = _owner.Shape;
             var buffer = new byte[1024];
@@ -487,8 +485,12 @@ internal sealed partial class MySqlGraphWriteProtection
 
             GraphAdjacencyMaintenance.RequireGenerationCounter(generation, ulong.MaxValue);
 
-            foreach (var retained in _generations)
+            // WHY: Check the candidate allocation against every retained generation before writing the new target.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var generationIndex = 0; generationIndex < _generations.Count; generationIndex++)
             {
+                var retained = _generations[generationIndex];
+
                 GraphAdjacencyMaintenance.RequireAllocationAfterRetained(retained, generation);
             }
 
@@ -514,7 +516,10 @@ internal sealed partial class MySqlGraphWriteProtection
             var set = Assign(header, assignments, parameters);
             scope.Add(header.Property("NextGeneration"), generation);
             scope.Add(header.Property("TargetGeneration"), null);
-            var sql = "UPDATE " + Address(header) + " SET " + set + " WHERE " + Match(header, scope, parameters);
+            var sql = $$"""
+                UPDATE {{Address(header)}} SET {{set}} WHERE {{Match(header, scope, parameters)}}
+                """;
+
             _owner.BeforeEffect();
             var affected = await MySqlGraphCommand
                 .ExecuteAsync(
@@ -552,7 +557,7 @@ internal sealed partial class MySqlGraphWriteProtection
 
         /// <summary>Allocates only the new target, preserving every complete active/retained relation.</summary>
         internal async ValueTask AllocateOnlineTargetAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             Validate();
@@ -563,7 +568,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 throw Invariant("Online preparation requires its short barrier and no unfinished target.");
             }
 
-            var previous = await ObserveOnlineAsync(null, token)
+            var previous = await ObserveOnlineAsync(null, cancellationToken)
                 .ConfigureAwait(false);
 
             if (!GraphAdjacencyMaintenance.CanPrepareOnline(previous))
@@ -573,7 +578,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 throw Invariant("Recover the previous online operation before preparing another replacement.");
             }
 
-            await AllocateTargetAsync(token)
+            await AllocateTargetAsync(cancellationToken)
                 .ConfigureAwait(false);
 
             _onlineTarget = true;
@@ -623,14 +628,14 @@ internal sealed partial class MySqlGraphWriteProtection
         /// <summary>Reads the current complete receipt while retaining the same short header barrier.</summary>
         internal async ValueTask<GraphOnlineRebuildObservation> ObserveOnlineAsync(
             GraphOnlineRebuildOperation? operation,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             Validate();
 
             var table = _owner.Table(GraphAdjacencyTableRole.Scope);
             using var header = await _owner
-                    .ReadSingleAsync(table, _owner.ScopeValues(table), true, token)
+                    .ReadSingleAsync(table, _owner.ScopeValues(table), true, cancellationToken)
                     .ConfigureAwait(false)
                 ?? throw Invariant("The online scope disappeared inside its native phase.");
 
@@ -641,16 +646,15 @@ internal sealed partial class MySqlGraphWriteProtection
         private static GraphOnlineRebuildObservation OnlineObservation(
             NativeRow row,
             GraphOnlineRebuildOperation? operation
-        ) =>
-            GraphAdjacencyOnlineState.TryObserve(new NativeOnlineValues(row), operation, out var observation)
-                ? observation
-                : default;
+        ) => GraphAdjacencyOnlineState.TryObserve(new NativeOnlineValues(row), operation, out var observation)
+            ? observation
+            : default;
 
         /// <summary>Publishes a distinct receipt even when another bounded Build remains in Capturing.</summary>
         internal async ValueTask AdvanceOnlineRevisionAsync(
             GraphOnlineRebuildOperation operation,
             ulong previous,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             Validate();
@@ -675,7 +679,7 @@ internal sealed partial class MySqlGraphWriteProtection
                         {
                             [header.Property("OnlineRevision")] = next,
                         },
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false)
                 != 1)
             {
@@ -688,7 +692,7 @@ internal sealed partial class MySqlGraphWriteProtection
             GraphOnlineRebuildOperation operation,
             IReadOnlyDictionary<IProperty, object?> assignments,
             bool preparing,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             Validate();
@@ -705,7 +709,7 @@ internal sealed partial class MySqlGraphWriteProtection
             }
 
             if (await header
-                    .UpdateAsync(_owner, identity, assignments, token)
+                    .UpdateAsync(_owner, identity, assignments, cancellationToken)
                     .ConfigureAwait(false)
                 != 1)
             {
@@ -754,8 +758,7 @@ internal sealed partial class MySqlGraphWriteProtection
             /// <inheritdoc />
             public object? Read(
                 GraphAdjacencyOnlineCoordinate coordinate
-            ) =>
-                _row.Value(GraphAdjacencyOnlineState.ColumnName(coordinate));
+            ) => _row.Value(GraphAdjacencyOnlineState.ColumnName(coordinate));
         }
 
         /// <summary>Describes an actually observed retained generation without granting coverage.</summary>

@@ -20,8 +20,13 @@ public sealed class GraphMutationGroupTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -37,8 +42,13 @@ public sealed class GraphMutationGroupTests
         {
             var cases = new TheoryData<string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false, false);
                 cases.Add(target.Alias, false, true);
                 cases.Add(target.Alias, true, false);
@@ -57,18 +67,18 @@ public sealed class GraphMutationGroupTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             GraphLocalEdgeMutationTests.Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var setup = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(setup, token);
+        await GraphLocalEdgeMutationTests.SeedAsync(setup, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var writer = host
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
             .InGraph(7L)
@@ -82,28 +92,28 @@ public sealed class GraphMutationGroupTests
         var receipt = await writer
             .WithDirectChanges()
             .ExecuteAsync(
-                async (children, cancellation) =>
+                async (children, callbackCancellationToken) =>
                 {
-                    await children.AddEdgeAsync(1L, 2L, cancellation);
-                    await children.AddEdgeAsync(1L, 2L, cancellation);
+                    await children.AddEdgeAsync(1L, 2L, callbackCancellationToken);
+                    await children.AddEdgeAsync(1L, 2L, callbackCancellationToken);
                     await children
                         .Edge(1L, 2L)
-                        .RemoveAsync(cancellation);
+                        .RemoveAsync(callbackCancellationToken);
                 },
-                async (effects, cancellation) =>
+                async (effects, callbackCancellationToken) =>
                 {
                     borrowed = effects.DirectEdges!;
-                    count = await borrowed.LongCountAsync(cancellation);
+                    count = await borrowed.LongCountAsync(callbackCancellationToken);
                     owned = await borrowed
                         .Where(change => change.Kind == GraphDirectEdgeChangeKind.Added)
-                        .ToListAsync(cancellation);
+                        .ToListAsync(callbackCancellationToken);
                 },
-                token);
+                cancellationToken);
 
-        var expired = await Record.ExceptionAsync(() => borrowed!.LongCountAsync(token));
+        var expired = await Record.ExceptionAsync(() => borrowed!.LongCountAsync(cancellationToken));
         var stored = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(3L, receipt.CompletedOperationCount);
@@ -127,19 +137,21 @@ public sealed class GraphMutationGroupTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             GraphLocalEdgeMutationTests.Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var setup = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(setup, token);
+        await GraphLocalEdgeMutationTests.SeedAsync(setup, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
-        await host.Database.ExecuteSqlRawAsync("UPDATE `NativeNodes` SET `Payload`='host-before' WHERE `Id`=3", token);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
+        await host.Database.ExecuteSqlRawAsync("UPDATE `NativeNodes` SET `Payload`='host-before' WHERE `Id`=3",
+            cancellationToken);
+
         var writer = host
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
             .InGraph(7L)
@@ -151,23 +163,23 @@ public sealed class GraphMutationGroupTests
         var failure = await Record.ExceptionAsync(() => writer
             .WithDirectChanges()
             .ExecuteAsync(
-                async (children, cancellation) =>
+                async (children, callbackCancellationToken) =>
                 {
-                    await children.AddEdgeAsync(1L, 2L, cancellation);
-                    await children.AddEdgeAsync(2L, 3L, cancellation);
+                    await children.AddEdgeAsync(1L, 2L, callbackCancellationToken);
+                    await children.AddEdgeAsync(2L, 3L, callbackCancellationToken);
                 },
                 (_, _) => throw original,
-                token));
+                cancellationToken));
 
         var count = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var sentinel = await host
             .Set<NativeNode>()
             .Where(row => row.Id == 3L)
             .Select(row => row.Payload)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var info = GraphFailures.Inspect(original);
 
@@ -189,18 +201,18 @@ public sealed class GraphMutationGroupTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             GraphLocalEdgeMutationTests.Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var setup = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(setup, token);
+        await GraphLocalEdgeMutationTests.SeedAsync(setup, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var writer = host
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
             .InGraph(7L)
@@ -210,16 +222,16 @@ public sealed class GraphMutationGroupTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => writer.ExecuteAsync(
-            async (children, cancellation) =>
+            async (children, callbackCancellationToken) =>
             {
-                await children.AddEdgeAsync(1L, 2L, cancellation);
-                caught = await Record.ExceptionAsync(() => children.AddEdgeAsync(2L, 99L, cancellation));
+                await children.AddEdgeAsync(1L, 2L, callbackCancellationToken);
+                caught = await Record.ExceptionAsync(() => children.AddEdgeAsync(2L, 99L, callbackCancellationToken));
             },
-            token));
+            cancellationToken));
 
         var count = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var info = GraphFailures.Inspect(failure!);
 
@@ -240,19 +252,19 @@ public sealed class GraphMutationGroupTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             GraphLocalEdgeMutationTests.Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var setup = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(setup, token);
-        await GraphLocalEdgeMutationTests.SeedOriginalAsync(setup, token);
+        await GraphLocalEdgeMutationTests.SeedAsync(setup, cancellationToken);
+        await GraphLocalEdgeMutationTests.SeedOriginalAsync(setup, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var writer = host
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
             .InGraph(7L)
@@ -269,27 +281,27 @@ public sealed class GraphMutationGroupTests
                     .ReachabilityDelta()
                     .Structural())
             .ExecuteAsync(
-                async (children, cancellation) =>
+                async (children, callbackCancellationToken) =>
                 {
                     await children
                         .Edge(1L, 2L)
-                        .RemoveAsync(cancellation);
+                        .RemoveAsync(callbackCancellationToken);
 
-                    await children.AddEdgeAsync(1L, 2L, cancellation);
-                    await children.AddEdgeAsync(2L, 3L, cancellation);
+                    await children.AddEdgeAsync(1L, 2L, callbackCancellationToken);
+                    await children.AddEdgeAsync(2L, 3L, callbackCancellationToken);
                 },
-                async (effects, cancellation) =>
+                async (effects, callbackCancellationToken) =>
                 {
-                    added = await effects.Reachability!.Added.LongCountAsync(cancellation);
-                    removed = await effects.Reachability.Removed.LongCountAsync(cancellation);
+                    added = await effects.Reachability!.Added.LongCountAsync(callbackCancellationToken);
+                    removed = await effects.Reachability.Removed.LongCountAsync(callbackCancellationToken);
                     targets = await effects
                         .Reachability
                         .Added
                         .Where(change => change.Source.Key == 1L)
                         .Select(change => change.Target.Key)
-                        .ToListAsync(cancellation);
+                        .ToListAsync(callbackCancellationToken);
                 },
-                token);
+                cancellationToken);
 
         // Assert
         Assert.Equal(3L, receipt.CompletedOperationCount);
@@ -309,25 +321,27 @@ public sealed class GraphMutationGroupTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             GraphLocalEdgeMutationTests.Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var setup = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(setup, token);
+        await GraphLocalEdgeMutationTests.SeedAsync(setup, cancellationToken);
         await using var host = database.CreateContext();
-        await host.Database.OpenConnectionAsync(token);
-        await MySqlTestSessionFacts.ApplySnapshotProfileAsync(host, snapshot, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await host.Database.OpenConnectionAsync(cancellationToken);
+        await MySqlTestSessionFacts.ApplySnapshotProfileAsync(host, snapshot, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var oldCount = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
-        await GraphLocalEdgeMutationTests.SeedOriginalAsync(setup, token);
+        await GraphLocalEdgeMutationTests.SeedOriginalAsync(setup, cancellationToken);
         var writer = host
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
             .InGraph(7L)
@@ -343,15 +357,16 @@ public sealed class GraphMutationGroupTests
                     .ReachabilityDelta()
                     .Structural())
             .ExecuteAsync(
-                async (children, cancellation) =>
+                async (children, callbackCancellationToken) =>
                 {
                     workStarted = true;
                     await children
                         .Edge(1L, 2L)
-                        .RemoveAsync(cancellation);
+                        .RemoveAsync(callbackCancellationToken);
                 },
-                async (effects, cancellation) => lost = await effects.Reachability!.Removed.ToListAsync(cancellation),
-                token));
+                async (effects, callbackCancellationToken) =>
+                    lost = await effects.Reachability!.Removed.ToListAsync(callbackCancellationToken),
+                cancellationToken));
 
         // Assert
         Assert.Equal(0, oldCount);
@@ -365,7 +380,7 @@ public sealed class GraphMutationGroupTests
 
             Assert.False(workStarted);
             Assert.Null(lost);
-            Assert.Equal(GraphRollbackDisposition.HostAlreadyRolledBack, GraphFailures.Inspect(failure!)!.Disposition);
+            Assert.Equal(GraphRollbackDisposition.HostAlreadyRolledBack, GraphFailures.Inspect(failure)!.Disposition);
         }
         else
         {
@@ -386,18 +401,18 @@ public sealed class GraphMutationGroupTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             GraphLocalEdgeMutationTests.Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var setup = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(setup, token);
+        await GraphLocalEdgeMutationTests.SeedAsync(setup, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var writer = host
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
             .InGraph(7L)
@@ -413,25 +428,25 @@ public sealed class GraphMutationGroupTests
                     .ReachabilityDelta()
                     .Structural())
             .ExecuteAsync(
-                async (children, cancellation) =>
+                async (children, callbackCancellationToken) =>
                 {
-                    await children.AddEdgeAsync(1L, 2L, cancellation);
-                    await children.AddEdgeAsync(2L, 3L, cancellation);
+                    await children.AddEdgeAsync(1L, 2L, callbackCancellationToken);
+                    await children.AddEdgeAsync(2L, 3L, callbackCancellationToken);
                 },
-                async (effects, cancellation) =>
+                async (effects, callbackCancellationToken) =>
                 {
                     abandoned = effects.Reachability!
                         .Added
-                        .ReadBatchesAsync(1, cancellation)
-                        .GetAsyncEnumerator(cancellation);
+                        .ReadBatchesAsync(1, callbackCancellationToken)
+                        .GetAsyncEnumerator(callbackCancellationToken);
 
                     first = await abandoned.MoveNextAsync();
                 },
-                token);
+                cancellationToken);
 
         var stored = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var expired = await Record.ExceptionAsync(async () => await abandoned!.MoveNextAsync());
         await abandoned!.DisposeAsync();
@@ -453,7 +468,7 @@ public sealed class GraphMutationGroupTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             selectedModel
@@ -461,23 +476,23 @@ public sealed class GraphMutationGroupTests
                 : ConfigureOrdinaryBusiness,
             accessRuleFilter: selectedModel,
             hostFilters: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var setup = database.CreateContext();
         if (selectedModel)
         {
-            await GraphLocalEdgeMutationTests.SeedProofAsync(setup, advance: true, token);
+            await GraphLocalEdgeMutationTests.SeedProofAsync(setup, advance: true, cancellationToken);
         }
         else
         {
-            await GraphLocalEdgeMutationTests.SeedAsync(setup, token);
+            await GraphLocalEdgeMutationTests.SeedAsync(setup, cancellationToken);
         }
 
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var business = await host
             .Set<NativeNode>()
-            .SingleAsync(row => row.Id == 3L, token);
+            .SingleAsync(row => row.Id == 3L, cancellationToken);
 
         var before = business.Payload;
         var writer = selectedModel
@@ -499,39 +514,61 @@ public sealed class GraphMutationGroupTests
         var failure = await Record.ExceptionAsync(() => writer
             .WithDirectChanges()
             .ExecuteAsync(
-                async (children, cancellation) => await children.AddEdgeAsync(1L, 2L, cancellation),
-                async (effects, cancellation) =>
+                async (children, callbackCancellationToken) =>
+                    await children.AddEdgeAsync(1L, 2L, callbackCancellationToken),
+                async (effects, callbackCancellationToken) =>
                 {
-                    direct = await effects.DirectEdges!.LongCountAsync(cancellation);
+                    direct = await effects.DirectEdges!.LongCountAsync(callbackCancellationToken);
                     business.Payload = "host-business";
+
+                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     host.Add(journal);
-                    await host.SaveGraphHostChangesAsync(inner => host.SaveChangesAsync(inner), cancellation);
+
+                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
+                    await host.SaveGraphHostChangesAsync(innerCancellationToken =>
+
+                            // ReSharper disable once AccessToDisposedClosure
+                            host.SaveChangesAsync(innerCancellationToken),
+                        callbackCancellationToken);
+
                     generated = journal.Id;
                     business.Payload = "host-business-final";
-                    await host.SaveGraphHostChangesAsync(inner => host.SaveChangesAsync(inner), cancellation);
+
+                    // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
+                    await host.SaveGraphHostChangesAsync(innerCancellationToken =>
+
+                            // ReSharper disable once AccessToDisposedClosure
+                            host.SaveChangesAsync(innerCancellationToken),
+                        callbackCancellationToken);
 
                     if (fail)
                     {
                         throw original;
                     }
                 },
-                token));
+                cancellationToken));
 
         var edges = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var journals = await host
             .Set<GroupBusinessJournal>()
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var stored = await host
             .Set<NativeNode>()
             .AsNoTracking()
             .Where(row => row.Id == 3L)
             .Select(row => row.Payload)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.True(generated > 0, failure?.ToString());
@@ -579,7 +616,7 @@ public sealed class GraphMutationGroupTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             selectedModel
@@ -587,21 +624,21 @@ public sealed class GraphMutationGroupTests
                 : ConfigureOrdinaryBusiness,
             accessRuleFilter: selectedModel,
             hostFilters: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var setup = database.CreateContext();
 
         if (selectedModel)
         {
-            await GraphLocalEdgeMutationTests.SeedProofAsync(setup, advance: true, token);
+            await GraphLocalEdgeMutationTests.SeedProofAsync(setup, advance: true, cancellationToken);
         }
         else
         {
-            await GraphLocalEdgeMutationTests.SeedAsync(setup, token);
+            await GraphLocalEdgeMutationTests.SeedAsync(setup, cancellationToken);
         }
 
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var writer = selectedModel
             ? host
                 .Graph<GraphLocalEdgeMutationTests.LocalProofGraph>()
@@ -614,7 +651,7 @@ public sealed class GraphMutationGroupTests
 
         var before = await host
             .Set<NativeNode>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var first = -1;
         var second = -1;
@@ -624,25 +661,31 @@ public sealed class GraphMutationGroupTests
         var receipt = await writer
             .WithDirectChanges()
             .ExecuteAsync(
-                async (_, cancellation) =>
+                async (_, callbackCancellationToken) =>
                 {
-                    first = await host.SaveGraphHostChangesAsync(inner => host.SaveChangesAsync(inner), cancellation);
-                    second = await host.SaveGraphHostChangesAsync(inner => host.SaveChangesAsync(inner), cancellation);
+                    first = await host.SaveGraphHostChangesAsync(
+                        innerCancellationToken => host.SaveChangesAsync(innerCancellationToken),
+                        callbackCancellationToken);
+
+                    second = await host.SaveGraphHostChangesAsync(
+                        innerCancellationToken => host.SaveChangesAsync(innerCancellationToken),
+                        callbackCancellationToken);
                 },
-                async (effects, cancellation) => direct = await effects.DirectEdges!.LongCountAsync(cancellation),
-                token);
+                async (effects, callbackCancellationToken) =>
+                    direct = await effects.DirectEdges!.LongCountAsync(callbackCancellationToken),
+                cancellationToken);
 
         var nodes = await host
             .Set<NativeNode>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var edges = await host
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var journals = await host
             .Set<GroupBusinessJournal>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(0, first);
@@ -666,13 +709,13 @@ public sealed class GraphMutationGroupTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             NativeGraphDefinitions.ConfigureConverted,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var setup = database.CreateContext())
         {
@@ -689,11 +732,11 @@ public sealed class GraphMutationGroupTests
                     Id = new NativeCode("Fin"),
                 });
 
-            await setup.SaveChangesAsync(token);
+            await setup.SaveChangesAsync(cancellationToken);
         }
 
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(token);
+        await using var transaction = await host.Database.BeginTransactionAsync(cancellationToken);
         var writer = host
             .Graph<NativeConvertedGraph>()
             .InGraph(7L)
@@ -710,37 +753,37 @@ public sealed class GraphMutationGroupTests
         var receipt = await writer
             .WithDirectChanges()
             .ExecuteAsync(
-                async (children, cancellation) =>
+                async (children, callbackCancellationToken) =>
                 {
-                    await children.AddEdgeAsync(source, destination, cancellation);
+                    await children.AddEdgeAsync(source, destination, callbackCancellationToken);
                     await children
                         .Edge(source, destination)
-                        .RemoveAsync(cancellation);
+                        .RemoveAsync(callbackCancellationToken);
 
-                    await children.AddEdgeAsync(source, destination, cancellation);
+                    await children.AddEdgeAsync(source, destination, callbackCancellationToken);
                 },
-                async (effects, cancellation) =>
+                async (effects, callbackCancellationToken) =>
                 {
                     var selected = effects.DirectEdges!.Where(change => change.Edge.Source == source
                         && change.Edge.Graph.Key == 7L);
 
-                    count = await selected.LongCountAsync(cancellation);
+                    count = await selected.LongCountAsync(callbackCancellationToken);
                     projected = await selected
                         .Where(change => change.Kind == GraphDirectEdgeChangeKind.Added)
                         .Select(change => change.Edge.Target)
-                        .ToListAsync(cancellation);
+                        .ToListAsync(callbackCancellationToken);
 
                     await using var reader = selected
-                        .ReadBatchesAsync(1, cancellation)
-                        .GetAsyncEnumerator(cancellation);
+                        .ReadBatchesAsync(1, callbackCancellationToken)
+                        .GetAsyncEnumerator(callbackCancellationToken);
 
                     first = await reader.MoveNextAsync();
                 },
-                token);
+                cancellationToken);
 
         var stored = await host
             .Set<NativeConvertedEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(3L, receipt.CompletedOperationCount);

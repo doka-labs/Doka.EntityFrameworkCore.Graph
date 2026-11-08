@@ -361,6 +361,9 @@ public static class MappingDefinitions
                 case GraphKind.Mixed:
                     graph.IsMixed();
                     break;
+                default:
+                    // WHY: This fixture must select one declared graph kind before configuring its sources.
+                    throw new ArgumentOutOfRangeException(nameof(kind), kind, "The fixture graph kind is unsupported.");
             }
 
             graph.Instances<SourceScope>(row => row

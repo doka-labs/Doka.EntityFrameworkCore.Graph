@@ -2,35 +2,37 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal abstract partial class GraphRelationalMutationExecutor
 {
-    protected override Task<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteExchangeCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        ) =>
-        RunAsync(
-            request.Previous.Binding,
-            (store, token) => ExchangeAsync(store, request, null, token),
-            cancellationToken);
-
-    protected override Task<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteExchangeCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TData>(
-            GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            GraphData<TData> mapping,
-            TData values,
-            CancellationToken cancellationToken
-        ) => RunAsync(
+    protected override Task<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteExchangeCoreAsync<TGraphKey,
+        TNodeKey, TEdgeKey>(
+        GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    ) => RunAsync(
         request.Previous.Binding,
-        (store, token) =>
-            ExchangeAsync(store, request, new GraphMutationValues.Input<TData>(mapping, values), token),
+        (store, callbackCancellationToken) => ExchangeAsync(store, request, null, callbackCancellationToken),
         cancellationToken);
 
-    private async ValueTask<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExchangeAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphRelationalMutationStore store,
-            GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            GraphMutationValues.IInput? input,
-            CancellationToken token
-        )
+    protected override Task<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteExchangeCoreAsync<TGraphKey,
+        TNodeKey, TEdgeKey, TData>(
+        GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        GraphData<TData> mapping,
+        TData values,
+        CancellationToken cancellationToken
+    ) => RunAsync(
+        request.Previous.Binding,
+        (store, callbackCancellationToken) => ExchangeAsync(
+            store,
+            request,
+            new GraphMutationValues.Input<TData>(mapping, values),
+            callbackCancellationToken),
+        cancellationToken);
+
+    private async ValueTask<GraphExchangeReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExchangeAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphRelationalMutationStore store,
+        GraphEdgeExchangeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        GraphMutationValues.IInput? input,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -41,7 +43,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                 previousRequest.Binding.VersionPreconditions,
                 GraphVersionRole.Edge,
                 previousRequest.Key,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         using var previous = await GraphRelationalMutationRows
@@ -50,7 +52,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                     previousRequest.Binding.Graph.Key,
                     GraphSourceKind.Edge,
                     previousRequest.Key,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false)
             ?? throw new GraphReferenceException(
                 GraphReferenceRole.Edge,
@@ -61,16 +63,12 @@ internal abstract partial class GraphRelationalMutationExecutor
             // WHY: Replacement creates its new original before removing the old owner's unbounded
             // feature rows. The complete original relation must precede that first insertion.
             await store
-                .PrepareDatabaseBeforeImagesAsync(token)
+                .PrepareDatabaseBeforeImagesAsync(cancellationToken)
                 .ConfigureAwait(false);
         }
 
         var old = await GraphRelationalMutationRows
-            .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                store,
-                previousRequest.Binding,
-                previous,
-                token)
+            .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(store, previousRequest.Binding, previous, cancellationToken)
             .ConfigureAwait(false);
 
         var binding = previousRequest.Binding.WithoutVersion();
@@ -86,7 +84,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                         request.Structure,
                         default),
                     input,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
         else
@@ -95,26 +93,19 @@ internal abstract partial class GraphRelationalMutationExecutor
                 GraphAddOutcome.Added,
                 await CreateAsync(
                         store,
-                        new GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey>(
-                            binding,
-                            request.Structure),
+                        new GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey>(binding, request.Structure),
                         input,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false));
         }
 
         using var current = await GraphRelationalMutationRows
-                .FindAsync(
-                    store,
-                    binding.Graph.Key,
-                    GraphSourceKind.Edge,
-                    added.Edge.Key,
-                    token)
+                .FindAsync(store, binding.Graph.Key, GraphSourceKind.Edge, added.Edge.Key, cancellationToken)
                 .ConfigureAwait(false)
             ?? throw GraphRelationalMutationRows.Invariant("The replacement has no actual current owner.");
 
         var same = await GraphRelationalMutationRows
-            .SamePhysicalAsync(store, previous, current, token)
+            .SamePhysicalAsync(store, previous, current, cancellationToken)
             .ConfigureAwait(false);
 
         if (!same)
@@ -122,7 +113,7 @@ internal abstract partial class GraphRelationalMutationExecutor
             _ = await RemoveAsync(
                     store,
                     new GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey>(binding, old.Key, default),
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 

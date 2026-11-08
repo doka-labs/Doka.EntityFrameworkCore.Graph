@@ -9,12 +9,11 @@ internal static class GraphHostProofValueSnapshots
     internal static object? Snapshot(
         IProperty property,
         object? value
-    ) =>
-        Snapshot(
-            property.GetValueComparer()
-            ?? property.GetTypeMapping()
-                .Comparer,
-            value);
+    ) => Snapshot(
+        property.GetValueComparer()
+        ?? property.GetTypeMapping()
+            .Comparer,
+        value);
 
     /// <summary>Captures a comparer value and independently owns a same-reference binary result.</summary>
     internal static object? Snapshot(

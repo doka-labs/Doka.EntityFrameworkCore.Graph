@@ -76,8 +76,11 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
             var tuple = tuples[index];
             var facts = new List<GraphNativeValueFacts>();
 
-            foreach (var column in tuple)
+            // WHY: Qualify each indexed tuple column in order before the native index budget is evaluated.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var columnIndex = 0; columnIndex < tuple.Count; columnIndex++)
             {
+                var column = tuple[columnIndex];
                 var property = Metadata.FindProperty(column)
                     ?? throw new InvalidOperationException("A result lookup requires its complete existing tuple.");
 
@@ -105,9 +108,7 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
                 Require(address)
                     .UnindexedLookups
                     .Add(
-                        " /* unindexed reference lookup: "
-                        + string.Join(",", tuple)
-                        + " */");
+                        $$""" /* unindexed reference lookup: {{string.Join(",", tuple)}} */""");
             }
         }
 
@@ -202,22 +203,25 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
                         .ConfigureAwait(false)
                     : null;
 
-                var field = Quote(property.Name)
-                    + " "
-                    + (native?.ColumnType
+                var field = $$"""
+                    {{Quote(property.Name)}} {{
+                        native?.ColumnType
                         ?? property.GetRelationalTypeMapping()
-                            .StoreType);
+                            .StoreType
+                    }}
+                    """;
 
                 if (native is not null)
                 {
                     field += _dialect.CollationSql(native, _sql);
                 }
 
-                field += property.Name == "Sequence"
-                    ? " NOT NULL PRIMARY KEY"
-                    : property.IsNullable
-                        ? " NULL"
-                        : " NOT NULL";
+                field += true switch
+                {
+                    _ when property.Name == "Sequence" => " NOT NULL PRIMARY KEY",
+                    _ when property.IsNullable => " NULL",
+                    _ => " NOT NULL",
+                };
 
                 fields.Add(field);
             }
@@ -259,17 +263,11 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
     {
         var role = Require(address);
 
-        return "SELECT "
-            + string.Join(
-                ", ",
-                Metadata
-                    .GetProperties()
-                    .Select(property => Quote(property.Name)))
-            + " FROM "
-            + address
-            + " WHERE "
-            + ScopePredicate()
-            + string.Concat(role.UnindexedLookups);
+        return $$"""
+            SELECT {{string.Join(", ", Metadata.GetProperties().Select(property => Quote(property.Name)))}}
+            FROM {{address}}
+            WHERE {{ScopePredicate()}}{{string.Concat(role.UnindexedLookups)}}
+            """;
     }
 
     internal override IQueryable<Dictionary<string, object>> Root(
@@ -281,7 +279,7 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
     )
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        _session.Validate(_execution, default);
+        _session.Validate(_execution, CancellationToken.None);
         using var command = _session
             .Context
             .Database
@@ -422,7 +420,7 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
                 // resulting parameter still follows the complete native binding/validation path.
                 var name = "u" + component.ToString(CultureInfo.InvariantCulture);
                 parameters.Add(Parameter(name, property.Name, uniform));
-                uniformNames[component] = "@" + _parameterPrefix + name;
+                uniformNames[component] = $$"""@{{_parameterPrefix}}{{name}}""";
             }
         }
 
@@ -430,7 +428,7 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
         {
             var sequence = "s" + index.ToString(CultureInfo.InvariantCulture);
             parameters.Add(Parameter(sequence, "Sequence", checked(before + index + 1)));
-            var tuple = PrefixValues("@" + _parameterPrefix + sequence)
+            var tuple = PrefixValues($$"""@{{_parameterPrefix}}{{sequence}}""")
                 .ToList();
 
             for (var component = 0; component < payload.Length; component++)
@@ -447,7 +445,7 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
                     + "c"
                     + component.ToString(CultureInfo.InvariantCulture);
 
-                tuple.Add("@" + _parameterPrefix + name);
+                tuple.Add($$"""@{{_parameterPrefix}}{{name}}""");
                 var property = properties[component];
                 var value = component < columns.Count
                     ? rows[offset + index][component]
@@ -456,16 +454,14 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
                 parameters.Add(Parameter(name, property.Name, value));
             }
 
-            values[index] = "(" + string.Join(", ", tuple) + ")";
+            values[index] = $$"""({{string.Join(", ", tuple)}})""";
         }
 
         await ExecuteAsync(
-                "INSERT INTO "
-                + address
-                + " ("
-                + string.Join(", ", names.Select(Quote))
-                + ") VALUES "
-                + string.Join(", ", values),
+                $$"""
+                INSERT INTO {{address}} ({{string.Join(", ", names.Select(Quote))}})
+                VALUES {{string.Join(", ", values)}}
+                """,
                 parameters,
                 affected =>
                 {
@@ -485,11 +481,12 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
 
     private static object DefaultValue(
         IProperty property
-    ) => property.ClrType.IsEnum
-        ? Enum.ToObject(property.ClrType, 0)
-        : property.ClrType == typeof(long)
-            ? (object)0L
-            : 0;
+    ) => true switch
+    {
+        _ when property.ClrType.IsEnum => Enum.ToObject(property.ClrType, 0),
+        _ when property.ClrType == typeof(long) => (object)0L,
+        _ => (object)0,
+    };
 
     /// <summary>Builds a unique native frontier and optionally excludes already discovered native tuples.</summary>
     internal override async ValueTask<long> CompactAsync(
@@ -509,22 +506,20 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
         var parameters = ScopeParameters();
         parameters.Add(Parameter("base", "Sequence", role.Sequence));
         var keys = identity
-            .Select(name => Quote("candidate") + "." + Quote(name))
+            .Select(name => $$"""{{Quote("candidate")}}.{{Quote(name)}}""")
             .ToArray();
 
         var keySql = string.Join(", ", keys);
         var excluded = except is null
             ? ""
-            : " WHERE NOT EXISTS (SELECT 1 FROM ("
-            + RelationSql(except)
-            + ") AS "
-            + Quote("known")
-            + " WHERE "
-            + string.Join(
-                " AND ",
-                identity.Select(name =>
-                    Quote("known") + "." + Quote(name) + " = " + Quote("candidate") + "." + Quote(name)))
-            + ")";
+            : $$"""
+             WHERE NOT EXISTS (SELECT 1 FROM ({{RelationSql(except)}}) AS {{Quote("known")}} WHERE {{
+                 string.Join(
+                     " AND ",
+                     identity.Select(name =>
+                         $$"""{{Quote("known")}}.{{Quote(name)}} = {{Quote("candidate")}}.{{Quote(name)}}"""))
+             }})
+            """;
 
         var originLimited = limitOrigins && except is not null;
         var from = originLimited
@@ -533,43 +528,41 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
                 RelationSql(except!),
                 identity,
                 Quote)
-            : "(" + RelationSql(source) + ") AS " + Quote("candidate");
+            : $$"""({{RelationSql(source)}}) AS {{Quote("candidate")}}""";
 
         excluded = originLimited
             ? GraphResultOriginLimit.Predicate(Quote)
             : excluded;
 
         var payload = CompleteColumns(identity);
-        var sequence = "ROW_NUMBER() OVER (ORDER BY " + keySql + ") + @" + _parameterPrefix + "base";
+        var sequence = $$"""ROW_NUMBER() OVER (ORDER BY {{keySql}}) + @{{_parameterPrefix}}base""";
         var selected = PrefixValues(sequence)
             .Concat(keys)
             .Concat(
                 payload
                     .Skip(identity.Count)
-                    .Select(column => column == "Direct"
-                        ? originLimited
-                            ? Quote("candidate") + "." + Quote("Direct")
-                            : "MAX(" + Quote("candidate") + "." + Quote("Direct") + ")"
-                        : "0"));
+                    .Select(column => column switch
+                    {
+                        "Direct" => originLimited switch
+                        {
+                            true => $$"""{{Quote("candidate")}}.{{Quote("Direct")}}""",
+                            _ => $$"""MAX({{Quote("candidate")}}.{{Quote("Direct")}})""",
+                        },
+                        _ => "0",
+                    }));
 
         long added = 0;
         await ExecuteChangedAsync(
-                "INSERT INTO "
-                + target
-                + " ("
-                + string.Join(
-                    ", ",
-                    PrefixColumns()
-                        .Concat(payload)
-                        .Select(Quote))
-                + ") SELECT "
-                + string.Join(", ", selected)
-                + " FROM "
-                + from
-                + excluded
-                + (originLimited
-                    ? ""
-                    : " GROUP BY " + keySql),
+                $$"""
+                INSERT INTO {{target}}
+                ({{string.Join(", ", PrefixColumns().Concat(payload).Select(Quote))}}) SELECT
+                {{string.Join(", ", selected)}}
+                FROM {{from}}{{excluded}}{{
+                    (originLimited
+                        ? ""
+                        : $$""" GROUP BY {{keySql}}""")
+                }}
+                """,
                 parameters,
                 new GraphRelationalWorkspacePopulation(target, ScopePredicate(), maximum, role.Count, true),
                 affected =>
@@ -613,36 +606,20 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
 
         var match = string.Join(
             " AND ",
-            identity.Select(column => Quote("candidate")
-                + "."
-                + Quote(column)
-                + " = "
-                + target
-                + "."
-                + Quote(column)));
+            identity.Select(column => $$"""
+                {{Quote("candidate")}}.{{Quote(column)}} = {{target}}.{{Quote(column)}}
+                """));
 
-        var predicate = ScopePredicate()
-            + " AND "
-            + Quote("Direct")
-            + " = 0 AND EXISTS (SELECT 1 FROM ("
-            + RelationSql(source)
-            + ") AS "
-            + Quote("candidate")
-            + " WHERE "
-            + match
-            + " AND "
-            + Quote("candidate")
-            + "."
-            + Quote("Direct")
-            + " = 1)";
+        var predicate = $$"""
+            {{ScopePredicate()}} AND {{Quote("Direct")}} = 0
+            AND EXISTS (SELECT 1
+            FROM ({{RelationSql(source)}}) AS {{Quote("candidate")}}
+            WHERE {{match}}
+            AND {{Quote("candidate")}}.{{Quote("Direct")}} = 1)
+            """;
 
         await ExecuteChangedAsync(
-                "UPDATE "
-                + target
-                + " SET "
-                + Quote("Direct")
-                + " = 1 WHERE "
-                + predicate,
+                $$"""UPDATE {{target}} SET {{Quote("Direct")}} = 1 WHERE {{predicate}}""",
                 ScopeParameters(),
                 new GraphRelationalWorkspacePopulation(target, predicate, role.Count, null, false),
                 affected =>
@@ -674,7 +651,10 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
         var parameters = ScopeParameters();
         parameters.Add(Parameter("base", "Sequence", role.Sequence));
         var payload = CompleteColumns(columns);
-        var sequence = "ROW_NUMBER() OVER (ORDER BY " + Quote("Sequence") + ") + @" + _parameterPrefix + "base";
+        var sequence = $$"""
+            ROW_NUMBER() OVER (ORDER BY {{Quote("Sequence")}}) + @{{_parameterPrefix}}base
+            """;
+
         var values = PrefixValues(sequence)
             .Concat(columns.Select(Quote))
             .Concat(
@@ -685,20 +665,12 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
                         : "0"));
 
         await ExecuteChangedAsync(
-                "INSERT INTO "
-                + target
-                + " ("
-                + string.Join(
-                    ", ",
-                    PrefixColumns()
-                        .Concat(payload)
-                        .Select(Quote))
-                + ") SELECT "
-                + string.Join(", ", values)
-                + " FROM ("
-                + RelationSql(source)
-                + ") AS "
-                + Quote("copy"),
+                $$"""
+                INSERT INTO {{target}}
+                ({{string.Join(", ", PrefixColumns().Concat(payload).Select(Quote))}}) SELECT
+                {{string.Join(", ", values)}}
+                FROM ({{RelationSql(source)}}) AS {{Quote("copy")}}
+                """,
                 parameters,
                 new GraphRelationalWorkspacePopulation(target, ScopePredicate(), count, role.Count, true),
                 affected =>
@@ -728,7 +700,7 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
         var role = Require(address);
         var predicate = ScopePredicate();
         await ExecuteChangedAsync(
-                "DELETE FROM " + address + " WHERE " + predicate,
+                $$"""DELETE FROM {{address}} WHERE {{predicate}}""",
                 ScopeParameters(),
                 new GraphRelationalWorkspacePopulation(address, predicate, count, role.Count, false),
                 affected =>
@@ -769,16 +741,13 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
         var columns = GraphColumns()
             .Prepend("OperationId");
 
-        var values = new[] { "@" + _parameterPrefix + "op" }.Concat(GraphValues());
+        var values = new[] { $$"""@{{_parameterPrefix}}op""" }.Concat(GraphValues());
         _ownerUncertain = true;
         await ExecuteAsync(
-                "INSERT INTO "
-                + address
-                + " ("
-                + string.Join(", ", columns.Select(Quote))
-                + ") VALUES ("
-                + string.Join(", ", values)
-                + ")",
+                $$"""
+                INSERT INTO {{address}} ({{string.Join(", ", columns.Select(Quote))}})
+                VALUES ({{string.Join(", ", values)}})
+                """,
                 ScopeParameters(),
                 affected =>
                 {
@@ -829,7 +798,7 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
         "G" + index.ToString(CultureInfo.InvariantCulture));
 
     private IEnumerable<string> GraphValues() => _graphParts.Select((_, index) =>
-        "@" + _parameterPrefix + "g" + index.ToString(CultureInfo.InvariantCulture));
+        $$"""@{{_parameterPrefix}}g{{index.ToString(CultureInfo.InvariantCulture)}}""");
 
     private IEnumerable<string> PrefixColumns() => (Installed
             ? s_installedPrefixColumns
@@ -838,22 +807,24 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
 
     private IEnumerable<string> PrefixValues(
         string sequence
-    ) =>
-        (Installed
-            ? new[] { "@" + _parameterPrefix + "op", sequence }
-            : [sequence]).Concat(GraphValues());
+    ) => (Installed
+        ? new[] { $$"""@{{_parameterPrefix}}op""", sequence }
+        : [sequence]).Concat(GraphValues());
 
-    private string ScopePredicate() => (Installed
-            ? Quote("OperationId") + " = @" + _parameterPrefix + "op"
-            : "1 = 1")
-        + string.Concat(
-            GraphColumns()
-                .Select((column, index) => " AND "
-                    + Quote(column)
-                    + " = @"
-                    + _parameterPrefix
-                    + "g"
-                    + index.ToString(CultureInfo.InvariantCulture)));
+    private string ScopePredicate() => $$"""
+        {{
+            (Installed
+                ? $$"""{{Quote("OperationId")}} = @{{_parameterPrefix}}op"""
+                : "1 = 1")
+        }}{{
+            string.Concat(
+                GraphColumns()
+                    .Select((column, index) => $$"""
+                         AND {{Quote(column)}} =
+                        @{{_parameterPrefix}}g{{index.ToString(CultureInfo.InvariantCulture)}}
+                        """))
+        }}
+        """;
 
     private List<GraphRelationalWorkspaceParameter> ScopeParameters()
     {
@@ -870,6 +841,8 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
                     false));
         }
 
+        // WHY: Pair each graph component with SQL parameter and column names derived from its exact position.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < _graphParts.Length; index++)
         {
             result.Add(
@@ -914,15 +887,14 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
         Action<long>? completed,
         CancellationToken cancellationToken,
         bool cleanup = false
-    ) =>
-        GraphRelationalWorkspaceCommand.ExecuteAsync(
-            _session,
-            _execution,
-            text,
-            parameters,
-            completed,
-            cancellationToken,
-            cleanup);
+    ) => GraphRelationalWorkspaceCommand.ExecuteAsync(
+        _session,
+        _execution,
+        text,
+        parameters,
+        completed,
+        cancellationToken,
+        cleanup);
 
     private ValueTask ExecuteChangedAsync(
         string text,
@@ -955,7 +927,7 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
 
         // WHY: Release acknowledged ownership after forward cancellation, using only the
         // Host/native per-command timeout rather than a hidden aggregate cleanup deadline.
-        var cleanupToken = CancellationToken.None;
+        var cleanupCancellationToken = CancellationToken.None;
 
         foreach (var role in _roles.Reverse())
         {
@@ -968,7 +940,7 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
                 {
                     // WHY: Only successful rollback of the same actual marker proves that this
                     // native transactional CREATE disappeared. Objects created before it still need DROP.
-                    _session.ValidateCleanup(cleanupToken);
+                    _session.ValidateCleanup(cleanupCancellationToken);
 
                     continue;
                 }
@@ -977,11 +949,11 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
                 {
                     var predicate = ScopePredicate();
                     await ExecuteChangedAsync(
-                            "DELETE FROM " + role.Key + " WHERE " + predicate,
+                            $$"""DELETE FROM {{role.Key}} WHERE {{predicate}}""",
                             ScopeParameters(),
                             new GraphRelationalWorkspacePopulation(role.Key, predicate, state.Count, null, false),
                             null,
-                            cleanupToken,
+                            cleanupCancellationToken,
                             cleanup: true)
                         .ConfigureAwait(false);
                 }
@@ -991,7 +963,7 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
                             _dialect.DropTemporaryTableSql(role.Key),
                             ScopeParameters(),
                             null,
-                            cleanupToken,
+                            cleanupCancellationToken,
                             cleanup: true)
                         .ConfigureAwait(false);
                 }
@@ -1013,10 +985,10 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
 
                 var address = _sql.DelimitIdentifier(owner.GetTableName()!, owner.GetSchema());
                 await ExecuteAsync(
-                        "DELETE FROM " + address + " WHERE " + ScopePredicate(),
+                        $$"""DELETE FROM {{address}} WHERE {{ScopePredicate()}}""",
                         ScopeParameters(),
                         null,
-                        cleanupToken,
+                        cleanupCancellationToken,
                         cleanup: true)
                     .ConfigureAwait(false);
             }

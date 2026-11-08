@@ -17,69 +17,75 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphVersionE
             [new GraphSupportRequirement("CompleteProtectedPrivateProofClosureRequired")]);
     }
 
-    public Task<GraphPrivateProofInitializationReceipt<TGraphKey>>
-        InitializePrivateProofsAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphMutationBinding<TGraphKey> binding,
-            CancellationToken cancellationToken
-        )
+    public Task<GraphPrivateProofInitializationReceipt<TGraphKey>> InitializePrivateProofsAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphMutationBinding<TGraphKey> binding,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        RunAsync(
-            binding,
-            async (store, token) =>
+        where TEdgeKey : notnull => RunAsync(
+        binding,
+        async (store, callbackCancellationToken) =>
+        {
+            long initialized = 0;
+            long existing = 0;
+
+            if (binding.Descriptor.PrivateInstanceProofs is not null)
             {
-                long initialized = 0;
-                long existing = 0;
+                Count(
+                    await GraphRelationalVersions
+                        .InitializeAsync(store, null, callbackCancellationToken)
+                        .ConfigureAwait(false));
+            }
 
-                if (binding.Descriptor.PrivateInstanceProofs is not null)
+            // WHY: Keep ordered index access to initialize private proofs in their frozen source order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < binding.Descriptor.Sources.Count; index++)
+            {
+                var source = binding.Descriptor.Sources[index];
+
+                if (source.PrivateProofs is null)
                 {
-                    Count(
-                        await GraphRelationalVersions
-                            .InitializeAsync(store, null, token)
-                            .ConfigureAwait(false));
+                    continue;
                 }
 
-                for (var index = 0; index < binding.Descriptor.Sources.Count; index++)
+                await foreach (var row in store
+                    .ReadScanRowsAsync(source, store.GraphKey, null, callbackCancellationToken)
+
+                    // WHY: ReadScanRowsAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(callbackCancellationToken)
+                    .ConfigureAwait(false))
                 {
-                    var source = binding.Descriptor.Sources[index];
-
-                    if (source.PrivateProofs is null)
+                    using (row)
                     {
-                        continue;
-                    }
-
-                    await foreach (var row in store
-                        .ReadScanRowsAsync(source, store.GraphKey, null, token)
-                        .ConfigureAwait(false))
-                    {
-                        using (row)
-                        {
-                            Count(
-                                await GraphRelationalVersions
-                                    .InitializeAsync(store, row, token)
-                                    .ConfigureAwait(false));
-                        }
+                        Count(
+                            await GraphRelationalVersions
+                                .InitializeAsync(store, row, callbackCancellationToken)
+                                .ConfigureAwait(false));
                     }
                 }
+            }
 
-                return new GraphPrivateProofInitializationReceipt<TGraphKey>(binding.Graph, initialized, existing);
+            return new GraphPrivateProofInitializationReceipt<TGraphKey>(binding.Graph, initialized, existing);
 
-                void Count(
-                    bool added
-                )
+            void Count(
+                bool added
+            )
+            {
+                if (added)
                 {
-                    if (added)
-                    {
-                        initialized = checked(initialized + 1);
-                    }
-                    else
-                    {
-                        existing = checked(existing + 1);
-                    }
+                    initialized = checked(initialized + 1);
                 }
-            },
-            cancellationToken);
+                else
+                {
+                    existing = checked(existing + 1);
+                }
+            }
+        },
+        cancellationToken);
 
     public GraphVersionIdentityValues<TGraphKey, TNodeKey, TEdgeKey> BindVersionIdentity<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
@@ -87,8 +93,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphVersionE
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        GraphMutationVersionIdentity.Bind<TGraphKey, TNodeKey, TEdgeKey>(binding, state);
+        where TEdgeKey : notnull => GraphMutationVersionIdentity.Bind<TGraphKey, TNodeKey, TEdgeKey>(binding, state);
 
     public GraphSupport InspectVersionSupport<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
@@ -156,18 +161,17 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphVersionE
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        RunAsync(
-            binding,
-            async (store, token) =>
-            {
-                await store
-                    .RequireVersionsAsync(binding.VersionPreconditions, role, key, token)
-                    .ConfigureAwait(false);
+        where TEdgeKey : notnull => RunAsync(
+        binding,
+        async (store, callbackCancellationToken) =>
+        {
+            await store
+                .RequireVersionsAsync(binding.VersionPreconditions, role, key, callbackCancellationToken)
+                .ConfigureAwait(false);
 
-                return await GraphRelationalVersions
-                    .CaptureAsync(store, role, key, token)
-                    .ConfigureAwait(false);
-            },
-            cancellationToken);
+            return await GraphRelationalVersions
+                .CaptureAsync(store, role, key, callbackCancellationToken)
+                .ConfigureAwait(false);
+        },
+        cancellationToken);
 }

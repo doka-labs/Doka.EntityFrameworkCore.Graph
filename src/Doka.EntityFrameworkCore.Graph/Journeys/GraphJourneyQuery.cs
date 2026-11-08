@@ -55,26 +55,24 @@ public sealed class GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>
     /// <returns>A new query description.</returns>
     public GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey> DepartAt(
         DateTime instant
-    ) =>
-        Copy(
-            _selection with
-            {
-                ReferenceUtc = Utc(instant),
-                StartMode = GraphJourneyStartMode.Exact,
-            });
+    ) => Copy(
+        _selection with
+        {
+            ReferenceUtc = Utc(instant),
+            StartMode = GraphJourneyStartMode.Exact,
+        });
 
     /// <summary>Allows the first actual departure at or after the supplied readiness instant.</summary>
     /// <param name="instant">An input interpreted once by the mapped time policy, retaining all ticks.</param>
     /// <returns>A new query description.</returns>
     public GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey> DepartNoEarlierThan(
         DateTime instant
-    ) =>
-        Copy(
-            _selection with
-            {
-                ReferenceUtc = Utc(instant),
-                StartMode = GraphJourneyStartMode.AtOrAfter,
-            });
+    ) => Copy(
+        _selection with
+        {
+            ReferenceUtc = Utc(instant),
+            StartMode = GraphJourneyStartMode.AtOrAfter,
+        });
 
     /// <summary>Selects intermediate waiting independently of initial delay and optional wait limits.</summary>
     /// <param name="mode">Whether intermediate waiting is permitted.</param>
@@ -109,28 +107,26 @@ public sealed class GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>
     /// <returns>A new query description.</returns>
     public GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey> FirstDepartureNoLaterThan(
         DateTime? instant
-    ) =>
-        Copy(
-            _selection with
-            {
-                LatestDepartureUtc = instant is { } value
-                    ? Utc(value)
-                    : null,
-            });
+    ) => Copy(
+        _selection with
+        {
+            LatestDepartureUtc = instant is { } value
+                ? Utc(value)
+                : null,
+        });
 
     /// <summary>Selects an independent optional inclusive final arrival bound.</summary>
     /// <param name="instant">The bound, or null to remove it.</param>
     /// <returns>A new query description.</returns>
     public GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey> ArrivalNoLaterThan(
         DateTime? instant
-    ) =>
-        Copy(
-            _selection with
-            {
-                LatestArrivalUtc = instant is { } value
-                    ? Utc(value)
-                    : null,
-            });
+    ) => Copy(
+        _selection with
+        {
+            LatestArrivalUtc = instant is { } value
+                ? Utc(value)
+                : null,
+        });
 
     /// <summary>Selects departure-only or throughout availability when no mapped edge overrides it.</summary>
     /// <param name="rule">The default edge rule.</param>
@@ -154,9 +150,8 @@ public sealed class GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>
     /// <returns>The complete existence proof.</returns>
     public async Task<bool> ExistsAsync(
         CancellationToken cancellationToken
-    ) =>
-        (await ExecuteAsync(GraphJourneyObjective.Existence, cancellationToken)
-            .ConfigureAwait(false)).Exists;
+    ) => (await ExecuteAsync(GraphJourneyObjective.Existence, cancellationToken)
+        .ConfigureAwait(false)).Exists;
 
     /// <summary>Returns one admissible timed journey or a proved absence.</summary>
     /// <param name="cancellationToken">The operation cancellation signal.</param>
@@ -228,7 +223,7 @@ public sealed class GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>
 
     private Task<GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>> ExecuteAsync(
         GraphJourneyObjective objective,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var request = Request(objective, false);
@@ -237,12 +232,12 @@ public sealed class GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>
             .Read
             .Binding
             .ResolveExecutor()
-            .JourneyAsync(request, token);
+            .JourneyAsync(request, cancellationToken);
     }
 
     private Task<GraphJourneyExploration<TGraphKey, TNodeKey, TEdgeKey>> ExploreAsync(
         GraphJourneyObjective objective,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var request = Request(objective, true);
@@ -251,7 +246,7 @@ public sealed class GraphJourneyQuery<TGraphKey, TNodeKey, TEdgeKey>
             .Read
             .Binding
             .ResolveExecutor()
-            .ExploreJourneyAsync(request, token);
+            .ExploreJourneyAsync(request, cancellationToken);
     }
 
     private GraphJourneyReadRequest<TGraphKey, TNodeKey, TEdgeKey> Request(

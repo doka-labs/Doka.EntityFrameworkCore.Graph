@@ -43,7 +43,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         GraphExecutionScope execution,
         GraphHostMutationPlan plan,
         Func<GraphRelationalMutationStore, CancellationToken, Task<int>> work,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         Exception? preparationFailure = null
     )
     {
@@ -52,7 +52,7 @@ internal abstract partial class GraphRelationalMutationExecutor
 
         if (_active is { } frame)
         {
-            return BorrowAsync(frame, token);
+            return BorrowAsync(frame, cancellationToken);
         }
 
         ValidatePlan();
@@ -61,7 +61,7 @@ internal abstract partial class GraphRelationalMutationExecutor
             binding,
             binding,
             execution,
-            (store, current) => new ValueTask<int>(work(store, current)),
+            (store, currentCancellationToken) => new ValueTask<int>(work(store, currentCancellationToken)),
             allowChildren: false,
             requireInstance: false);
 
@@ -70,7 +70,7 @@ internal abstract partial class GraphRelationalMutationExecutor
             unit,
             _factory.CreateBoundary(),
             new ScopeFactory(_factory, graphKey),
-            token,
+            cancellationToken,
             preparationFailure);
 
         void ValidatePlan()
@@ -87,10 +87,10 @@ internal abstract partial class GraphRelationalMutationExecutor
 
         async Task<int> BorrowAsync(
             Frame active,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
-            var countsAsChild = active.AllowChildren && !active.Busy && !active.Handing;
+            var countsAsChild = active is { AllowChildren: true, Busy: false, Handing: false };
             var ownsSave = false;
 
             try
@@ -124,11 +124,11 @@ internal abstract partial class GraphRelationalMutationExecutor
                     active.Busy = true;
                 }
 
-                active.Store.Execution.Checkpoint(operationToken);
-                var result = await work(active.Store, operationToken)
+                active.Store.Execution.Checkpoint(operationCancellationToken);
+                var result = await work(active.Store, operationCancellationToken)
                     .ConfigureAwait(false);
 
-                active.Store.Execution.Checkpoint(operationToken);
+                active.Store.Execution.Checkpoint(operationCancellationToken);
 
                 if (countsAsChild)
                 {

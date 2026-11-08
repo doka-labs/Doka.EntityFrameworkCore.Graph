@@ -23,10 +23,15 @@ internal static class GraphWorksetModelConvention
             .SelectMany(entity => entity.GetProperties())
             .ToArray();
 
-        foreach (var source in definition.Sources)
+        // WHY: Process the indexed source description while declaring each key's literal carriers.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var sourceIndex = 0; sourceIndex < definition.Sources.Count; sourceIndex++)
         {
+            var source = definition.Sources[sourceIndex];
             foreach (var (slot, key) in GraphWorksetDescriptor.KeySlots(source))
             {
+                // WHY: Inspect indexed key components before declaring each eligible literal carrier.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < key.Components.Count; index++)
                 {
                     var component = key.Components[index];
@@ -94,6 +99,8 @@ internal static class GraphWorksetModelConvention
         ITypeMappingSource typeMappingSource
     )
     {
+        // WHY: Declare metadata sequentially from the indexed graph definitions.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var definitionIndex = 0; definitionIndex < definitions.Count; definitionIndex++)
         {
             var definition = definitions[definitionIndex];
@@ -256,6 +263,8 @@ internal static class GraphWorksetModelConvention
 
         var scope = owner.FindPrimaryKey()!.Properties;
 
+        // WHY: Declare each indexed result role before copying its operational and scalar query fields.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var roleIndex = 0; roleIndex < GraphWorksetDescriptor.ResultRoles.Count; roleIndex++)
         {
             var role = GraphWorksetDescriptor.ResultRoles[roleIndex];
@@ -438,8 +447,11 @@ internal static class GraphWorksetModelConvention
             row.SetSchema(installed.Schema);
             var fields = GraphWorksetDescriptor.AddressLayout(definition, source);
 
-            foreach (var field in fields)
+            // WHY: Copy the captured indexed address layout in its established field order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var fieldIndex = 0; fieldIndex < fields.Count; fieldIndex++)
             {
+                var field = fields[fieldIndex];
                 CopyAddressField(row, field.Alias, field.Origin, table, mappings);
             }
 
@@ -457,9 +469,13 @@ internal static class GraphWorksetModelConvention
 
             // WHY: Operation-scoped uniqueness comes from genuine pages, copies and EOF. Full
             // nonunique lookup tuples preserve aliases and fit without an invented Op-prefix budget.
-            foreach (var tuple in GraphInstalledObservedLayout.Tuples(definition, source, fields))
+            var tuples = GraphInstalledObservedLayout.Tuples(definition, source, fields);
+
+            // WHY: Declare the captured indexed lookup tuples in their stable purpose order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var tupleIndex = 0; tupleIndex < tuples.Count; tupleIndex++)
             {
-                var properties = Properties(row, tuple);
+                var properties = Properties(row, tuples[tupleIndex]);
                 var index = row.FindIndex(properties)
                     ?? row.AddIndex(properties)
                     ?? throw Conflict("Another convention rejected a full installed observed lookup.");
@@ -483,8 +499,13 @@ internal static class GraphWorksetModelConvention
 
         var prefix = GraphWorksetDescriptor.Name(definition.Identity);
 
-        foreach (var source in GraphInstalledObservedLayout.Sources(definition))
+        var sources = GraphInstalledObservedLayout.Sources(definition);
+
+        // WHY: Seal the captured indexed source inventory after native budgeting has finished.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var sourceIndex = 0; sourceIndex < sources.Count; sourceIndex++)
         {
+            var source = sources[sourceIndex];
             var row = model.FindEntityType(GraphWorksetDescriptor.ObservedRowName(prefix, source.Path))
                 ?? throw Conflict("An indexed installed observed source row disappeared after native budgeting.");
 
@@ -492,8 +513,13 @@ internal static class GraphWorksetModelConvention
             var address = model.FindEntityType(addressName)
                 ?? throw Conflict("An installed observed source lost its qualified query carrier.");
 
-            foreach (var field in GraphWorksetDescriptor.AddressLayout(definition, source))
+            var fields = GraphWorksetDescriptor.AddressLayout(definition, source);
+
+            // WHY: Check each indexed address field against its matching stored and query aliases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var fieldIndex = 0; fieldIndex < fields.Count; fieldIndex++)
             {
+                var field = fields[fieldIndex];
                 var expected = (IProperty)(address.FindProperty(field.Alias)
                     ?? throw Conflict("An installed observed source lost its exact Address alias."));
 
@@ -566,8 +592,13 @@ internal static class GraphWorksetModelConvention
                 continue;
             }
 
-            foreach (var field in GraphWorksetDescriptor.NativeReadLayout(definition, source))
+            var fields = GraphWorksetDescriptor.NativeReadLayout(definition, source);
+
+            // WHY: Copy the captured indexed native read layout without recomputing its metadata selection.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var fieldIndex = 0; fieldIndex < fields.Count; fieldIndex++)
             {
+                var field = fields[fieldIndex];
                 CopyAddressField(row, field.Alias, field.Origin, table.Value, typeMappingSource);
             }
 
@@ -807,6 +838,5 @@ internal static class GraphWorksetModelConvention
 
     private static GraphMappingException Conflict(
         string message
-    ) =>
-        new(GraphMappingFailureReason.SchemaConflict, message);
+    ) => new(GraphMappingFailureReason.SchemaConflict, message);
 }

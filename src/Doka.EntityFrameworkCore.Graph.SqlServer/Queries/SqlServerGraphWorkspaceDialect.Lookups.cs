@@ -19,16 +19,32 @@ internal sealed partial class SqlServerGraphWorkspaceDialect
             .CreateCommand();
 
         command.Transaction = session.Context.Database.CurrentTransaction?.GetDbTransaction();
-        command.CommandText = "SELECT i.name, ic.key_ordinal - 1, c.name, "
-            + "CONVERT(bit, CASE WHEN i.type = 2 AND i.is_unique = 0 AND i.is_disabled = 0 "
-            + "AND i.is_hypothetical = 0 AND i.has_filter = 0 AND i.filter_definition IS NULL "
-            + "AND ic.is_descending_key = 0 AND ic.is_included_column = 0 "
-            + "AND c.is_computed = 0 THEN 1 ELSE 0 END) "
-            + "FROM sys.indexes i LEFT JOIN sys.index_columns ic "
-            + "ON ic.object_id = i.object_id AND ic.index_id = i.index_id "
-            + "LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id "
-            + "WHERE i.object_id = OBJECT_ID(@table, 'U') AND i.is_primary_key = 0 AND i.index_id > 0 "
-            + "ORDER BY i.name, ic.key_ordinal";
+        command.CommandText = """
+        SELECT i.name, ic.key_ordinal - 1, c.name, CONVERT(bit, CASE WHEN i.type = 2
+        AND i.is_unique = 0
+        AND i.is_disabled = 0
+        AND i.is_hypothetical = 0
+        AND i.has_filter = 0
+        AND i.filter_definition IS NULL
+        AND ic.is_descending_key = 0
+        AND ic.is_included_column = 0
+        AND c.is_computed = 0
+        THEN 1
+        ELSE 0 END)
+        FROM sys.indexes i
+        LEFT
+        JOIN sys.index_columns ic
+        ON ic.object_id = i.object_id
+        AND ic.index_id = i.index_id
+        LEFT
+        JOIN sys.columns c
+        ON c.object_id = ic.object_id
+        AND c.column_id = ic.column_id
+        WHERE i.object_id = OBJECT_ID(@table, 'U')
+        AND i.is_primary_key = 0
+        AND i.index_id > 0
+        ORDER BY i.name, ic.key_ordinal
+        """;
 
         var parameter = command.CreateParameter();
         parameter.ParameterName = "table";

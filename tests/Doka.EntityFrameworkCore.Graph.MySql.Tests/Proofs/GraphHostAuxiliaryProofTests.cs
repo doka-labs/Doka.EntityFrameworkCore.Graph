@@ -24,8 +24,13 @@ public sealed class GraphHostAuxiliaryProofTests
         {
             var values = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 values.Add(target.Alias, true);
                 values.Add(target.Alias, false);
             }
@@ -41,8 +46,13 @@ public sealed class GraphHostAuxiliaryProofTests
         {
             var values = new TheoryData<string, bool, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var ownScope in new[] { true, false })
                 {
                     values.Add(target.Alias, ownScope, "window");
@@ -62,8 +72,13 @@ public sealed class GraphHostAuxiliaryProofTests
         {
             var values = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 values.Add(target.Alias, "missing");
                 values.Add(target.Alias, "cycle");
                 values.Add(target.Alias, "owner-role");
@@ -82,13 +97,13 @@ public sealed class GraphHostAuxiliaryProofTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, ownScope, includeAuxiliary: true),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
 
@@ -160,13 +175,13 @@ public sealed class GraphHostAuxiliaryProofTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, ownScope: false, includeAuxiliary: true),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         var descriptor = GraphBinding.Create(context, typeof(AuxiliaryGraph))
@@ -254,13 +269,13 @@ public sealed class GraphHostAuxiliaryProofTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, ownScope, includeAuxiliary: true),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         var window = new AuxiliaryWindow
@@ -274,7 +289,7 @@ public sealed class GraphHostAuxiliaryProofTests
         window.GraphId = 8;
         window.EdgeId = 22;
         var binding = GraphBinding.Create(context, typeof(AuxiliaryGraph));
-        var execution = new GraphExecutionScope(binding.QueryOptions, token);
+        var execution = new GraphExecutionScope(binding.QueryOptions, cancellationToken);
         using var plan = GraphHostMutationPlan.Create(context, execution);
 
         // Act
@@ -311,13 +326,13 @@ public sealed class GraphHostAuxiliaryProofTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, ownScope, includeAuxiliary: false),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
 
@@ -344,20 +359,22 @@ public sealed class GraphHostAuxiliaryProofTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, ownScope, includeAuxiliary: true),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedAsync(context, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(context, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var owner = await context
             .Set<AuxiliaryInstance>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         owner.Version = "successor-owned-by-host";
 
@@ -366,7 +383,7 @@ public sealed class GraphHostAuxiliaryProofTests
             case "window":
                 (await context
                         .Set<AuxiliaryWindow>()
-                        .SingleAsync(token)).Start =
+                        .SingleAsync(cancellationToken)).Start =
                     new DateTime(
                         2026,
                         1,
@@ -380,13 +397,13 @@ public sealed class GraphHostAuxiliaryProofTests
             case "recurrence":
                 (await context
                     .Set<AuxiliaryRecurrence>()
-                    .SingleAsync(token)).PeriodTicks = TimeSpan.TicksPerDay * 2;
+                    .SingleAsync(cancellationToken)).PeriodTicks = TimeSpan.TicksPerDay * 2;
 
                 break;
             case "duration":
                 (await context
                     .Set<AuxiliaryDuration>()
-                    .SingleAsync(token)).Duration = TimeSpan.FromMinutes(2);
+                    .SingleAsync(cancellationToken)).Duration = TimeSpan.FromMinutes(2);
 
                 break;
             default:
@@ -394,11 +411,11 @@ public sealed class GraphHostAuxiliaryProofTests
         }
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, token);
+        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
         var actual = await context
             .Set<AuxiliaryInstance>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(2, saved);
@@ -416,21 +433,23 @@ public sealed class GraphHostAuxiliaryProofTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, ownScope, includeAuxiliary: true),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedAsync(context, token);
-        await SeedOtherGraphAsync(context, 22L, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(context, cancellationToken);
+        await SeedOtherGraphAsync(context, 22L, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var owners = await context
             .Set<AuxiliaryInstance>()
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
         owners.Single(owner => owner.Id == 7)
             .Version = "old-domain-host-successor";
@@ -440,22 +459,22 @@ public sealed class GraphHostAuxiliaryProofTests
 
         var child = await context
             .Set<AuxiliaryWindow>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         child.GraphId = 8;
         child.EdgeId = 22;
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, token);
+        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
         var actual = await context
             .Set<AuxiliaryWindow>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var stamps = await context
             .Set<AuxiliaryInstance>()
             .AsNoTracking()
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
         // Assert
         Assert.Equal(3, saved);
@@ -495,43 +514,45 @@ public sealed class GraphHostAuxiliaryProofTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, ownScope, includeAuxiliary: true),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedAsync(context, token);
-        await SeedOtherGraphAsync(context, 22L, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(context, cancellationToken);
+        await SeedOtherGraphAsync(context, 22L, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var owner = await context
             .Set<AuxiliaryInstance>()
-            .SingleAsync(value => value.Id == 7, token);
+            .SingleAsync(value => value.Id == 7, cancellationToken);
 
         owner.Version = "old-domain-host-successor";
         var child = await context
             .Set<AuxiliaryWindow>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         child.GraphId = 8;
         child.EdgeId = 22;
 
         // Act
         var failure = await Record.ExceptionAsync(() =>
-            context.SaveGraphHostChangesAsync(context.SaveChangesAsync, token));
+            context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken));
 
         var actual = await context
             .Set<AuxiliaryWindow>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var stamps = await context
             .Set<AuxiliaryInstance>()
             .AsNoTracking()
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -541,7 +562,7 @@ public sealed class GraphHostAuxiliaryProofTests
 
         Assert.Equal(
             GraphRollbackDisposition.ScopeRolledBackHostUsable,
-            GraphFailures.Inspect(failure!)
+            GraphFailures.Inspect(failure)
                 ?.Disposition);
 
         Assert.Equal(7L, actual.GraphId);
@@ -567,25 +588,29 @@ public sealed class GraphHostAuxiliaryProofTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, ownScope: false, includeAuxiliary: true),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedAsync(context, token);
+        await SeedAsync(context, cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxProofWindows`"
-            + " (`Id`,`GraphId`,`EdgeId`,`Start`,`End`) VALUES (999,7,99,'2026-01-01','2026-01-03')",
-            token);
+            """
+            INSERT INTO `AuxProofWindows` (`Id`,`GraphId`,`EdgeId`,`Start`,`End`)
+            VALUES (999,7,99,'2026-01-01','2026-01-03')
+            """,
+            cancellationToken);
 
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var child = await context
             .Set<AuxiliaryWindow>()
-            .SingleAsync(value => value.Id == 999, token);
+            .SingleAsync(value => value.Id == 999, cancellationToken);
 
         child.Start = new DateTime(
             2026,
@@ -597,16 +622,16 @@ public sealed class GraphHostAuxiliaryProofTests
             DateTimeKind.Utc);
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, token);
+        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
         var actual = await context
             .Set<AuxiliaryWindow>()
             .AsNoTracking()
-            .SingleAsync(value => value.Id == 999, token);
+            .SingleAsync(value => value.Id == 999, cancellationToken);
 
         var owner = await context
             .Set<AuxiliaryInstance>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, saved);
@@ -624,21 +649,23 @@ public sealed class GraphHostAuxiliaryProofTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, ownScope: false, includeAuxiliary: true),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedAsync(context, token);
-        await SeedOtherGraphAsync(context, 11L, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(context, cancellationToken);
+        await SeedOtherGraphAsync(context, 11L, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var owners = await context
             .Set<AuxiliaryInstance>()
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
         owners.Single(owner => owner.Id == 7)
             .Version = "first-domain-host-successor";
@@ -648,7 +675,7 @@ public sealed class GraphHostAuxiliaryProofTests
 
         var child = await context
             .Set<AuxiliaryWindow>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         child.Start = new DateTime(
             2026,
@@ -660,16 +687,16 @@ public sealed class GraphHostAuxiliaryProofTests
             DateTimeKind.Utc);
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, token);
+        var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
         var actual = await context
             .Set<AuxiliaryWindow>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var stamps = await context
             .Set<AuxiliaryInstance>()
             .AsNoTracking()
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
         // Assert
         Assert.Equal(3, saved);
@@ -696,26 +723,28 @@ public sealed class GraphHostAuxiliaryProofTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, ownScope: false, includeAuxiliary: true),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await SeedAsync(context, token);
-        await SeedOtherGraphAsync(context, 11L, token);
-        await using var host = await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(context, cancellationToken);
+        await SeedOtherGraphAsync(context, 11L, cancellationToken);
+        await using var host =
+            await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var owner = await context
             .Set<AuxiliaryInstance>()
-            .SingleAsync(value => value.Id == 7, token);
+            .SingleAsync(value => value.Id == 7, cancellationToken);
 
         owner.Version = "first-domain-host-successor";
         var child = await context
             .Set<AuxiliaryWindow>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         child.Start = new DateTime(
             2026,
@@ -728,17 +757,17 @@ public sealed class GraphHostAuxiliaryProofTests
 
         // Act
         var failure = await Record.ExceptionAsync(() =>
-            context.SaveGraphHostChangesAsync(context.SaveChangesAsync, token));
+            context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken));
 
         var actual = await context
             .Set<AuxiliaryWindow>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var stamps = await context
             .Set<AuxiliaryInstance>()
             .AsNoTracking()
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -748,7 +777,7 @@ public sealed class GraphHostAuxiliaryProofTests
 
         Assert.Equal(
             GraphRollbackDisposition.ScopeRolledBackHostUsable,
-            GraphFailures.Inspect(failure!)
+            GraphFailures.Inspect(failure)
                 ?.Disposition);
 
         Assert.Equal(new DateTime(2026, 1, 1), actual.Start);
@@ -907,70 +936,77 @@ public sealed class GraphHostAuxiliaryProofTests
 
     private static async Task SeedAsync(
         NativeContext context,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxProofInstances`"
-            + " (`Id`,`Version`,`Incarnation`) VALUES (7,'initial-owned-by-host',1001)",
-            token);
+            """
+            INSERT INTO `AuxProofInstances` (`Id`,`Version`,`Incarnation`)
+            VALUES (7,'initial-owned-by-host',1001)
+            """,
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
             "INSERT INTO `AuxProofNodes` (`Id`,`GraphId`) VALUES (1,7),(2,7)",
-            token);
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxProofEdges`"
-            + " (`Id`,`LogicalId`,`GraphId`,`From`,`To`) VALUES (11,11,7,1,2)",
-            token);
+            """INSERT INTO `AuxProofEdges` (`Id`,`LogicalId`,`GraphId`,`From`,`To`) VALUES (11,11,7,1,2)""",
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxProofWindows`"
-            + " (`Id`,`GraphId`,`EdgeId`,`Start`,`End`) VALUES (101,7,11,'2026-01-01','2026-01-03')",
-            token);
+            """
+            INSERT INTO `AuxProofWindows` (`Id`,`GraphId`,`EdgeId`,`Start`,`End`)
+            VALUES (101,7,11,'2026-01-01','2026-01-03')
+            """,
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxProofRecurrences`"
-            + " (`Id`,`GraphId`,`EdgeId`,`Start`,`End`,`PeriodTicks`)"
-            + " VALUES (201,7,11,'2026-01-01','2026-01-03',864000000000)",
-            token);
+            """
+            INSERT INTO `AuxProofRecurrences` (`Id`,`GraphId`,`EdgeId`,`Start`,`End`,`PeriodTicks`)
+            VALUES (201,7,11,'2026-01-01','2026-01-03',864000000000)
+            """,
+            cancellationToken);
 
         // WHY: The recurrence has no count or end bound, so its independent duration must cover every departure.
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxProofDurations`"
-            + " (`Id`,`GraphId`,`EdgeId`,`Start`,`End`,`Kind`,`Duration`)"
-            + " VALUES (301,7,11,NULL,NULL,0,'00:01:00')",
-            token);
+            """
+            INSERT INTO `AuxProofDurations` (`Id`,`GraphId`,`EdgeId`,`Start`,`End`,`Kind`,`Duration`)
+            VALUES (301,7,11,NULL,NULL,0,'00:01:00')
+            """,
+            cancellationToken);
     }
 
     private static async Task SeedOtherGraphAsync(
         NativeContext context,
         long logicalId,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxProofInstances`"
-            + " (`Id`,`Version`,`Incarnation`) VALUES (8,'other-initial-owned-by-host',2001)",
-            token);
+            """
+            INSERT INTO `AuxProofInstances` (`Id`,`Version`,`Incarnation`)
+            VALUES (8,'other-initial-owned-by-host',2001)
+            """,
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
             "INSERT INTO `AuxProofNodes` (`Id`,`GraphId`) VALUES (3,8),(4,8)",
-            token);
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxProofEdges`"
-            + " (`Id`,`LogicalId`,`GraphId`,`From`,`To`) VALUES (22,{0},8,3,4)",
+            """INSERT INTO `AuxProofEdges` (`Id`,`LogicalId`,`GraphId`,`From`,`To`) VALUES (22,{0},8,3,4)""",
             new object[] { logicalId },
-            token);
+            cancellationToken);
 
         // WHY: A moved window must retain complete duration coverage in its actual target owner's independent data.
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `AuxProofDurations`"
-            + " (`Id`,`GraphId`,`EdgeId`,`Start`,`End`,`Kind`,`Duration`)"
-            + " VALUES (302,8,{0},NULL,NULL,0,'00:01:00')",
+            """
+            INSERT INTO `AuxProofDurations` (`Id`,`GraphId`,`EdgeId`,`Start`,`End`,`Kind`,`Duration`)
+            VALUES (302,8,{0},NULL,NULL,0,'00:01:00')
+            """,
             new object[] { logicalId },
-            token);
+            cancellationToken);
     }
 
     /// <summary>Retains explicit graph, node and multigraph edge identities.</summary>

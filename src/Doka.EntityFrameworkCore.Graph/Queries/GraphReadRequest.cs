@@ -54,8 +54,7 @@ internal class GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey>
 
     private static IReadOnlyList<T> Snapshot<T>(
         IReadOnlyList<T> values
-    ) =>
-        values.Count == 0
-            ? Array.Empty<T>()
-            : Array.AsReadOnly(values.ToArray());
+    ) => values.Count == 0
+        ? Array.Empty<T>()
+        : Array.AsReadOnly(values.ToArray());
 }

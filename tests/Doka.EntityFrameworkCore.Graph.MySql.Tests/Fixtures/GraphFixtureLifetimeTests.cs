@@ -19,21 +19,21 @@ public sealed class GraphFixtureLifetimeTests
                 using var runCancellation = new CancellationTokenSource();
                 TestContext.SetForTestAssembly(assembly, TestEngineStatus.Initializing, runCancellation.Token);
                 using var initializationContext = (TestContext)TestContext.Current;
-                var initializationToken = initializationContext.CancellationToken;
+                var initializationCancellationToken = initializationContext.CancellationToken;
                 await using var fixture = new GraphDatabaseFixture();
                 await fixture.InitializeAsync();
                 TestContext.SetForTestAssembly(assembly, TestEngineStatus.Running, runCancellation.Token);
                 using var runningContext = (TestContext)TestContext.Current;
                 initializationContext.Dispose();
                 ((INotifyTestAssemblyLifecycle)fixture).OnTestAssemblyStarting(assembly);
-                var startupToken = ReadStartupToken(fixture);
+                var startupCancellationToken = ReadStartupToken(fixture);
 
                 // Act
                 runCancellation.Cancel();
 
                 // Assert
-                Assert.False(initializationToken.IsCancellationRequested);
-                Assert.True(startupToken.IsCancellationRequested);
+                Assert.False(initializationCancellationToken.IsCancellationRequested);
+                Assert.True(startupCancellationToken.IsCancellationRequested);
             },
             TestContext.Current.CancellationToken);
     }
@@ -56,7 +56,7 @@ public sealed class GraphFixtureLifetimeTests
                 using var runningContext = (TestContext)TestContext.Current;
                 initializationContext.Dispose();
                 ((INotifyTestAssemblyLifecycle)fixture).OnTestAssemblyStarting(assembly);
-                var startupToken = ReadStartupToken(fixture);
+                var startupCancellationToken = ReadStartupToken(fixture);
                 ((INotifyTestAssemblyLifecycle)fixture).OnTestAssemblyFinished(assembly);
                 runningContext.Dispose();
 
@@ -65,7 +65,7 @@ public sealed class GraphFixtureLifetimeTests
 
                 // Assert
                 Assert.False(runCancellation.IsCancellationRequested);
-                Assert.True(startupToken.IsCancellationRequested);
+                Assert.True(startupCancellationToken.IsCancellationRequested);
             },
             TestContext.Current.CancellationToken);
     }

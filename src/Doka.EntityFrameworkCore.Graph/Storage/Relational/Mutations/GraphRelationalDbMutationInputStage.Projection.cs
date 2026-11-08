@@ -14,7 +14,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
     {
         if (layout.IsIdentity)
         {
-            return "INSERT INTO " + _table + " (" + _names + ") " + nativeSelect;
+            return $$"""INSERT INTO {{_table}} ({{_names}}) {{nativeSelect}}""";
         }
 
         _projectionTable = _sql.DelimitIdentifier(
@@ -33,13 +33,15 @@ internal sealed partial class GraphRelationalDbMutationInputStage
             names[physical] = ProjectionColumn(physical);
             var representative = Array.IndexOf(layout.Ordinals, physical);
             var type = representative >= 0 && _columns[representative].NativeFacts is { } native
-                ? _mutations.ImageColumnType(native.Value) + _workspace.CollationSql(native.Value, _sql)
+                ? $$"""
+                {{_mutations.ImageColumnType(native.Value)}}{{_workspace.CollationSql(native.Value, _sql)}}
+                """
                 : layout.StoreTypes[physical];
 
-            fields[physical + 1] = names[physical] + " " + type + " NULL";
+            fields[physical + 1] = $$"""{{names[physical]}} {{type}} NULL""";
         }
 
-        _projectionCreatedInsideMarker = _boundary.HasQualifiedRollbackMarker && !_boundary.MarkerReleased;
+        _projectionCreatedInsideMarker = _boundary is { HasQualifiedRollbackMarker: true, MarkerReleased: false };
         await CreateOwnedTableAsync(
                 _workspace.CreateTemporaryTableSql(
                     _projectionTable,
@@ -50,7 +52,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
 
         // WHY: Store each original native projection once before repeating any logical cell.
         // An outer SELECT alone can be flattened by an optimizer and reevaluate a volatile function.
-        return "INSERT INTO " + _projectionTable + " (" + string.Join(", ", names) + ") " + nativeSelect;
+        return $$"""INSERT INTO {{_projectionTable}} ({{string.Join(", ", names)}}) {{nativeSelect}}""";
     }
 
     private async ValueTask CompleteProjectionCopyAsync(
@@ -77,16 +79,11 @@ internal sealed partial class GraphRelationalDbMutationInputStage
         try
         {
             command = _lease.CreateCommand(
-                "INSERT INTO "
-                + _table
-                + " ("
-                + _names
-                + ") SELECT "
-                + string.Join(", ", cells)
-                + " FROM "
-                + _projectionTable
-                + " ORDER BY "
-                + _ordinal,
+                $$"""
+                INSERT INTO {{_table}} ({{_names}}) SELECT {{string.Join(", ", cells)}}
+                FROM {{_projectionTable}}
+                ORDER BY {{_ordinal}}
+                """,
                 cancellationToken);
 
             // WHY: The native copy can exceed Int32 affected counts. Its completed relation,

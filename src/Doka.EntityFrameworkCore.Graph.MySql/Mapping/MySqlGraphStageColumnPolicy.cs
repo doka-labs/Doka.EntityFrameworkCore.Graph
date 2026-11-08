@@ -10,18 +10,16 @@ internal static class MySqlGraphStageColumnPolicy
     internal static string? RequiredDefaultSql(
         RelationalTypeMapping mapping,
         bool nullable
-    ) =>
-        !nullable && MySqlGraphIdentityFacts.ScalarTypeNameBase(mapping) == "timestamp"
-            ? FixedTimestampDefaultSql
-            : null;
+    ) => !nullable && MySqlGraphIdentityFacts.ScalarTypeNameBase(mapping) == "timestamp"
+        ? FixedTimestampDefaultSql
+        : null;
 
     /// <summary>Uses fresh observed native kind and nullability rather than CLR aliases.</summary>
     internal static string? RequiredDefaultSql(
         MySqlGraphNativeColumnFacts.Column column
-    ) =>
-        !column.Nullable && column.DataType.Equals("timestamp", StringComparison.OrdinalIgnoreCase)
-            ? FixedTimestampDefaultSql
-            : null;
+    ) => !column.Nullable && column.DataType.Equals("timestamp", StringComparison.OrdinalIgnoreCase)
+        ? FixedTimestampDefaultSql
+        : null;
 
     /// <summary>Allows a generated-default marker only for the exact unused required TIMESTAMP constant.</summary>
     internal static bool MatchesNativeProducer(

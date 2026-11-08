@@ -22,8 +22,15 @@ public sealed class PublicVolatileInputTests
         {
             var cases = new TheoryData<string, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var targets = MariaDbTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 for (var kind = 0; kind < 4; kind++)
                 {
                     cases.Add(target.Alias, kind);
@@ -43,15 +50,17 @@ public sealed class PublicVolatileInputTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var commands = new TemporaryCreates();
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = database.CreateContext<VolatileContext>(options => new VolatileContext(
             new DbContextOptionsBuilder<VolatileContext>(options).AddInterceptors(commands)
                 .Options));
 
-        await host.Database.EnsureCreatedAsync(token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         host.Nodes.AddRange(new VolatileNode { Id = 1 }, new VolatileNode { Id = 2 });
 
         for (var index = 0; index < InputCount; index++)
@@ -59,7 +68,7 @@ public sealed class PublicVolatileInputTests
             host.Inputs.Add(new VolatileSeed { Id = index + 1 });
         }
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         long offset = kind == 1
             ? 100
@@ -102,7 +111,7 @@ public sealed class PublicVolatileInputTests
 
         if (kind is 1 or 3)
         {
-            initial = await operation.ExecuteAsync(token);
+            initial = await operation.ExecuteAsync(cancellationToken);
 
             if (kind == 1)
             {
@@ -116,17 +125,17 @@ public sealed class PublicVolatileInputTests
         }
 
         // Act
-        var oracle = await inputs.ToListAsync(token);
-        var receipt = await operation.ExecuteAsync(token);
+        var oracle = await inputs.ToListAsync(cancellationToken);
+        var receipt = await operation.ExecuteAsync(cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
             .Where(row => constants || row.Id <= InputCount)
             .OrderBy(row => row.Id)
             .Select(row => new Payload(row.First, row.Same))
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var absent = await ObserveAbsentAsync(host, commands.Addresses, token);
+        var absent = await ObserveAbsentAsync(host, commands.Addresses, cancellationToken);
 
         // Assert
         Assert.Equal(InputCount, oracle.Count);
@@ -138,11 +147,12 @@ public sealed class PublicVolatileInputTests
             receipt);
 
         Assert.Equal(
-            kind == 3
-                ? 2
-                : constants
-                    ? 1
-                    : InputCount,
+            true switch
+            {
+                _ when kind == 3 => 2,
+                _ when constants => 1,
+                _ => InputCount,
+            },
             stored.Count);
 
         Assert.All(stored, row => Assert.Equal(row.First, row.Same));
@@ -172,7 +182,7 @@ public sealed class PublicVolatileInputTests
     private static async Task<int> ObserveAbsentAsync(
         DbContext host,
         IReadOnlyCollection<string> addresses,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var absent = 0;
@@ -188,11 +198,11 @@ public sealed class PublicVolatileInputTests
                     ?? throw new InvalidOperationException("Cleanup requires its original Host transaction."))
                 .GetDbTransaction();
 
-            command.CommandText = "SELECT COUNT(*) FROM " + address;
+            command.CommandText = $$"""SELECT COUNT(*) FROM {{address}}""";
 
             try
             {
-                _ = await command.ExecuteScalarAsync(token);
+                _ = await command.ExecuteScalarAsync(cancellationToken);
             }
             catch (MySqlException failure) when (failure.Number == 1146)
             {

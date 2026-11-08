@@ -69,6 +69,8 @@ internal sealed class MySqlGraphObservedCursor : IDisposable
         {
             var properties = selected.ToArray();
 
+            // WHY: Open checks properties in stored order and stops at the first invalid coordinate.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var property in properties)
             {
                 if (!relation.Layout.Fields.Any(field => ReferenceEquals(field.Origin, property)))
@@ -219,8 +221,7 @@ internal sealed class MySqlGraphObservedCursor : IDisposable
 
     private static GraphQueryException Invalid(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     /// <summary>Owns one genuine native page while borrowing the exact published population and query inputs.</summary>
     internal sealed class Page : IDisposable
@@ -263,7 +264,6 @@ internal sealed class MySqlGraphObservedCursor : IDisposable
         internal MySqlGraphPhysicalSource.ProviderOperand ProviderOperand(
             int ordinal,
             IProperty property
-        ) =>
-            NativePage.ProviderOperand(ordinal, property);
+        ) => NativePage.ProviderOperand(ordinal, property);
     }
 }

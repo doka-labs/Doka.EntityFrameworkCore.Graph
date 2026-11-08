@@ -130,6 +130,8 @@ internal static class MySqlGraphInstanceWriter
             var originals = await CaptureSourcesAsync(GraphSourceKind.Edge, cancellationToken)
                 .ConfigureAwait(false);
 
+            // WHY: ExecuteAsync walks originals in stored order, completing each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < originals.Count; index++)
             {
                 await AffectAsync(originals[index], cancellationToken)
@@ -146,6 +148,8 @@ internal static class MySqlGraphInstanceWriter
 
             SealSourceBefore();
 
+            // WHY: ExecuteAsync walks originals in stored order, completing each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < originals.Count; index++)
             {
                 await DeleteOriginalAsync<TNodeKey, TEdgeKey>(originals[index], cancellationToken)
@@ -225,18 +229,24 @@ internal static class MySqlGraphInstanceWriter
             var nodes = await CaptureSourcesAsync(GraphSourceKind.Node, cancellationToken)
                 .ConfigureAwait(false);
 
+            // WHY: ExecuteAsync walks originals in stored order, completing each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < originals.Count; index++)
             {
                 await AffectAsync(originals[index], cancellationToken)
                     .ConfigureAwait(false);
             }
 
+            // WHY: ExecuteAsync walks nodes in stored order, completing each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < nodes.Count; index++)
             {
                 await AffectAsync(nodes[index], cancellationToken)
                     .ConfigureAwait(false);
             }
 
+            // WHY: ExecuteAsync walks owners in stored order, completing each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < owners.Count; index++)
             {
                 await AffectAsync(owners[index], cancellationToken)
@@ -255,12 +265,16 @@ internal static class MySqlGraphInstanceWriter
             RequireAtomicEffects(scope);
             SealSourceBefore();
 
+            // WHY: ExecuteAsync walks originals in stored order, completing each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < originals.Count; index++)
             {
                 await DeleteOriginalAsync<TNodeKey, TEdgeKey>(originals[index], cancellationToken)
                     .ConfigureAwait(false);
             }
 
+            // WHY: ExecuteAsync walks nodes in stored order, completing each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < nodes.Count; index++)
             {
                 await MySqlGraphAdjacencyStore
@@ -273,6 +287,8 @@ internal static class MySqlGraphInstanceWriter
 
             if (_request.HostChange is { } hostChange)
             {
+                // WHY: ExecuteAsync walks owners in stored order, completing each native operation before advancing.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < owners.Count; index++)
                 {
                     await MySqlGraphVersions
@@ -296,6 +312,8 @@ internal static class MySqlGraphInstanceWriter
             }
             else
             {
+                // WHY: ExecuteAsync walks owners in stored order, completing each native operation before advancing.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < owners.Count; index++)
                 {
                     await DeleteAsync(owners[index], cancellationToken)

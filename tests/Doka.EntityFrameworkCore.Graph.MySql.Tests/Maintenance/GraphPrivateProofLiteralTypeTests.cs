@@ -97,8 +97,10 @@ public sealed class GraphPrivateProofLiteralTypeTests
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "SELECT HEX(`Value`),`Value`=1,`Value`='1',@value=1,@value='1'"
-            + " FROM `NumericLiteralCheck` WHERE `Id`=1";
+        command.CommandText = """
+        SELECT HEX(`Value`),`Value`=1,`Value`='1',@value=1,@value='1' FROM `NumericLiteralCheck`
+        WHERE `Id`=1
+        """;
 
         var parameter = command.CreateParameter();
         parameter.ParameterName = "@value";
@@ -164,11 +166,13 @@ public sealed class GraphPrivateProofLiteralTypeTests
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "INSERT INTO "
-            + context
-                .GetService<ISqlGenerationHelper>()
-                .DelimitIdentifier(table)
-            + " (`Id`,`Value`) VALUES (@id,@value)";
+        command.CommandText = $$"""
+            INSERT INTO {{
+                context
+                    .GetService<ISqlGenerationHelper>()
+                    .DelimitIdentifier(table)
+            }} (`Id`,`Value`) VALUES (@id,@value)
+            """;
 
         var identity = command.CreateParameter();
         identity.ParameterName = "@id";
@@ -198,12 +202,17 @@ public sealed class GraphPrivateProofLiteralTypeTests
             .CreateCommand();
 
         command.CommandText = MySqlTestSessionFacts.IsMariaDb(context)
-            ? "SELECT HEX(CHECK_CLAUSE) FROM information_schema.CHECK_CONSTRAINTS"
-            + " WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME=@table AND CONSTRAINT_NAME=@constraint"
-            : "SELECT HEX(c.CHECK_CLAUSE) FROM information_schema.CHECK_CONSTRAINTS c "
-            + "JOIN information_schema.TABLE_CONSTRAINTS t ON t.CONSTRAINT_SCHEMA=c.CONSTRAINT_SCHEMA "
-            + "AND t.CONSTRAINT_NAME=c.CONSTRAINT_NAME WHERE t.CONSTRAINT_SCHEMA=DATABASE() "
-            + "AND t.TABLE_NAME=@table AND t.CONSTRAINT_TYPE='CHECK' AND c.CONSTRAINT_NAME=@constraint";
+            ? """
+            SELECT HEX(CHECK_CLAUSE) FROM information_schema.CHECK_CONSTRAINTS
+            WHERE CONSTRAINT_SCHEMA=DATABASE() AND TABLE_NAME=@table AND CONSTRAINT_NAME=@constraint
+            """
+            : """
+            SELECT HEX(c.CHECK_CLAUSE) FROM information_schema.CHECK_CONSTRAINTS c
+            JOIN information_schema.TABLE_CONSTRAINTS t ON t.CONSTRAINT_SCHEMA=c.CONSTRAINT_SCHEMA AND
+            t.CONSTRAINT_NAME=c.CONSTRAINT_NAME
+            WHERE t.CONSTRAINT_SCHEMA=DATABASE() AND t.TABLE_NAME=@table AND t.CONSTRAINT_TYPE='CHECK' AND
+            c.CONSTRAINT_NAME=@constraint
+            """;
 
         var name = command.CreateParameter();
         name.ParameterName = "@table";

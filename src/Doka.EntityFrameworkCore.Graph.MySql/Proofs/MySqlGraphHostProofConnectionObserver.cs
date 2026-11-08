@@ -29,8 +29,7 @@ internal sealed class MySqlGraphHostProofConnectionObserver : DbConnectionInterc
         ConnectionEventData eventData,
         InterceptionResult result,
         CancellationToken cancellationToken
-    ) =>
-        ValueTask.FromResult(ConnectionOpening(connection, eventData, result));
+    ) => ValueTask.FromResult(ConnectionOpening(connection, eventData, result));
 
     /// <inheritdoc />
     public override InterceptionResult ConnectionClosing(
@@ -49,8 +48,7 @@ internal sealed class MySqlGraphHostProofConnectionObserver : DbConnectionInterc
         DbConnection connection,
         ConnectionEventData eventData,
         InterceptionResult result
-    ) =>
-        ValueTask.FromResult(ConnectionClosing(connection, eventData, result));
+    ) => ValueTask.FromResult(ConnectionClosing(connection, eventData, result));
 
     /// <inheritdoc />
     public override InterceptionResult ConnectionDisposing(
@@ -69,15 +67,13 @@ internal sealed class MySqlGraphHostProofConnectionObserver : DbConnectionInterc
         DbConnection connection,
         ConnectionEventData eventData,
         InterceptionResult result
-    ) =>
-        ValueTask.FromResult(ConnectionDisposing(connection, eventData, result));
+    ) => ValueTask.FromResult(ConnectionDisposing(connection, eventData, result));
 
     /// <inheritdoc />
     public override void ConnectionClosed(
         DbConnection connection,
         ConnectionEndEventData eventData
-    ) =>
-        Retire(connection);
+    ) => Retire(connection);
 
     /// <inheritdoc />
     public override Task ConnectionClosedAsync(
@@ -94,8 +90,7 @@ internal sealed class MySqlGraphHostProofConnectionObserver : DbConnectionInterc
     public override void ConnectionDisposed(
         DbConnection connection,
         ConnectionEndEventData eventData
-    ) =>
-        Retire(connection);
+    ) => Retire(connection);
 
     /// <inheritdoc />
     public override Task ConnectionDisposedAsync(
@@ -112,8 +107,7 @@ internal sealed class MySqlGraphHostProofConnectionObserver : DbConnectionInterc
     public override void ConnectionFailed(
         DbConnection connection,
         ConnectionErrorEventData eventData
-    ) =>
-        Retire(connection);
+    ) => Retire(connection);
 
     /// <inheritdoc />
     public override Task ConnectionFailedAsync(
@@ -131,8 +125,7 @@ internal sealed class MySqlGraphHostProofConnectionObserver : DbConnectionInterc
     public override void ConnectionCanceled(
         DbConnection connection,
         ConnectionEndEventData eventData
-    ) =>
-        Retire(connection);
+    ) => Retire(connection);
 
     /// <inheritdoc />
     public override Task ConnectionCanceledAsync(

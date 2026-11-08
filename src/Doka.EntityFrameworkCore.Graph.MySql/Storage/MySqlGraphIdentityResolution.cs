@@ -46,14 +46,12 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
 
     internal void UseTemporalAdmission(
         Func<GraphSourceDescriptor, Expression, Expression> admission
-    ) =>
-        _temporalAdmission = admission;
+    ) => _temporalAdmission = admission;
 
     /// <summary>Combines paired temporal membership without opening one TEMP relation twice.</summary>
     internal void UseTemporalPairAdmission(
         Func<GraphSourceDescriptor, Expression, Expression, Expression, Expression> admission
-    ) =>
-        _temporalPairAdmission = admission;
+    ) => _temporalPairAdmission = admission;
 
     /// <summary>Projects both flags once while preserving all ordinary per-node traversal conditions.</summary>
     internal Expression? EndpointAdmissionMask(
@@ -83,9 +81,9 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
             return;
         }
 
-        for (var index = 0; index < _instances.Length; index++)
+        foreach (var item in _instances)
         {
-            var root = Root(_instances[index]);
+            var root = Root(item);
             var query = MySqlGraphSourceQuery.Select<bool>(
                 root,
                 Expression.Lambda(Expression.Constant(true), Expression.Parameter(root.ElementType, "instance")));
@@ -122,9 +120,8 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
 
         try
         {
-            for (var index = 0; index < _nodes.Length; index++)
+            foreach (var source in _nodes)
             {
-                var source = _nodes[index];
                 var keyBinding = source.Key!;
                 var row = Expression.Parameter(source.Metadata.ClrType, "node");
                 var predicate = MySqlGraphProjection.EqualComponents(
@@ -237,10 +234,8 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
 
         Expression result = Expression.Constant(false);
 
-        for (var index = 0; index < _nodes.Length; index++)
+        foreach (var source in _nodes)
         {
-            var source = _nodes[index];
-
             if (source.Path != endpoint.PrincipalSourcePath)
             {
                 continue;
@@ -315,6 +310,8 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
             var nodeKey = source.Key!;
             var components = new Dictionary<string, Expression>(StringComparer.Ordinal);
 
+            // WHY: Endpoint appends nodeKey.Properties entries directly in their existing traversal order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var component = 0; component < nodeKey.Properties.Count; component++)
             {
                 components.Add(
@@ -327,7 +324,7 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
             }
 
             var nativeKey = new NativeComponents(node, components).Visit(
-                MySqlGraphProjection.ReadKey(nodeKey, node))!;
+                MySqlGraphProjection.ReadKey(nodeKey, node));
 
             key = Expression.Condition(present, nativeKey, key);
             exists = Expression.OrElse(exists, present);
@@ -406,6 +403,9 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
         var members = Members(source.Key!, row, "Key");
         AddGraphMembers(members, source, row);
 
+        // WHY: NodeAdmission folds _request.NodePredicates operands into the native expression tree in their current
+        // order.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < _request.NodePredicates.Count; index++)
         {
             result = Expression.AndAlso(
@@ -479,6 +479,8 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
         var locator = MySqlGraphSourceQuery.Locator(source);
         Expression predicate = Expression.Constant(true);
 
+        // WHY: SameLocator folds locator operands into the native expression tree in their current order.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < locator.Count; index++)
         {
             predicate = Expression.AndAlso(
@@ -522,6 +524,9 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
 
         Expression result = Expression.Constant(true);
 
+        // WHY: EdgePredicate folds _request.EdgePredicates operands into the native expression tree in their current
+        // order.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < _request.EdgePredicates.Count; index++)
         {
             result = Expression.AndAlso(
@@ -559,6 +564,9 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
     {
         var visitor = new MySqlGraphSourceDependencies(_context.Model);
 
+        // WHY: ConsumedEntities appends _request.Binding.Descriptor.Sources entries directly in their existing
+        // traversal order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _request.Binding.Descriptor.Sources.Count; index++)
         {
             var source = _request.Binding.Descriptor.Sources[index];
@@ -573,6 +581,8 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
 
             visitor.Add(source.Metadata);
 
+            // WHY: Visit source.Roles in captured order while collecting the actual query dependencies.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var roleIndex = 0; roleIndex < source.Roles.Count; roleIndex++)
             {
                 var role = source.Roles[roleIndex];
@@ -602,6 +612,8 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
     {
         Expression result = Expression.Constant(true);
 
+        // WHY: DataAdmission folds predicates operands into the native expression tree in their current order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var predicateIndex = 0; predicateIndex < predicates.Count; predicateIndex++)
         {
             var predicate = predicates[predicateIndex];
@@ -620,9 +632,8 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
                     && role.Expression is not null)
                 .ToArray();
 
-            for (var projectionIndex = 0; projectionIndex < projections.Length; projectionIndex++)
+            foreach (var projection in projections)
             {
-                var projection = projections[projectionIndex];
                 var navigation = projection.NavigationName is { } name
                     ? source.Metadata.FindNavigation(name)
                     : null;

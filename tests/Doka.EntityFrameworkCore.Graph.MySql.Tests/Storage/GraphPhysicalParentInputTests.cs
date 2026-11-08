@@ -19,8 +19,13 @@ public sealed class GraphPhysicalParentInputTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var owner in new[] { "page", "range", "frame" })
                 {
                     result.Add(target.Alias, owner);
@@ -317,8 +322,7 @@ public sealed class GraphPhysicalParentInputTests
 
     private static GraphSourceDescriptor Parent(
         GraphBinding binding
-    ) =>
-        binding.Descriptor.Sources.Single(source => source.Metadata.ClrType == typeof(NativeEdge));
+    ) => binding.Descriptor.Sources.Single(source => source.Metadata.ClrType == typeof(NativeEdge));
 
     private static void Configure(
         ModelBuilder model,
@@ -350,13 +354,17 @@ public sealed class GraphPhysicalParentInputTests
         await using var seed = database.CreateContext();
         await seed.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (702)", cancellationToken);
         await seed.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeNodes` "
-            + "(`StorageId`, `GraphId`, `Id`, `TenantId`, `Enabled`) VALUES (1, 702, 1, 0, 1), (2, 702, 2, 0, 1)",
+            """
+            INSERT INTO `NativeNodes` (`StorageId`, `GraphId`, `Id`, `TenantId`, `Enabled`)
+            VALUES (1, 702, 1, 0, 1), (2, 702, 2, 0, 1)
+            """,
             cancellationToken);
 
         await seed.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeEdges` "
-            + "(`GraphId`, `StorageId`, `FromId`, `ToId`, `TenantId`, `Enabled`) VALUES (702, 101, 1, 2, 0, 1)",
+            """
+            INSERT INTO `NativeEdges` (`GraphId`, `StorageId`, `FromId`, `ToId`, `TenantId`, `Enabled`)
+            VALUES (702, 101, 1, 2, 0, 1)
+            """,
             cancellationToken);
     }
 

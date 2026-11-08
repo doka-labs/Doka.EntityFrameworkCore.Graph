@@ -24,13 +24,13 @@ public sealed class PublicQueryContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await ScimMembershipConsumerTests.SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await ScimMembershipConsumerTests.SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var graph = context
             .Graph<ScimMembershipGraph>()
@@ -41,48 +41,48 @@ public sealed class PublicQueryContractTests
         var user = ScimMembershipConsumerTests.UserKey;
 
         // Act
-        var nodes = await graph.Nodes.LongCountAsync(token);
-        var edges = await graph.Edges.ToListAsync(token);
+        var nodes = await graph.Nodes.LongCountAsync(cancellationToken);
+        var edges = await graph.Edges.ToListAsync(cancellationToken);
         var predecessors = await graph
             .ReachableTo(c)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var union = await graph
             .ReachableFrom(new[] { user, new ScimResourceKey(ScimResourceKinds.Device, "device:opaque") })
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var pairs = await graph
             .ConnectionsFrom(node => node.Key.Kind == ScimResourceKinds.User)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var reversePairs = await graph
             .ConnectionsTo(node => node.Key.Kind == ScimResourceKinds.Group
                 && node.Key.Id == "C")
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var incoming = await graph
             .IncomingNeighborsOf(c)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var oriented = await graph
             .IncomingOrientedEdgesOf(c)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var original = await graph
             .IncomingEdgesOf(c)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var anchors = await graph
             .ReachableFrom(user)
             .Where(node => node.Key.Kind == ScimResourceKinds.User)
             .IncludingAnchor()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var selfPairs = await graph
             .ConnectionsFrom(node => node.Key.Kind == ScimResourceKinds.Group
                 && node.Key.Id == "C")
             .IncludingSelfPairs()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(7L, nodes);
@@ -132,13 +132,13 @@ public sealed class PublicQueryContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await ScimMembershipConsumerTests.SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await ScimMembershipConsumerTests.SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var directory = ScimMembershipConsumerTests.DirectoryId;
         var graph = context
@@ -157,14 +157,14 @@ public sealed class PublicQueryContractTests
             .WhereExists(
                 graph.Edges,
                 (node, edge) => node.Key.Kind == edge.Source.Kind && node.Key.Id == edge.Source.Id)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var hostExists = await graph
             .Nodes
             .WhereExists(
                 resources,
                 (node, resource) => node.Key.Kind == resource.Kind && node.Key.Id == resource.Id)
-            .AnyAsync(token);
+            .AnyAsync(cancellationToken);
 
         var reached = graph.ReachableFrom(ScimMembershipConsumerTests.UserKey);
         var hostOutput = await graph
@@ -175,13 +175,13 @@ public sealed class PublicQueryContractTests
             .OrderByDescending(resource => resource.DisplayName)
             .ThenBy(resource => resource.Id)
             .Select(resource => resource.Id)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var entities = await graph
             .Nodes
             .Where(node => node.Key.Kind == ScimResourceKinds.Group)
             .SelectEntities<ScimResource>()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var streamed = new List<string>();
 
@@ -189,7 +189,12 @@ public sealed class PublicQueryContractTests
             .Nodes
             .OrderBy(node => node.Key.Id)
             .Select(node => node.Key.Id)
-            .AsAsyncEnumerable(token))
+            .AsAsyncEnumerable(cancellationToken)
+
+            // WHY: AsAsyncEnumerable already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken))
         {
             streamed.Add(id);
         }
@@ -213,13 +218,13 @@ public sealed class PublicQueryContractTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await ScimMembershipConsumerTests.SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await ScimMembershipConsumerTests.SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var service = new ScimMembershipService(context);
         var query = service
@@ -229,16 +234,20 @@ public sealed class PublicQueryContractTests
             .OrderBy(row => row.Value);
 
         // Act
-        var first = await query.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 2, true), token);
+        var first = await query.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 2, true),
+            cancellationToken);
+
         var bytes = first.After!.Export();
         var position = query.ImportPosition(bytes);
         Array.Clear(bytes);
-        var second = await query.ToPageAsync(new GraphPageRequest.Seek(position, SeekDirection.Forward, 2), token);
+        var second = await query.ToPageAsync(new GraphPageRequest.Seek(position, SeekDirection.Forward, 2),
+            cancellationToken);
+
         var backward = await query.ToPageAsync(
             new GraphPageRequest.Seek(second.Before, SeekDirection.Backward, 2),
-            token);
+            cancellationToken);
 
-        var countOnly = await query.ToPageAsync(new GraphPageRequest.Offset(long.MaxValue, 0, true), token);
+        var countOnly = await query.ToPageAsync(new GraphPageRequest.Offset(long.MaxValue, 0, true), cancellationToken);
         var invalid = Record.Exception(() => query.ImportPosition(new byte[] { 0xff }));
 
         // Assert

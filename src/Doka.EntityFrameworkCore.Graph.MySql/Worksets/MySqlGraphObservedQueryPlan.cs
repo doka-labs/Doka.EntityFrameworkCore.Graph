@@ -10,8 +10,7 @@ internal static class MySqlGraphObservedQueryPlan
         IReadOnlyList<Expression> values,
         Expression ordinal,
         MySqlGraphObservedRelation.ObservedQueryInputs inputs
-    ) =>
-        Select<object?[]>(root, row, Expression.NewArrayInit(typeof(object), values), ordinal, inputs);
+    ) => Select<object?[]>(root, row, Expression.NewArrayInit(typeof(object), values), ordinal, inputs);
 
     /// <summary>Projects one native result without repeating any of its borrowed observed roots.</summary>
     internal static IQueryable<T> Select<T>(
@@ -127,15 +126,13 @@ internal static class MySqlGraphObservedQueryPlan
     private static Expression Apply(
         LambdaExpression lambda,
         Expression row
-    ) =>
-        Replace(lambda.Body, lambda.Parameters[0], row);
+    ) => Replace(lambda.Body, lambda.Parameters[0], row);
 
     private static Expression Replace(
         Expression body,
         Expression original,
         Expression replacement
-    ) =>
-        new Substitution(original, replacement).Visit(body)!;
+    ) => new Substitution(original, replacement).Visit(body)!;
 
     private static Expression Pack(
         Expression[] parts
@@ -177,8 +174,7 @@ internal static class MySqlGraphObservedQueryPlan
 
     private static GraphQueryException Invalid(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     private sealed class Plan
     {
@@ -222,8 +218,12 @@ internal static class MySqlGraphObservedQueryPlan
 
             var discover = new Discovery(this);
 
-            foreach (var value in values)
+            // WHY: Discover observed roots by visiting the captured input expressions in their existing order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var valueIndex = 0; valueIndex < values.Count; valueIndex++)
             {
+                var value = values[valueIndex];
+
                 discover.Visit(value);
             }
 
@@ -231,8 +231,15 @@ internal static class MySqlGraphObservedQueryPlan
             {
                 inputs.RequireRelation(relation);
 
-                foreach (var flag in _relations[relation].Flags)
+                var flags = _relations[relation].Flags;
+
+                // WHY: Require every comparison flag to borrow the exact private-row inputs before composing observed
+                // joins.
+                // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
+                for (var flagIndex = 0; flagIndex < flags.Count; flagIndex++)
                 {
+                    var flag = flags[flagIndex];
+
                     if (!ReferenceEquals(flag.Inputs, inputs.RequirePrivateInputs()))
                     {
                         throw Invalid("An observed comparison must borrow its exact original private-row inputs.");
@@ -240,8 +247,13 @@ internal static class MySqlGraphObservedQueryPlan
                 }
             }
 
-            foreach (var externalRoot in external)
+            // WHY: Validate each external root's provider against the same input envelope before composing joined
+            // roots.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var externalIndex = 0; externalIndex < external.Count; externalIndex++)
             {
+                var externalRoot = external[externalIndex];
+
                 inputs.RequireQueryProvider(externalRoot.Provider);
             }
 
@@ -262,8 +274,12 @@ internal static class MySqlGraphObservedQueryPlan
             var tokens = _rows.ToDictionary(pair => pair.Key, pair => pair.Value);
             var candidates = new Candidates(this);
 
-            foreach (var value in values)
+            // WHY: Visit the captured input expressions to collect candidate predicates before adding observed joins.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var valueIndex = 0; valueIndex < values.Count; valueIndex++)
             {
+                var value = values[valueIndex];
+
                 candidates.Visit(value);
             }
 
@@ -280,6 +296,9 @@ internal static class MySqlGraphObservedQueryPlan
                     ? Expression.Constant(true)
                     : item.Candidates.Aggregate((Expression)Expression.Constant(false), Expression.OrElse);
 
+                // WHY: Substitute each known row token into the current envelope before introducing the next joined
+                // root.
+                // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
                 foreach (var token in tokens)
                 {
                     envelope = Replace(envelope, token.Value, _rows[token.Key]);
@@ -293,7 +312,7 @@ internal static class MySqlGraphObservedQueryPlan
                             && !ReferenceEquals(pair.Key, item)
                             && !ReferenceEquals(future, current))
                         .Select(pair => pair.Value)
-                        .ToArray()).Visit(envelope)!;
+                        .ToArray()).Visit(envelope);
 
                 right = MySqlGraphSourceQuery.Where(right, Expression.Lambda(envelope, rightRow));
                 var pairType = typeof(Pair<,>).MakeGenericType(flat.ElementType, right.ElementType);
@@ -470,13 +489,13 @@ internal static class MySqlGraphObservedQueryPlan
                     {
                         Predicate = Expression.AndAlso(
                             source.Predicate,
-                            new Rows(this).Visit(predicate)!),
+                            new Rows(this).Visit(predicate)),
                     };
                 case nameof(Queryable.Select):
                     return source with
                     {
                         Value = new Rows(this).Visit(
-                            Apply(Lambda(call.Arguments[1]), source.Value))!,
+                            Apply(Lambda(call.Arguments[1]), source.Value)),
                     };
                 case nameof(Queryable.OrderBy):
                 case nameof(Queryable.OrderByDescending):
@@ -564,7 +583,7 @@ internal static class MySqlGraphObservedQueryPlan
                 {
                     Predicate = Expression.AndAlso(
                         sequence.Predicate,
-                        new Rows(this).Visit(Apply(Lambda(call.Arguments[1]), sequence.Value))!),
+                        new Rows(this).Visit(Apply(Lambda(call.Arguments[1]), sequence.Value))),
                 };
             }
 
@@ -631,12 +650,16 @@ internal static class MySqlGraphObservedQueryPlan
 
             protected override Expression VisitParameter(
                 ParameterExpression node
-            ) =>
-                ReferenceEquals(node, _plan._base) && _plan.Key.Type == node.Type
-                    ? _plan.Key
-                    : ReferenceEquals(node, _plan._base)
-                        ? throw Invalid("An observed aggregate cannot materialize its original Host owner.")
-                        : node;
+            ) => true switch
+            {
+                _ when ReferenceEquals(node, _plan._base) && _plan.Key.Type == node.Type => _plan.Key,
+                _ => true switch
+                {
+                    _ when ReferenceEquals(node, _plan._base) => throw Invalid(
+                        "An observed aggregate cannot materialize its original Host owner."),
+                    _ => node,
+                },
+            };
 
             protected override Expression VisitMember(
                 MemberExpression node
@@ -726,10 +749,9 @@ internal static class MySqlGraphObservedQueryPlan
 
             protected override Expression VisitParameter(
                 ParameterExpression node
-            ) =>
-                ReferenceEquals(node, _plan._base)
-                    ? _plan.BaseRow
-                    : node;
+            ) => ReferenceEquals(node, _plan._base)
+                ? _plan.BaseRow
+                : node;
 
             protected override Expression VisitMethodCall(
                 MethodCallExpression node

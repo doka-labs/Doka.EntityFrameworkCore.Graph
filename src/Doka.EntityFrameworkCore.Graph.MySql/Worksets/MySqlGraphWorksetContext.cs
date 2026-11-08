@@ -91,10 +91,10 @@ internal readonly struct MySqlGraphWorksetContext
         MySqlGraphNativeMetadataReader owner,
         MySqlGraphRuntimeFacts facts,
         string projection,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        owner.Validate(token);
+        owner.Validate(cancellationToken);
 
         return new MySqlGraphWorksetContext(owner, facts, projection);
     }
@@ -204,7 +204,7 @@ internal readonly struct MySqlGraphWorksetContext
     internal async ValueTask<int> ExecuteCleanupAsync(
         string sql,
         IReadOnlyList<MySqlGraphParameter>? inputs,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         ValidateCleanup();
@@ -213,13 +213,13 @@ internal readonly struct MySqlGraphWorksetContext
             && (inputs is { Count: > 0 }
                 || !StringComparer.Ordinal.Equals(
                     sql,
-                    "DROP TEMPORARY TABLE " + MySqlGraphTemporaryWorkspace.Address(this, "finite"))))
+                    $$"""DROP TEMPORARY TABLE {{MySqlGraphTemporaryWorkspace.Address(this, "finite")}}""")))
         {
             throw new InvalidOperationException("Metadata cleanup can drop only its own finite scratch relation.");
         }
 
         var affected = await MySqlGraphCommand
-            .ExecuteCleanupAsync(Lease, sql, inputs, cleanupToken)
+            .ExecuteCleanupAsync(Lease, sql, inputs, cleanupCancellationToken)
             .ConfigureAwait(false);
 
         ValidateCleanup();
@@ -231,16 +231,15 @@ internal readonly struct MySqlGraphWorksetContext
     internal MySqlGraphNativeMetadataReader RequireFiniteScratch(
         string sql,
         IReadOnlyList<MySqlGraphParameter>? inputs,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        Validate(token);
+        Validate(cancellationToken);
         var owner = _metadata ?? throw Uninitialized();
         var address = MySqlGraphTemporaryWorkspace.Address(this, "finite");
-        var create = "CREATE TEMPORARY TABLE "
-            + address
-            + " ENGINE=InnoDB ROW_FORMAT=DYNAMIC AS "
-            + _metadataProjection;
+        var create = $$"""
+            CREATE TEMPORARY TABLE {{address}} ENGINE=InnoDB ROW_FORMAT=DYNAMIC AS {{_metadataProjection}}
+            """;
 
         if (inputs is not { Count: > 0 }
             && StringComparer.Ordinal.Equals(sql, create))
@@ -248,7 +247,7 @@ internal readonly struct MySqlGraphWorksetContext
             return owner;
         }
 
-        var insert = "INSERT INTO " + address + " (`n`,`v`) VALUES ";
+        var insert = $$"""INSERT INTO {{address}} (`n`,`v`) VALUES """;
 
         // WHY: This observation is not a generic effect exception. Its only writable population
         // consists of bounded integer pairs in its own scratch table, never arbitrary Host SQL.
@@ -291,6 +290,6 @@ internal readonly struct MySqlGraphWorksetContext
         }
     }
 
-    private static InvalidOperationException Uninitialized() =>
-        new("The borrowed workset context has not been initialized by its actual owner.");
+    private static InvalidOperationException Uninitialized() => new(
+        "The borrowed workset context has not been initialized by its actual owner.");
 }

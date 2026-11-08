@@ -36,7 +36,7 @@ internal sealed class GraphExecutionObservations
     }
 
     /// <summary>Gets the one collector-owned gate, allocated only when this explicit collector exists.</summary>
-    internal object Gate { get; } = new();
+    internal Lock Gate { get; } = new();
 
     /// <summary>Rejects stale ambient contexts after the logical operation has published its final report.</summary>
     internal bool IsOpen => !Volatile.Read(ref _closed);
@@ -80,6 +80,7 @@ internal sealed class GraphExecutionObservations
         }
 
         RecordOperation();
+
         var offset = RoleOffset(role);
         Add(ref _roles[offset], count);
         Add(ref _roles[offset + 2], count);
@@ -135,6 +136,8 @@ internal sealed class GraphExecutionObservations
 
         RecordOperation();
 
+        // WHY: Apply each nonzero role release before validating the aggregate retained counter.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < releases.Length; index++)
         {
             if (releases[index].Count != 0)
@@ -293,6 +296,7 @@ internal sealed class GraphExecutionObservations
             ValidateIdentities();
             Add(ref _captures, 1);
             Add(ref _snapshotEntriesCopied, RoleCount + WorkCount + CapacityCount + NumericCount);
+
             var roles = new RetainedObservation[RoleCount];
             var capacities = new CapacityObservation[CapacityCount];
             var magnitudes = new MagnitudeObservation[NumericCount];
@@ -544,30 +548,26 @@ internal sealed class GraphExecutionObservations
 
         internal RetainedObservation Role(
             GraphRetainedRole role
-        ) =>
-            (uint)role < (uint)_roles.Length
-                ? _roles[(int)role]
-                : default;
+        ) => (uint)role < (uint)_roles.Length
+            ? _roles[(int)role]
+            : default;
 
         internal CapacityObservation Capacity(
             GraphObservationStorage storage
-        ) =>
-            (uint)storage < (uint)_capacities.Length
-                ? _capacities[(int)storage]
-                : default;
+        ) => (uint)storage < (uint)_capacities.Length
+            ? _capacities[(int)storage]
+            : default;
 
         internal MagnitudeObservation Magnitude(
             GraphObservationNumeric numeric
-        ) =>
-            (uint)numeric < (uint)_magnitudes.Length
-                ? _magnitudes[(int)numeric]
-                : default;
+        ) => (uint)numeric < (uint)_magnitudes.Length
+            ? _magnitudes[(int)numeric]
+            : default;
 
         internal long Work(
             GraphObservationMetric metric
-        ) =>
-            (uint)metric < (uint)_work.Length
-                ? _work[(int)metric]
-                : 0;
+        ) => (uint)metric < (uint)_work.Length
+            ? _work[(int)metric]
+            : 0;
     }
 }

@@ -22,6 +22,8 @@ public sealed class GraphVirtualSourceLiteralTests
             var cases = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, false);
@@ -60,7 +62,10 @@ public sealed class GraphVirtualSourceLiteralTests
             : null;
 
         var model = compiler is not null
-            ? await GenerateAsync(ordinary, compiler, alterManifest: null, operationToken: cancellationToken)
+            ? await GenerateAsync(ordinary,
+                compiler,
+                alterManifest: null,
+                operationCancellationToken: cancellationToken)
             : null;
 
         await using var context = database.CreateContext(model: model);
@@ -226,7 +231,7 @@ public sealed class GraphVirtualSourceLiteralTests
                     native[0] = "varchar(40)";
                 }
             },
-            operationToken: TestContext.Current.CancellationToken);
+            operationCancellationToken: TestContext.Current.CancellationToken);
 
         await using var restored = new NativeContext(
             new DbContextOptionsBuilder<NativeContext>(options)
@@ -234,6 +239,8 @@ public sealed class GraphVirtualSourceLiteralTests
                 .Options);
 
         // Act
+        // WHY: Record.Exception completes this model-binding check before the reconstructed context is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => GraphModelMapping.Get(restored.Model, typeof(VirtualGraph)));
 
         // Assert
@@ -304,8 +311,7 @@ public sealed class GraphVirtualSourceLiteralTests
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `VirtualGraphs` (`Id`, `Revision`, `Incarnation`) "
-            + "VALUES (7, 'v1', 101)",
+            """INSERT INTO `VirtualGraphs` (`Id`, `Revision`, `Incarnation`) VALUES (7, 'v1', 101)""",
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
@@ -317,7 +323,7 @@ public sealed class GraphVirtualSourceLiteralTests
         NativeContext ordinary,
         GraphCompilerDriver compiler,
         Action<JsonNode>? alterManifest,
-        CancellationToken operationToken
+        CancellationToken operationCancellationToken
     )
     {
         using var services = GraphWorksetModelTests.DesignServices(ordinary);
@@ -361,7 +367,7 @@ public sealed class GraphVirtualSourceLiteralTests
             files,
             additionalReferences: null,
             assemblyName: null,
-            cancellationToken: operationToken);
+            cancellationToken: operationCancellationToken);
 
         var modelType = compilation
             .Load()

@@ -39,12 +39,12 @@ internal interface IGraphRelationalMutationScope<TWitness> : IAsyncDisposable
     /// <summary>Attempts native marker rollback, release and close using the cleanup token.</summary>
     ValueTask CompensateAsync(
         Exception primary,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     );
 
     /// <summary>Samples the original native transaction without reopening or borrowing forward budget.</summary>
     ValueTask<TWitness?> CaptureWitnessAsync(
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     );
 }
 
@@ -61,7 +61,7 @@ internal interface IGraphRelationalMutationScopeFactory<TScope>
 }
 
 /// <summary>Owns inputs and protected before-images until the outer failure boundary has finished.</summary>
-internal interface IGraphRelationalMutationUnit<TScope, TWitness, TResult> : IAsyncDisposable
+internal interface IGraphRelationalMutationUnit<in TScope, in TWitness, TResult> : IAsyncDisposable
     where TScope : class, IGraphRelationalMutationScope<TWitness>
     where TWitness : class, IGraphRelationalMutationWitness
 {
@@ -86,7 +86,7 @@ internal interface IGraphRelationalMutationUnit<TScope, TWitness, TResult> : IAs
     ValueTask<GraphRelationalMutationReconciliation> ReconcileRollbackAsync(
         TScope scope,
         TWitness witness,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     );
 
     /// <summary>Seals provisional progress after actual native completion.</summary>

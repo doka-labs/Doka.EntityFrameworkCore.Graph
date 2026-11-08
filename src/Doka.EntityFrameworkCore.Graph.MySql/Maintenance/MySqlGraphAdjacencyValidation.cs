@@ -132,6 +132,9 @@ internal static class MySqlGraphAdjacencyValidation
             await QualifyRolesAsync(scope, cancellationToken)
                 .ConfigureAwait(false);
 
+            // WHY: InspectCoreAsync walks scope.Protection.GenerationState.Generations in stored order, completing
+            // each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var generationIndex = 0;
                 generationIndex < scope.Protection.GenerationState.Generations.Count;
                 generationIndex++)
@@ -180,6 +183,9 @@ internal static class MySqlGraphAdjacencyValidation
         var sources = protection.Descriptor.Sources;
         using var membership = new Membership(scope);
 
+        // WHY: InspectAuthoritativeStructureAsync walks sources in stored order, completing each native operation
+        // before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < sources.Count; sourceIndex++)
         {
             var source = sources[sourceIndex];
@@ -231,19 +237,13 @@ internal static class MySqlGraphAdjacencyValidation
                     inputs.RequireSameSourcePage(page.NativeInputs(page[index]));
                     var stored = protection.BindStoredOriginalSql(page, page[index], parameters, processing);
                     var structure = protection.BindStoredStructure(source, page.Root, page[index], stored, parameters);
-                    queries[index] = "(SELECT "
-                        + index.ToString(CultureInfo.InvariantCulture)
-                        + ", "
-                        + structure.Self
-                        + ", "
-                        + structure.Directed
-                        + ", "
-                        + structure.Undirected
-                        + " FROM "
-                        + string.Join(" CROSS JOIN ", stored.Tables)
-                        + " WHERE "
-                        + string.Join(" AND ", stored.Predicates)
-                        + " LOCK IN SHARE MODE)";
+                    queries[index] = $$"""
+                        (SELECT {{
+                            index.ToString(CultureInfo.InvariantCulture)
+                        }}, {{structure.Self}}, {{structure.Directed}}, {{structure.Undirected}}
+                         FROM {{string.Join(" CROSS JOIN ", stored.Tables)}} WHERE
+                         {{string.Join(" AND ", stored.Predicates)}} LOCK IN SHARE MODE)
+                        """;
                 }
 
                 await InspectStructurePageAsync(
@@ -513,9 +513,9 @@ internal static class MySqlGraphAdjacencyValidation
 
             inputs.Dependency.RequireCurrent(protection.Frame, protection.Descriptor);
 
-            for (var index = 0; index < seen.Length; index++)
+            foreach (var present in seen)
             {
-                if (!seen[index])
+                if (!present)
                 {
                     collector.Add(
                         GraphValidationCode.ReferenceIntegrity,
@@ -659,6 +659,9 @@ internal static class MySqlGraphAdjacencyValidation
 
         var foundActive = false;
 
+        // WHY: Report scope.ObservedGenerations validation issues in traversal order through the existing bounded
+        // collector.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < scope.ObservedGenerations.Count; index++)
         {
             var observed = scope.ObservedGenerations[index];
@@ -696,6 +699,8 @@ internal static class MySqlGraphAdjacencyValidation
         var protection = scope.Protection;
         var roles = protection.Descriptor.Adjacency!.Tables;
 
+        // WHY: QualifyRolesAsync walks roles in stored order, completing each native operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < roles.Count; index++)
         {
             if (roles[index].Role is GraphAdjacencyTableRole.Scope or GraphAdjacencyTableRole.Generation)
@@ -732,6 +737,8 @@ internal static class MySqlGraphAdjacencyValidation
         var compactNodes = protection.Descriptor.Adjacency!.Tables.Any(role =>
             role.Role is GraphAdjacencyTableRole.CompactNode);
 
+        // WHY: InspectSourcesAsync walks sources in stored order, completing each native operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < sources.Count; sourceIndex++)
         {
             var source = sources[sourceIndex];
@@ -766,16 +773,18 @@ internal static class MySqlGraphAdjacencyValidation
 
                     if (source.Kind is GraphSourceKind.Edge)
                     {
-                        queries[rowIndex] = "("
-                            + MySqlGraphAdjacencyStore.BindOriginalInspectionSql(
-                                scope,
-                                generation,
-                                page,
-                                page[rowIndex],
-                                rowIndex,
-                                parameters,
-                                processing)
-                            + ")";
+                        queries[rowIndex] = $$"""
+                            ({{
+                                MySqlGraphAdjacencyStore.BindOriginalInspectionSql(
+                                    scope,
+                                    generation,
+                                    page,
+                                    page[rowIndex],
+                                    rowIndex,
+                                    parameters,
+                                    processing)
+                            }})
+                            """;
                     }
                     else
                     {
@@ -787,15 +796,14 @@ internal static class MySqlGraphAdjacencyValidation
 
                         var match = address.Match(parameters, "nodeMap");
                         var table = address.Table;
-                        queries[rowIndex] = "(SELECT "
-                            + rowIndex.ToString(CultureInfo.InvariantCulture)
-                            + ", COUNT(*), COALESCE(SUM(CASE WHEN "
-                            + table.Column(table.Property("Node"), "nodeMap")
-                            + " > 0 THEN 1 ELSE 0 END), 0) FROM "
-                            + table.Address
-                            + " AS `nodeMap` WHERE "
-                            + match
-                            + " LOCK IN SHARE MODE)";
+                        queries[rowIndex] = $$"""
+                            (SELECT {{
+                                rowIndex.ToString(CultureInfo.InvariantCulture)
+                            }}, COUNT(*), COALESCE(SUM(CASE WHEN {{
+                                table.Column(table.Property("Node"), "nodeMap")
+                            }} > 0 THEN 1 ELSE 0 END), 0)
+                             FROM {{table.Address}} AS `nodeMap` WHERE {{match}} LOCK IN SHARE MODE)
+                            """;
                     }
                 }
 
@@ -957,9 +965,9 @@ internal static class MySqlGraphAdjacencyValidation
 
             inputs.Dependency.RequireCurrent(protection.Frame, protection.Descriptor);
 
-            for (var index = 0; index < seen.Length; index++)
+            foreach (var present in seen)
             {
-                if (!seen[index])
+                if (!present)
                 {
                     collector.Add(
                         GraphValidationCode.ReferenceIntegrity,
@@ -1015,6 +1023,8 @@ internal static class MySqlGraphAdjacencyValidation
         var roles = scope.Protection.Descriptor.Adjacency!.Tables;
         using var membership = new Membership(scope, generation);
 
+        // WHY: Report roles validation issues in traversal order through the existing bounded collector.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var roleIndex = 0; roleIndex < roles.Count; roleIndex++)
         {
             var role = roles[roleIndex].Role;
@@ -1125,15 +1135,13 @@ internal static class MySqlGraphAdjacencyValidation
     private static int PageSize(
         GraphExecutionScope execution,
         int locatorWidth
-    ) =>
-        execution.RemainingRetainedRecords is { } remaining
-            ? (int)Math.Max(1, Math.Min(BatchSize, (remaining - 4) / (locatorWidth + 2)))
-            : BatchSize;
+    ) => execution.RemainingRetainedRecords is { } remaining
+        ? (int)Math.Max(1, Math.Min(BatchSize, (remaining - 4) / (locatorWidth + 2)))
+        : BatchSize;
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     /// <summary>Owns the actual successful inspection and its checked candidate until disposal.</summary>
     internal sealed class Inspection<TGraphKey, TNodeKey, TEdgeKey> : IDisposable
@@ -1472,12 +1480,11 @@ internal static class MySqlGraphAdjacencyValidation
             var parameters = new List<MySqlGraphParameter>();
             var scope = protection.ScopeValues(Table);
             scope.Add(Table.Property("Generation"), _generation);
-            var sql = "SELECT "
-                + string.Join(", ", Table.Properties.Select(property => Table.Column(property)))
-                + " FROM "
-                + Table.Address
-                + " WHERE "
-                + Table.Match(scope, parameters);
+            var sql = $$"""
+                SELECT {{
+                    string.Join(", ", Table.Properties.Select(property => Table.Column(property)))
+                }} FROM {{Table.Address}} WHERE {{Table.Match(scope, parameters)}}
+                """;
 
             if (includePosition && _after is not null)
             {
@@ -1499,17 +1506,19 @@ internal static class MySqlGraphAdjacencyValidation
                                 false));
 
                         parts.Add(
-                            Table.Column(_locator[prefix])
-                            + (prefix == index
-                                ? " > @"
-                                : " = @")
-                            + name);
+                            $$"""
+                            {{Table.Column(_locator[prefix])}}{{
+                                (prefix == index
+                                    ? " > @"
+                                    : " = @")
+                            }}{{name}}
+                            """);
                     }
 
-                    alternatives[index] = "(" + string.Join(" AND ", parts) + ")";
+                    alternatives[index] = $$"""({{string.Join(" AND ", parts)}})""";
                 }
 
-                sql += " AND (" + string.Join(" OR ", alternatives) + ")";
+                sql += $$""" AND ({{string.Join(" OR ", alternatives)}})""";
             }
 
             sql += " LOCK IN SHARE MODE";
@@ -1553,6 +1562,9 @@ internal static class MySqlGraphAdjacencyValidation
             Exception? failure = null;
             var boundary = _scope.Protection.Frame.Boundary;
 
+            // WHY: Release _sources.Values entries in traversal order and merge each cleanup failure before
+            // advancing.
+            // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
             foreach (var source in _sources.Values)
             {
                 var cleanup = GraphReadCleanup.Capture(source, null);
@@ -1563,6 +1575,8 @@ internal static class MySqlGraphAdjacencyValidation
                 }
             }
 
+            // WHY: Release _roles.Values entries in traversal order and merge each cleanup failure before advancing.
+            // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
             foreach (var cursor in _roles.Values)
             {
                 var cleanup = GraphReadCleanup.Capture(cursor, null);
@@ -1581,20 +1595,17 @@ internal static class MySqlGraphAdjacencyValidation
         internal (Expression Exists, Expression Claims) Endpoint(
             GraphKeyDescriptor endpoint,
             Expression row
-        ) =>
-            MySqlGraphEndpointMembership.Bind(_scope.Protection.Descriptor.Sources, endpoint, row, Source);
+        ) => MySqlGraphEndpointMembership.Bind(_scope.Protection.Descriptor.Sources, endpoint, row, Source);
 
         internal Expression DifferentNode(
             GraphSourceDescriptor source,
             Expression row
-        ) =>
-            MySqlGraphEndpointMembership.DifferentClaim(_scope.Protection.Descriptor.Sources, source, row, Source);
+        ) => MySqlGraphEndpointMembership.DifferentClaim(_scope.Protection.Descriptor.Sources, source, row, Source);
 
         internal Expression DifferentOriginal(
             GraphSourceDescriptor source,
             Expression row
-        ) =>
-            MySqlGraphOriginalIdentity.DifferentClaim(_scope.Protection.Descriptor, source, row, Source);
+        ) => MySqlGraphOriginalIdentity.DifferentClaim(_scope.Protection.Descriptor, source, row, Source);
 
         internal Expression Present(
             GraphAdjacencyTableRole role,
@@ -1608,6 +1619,9 @@ internal static class MySqlGraphAdjacencyValidation
             {
                 Expression result = Expression.Constant(false);
 
+                // WHY: Present folds adjacency.Endpoints operands into the native expression tree in their current
+                // order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < adjacency.Endpoints.Count; index++)
                 {
                     var endpoint = adjacency.Endpoints[index];
@@ -1692,10 +1706,15 @@ internal static class MySqlGraphAdjacencyValidation
 
             Expression exists = Expression.Constant(false);
 
+            // WHY: Present folds adjacency.Originals operands into the native expression tree in their current order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < adjacency.Originals.Count; index++)
             {
                 var original = adjacency.Originals[index];
 
+                // WHY: Present folds original.SourcePaths operands into the native expression tree in their current
+                // order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var path = 0; path < original.SourcePaths.Count; path++)
                 {
                     var source = _scope.Protection.Descriptor.Sources.Single(candidate =>

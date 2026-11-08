@@ -68,47 +68,29 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
                 var parameters = ScopeParameters();
                 var input = Inputs(keys.Slice(offset, count), parameters);
                 var columns = Columns();
-                var ranked = "SELECT "
-                    + Quote("inputs")
-                    + ".*, ROW_NUMBER() OVER (PARTITION BY "
-                    + Join(KeyColumns())
-                    + " ORDER BY "
-                    + Quote("Sequence")
-                    + ") AS "
-                    + Quote("DiscoveryRank")
-                    + " FROM ("
-                    + input
-                    + ") AS "
-                    + Quote("inputs");
+                var ranked = $$"""
+                    SELECT {{Quote("inputs")}}.*, ROW_NUMBER() OVER (PARTITION BY {{Join(KeyColumns())}}
+                    ORDER BY {{Quote("Sequence")}}) AS {{Quote("DiscoveryRank")}}
+                    FROM ({{input}}) AS {{Quote("inputs")}}
+                    """;
 
                 var selected = columns.Select(column => column == "Sequence" || column.StartsWith('K')
-                    ? Quote("candidate") + "." + Quote(column)
+                    ? $$"""{{Quote("candidate")}}.{{Quote(column)}}"""
                     : ParameterName(column));
 
                 // WHY: Native partition/equality retains the qualified collation. A CLR HashSet would
                 // change identity, and discovery ordinals describe rounds without becoming node identity.
                 await ExecuteAsync(
-                        "INSERT INTO "
-                        + _visited.Address
-                        + " ("
-                        + Join(columns)
-                        + ") SELECT "
-                        + string.Join(", ", selected)
-                        + " FROM ("
-                        + ranked
-                        + ") AS "
-                        + Quote("candidate")
-                        + " WHERE "
-                        + Quote("DiscoveryRank")
-                        + " = 1 AND NOT EXISTS (SELECT 1 FROM "
-                        + _visited.Address
-                        + " AS "
-                        + Quote("seen")
-                        + " WHERE "
-                        + Scope("seen")
-                        + " AND "
-                        + EqualKeys("seen", "candidate")
-                        + ")",
+                        $$"""
+                        INSERT INTO {{_visited.Address}} ({{Join(columns)}}) SELECT
+                        {{string.Join(", ", selected)}}
+                        FROM ({{ranked}}) AS {{Quote("candidate")}}
+                        WHERE {{Quote("DiscoveryRank")}} = 1
+                        AND NOT EXISTS (SELECT 1
+                        FROM {{_visited.Address}} AS {{Quote("seen")}}
+                        WHERE {{Scope("seen")}}
+                        AND {{EqualKeys("seen", "candidate")}})
+                        """,
                         parameters,
                         affected =>
                         {

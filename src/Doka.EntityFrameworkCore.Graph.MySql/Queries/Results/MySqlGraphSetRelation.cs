@@ -44,27 +44,23 @@ internal sealed class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
     /// <summary>Builds the same projection/order description without opening a native read owner.</summary>
     internal static GraphQueryRelation<TResult> Describe<TResult>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request
-    ) =>
-        new MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>(request).Result<TResult>();
+    ) => new MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>(request).Result<TResult>();
 
     protected override ValueTask<GraphNodeInspection<TNodeKey>> InspectNodeAsync(
         TNodeKey key,
         GraphExecutionScope execution,
         CancellationToken cancellationToken
-    ) =>
-        _source.InspectNodeAsync(key, execution, cancellationToken);
+    ) => _source.InspectNodeAsync(key, execution, cancellationToken);
 
     protected override Expression NativeValue(
         Expression value,
         RelationalTypeMapping mapping
-    ) =>
-        MySqlGraphBinaryProjection.Wrap(value, mapping);
+    ) => MySqlGraphBinaryProjection.Wrap(value, mapping);
 
     protected override Expression DifferentClaim(
         GraphSourceDescriptor source,
         Expression row
-    ) =>
-        MySqlGraphOriginalIdentity.DifferentClaim(Request.Binding.Descriptor, source, row, _source.Identity.Root);
+    ) => MySqlGraphOriginalIdentity.DifferentClaim(Request.Binding.Descriptor, source, row, _source.Identity.Root);
 
     protected override Expression EqualEndpoint(
         GraphKeyDescriptor first,
@@ -338,17 +334,17 @@ internal sealed class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
                 }
             }
 
-            var root = position is not null
-                ? position.After(original)
-                : address is null
-                    ? original
-                    : joined
-                        ? address.Frontier(
-                            original,
-                            Tables.RelationSql(CurrentAddress),
-                            Tables.ReadParameters(CurrentAddress, cancellationToken),
-                            RowMetadata)
-                        : address.Direct(original);
+            var root = true switch
+            {
+                _ when position is not null => position.After(original),
+                _ when address is null => original,
+                _ when joined => address.Frontier(
+                    original,
+                    Tables.RelationSql(CurrentAddress),
+                    Tables.ReadParameters(CurrentAddress, cancellationToken),
+                    RowMetadata),
+                _ => address.Direct(original),
+            };
 
             var page = MySqlGraphSourceQuery.Select<object?[]>(root, projection);
 
@@ -499,20 +495,17 @@ internal sealed class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
         internal override Expression GraphReference(
             GraphSourceDescriptor source,
             Expression row
-        ) =>
-            _identity.GraphReference(source, row);
+        ) => _identity.GraphReference(source, row);
 
         internal override Expression NodeAdmission(
             GraphSourceDescriptor source,
             Expression row
-        ) =>
-            _identity.NodeAdmission(source, row);
+        ) => _identity.NodeAdmission(source, row);
 
         internal override Expression? EndpointAdmissionMask(
             GraphSourceDescriptor source,
             Expression row
-        ) =>
-            _identity.EndpointAdmissionMask(source, row);
+        ) => _identity.EndpointAdmissionMask(source, row);
 
         internal override GraphRelationalSetEndpoint Endpoint(
             GraphKeyDescriptor endpoint,
@@ -535,8 +528,7 @@ internal sealed class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
             Expression to,
             Expression key,
             Expression kind
-        ) =>
-            _identity.EdgeAdmission(source, row, from, to, key, kind);
+        ) => _identity.EdgeAdmission(source, row, from, to, key, kind);
     }
 
     private sealed class AdjacencyAdapter : GraphRelationalSetAdjacency
@@ -555,7 +547,6 @@ internal sealed class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
             Expression edge,
             IReadOnlyList<Expression> anchor,
             GraphTraversalDirection direction
-        ) =>
-            _adjacency.IncidentOriginal(source, edge, anchor, direction);
+        ) => _adjacency.IncidentOriginal(source, edge, anchor, direction);
     }
 }

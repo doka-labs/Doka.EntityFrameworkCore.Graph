@@ -54,18 +54,18 @@ public sealed class ProviderGeneratedTextOutputTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<GeneratedTextContext>(options =>
             new GeneratedTextContext(options));
 
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         host.Nodes.AddRange(new GeneratedNode { Id = 1 }, new GeneratedNode { Id = 2 });
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         var writer = host
             .Graph<GeneratedTextGraph>()
@@ -74,12 +74,12 @@ public sealed class ProviderGeneratedTextOutputTests
             .Mutations();
 
         // Act
-        var created = await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), token);
+        var created = await writer.CreateEdgeAsync(new EdgeInput<long>(1, 2), cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
             .Select(row => row.Id)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal("\u0416", created.Key);

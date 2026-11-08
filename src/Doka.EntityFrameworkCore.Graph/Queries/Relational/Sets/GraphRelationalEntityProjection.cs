@@ -53,9 +53,8 @@ internal static class GraphRelationalEntityProjection
             ? null
             : new List<ProjectionPopulation>();
 
-        for (var sourceIndex = 0; sourceIndex < populations.Length; sourceIndex++)
+        foreach (var source in populations)
         {
-            var source = populations[sourceIndex];
             var projections = source
                 .Roles
                 .Where(role => role.Kind is GraphRoleKind.EntityProjection
@@ -201,6 +200,8 @@ internal static class GraphRelationalEntityProjection
 
         var currentKey = GraphRelationalProjection.ReadKey(key, original);
 
+        // WHY: Fold indexed preceding populations into the exclusion expression in their established order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < preceding.Count; index++)
         {
             var previous = preceding[index];
@@ -302,6 +303,8 @@ internal static class GraphRelationalEntityProjection
     {
         Expression match = Expression.Constant(true);
 
+        // WHY: Fold indexed key components into the native match expression without changing conjunction order.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < key.Components.Count; index++)
         {
             var component = key.Components[index];
@@ -328,11 +331,10 @@ internal static class GraphRelationalEntityProjection
         Type type,
         Expression original,
         Expression entity
-    ) =>
-        Expression.MemberInit(
-            Expression.New(type),
-            Expression.Bind(type.GetProperty("Original")!, original),
-            Expression.Bind(type.GetProperty("Entity")!, entity));
+    ) => Expression.MemberInit(
+        Expression.New(type),
+        Expression.Bind(type.GetProperty("Original")!, original),
+        Expression.Bind(type.GetProperty("Entity")!, entity));
 
     private readonly record struct ProjectionPopulation(
         GraphKeyDescriptor Key,

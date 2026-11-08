@@ -43,6 +43,7 @@ internal static class GraphJourneyReconstruction
             steps = new GraphJourneyStep<TGraphKey, TNodeKey, TEdgeKey>[length];
             index = target;
 
+            // WHY: Walking predecessors backward fills the destination backward to preserve forward journey order.
             for (var offset = length - 1; offset >= 0; offset--)
             {
                 execution.Checkpoint();

@@ -27,8 +27,15 @@ public sealed class ScimMembershipConsumerTests
         {
             var result = new TheoryData<string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var targets = MariaDbTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 result.Add(target.Alias);
             }
 
@@ -44,13 +51,13 @@ public sealed class ScimMembershipConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var service = new ScimMembershipService(context);
         var query = service
@@ -61,21 +68,21 @@ public sealed class ScimMembershipConsumerTests
         var direct = await service
             .DirectGroups(DirectoryId, UserKey)
             .OrderBy(row => row.Value)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var transitive = await query.ToListAsync(token);
-        var page = await query.ToPageAsync(new GraphPageRequest.Offset(1, 2, IncludeCount: true), token);
+        var transitive = await query.ToListAsync(cancellationToken);
+        var page = await query.ToPageAsync(new GraphPageRequest.Offset(1, 2, IncludeCount: true), cancellationToken);
         var devices = await service
             .TransitiveGroups(
                 DirectoryId,
                 new ScimResourceKey(ScimResourceKinds.Device, "device:opaque"))
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var applications = await service
             .DirectGroups(
                 DirectoryId,
                 new ScimResourceKey(ScimResourceKinds.EndpointApp, "app:opaque"))
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(s_expectedScimMembershipConsumer1, direct.Select(row => row.Value));
@@ -107,13 +114,13 @@ public sealed class ScimMembershipConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var service = new ScimMembershipService(context);
         var operation = Guid.NewGuid();
@@ -126,23 +133,23 @@ public sealed class ScimMembershipConsumerTests
             false,
             operation,
             beforeSave: null,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var groups = await service
             .TransitiveGroups(DirectoryId, UserKey)
             .OrderBy(row => row.Value)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var journal = await context
             .Journal
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var revision = await context
             .Resources
             .Where(row => row.DirectoryId == DirectoryId && row.Id == UserKey.Id)
             .Select(row => row.Revision)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.True(receipt.HasDirectChanges);
@@ -163,13 +170,13 @@ public sealed class ScimMembershipConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await SeedAsync(database, token, alternativePath: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await SeedAsync(database, cancellationToken, alternativePath: false);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var service = new ScimMembershipService(context);
 
@@ -181,19 +188,19 @@ public sealed class ScimMembershipConsumerTests
             false,
             Guid.NewGuid(),
             beforeSave: null,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var groups = await service
             .TransitiveGroups(DirectoryId, UserKey)
             .OrderBy(row => row.Value)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var journal = await context
             .Journal
             .AsNoTracking()
             .OrderBy(row => row.ResourceKind)
             .ThenBy(row => row.ResourceId)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(s_expectedScimMembershipConsumer1, groups.Select(row => row.Value));
@@ -209,13 +216,13 @@ public sealed class ScimMembershipConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await SeedAsync(database, token, directC: true);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await SeedAsync(database, cancellationToken, directC: true);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var service = new ScimMembershipService(context);
 
@@ -227,16 +234,16 @@ public sealed class ScimMembershipConsumerTests
             false,
             Guid.NewGuid(),
             beforeSave: null,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var groups = await service
             .TransitiveGroups(DirectoryId, UserKey)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var journal = await context
             .Journal
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.False(
@@ -246,7 +253,7 @@ public sealed class ScimMembershipConsumerTests
         Assert.Equal(4, groups.Count);
         Assert.Equal(2, journal.Count);
         Assert.Contains(journal, row => row.ResourceKind == ScimResourceKinds.User && row.ResourceId == UserKey.Id);
-        Assert.Contains(journal, row => row.ResourceKind == ScimResourceKinds.Group && row.ResourceId == "C");
+        Assert.Contains(journal, row => row is { ResourceKind: ScimResourceKinds.Group, ResourceId: "C" });
     }
 
     /// <summary>Idempotent membership additions leave revisions and the publication journal unchanged.</summary>
@@ -257,13 +264,13 @@ public sealed class ScimMembershipConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var service = new ScimMembershipService(context);
 
@@ -275,13 +282,13 @@ public sealed class ScimMembershipConsumerTests
             true,
             Guid.NewGuid(),
             beforeSave: null,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        var journalCount = await context.Journal.LongCountAsync(token);
+        var journalCount = await context.Journal.LongCountAsync(cancellationToken);
         var revisions = await context
             .Resources
             .Select(row => row.Revision)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.False(receipt.HasDirectChanges);
@@ -297,13 +304,13 @@ public sealed class ScimMembershipConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var service = new ScimMembershipService(context);
         var failure = new InvalidOperationException("Host publication failed.");
@@ -315,25 +322,31 @@ public sealed class ScimMembershipConsumerTests
             "C",
             true,
             Guid.NewGuid(),
-            async cancellation =>
+            async callbackCancellationToken =>
             {
-                await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellation);
+                // WHY: ChangeAsync awaits this Host callback and save completion before the context is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                await context.SaveGraphHostChangesAsync(
+
+                    // ReSharper disable once AccessToDisposedClosure
+                    context.SaveChangesAsync,
+                    callbackCancellationToken);
 
                 throw failure;
             },
-            token));
+            cancellationToken));
 
         context.ChangeTracker.Clear();
         var groups = await service
             .DirectGroups(DirectoryId, UserKey)
             .OrderBy(row => row.Value)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var journalCount = await context.Journal.LongCountAsync(token);
+        var journalCount = await context.Journal.LongCountAsync(cancellationToken);
         var revisions = await context
             .Resources
             .Select(row => row.Revision)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Same(failure, actual);
@@ -351,58 +364,58 @@ public sealed class ScimMembershipConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         var other = Guid.Parse("d40b46ad-7e38-46df-9ad3-cf7f185e21a7");
         var otherText = other.ToString("D");
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             INSERT INTO Directories (Id,Tenant,Source,IsActive)
-             VALUES ({otherText},{"another tenant"},{"another source"},{true})
-             """,
-            token);
+            INSERT INTO Directories (Id,Tenant,Source,IsActive)
+            VALUES ({otherText},{"another tenant"},{"another source"},{true})
+            """,
+            cancellationToken);
 
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             INSERT INTO Resources (DirectoryId,Kind,Id,DisplayName,Revision)
-             VALUES ({otherText},{UserKey.Kind},{UserKey.Id},{"Other user"},{1L}),
-                    ({otherText},{ScimResourceKinds.Group},{"Z"},{"Other group"},{1L})
-             """,
-            token);
+            INSERT INTO Resources (DirectoryId,Kind,Id,DisplayName,Revision)
+            VALUES ({otherText},{UserKey.Kind},{UserKey.Id},{"Other user"},{1L}),
+                   ({otherText},{ScimResourceKinds.Group},{"Z"},{"Other group"},{1L})
+            """,
+            cancellationToken);
 
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             INSERT INTO Memberships (DirectoryId,SubjectKind,SubjectId,GroupId)
-             VALUES ({otherText},{UserKey.Kind},{UserKey.Id},{"Z"})
-             """,
-            token);
+            INSERT INTO Memberships (DirectoryId,SubjectKind,SubjectId,GroupId)
+            VALUES ({otherText},{UserKey.Kind},{UserKey.Id},{"Z"})
+            """,
+            cancellationToken);
 
         var currentText = DirectoryId.ToString("D");
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             INSERT INTO Resources (DirectoryId,Kind,Id,DisplayName,Revision)
-             VALUES ({currentText},{UserKey.Kind},{UserKey.Id + " "},{"Trailing space"},{1L}),
-                    ({currentText},{UserKey.Kind},{UserKey.Id.ToUpperInvariant()},{"Case distinct"},{1L})
-             """,
-            token);
+            INSERT INTO Resources (DirectoryId,Kind,Id,DisplayName,Revision)
+            VALUES ({currentText},{UserKey.Kind},{UserKey.Id + " "},{"Trailing space"},{1L}),
+                   ({currentText},{UserKey.Kind},{UserKey.Id.ToUpperInvariant()},{"Case distinct"},{1L})
+            """,
+            cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var maintenance = context
             .Graph<ScimMembershipGraph>()
             .InGraph(DirectoryId)
             .Maintenance();
 
-        await maintenance.InitializePrivateProofsAsync(token);
+        await maintenance.InitializePrivateProofsAsync(cancellationToken);
         await context
             .Graph<ScimMembershipGraph>()
             .InGraph(DirectoryId)
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var otherGraph = context
             .Graph<ScimMembershipGraph>()
@@ -410,11 +423,11 @@ public sealed class ScimMembershipConsumerTests
 
         await otherGraph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         await otherGraph
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var service = new ScimMembershipService(context);
 
@@ -422,23 +435,23 @@ public sealed class ScimMembershipConsumerTests
         var original = await service
             .DirectGroups(DirectoryId, UserKey)
             .OrderBy(row => row.Value)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var isolated = await service
             .TransitiveGroups(other, UserKey)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var trailing = await service
             .TransitiveGroups(
                 DirectoryId,
                 new ScimResourceKey(UserKey.Kind, UserKey.Id + " "))
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var differentCase = await service
             .TransitiveGroups(
                 DirectoryId,
                 new ScimResourceKey(UserKey.Kind, UserKey.Id.ToUpperInvariant()))
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(s_expectedScimMembershipConsumer1, original.Select(row => row.Value));
@@ -459,13 +472,13 @@ public sealed class ScimMembershipConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var graph = context
             .Graph<ScimMembershipGraph>()
@@ -475,7 +488,7 @@ public sealed class ScimMembershipConsumerTests
         var writer = graph.Mutations();
         var version = await writer
             .Node(UserKey)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         var imported = writer.ImportNodeVersion(version.Export());
 
@@ -484,27 +497,27 @@ public sealed class ScimMembershipConsumerTests
             .Node(UserKey)
             .IfVersion(imported)
             .DetachUsingHostAsync(
-                async cancellation =>
+                async callbackCancellationToken =>
                 {
                     var resource = await context.Resources.SingleAsync(
                         row => row.DirectoryId == DirectoryId
                             && row.Kind == UserKey.Kind
                             && row.Id == UserKey.Id,
-                        cancellation);
+                        callbackCancellationToken);
 
                     context.Resources.Remove(resource);
-                    await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellation);
+                    await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, callbackCancellationToken);
                 },
-                token);
+                cancellationToken);
 
-        var present = await graph.ContainsNodeAsync(UserKey, token);
+        var present = await graph.ContainsNodeAsync(UserKey, cancellationToken);
         var incident = await graph
             .Edges
             .Where(edge => edge.Source.Kind == UserKey.Kind
                 && edge.Source.Id == UserKey.Id)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
-        var hostRows = await context.Resources.CountAsync(token);
+        var hostRows = await context.Resources.CountAsync(cancellationToken);
 
         // Assert
         Assert.False(present);
@@ -522,13 +535,13 @@ public sealed class ScimMembershipConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var writer = context
             .Graph<ScimMembershipGraph>()
@@ -536,7 +549,7 @@ public sealed class ScimMembershipConsumerTests
             .Structural()
             .Mutations();
 
-        var version = await writer.Instance.ReadVersionAsync(token);
+        var version = await writer.Instance.ReadVersionAsync(cancellationToken);
         var imported = writer.ImportInstanceVersion(version.Export());
 
         // Act
@@ -544,21 +557,23 @@ public sealed class ScimMembershipConsumerTests
             .Instance
             .IfVersion(imported)
             .EndUsingHostAsync(
-                async cancellation =>
+                async callbackCancellationToken =>
                 {
-                    var directory = await context.Directories.SingleAsync(row => row.Id == DirectoryId, cancellation);
+                    var directory =
+                        await context.Directories.SingleAsync(row => row.Id == DirectoryId, callbackCancellationToken);
+
                     directory.IsActive = false;
-                    await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellation);
+                    await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, callbackCancellationToken);
                 },
-                token);
+                cancellationToken);
 
         var active = await context
             .Directories
             .Select(row => row.IsActive)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
-        var resources = await context.Resources.CountAsync(token);
-        var memberships = await context.Memberships.CountAsync(token);
+        var resources = await context.Resources.CountAsync(cancellationToken);
+        var memberships = await context.Memberships.CountAsync(cancellationToken);
 
         // Assert
         Assert.False(active);
@@ -573,7 +588,7 @@ public sealed class ScimMembershipConsumerTests
 
     internal static async Task SeedAsync(
         ConsumerDatabase database,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool alternativePath = true,
         bool directC = false
     )
@@ -582,10 +597,10 @@ public sealed class ScimMembershipConsumerTests
         var directory = DirectoryId.ToString("D");
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             INSERT INTO Directories (Id,Tenant,Source,IsActive)
-             VALUES ({directory},{"tenant"},{"source"},{true})
-             """,
-            token);
+            INSERT INTO Directories (Id,Tenant,Source,IsActive)
+            VALUES ({directory},{"tenant"},{"source"},{true})
+            """,
+            cancellationToken);
 
         var resources = new[]
         {
@@ -598,15 +613,14 @@ public sealed class ScimMembershipConsumerTests
             new ScimResourceKey(ScimResourceKinds.EndpointApp, "app:opaque"),
         };
 
-        for (var index = 0; index < resources.Length; index++)
+        foreach (var key in resources)
         {
-            var key = resources[index];
             await context.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO Resources (DirectoryId,Kind,Id,DisplayName,Revision)
-                 VALUES ({directory},{key.Kind},{key.Id},{"Display " + key.Id},{1L})
-                 """,
-                token);
+                INSERT INTO Resources (DirectoryId,Kind,Id,DisplayName,Revision)
+                VALUES ({directory},{key.Kind},{key.Id},{"Display " + key.Id},{1L})
+                """,
+                cancellationToken);
         }
 
         var memberships = new List<(ScimResourceKey Subject, string Group)>
@@ -630,28 +644,30 @@ public sealed class ScimMembershipConsumerTests
             memberships.Add((UserKey, "C"));
         }
 
+        // WHY: Read the indexed membership list in seed order while awaiting each native insert.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < memberships.Count; index++)
         {
             var edge = memberships[index];
             await context.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO Memberships (DirectoryId,SubjectKind,SubjectId,GroupId)
-                 VALUES ({directory},{edge.Subject.Kind},{edge.Subject.Id},{edge.Group})
-                 """,
-                token);
+                INSERT INTO Memberships (DirectoryId,SubjectKind,SubjectId,GroupId)
+                VALUES ({directory},{edge.Subject.Kind},{edge.Subject.Id},{edge.Group})
+                """,
+                cancellationToken);
         }
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var maintenance = context
             .Graph<ScimMembershipGraph>()
             .InGraph(DirectoryId)
             .Maintenance();
 
-        await maintenance.InitializePrivateProofsAsync(token);
-        await maintenance.RebuildAsync(token);
-        await transaction.CommitAsync(token);
+        await maintenance.InitializePrivateProofsAsync(cancellationToken);
+        await maintenance.RebuildAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 }

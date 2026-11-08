@@ -9,8 +9,15 @@ public sealed partial class RoutingJourneyConsumerTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var targets = MariaDbTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -28,18 +35,19 @@ public sealed partial class RoutingJourneyConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var ready = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2, seconds: 120),
             RoutingConsumerSeed.Link(12, 2, 4, seconds: 120),
             RoutingConsumerSeed.Link(13, 1, 4, seconds: 600));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         // Act
         var result = await new RoutingService(host).EarliestAsync(
@@ -52,7 +60,7 @@ public sealed partial class RoutingJourneyConsumerTests
                 : null,
             null,
             null,
-            token);
+            cancellationToken);
 
         // Assert
         var journey = Assert.IsType<GraphJourney<long, long, long>>(result.Journey);

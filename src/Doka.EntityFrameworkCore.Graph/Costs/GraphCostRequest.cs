@@ -57,11 +57,10 @@ internal static class GraphCostQualificationRules
         string name,
         Type type,
         bool signed
-    ) =>
-        source.Roles.SingleOrDefault(role => role.Kind is GraphRoleKind.CostRead
-            && string.Equals(role.Name, name, StringComparison.Ordinal)
-            && role.ValueType == type
-            && role.Flags.HasFlag(GraphRoleFlags.Signed) == signed);
+    ) => source.Roles.SingleOrDefault(role => role.Kind is GraphRoleKind.CostRead
+        && string.Equals(role.Name, name, StringComparison.Ordinal)
+        && role.ValueType == type
+        && role.Flags.HasFlag(GraphRoleFlags.Signed) == signed);
 
     internal static GraphSupport Inspect(
         GraphModelDescriptor descriptor,
@@ -75,18 +74,6 @@ internal static class GraphCostQualificationRules
             .Sources
             .Where(source => source.Kind is GraphSourceKind.Edge)
             .ToArray();
-
-        bool Readable(
-            GraphSourceDescriptor source
-        ) => Role(source, name, type, signed) is not null;
-
-        bool Writable(
-            GraphSourceDescriptor source
-        ) => Readable(source)
-            && source.Roles.Any(role => role.Kind is GraphRoleKind.CostWrite
-                && string.Equals(role.Name, name, StringComparison.Ordinal)
-                && role.ValueType == type
-                && role.Properties.Count == 1);
 
         var mapped = (type == typeof(long) || type == typeof(decimal))
             && edges.Length > 0
@@ -104,5 +91,17 @@ internal static class GraphCostQualificationRules
                             ? "MappedWritableCostRoleRequired"
                             : "MappedCostRoleRequired"),
                 ]);
+
+        bool Writable(
+            GraphSourceDescriptor source
+        ) => Readable(source)
+            && source.Roles.Any(role => role.Kind is GraphRoleKind.CostWrite
+                && string.Equals(role.Name, name, StringComparison.Ordinal)
+                && role.ValueType == type
+                && role.Properties.Count == 1);
+
+        bool Readable(
+            GraphSourceDescriptor source
+        ) => Role(source, name, type, signed) is not null;
     }
 }

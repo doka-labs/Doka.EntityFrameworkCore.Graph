@@ -101,17 +101,13 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
         // WHY: FromSql is needed for a native temporary/installed address. This SQL is constructed
         // solely from its existing creation receipt and quoted finite mapping; no input supplies SQL text.
         var round = _discoveryRounds
-            ? " AND "
-            + Quote("Sequence")
-            + " > "
-            + ParameterName("round_start")
-            + " AND "
-            + Quote("Sequence")
-            + " <= "
-            + ParameterName("round_end")
+            ? $$"""
+             AND {{Quote("Sequence")}} > {{ParameterName("round_start")}}
+            AND {{Quote("Sequence")}} <= {{ParameterName("round_end")}}
+            """
             : "";
 
-        return "SELECT " + Join(Columns()) + " FROM " + _current.Address + " WHERE " + Scope() + round;
+        return $$"""SELECT {{Join(Columns())}} FROM {{_current.Address}} WHERE {{Scope()}}{{round}}""";
     }
 
     private sealed record FrontierRow(

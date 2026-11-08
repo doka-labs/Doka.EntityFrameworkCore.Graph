@@ -10,6 +10,8 @@ public sealed partial class FamilyTreeConsumerTests
             var cases = new TheoryData<string, PathQueryOperation>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Read the selected target list by index while expanding each target into its operation cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 foreach (var operation in new[]
@@ -36,34 +38,36 @@ public sealed partial class FamilyTreeConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = Scope(host);
 
         // Act
         var direct = await graph.CanReachAsync(
             FamilyTreeConsumerScenario.Grandparent,
             FamilyTreeConsumerScenario.Child,
-            token);
+            cancellationToken);
 
         var exact = await graph
             .ReachabilityBetween(
                 FamilyTreeConsumerScenario.Grandparent,
                 FamilyTreeConsumerScenario.Child)
-            .ExecuteAsync(token);
+            .ExecuteAsync(cancellationToken);
 
         var exploration = await graph
             .ReachabilityBetween(
                 FamilyTreeConsumerScenario.Grandparent,
                 FamilyTreeConsumerScenario.Child)
-            .ExploreAsync(token);
+            .ExploreAsync(cancellationToken);
 
         var reverse = await graph.CanReachAsync(
             FamilyTreeConsumerScenario.Child,
             FamilyTreeConsumerScenario.Grandparent,
-            token);
+            cancellationToken);
 
         // Assert
         Assert.True(direct);
@@ -84,10 +88,12 @@ public sealed partial class FamilyTreeConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var query = Scope(host)
             .PathsBetween(FamilyTreeConsumerScenario.Grandparent, FamilyTreeConsumerScenario.Child);
 
@@ -99,17 +105,17 @@ public sealed partial class FamilyTreeConsumerTests
         switch (operation)
         {
             case PathQueryOperation.Find:
-                result = await query.FindAsync(token);
+                result = await query.FindAsync(cancellationToken);
                 break;
             case PathQueryOperation.Shortest:
-                result = await query.ShortestAsync(token);
+                result = await query.ShortestAsync(cancellationToken);
                 break;
             case PathQueryOperation.ExploreFind:
-                exploration = await query.ExploreFindAsync(token);
+                exploration = await query.ExploreFindAsync(cancellationToken);
                 result = exploration.Result;
                 break;
             case PathQueryOperation.ExploreShortest:
-                exploration = await query.ExploreShortestAsync(token);
+                exploration = await query.ExploreShortestAsync(cancellationToken);
                 result = exploration.Result;
                 break;
             default:
@@ -157,10 +163,12 @@ public sealed partial class FamilyTreeConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = Scope(host);
 
         // Act
@@ -168,18 +176,18 @@ public sealed partial class FamilyTreeConsumerTests
             .PathsBetween(
                 FamilyTreeConsumerScenario.Child,
                 FamilyTreeConsumerScenario.Grandparent)
-            .FindAsync(token);
+            .FindAsync(cancellationToken);
 
         var reflexive = await graph
             .PathsBetween(
                 FamilyTreeConsumerScenario.Isolated,
                 FamilyTreeConsumerScenario.Isolated)
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         var reachable = await graph.CanReachAsync(
             FamilyTreeConsumerScenario.Isolated,
             FamilyTreeConsumerScenario.Isolated,
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(GraphPathOutcome.NoRoute, absent.Outcome);
@@ -201,10 +209,12 @@ public sealed partial class FamilyTreeConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var query = Scope(host)
             .PathsBetween(
                 FamilyTreeConsumerScenario.Grandparent,
@@ -216,16 +226,16 @@ public sealed partial class FamilyTreeConsumerTests
             switch (operation)
             {
                 case PathQueryOperation.Find:
-                    _ = await query.FindAsync(token);
+                    _ = await query.FindAsync(cancellationToken);
                     break;
                 case PathQueryOperation.Shortest:
-                    _ = await query.ShortestAsync(token);
+                    _ = await query.ShortestAsync(cancellationToken);
                     break;
                 case PathQueryOperation.ExploreFind:
-                    _ = await query.ExploreFindAsync(token);
+                    _ = await query.ExploreFindAsync(cancellationToken);
                     break;
                 case PathQueryOperation.ExploreShortest:
-                    _ = await query.ExploreShortestAsync(token);
+                    _ = await query.ExploreShortestAsync(cancellationToken);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(operation));
@@ -250,16 +260,18 @@ public sealed partial class FamilyTreeConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var query = Scope(host)
             .WithQueryOptions(new GraphQueryOptions { MaxExaminedTransitions = 0 })
             .PathsBetween(FamilyTreeConsumerScenario.Grandparent, FamilyTreeConsumerScenario.Child);
 
         // Act
-        var result = await query.ExploreShortestAsync(token);
+        var result = await query.ExploreShortestAsync(cancellationToken);
 
         // Assert
         Assert.False(result.IsComplete);
@@ -275,40 +287,45 @@ public sealed partial class FamilyTreeConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var service = new FamilyTreeService(host);
 
         var participants = await Scope(host)
             .Nodes
             .Where(person => person.Key == FamilyTreeConsumerScenario.Isolated
                 || person.Key == FamilyTreeConsumerScenario.Child)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var parent = participants.Single(person => person.Key == FamilyTreeConsumerScenario.Isolated);
         var child = participants.Single(person => person.Key == FamilyTreeConsumerScenario.Child);
 
         // Act
-        var added = await service.AddParentageAsync(FamilyTreeConsumerScenario.FamilyId, parent, child, token);
+        var added = await service.AddParentageAsync(FamilyTreeConsumerScenario.FamilyId,
+            parent,
+            child,
+            cancellationToken);
 
         var repeated = await service.AddParentageAsync(
             FamilyTreeConsumerScenario.FamilyId,
             FamilyTreeConsumerScenario.Isolated,
             FamilyTreeConsumerScenario.Child,
-            token);
+            cancellationToken);
 
         var parents = await service
             .ParentsOf(FamilyTreeConsumerScenario.FamilyId, FamilyTreeConsumerScenario.Child)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphAddOutcome.Added, added.Outcome);
         Assert.Equal(GraphAddOutcome.AlreadyPresent, repeated.Outcome);
         Assert.Equal(added.Edge.Key, repeated.Edge.Key);
         Assert.Equal(3, parents.Count);
-        Assert.Contains(parents, parent => parent.Key == FamilyTreeConsumerScenario.Isolated);
+        Assert.Contains(parents, candidateParent => candidateParent.Key == FamilyTreeConsumerScenario.Isolated);
         Assert.Empty(host.ChangeTracker.Entries());
     }
 }

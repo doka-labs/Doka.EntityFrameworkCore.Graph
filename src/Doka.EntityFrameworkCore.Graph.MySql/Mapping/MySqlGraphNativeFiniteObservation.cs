@@ -14,11 +14,9 @@ internal static partial class MySqlGraphNativeColumnFacts
         CancellationToken cancellationToken
     )
     {
-        var projection = "SELECT CAST(0 AS UNSIGNED) AS `n`, "
-            + sourceColumn
-            + " AS `v` FROM "
-            + sourceTable
-            + " LIMIT 0";
+        var projection = $$"""
+            SELECT CAST(0 AS UNSIGNED) AS `n`, {{sourceColumn}} AS `v` FROM {{sourceTable}} LIMIT 0
+            """;
 
         var context = await owner
             .WorksetContextAsync(projection, cancellationToken)
@@ -179,7 +177,7 @@ internal static partial class MySqlGraphNativeColumnFacts
         try
         {
             var result = await owner
-                .ReadAsync("SHOW FULL COLUMNS FROM " + table, [], cancellationToken)
+                .ReadAsync($$"""SHOW FULL COLUMNS FROM {{table}}""", [], cancellationToken)
                 .ConfigureAwait(false);
 
             reader = result.Reader;
@@ -253,10 +251,10 @@ internal static partial class MySqlGraphNativeColumnFacts
         {
             var result = await owner
                 .ReadAsync(
-                    "SELECT `n`,CAST(`v` ^ 0 AS UNSIGNED),"
-                    + "HEX(CONVERT(`v` USING utf8mb4)),CHARSET(`v`),COLLATION(`v`),HEX(`v`) FROM "
-                    + table
-                    + " ORDER BY `n`",
+                    $$"""
+                    SELECT `n`,CAST(`v` ^ 0 AS UNSIGNED),HEX(CONVERT(`v` USING utf8mb4)),CHARSET(`v`),
+                    COLLATION(`v`),HEX(`v`) FROM {{table}} ORDER BY `n`
+                    """,
                     [],
                     cancellationToken)
                 .ConfigureAwait(false);

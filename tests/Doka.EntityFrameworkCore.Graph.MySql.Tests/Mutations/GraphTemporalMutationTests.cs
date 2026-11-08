@@ -30,12 +30,12 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var writer = context
             .Graph<TemporalGraph>()
@@ -48,23 +48,23 @@ public sealed class GraphTemporalMutationTests
             .Availability
             .WithdrawAsync(
                 GraphWindowSet.Create([new GraphTimeWindow(s_start.AddMinutes(30), s_start.AddHours(1))]),
-                token);
+                cancellationToken);
 
         var windows = await context
             .Set<Window>()
             .AsNoTracking()
             .OrderBy(row => row.Start)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var edge = await context
             .Set<Edge>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var sections = await context
             .Set<Section>()
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, receipt.Outcome);
@@ -88,12 +88,12 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         // Act
         var receipt = await context
@@ -102,22 +102,22 @@ public sealed class GraphTemporalMutationTests
             .Mutations()
             .Edge(101)
             .Availability
-            .ReplaceAsync(GraphWindowSet.Empty, token);
+            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
 
         var windows = await context
             .Set<Window>()
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         var edge = await context
             .Set<Edge>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var sections = await context
             .Set<Section>()
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, receipt.Outcome);
@@ -134,12 +134,12 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => context
@@ -148,12 +148,13 @@ public sealed class GraphTemporalMutationTests
             .Mutations()
             .Node(1)
             .Availability
-            .WithdrawAsync(GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddHours(1))]), token));
+            .WithdrawAsync(GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddHours(1))]),
+                cancellationToken));
 
         var node = await context
             .Set<Node>()
             .AsNoTracking()
-            .SingleAsync(row => row.Id == 1, token);
+            .SingleAsync(row => row.Id == 1, cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -175,12 +176,12 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         // Act
         var receipt = await context
@@ -189,12 +190,12 @@ public sealed class GraphTemporalMutationTests
             .Mutations()
             .Node(1)
             .Availability
-            .ReplaceAsync(GraphWindowSet.Empty, token);
+            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
 
         var node = await context
             .Set<Node>()
             .AsNoTracking()
-            .SingleAsync(row => row.Id == 1, token);
+            .SingleAsync(row => row.Id == 1, cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, receipt.Outcome);
@@ -206,7 +207,7 @@ public sealed class GraphTemporalMutationTests
             await context
                 .Set<Node>()
                 .AsNoTracking()
-                .CountAsync(token));
+                .CountAsync(cancellationToken));
     }
 
     [Theory]
@@ -216,12 +217,12 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var replacement = GraphDurationProfile.Create(
         [
@@ -237,17 +238,17 @@ public sealed class GraphTemporalMutationTests
             .Mutations()
             .Edge(101)
             .WithDurations(s_profile)
-            .ReplaceProfileAsync(replacement, token));
+            .ReplaceProfileAsync(replacement, cancellationToken));
 
         var rows = await context
             .Set<Section>()
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var edge = await context
             .Set<Edge>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -270,12 +271,12 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var replacement = GraphDurationProfile.Create(
         [
@@ -292,12 +293,12 @@ public sealed class GraphTemporalMutationTests
             .Mutations()
             .Edge(101)
             .WithDurations(s_profile)
-            .ReplaceProfileAsync(replacement, token));
+            .ReplaceProfileAsync(replacement, cancellationToken));
 
         var rows = await context
             .Set<Section>()
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -317,28 +318,31 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var row = await context
             .Set<Window>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         row.End = s_start.AddHours(3);
 
         // Act
         var failure = await Record.ExceptionAsync(() => context.SaveGraphHostChangesAsync(
-            save => context.SaveChangesAsync(save),
-            token));
+
+            // WHY: The awaited mutation or Host-save operation finishes its callback before this context is disposed.
+            // ReSharper disable once AccessToDisposedClosure
+            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            cancellationToken));
 
         var actual = await context
             .Set<Window>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -358,28 +362,31 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var row = await context
             .Set<Section>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         row.Duration = TimeSpan.FromTicks(-1);
 
         // Act
         var failure = await Record.ExceptionAsync(() => context.SaveGraphHostChangesAsync(
-            save => context.SaveChangesAsync(save),
-            token));
+
+            // WHY: The awaited mutation or Host-save operation finishes its callback before this context is disposed.
+            // ReSharper disable once AccessToDisposedClosure
+            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            cancellationToken));
 
         var actual = await context
             .Set<Section>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -399,18 +406,20 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
-        await context.Database.ExecuteSqlRawAsync("DELETE FROM TemporalMutationWindows", token);
+        await context.Database.ExecuteSqlRawAsync("DELETE FROM TemporalMutationWindows", cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO TemporalMutationRules (GraphId,Id,EdgeId,Enabled,Start,End,Count) "
-            + "VALUES (7,1,101,1,'2026-11-02 10:00:00','2026-11-02 12:00:00',1)",
-            token);
+            """
+            INSERT INTO TemporalMutationRules (GraphId,Id,EdgeId,Enabled,Start,End,Count)
+            VALUES (7,1,101,1,'2026-11-02 10:00:00','2026-11-02 12:00:00',1)
+            """,
+            cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var availability = context
             .Graph<TemporalGraph>()
@@ -422,17 +431,17 @@ public sealed class GraphTemporalMutationTests
         var cut = GraphWindowSet.Create([new GraphTimeWindow(s_start.AddMinutes(30), s_start.AddHours(1))]);
 
         // Act
-        var changed = await availability.WithdrawAsync(cut, token);
-        var unchanged = await availability.WithdrawAsync(cut, token);
+        var changed = await availability.WithdrawAsync(cut, cancellationToken);
+        var unchanged = await availability.WithdrawAsync(cut, cancellationToken);
         var cuts = await context
             .Set<Cut>()
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var rules = await context
             .Set<Rule>()
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, changed.Outcome);
@@ -452,17 +461,19 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO TemporalMutationRules (GraphId,Id,EdgeId,Enabled,Start,End,Count) "
-            + "VALUES (7,1,101,1,'2026-11-02 10:00:00','2026-11-02 12:00:00',1)",
-            token);
+            """
+            INSERT INTO TemporalMutationRules (GraphId,Id,EdgeId,Enabled,Start,End,Count)
+            VALUES (7,1,101,1,'2026-11-02 10:00:00','2026-11-02 12:00:00',1)
+            """,
+            cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         // Act
         var changed = await context
@@ -471,17 +482,17 @@ public sealed class GraphTemporalMutationTests
             .Mutations()
             .Edge(101)
             .Availability
-            .ReplaceAsync(GraphWindowSet.Empty, token);
+            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
 
         var rule = await context
             .Set<Rule>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var count = await context
             .Set<Edge>()
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, changed.Outcome);
@@ -497,17 +508,19 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO TemporalMutationIndependentWindows (GraphId,EdgeId,Start,End) "
-            + "VALUES (7,101,'2026-11-02 10:30:00','2026-11-02 11:00:00')",
-            token);
+            """
+            INSERT INTO TemporalMutationIndependentWindows (GraphId,EdgeId,Start,End)
+            VALUES (7,101,'2026-11-02 10:30:00','2026-11-02 11:00:00')
+            """,
+            cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => context
@@ -516,17 +529,17 @@ public sealed class GraphTemporalMutationTests
             .Mutations()
             .Edge(101)
             .Availability
-            .ReplaceAsync(GraphWindowSet.Empty, token));
+            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken));
 
         var independent = await context
             .Set<IndependentWindow>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var owned = await context
             .Set<Window>()
             .AsNoTracking()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -545,19 +558,20 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO TemporalMutationIndependentSections "
-            + "(GraphId,EdgeId,Start,End,Kind,Duration,`Origin`,`Change`,`Elapsed`) "
-            + "VALUES (7,101,'2026-11-02 11:00:00','2026-11-02 12:00:00',0,600000000,"
-            + "'2026-11-02 10:00:00',0,1)",
-            token);
+            """
+            INSERT INTO TemporalMutationIndependentSections (GraphId,EdgeId,Start,End,Kind,Duration,
+            `Origin`,`Change`,`Elapsed`)
+            VALUES (7,101,'2026-11-02 11:00:00','2026-11-02 12:00:00',0,600000000,'2026-11-02 10:00:00',0,1)
+            """,
+            cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var replacement = GraphDurationProfile.Create(
         [
@@ -573,17 +587,17 @@ public sealed class GraphTemporalMutationTests
             .Mutations()
             .Edge(101)
             .WithDurations(s_profile)
-            .ReplaceProfileAsync(replacement, token));
+            .ReplaceProfileAsync(replacement, cancellationToken));
 
         var independent = await context
             .Set<IndependentSection>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var owned = await context
             .Set<Section>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -604,12 +618,12 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var replacement = GraphDurationProfile.Create(
         [
@@ -629,12 +643,12 @@ public sealed class GraphTemporalMutationTests
             .WithDurations(s_profile);
 
         // Act
-        var changed = await duration.ReplaceProfileAsync(replacement, token);
-        var unchanged = await duration.ReplaceProfileAsync(replacement, token);
+        var changed = await duration.ReplaceProfileAsync(replacement, cancellationToken);
+        var unchanged = await duration.ReplaceProfileAsync(replacement, cancellationToken);
         var stored = await context
             .Set<Section>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var restored = GraphDurationProfile.Create(
         [
@@ -663,12 +677,12 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token, versions: true);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken, versions: true);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var graph = context
             .Graph<TemporalGraph>()
@@ -677,13 +691,13 @@ public sealed class GraphTemporalMutationTests
 
         await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var edge = graph
             .Mutations()
             .Edge(101);
 
-        var before = await edge.ReadVersionAsync(token);
+        var before = await edge.ReadVersionAsync(cancellationToken);
 
         // Act
         var unchanged = await edge
@@ -691,21 +705,21 @@ public sealed class GraphTemporalMutationTests
             .Availability
             .ExtendAsync(
                 GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddHours(1))]),
-                token);
+                cancellationToken);
 
-        var noopVersion = await edge.ReadVersionAsync(token);
+        var noopVersion = await edge.ReadVersionAsync(cancellationToken);
         var changed = await edge
             .IfVersion(before)
             .Availability
             .WithdrawAsync(
                 GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddMinutes(30))]),
-                token);
+                cancellationToken);
 
-        var after = await edge.ReadVersionAsync(token);
+        var after = await edge.ReadVersionAsync(cancellationToken);
         var stale = await Record.ExceptionAsync(() => edge
             .IfVersion(before)
             .Availability
-            .ReplaceAsync(GraphWindowSet.Empty, token));
+            .ReplaceAsync(GraphWindowSet.Empty, cancellationToken));
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Unchanged, unchanged.Outcome);
@@ -727,12 +741,12 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token, versions: true);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken, versions: true);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var graph = context
             .Graph<TemporalGraph>()
@@ -741,13 +755,13 @@ public sealed class GraphTemporalMutationTests
 
         await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var edge = graph
             .Mutations()
             .Edge(101);
 
-        var before = await edge.ReadVersionAsync(token);
+        var before = await edge.ReadVersionAsync(cancellationToken);
         var incomplete = GraphDurationProfile.Create(
         [
             new GraphDurationSection.Constant(new GraphTimeWindow(s_start, s_start.AddHours(1)), TimeSpan.Zero),
@@ -757,9 +771,9 @@ public sealed class GraphTemporalMutationTests
         var failure = await Record.ExceptionAsync(() => edge
             .IfVersion(before)
             .WithDurations(s_profile)
-            .ReplaceProfileAsync(incomplete, token));
+            .ReplaceProfileAsync(incomplete, cancellationToken));
 
-        var after = await edge.ReadVersionAsync(token);
+        var after = await edge.ReadVersionAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -778,19 +792,23 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
-        await context.Database.ExecuteSqlRawAsync("DELETE FROM TemporalMutationWindows", token);
-        await context.Database.ExecuteSqlRawAsync("UPDATE TemporalMutationSections SET Start=NULL,End=NULL", token);
+        await context.Database.ExecuteSqlRawAsync("DELETE FROM TemporalMutationWindows", cancellationToken);
+        await context.Database.ExecuteSqlRawAsync("UPDATE TemporalMutationSections SET Start=NULL,End=NULL",
+            cancellationToken);
+
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO TemporalMutationRules (GraphId,Id,EdgeId,Enabled,Start,End,Count) "
-            + "VALUES (7,1,101,1,'2026-11-02 10:00:00','2026-11-02 12:00:00',NULL)",
-            token);
+            """
+            INSERT INTO TemporalMutationRules (GraphId,Id,EdgeId,Enabled,Start,End,Count)
+            VALUES (7,1,101,1,'2026-11-02 10:00:00','2026-11-02 12:00:00',NULL)
+            """,
+            cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var availability = context
             .Graph<TemporalGraph>()
@@ -812,7 +830,7 @@ public sealed class GraphTemporalMutationTests
                         .AddDays(1)
                         .AddHours(1)),
             ]),
-            token);
+            cancellationToken);
 
         var firstCommands = database.Probe.Commands.Count(command => command.Sql.Contains(
             "TemporalMutationRules",
@@ -828,7 +846,7 @@ public sealed class GraphTemporalMutationTests
                         .AddYears(100)
                         .AddHours(1)),
             ]),
-            token);
+            cancellationToken);
 
         var distantCommands = database.Probe.Commands.Count(command => command.Sql.Contains(
             "TemporalMutationRules",
@@ -849,19 +867,19 @@ public sealed class GraphTemporalMutationTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token, adjacency: true);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken, adjacency: true);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var graph = context
             .Graph<TemporalGraph>()
             .InGraph(7)
             .Structural();
 
-        await graph.RebuildAsync(token);
+        await graph.RebuildAsync(cancellationToken);
         var windows = GraphWindowSet.Create([new GraphTimeWindow(s_start, s_start.AddHours(1))]);
         var replacement = GraphDurationProfile.Create(
         [
@@ -875,25 +893,25 @@ public sealed class GraphTemporalMutationTests
             .Edge(101);
 
         // Act
-        var availability = await edge.Availability.WithdrawAsync(windows, token);
+        var availability = await edge.Availability.WithdrawAsync(windows, cancellationToken);
         var duration = await edge
             .WithDurations(s_profile)
-            .ReplaceProfileAsync(replacement, token);
+            .ReplaceProfileAsync(replacement, cancellationToken);
 
         var unchanged = await edge
             .WithDurations(s_profile)
-            .ReplaceProfileAsync(replacement, token);
+            .ReplaceProfileAsync(replacement, cancellationToken);
 
-        var reachable = await graph.CanReachAsync(1, 2, token);
+        var reachable = await graph.CanReachAsync(1, 2, cancellationToken);
         var owners = await MaintenanceFixture.ScalarAsync(
             context,
             "SELECT COUNT(*) FROM `TemporalMutationAdj_MultiOwner`",
-            token);
+            cancellationToken);
 
         var arcs = await MaintenanceFixture.ScalarAsync(
             context,
             "SELECT COUNT(*) FROM `TemporalMutationAdj_MultiArc`",
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, availability.Outcome);
@@ -933,46 +951,52 @@ public sealed class GraphTemporalMutationTests
 
     private async Task<NativeDatabase> CreateAsync(
         string target,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool versions = false,
         bool adjacency = false
     )
     {
-        Action<ModelBuilder> configure = adjacency
-            ? ConfigureAdjacency
-            : versions
-                ? ConfigureVersioned
-                : Configure;
+        Action<ModelBuilder> configure = adjacency switch
+        {
+            true => ConfigureAdjacency,
+            _ when versions => ConfigureVersioned,
+            _ => Configure,
+        };
 
         var database = await _fixture.CreateDatabaseAsync(
             target,
             configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await context.Database.ExecuteSqlRawAsync("INSERT INTO TemporalMutationGraphs VALUES (7)", token);
+        await context.Database.ExecuteSqlRawAsync("INSERT INTO TemporalMutationGraphs VALUES (7)", cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO TemporalMutationNodes (GraphId,Id,Present,Start,End) "
-            + "VALUES (7,1,1,NULL,NULL),(7,2,1,NULL,NULL)",
-            token);
+            """
+            INSERT INTO TemporalMutationNodes (GraphId,Id,Present,Start,End)
+            VALUES (7,1,1,NULL,NULL),(7,2,1,NULL,NULL)
+            """,
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO TemporalMutationEdges (GraphId,Id,Source,Target,Payload) "
-            + "VALUES (7,101,1,2,'retained')",
-            token);
+            """INSERT INTO TemporalMutationEdges (GraphId,Id,Source,Target,Payload) VALUES (7,101,1,2,'retained')""",
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO TemporalMutationWindows (GraphId,EdgeId,Start,End) "
-            + "VALUES (7,101,'2026-11-02 10:00:00','2026-11-02 12:00:00')",
-            token);
+            """
+            INSERT INTO TemporalMutationWindows (GraphId,EdgeId,Start,End)
+            VALUES (7,101,'2026-11-02 10:00:00','2026-11-02 12:00:00')
+            """,
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO TemporalMutationSections (GraphId,EdgeId,Start,End,Kind,Duration,`Origin`,`Change`,`Elapsed`) "
-            + "VALUES (7,101,'2026-11-02 10:00:00','2026-11-02 12:00:00',0,600000000,"
-            + "'2026-11-02 10:00:00',0,1)",
-            token);
+            """
+            INSERT INTO TemporalMutationSections (GraphId,EdgeId,Start,End,Kind,Duration,`Origin`,`Change`,
+            `Elapsed`) VALUES (7,101,'2026-11-02 10:00:00','2026-11-02 12:00:00',0,600000000,
+            '2026-11-02 10:00:00',0,1)
+            """,
+            cancellationToken);
 
         return database;
     }

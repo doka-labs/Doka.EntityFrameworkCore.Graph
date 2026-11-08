@@ -426,6 +426,8 @@ public sealed class GraphWorksetConventionParityTests
             var entity = model.FindEntityType(name)!;
             result.Add(name + ":table:" + entity.GetTableName() + ":view:" + entity.GetViewName());
 
+            // WHY: Append each mapped property beside its owning table/view record in the convention signature.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var property in entity.GetProperties())
             {
                 result.Add(

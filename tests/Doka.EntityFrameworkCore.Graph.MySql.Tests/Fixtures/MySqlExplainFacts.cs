@@ -13,16 +13,16 @@ internal static class MySqlExplainFacts
     /// <summary>Reads genuine native SELECT and table metadata without parsing vendor-rendered SQL literals.</summary>
     internal static async Task<List<SelectPlanRow>> ReadTraditionalSelectPlanAsync(
         DbCommand command,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         Assert.StartsWith("EXPLAIN ", command.CommandText, StringComparison.Ordinal);
-        await using var reader = await command.ExecuteReaderAsync(token);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var select = reader.GetOrdinal("select_type");
         var table = reader.GetOrdinal("table");
         var result = new List<SelectPlanRow>();
 
-        while (await reader.ReadAsync(token))
+        while (await reader.ReadAsync(cancellationToken))
         {
             result.Add(
                 new SelectPlanRow(
@@ -34,7 +34,7 @@ internal static class MySqlExplainFacts
                         : reader.GetString(table)));
         }
 
-        Assert.False(await reader.NextResultAsync(token));
+        Assert.False(await reader.NextResultAsync(cancellationToken));
 
         return result;
     }
@@ -48,14 +48,14 @@ internal static class MySqlExplainFacts
     /// <summary>Reads exact legacy index-part metadata and restores the actual session's JSON schema setting.</summary>
     internal static async Task<string> ReadLinearJsonAsync(
         DbCommand command,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         Assert.StartsWith("EXPLAIN FORMAT=JSON ", command.CommandText, StringComparison.Ordinal);
         var connection = command.Connection
             ?? throw new InvalidOperationException("The native EXPLAIN command has no actual connection.");
 
-        var original = await ReadJsonVersionAsync(connection, command.Transaction, token);
+        var original = await ReadJsonVersionAsync(connection, command.Transaction, cancellationToken);
         var restore = original is 2;
         string? json = null;
         Exception? failure = null;
@@ -66,15 +66,15 @@ internal static class MySqlExplainFacts
             {
                 // WHY: JSON2 can omit const-table key parts. Schema1 retains the native metadata receipt;
                 // this diagnostic must use the existing session because its query can reference temporary tables.
-                await SetJsonVersionAsync(connection, command.Transaction, 1, token);
+                await SetJsonVersionAsync(connection, command.Transaction, 1, cancellationToken);
             }
 
-            await using var reader = await command.ExecuteReaderAsync(token);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
             Assert.Equal(1, reader.FieldCount);
-            Assert.True(await reader.ReadAsync(token));
+            Assert.True(await reader.ReadAsync(cancellationToken));
             json = reader.GetString(0);
-            Assert.False(await reader.ReadAsync(token));
-            Assert.False(await reader.NextResultAsync(token));
+            Assert.False(await reader.ReadAsync(cancellationToken));
+            Assert.False(await reader.NextResultAsync(cancellationToken));
         }
         catch (Exception primary)
         {
@@ -108,18 +108,18 @@ internal static class MySqlExplainFacts
     private static async Task<int?> ReadJsonVersionAsync(
         DbConnection connection,
         DbTransaction? transaction,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = "SHOW SESSION VARIABLES LIKE 'explain_json_format_version'";
-        await using var reader = await command.ExecuteReaderAsync(token);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         Assert.Equal(2, reader.FieldCount);
 
-        if (!await reader.ReadAsync(token))
+        if (!await reader.ReadAsync(cancellationToken))
         {
-            Assert.False(await reader.NextResultAsync(token));
+            Assert.False(await reader.NextResultAsync(cancellationToken));
 
             return null;
         }
@@ -127,8 +127,8 @@ internal static class MySqlExplainFacts
         Assert.Equal("explain_json_format_version", reader.GetString(0), ignoreCase: true);
         var value = int.Parse(reader.GetString(1), CultureInfo.InvariantCulture);
         Assert.True(value is 1 or 2, "The diagnostic does not recognize this native EXPLAIN JSON schema.");
-        Assert.False(await reader.ReadAsync(token));
-        Assert.False(await reader.NextResultAsync(token));
+        Assert.False(await reader.ReadAsync(cancellationToken));
+        Assert.False(await reader.NextResultAsync(cancellationToken));
 
         return value;
     }
@@ -137,15 +137,16 @@ internal static class MySqlExplainFacts
         DbConnection connection,
         DbTransaction? transaction,
         int version,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "SET SESSION explain_json_format_version="
-            + version.ToString(CultureInfo.InvariantCulture);
+        command.CommandText = $$"""
+            SET SESSION explain_json_format_version={{version.ToString(CultureInfo.InvariantCulture)}}
+            """;
 
-        await command.ExecuteNonQueryAsync(token);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     /// <summary>Checks the actual known SELECT-plan root rather than matching property names inside text.</summary>

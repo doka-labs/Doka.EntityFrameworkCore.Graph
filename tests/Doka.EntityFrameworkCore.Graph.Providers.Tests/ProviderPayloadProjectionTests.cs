@@ -20,14 +20,14 @@ public sealed class ProviderPayloadProjectionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         var recorder = new PayloadReaderRecorder();
         await using var host = database.CreateContext<PayloadContext>(options => new PayloadContext(
             new DbContextOptionsBuilder<PayloadContext>(options).AddInterceptors(recorder)
                 .Options));
 
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         var payload = new byte[1024 * 1024];
 
         for (var index = 0; index < payload.Length; index++)
@@ -68,11 +68,11 @@ public sealed class ProviderPayloadProjectionTests
                 Payload = payload,
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var graph = host
             .Graph<PayloadGraph>()
@@ -92,7 +92,7 @@ public sealed class ProviderPayloadProjectionTests
                 .Edges
                 .Where(row => row.Id == 11)
                 .Select(row => row.Payload)
-                .SingleAsync(token);
+                .SingleAsync(cancellationToken);
 
             var controlReads = reads.Count;
             reads.ResetAndReject();
@@ -101,16 +101,16 @@ public sealed class ProviderPayloadProjectionTests
             // Act
             var existingNode = await writer
                 .Node(1)
-                .EnsureAsync(token);
+                .EnsureAsync(cancellationToken);
 
-            var existingEdge = await writer.AddNamedEdgeAsync(11L, new EdgeInput<long>(1, 2), token);
+            var existingEdge = await writer.AddNamedEdgeAsync(11L, new EdgeInput<long>(1, 2), cancellationToken);
             var removedEdge = await writer
                 .Edge(12L)
-                .RemoveAsync(token);
+                .RemoveAsync(cancellationToken);
 
             var removedNode = await writer
                 .Node(3)
-                .RemoveAsync(token);
+                .RemoveAsync(cancellationToken);
 
             recorder.Armed = false;
             var observations = recorder.Reads.ToArray();
@@ -118,10 +118,10 @@ public sealed class ProviderPayloadProjectionTests
                 .GetService<ISqlGenerationHelper>()
                 .DelimitIdentifier("HostPayload");
 
-            var retainedNodePayload = await ReadNativePayloadAsync(host, "PayloadNodes", 1, token);
-            var retainedEdgePayload = await ReadNativePayloadAsync(host, "PayloadEdges", 11, token);
-            var retainedNodeCount = await host.Nodes.LongCountAsync(token);
-            var retainedEdgeCount = await host.Edges.LongCountAsync(token);
+            var retainedNodePayload = await ReadNativePayloadAsync(host, "PayloadNodes", 1, cancellationToken);
+            var retainedEdgePayload = await ReadNativePayloadAsync(host, "PayloadEdges", 11, cancellationToken);
+            var retainedNodeCount = await host.Nodes.LongCountAsync(cancellationToken);
+            var retainedEdgeCount = await host.Edges.LongCountAsync(cancellationToken);
 
             // Assert
             Assert.Equal(1, controlReads);
@@ -169,7 +169,7 @@ public sealed class ProviderPayloadProjectionTests
         DbContext context,
         string table,
         long id,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sql = context.GetService<ISqlGenerationHelper>();
@@ -182,29 +182,27 @@ public sealed class ProviderPayloadProjectionTests
             ?? throw new InvalidOperationException("The native oracle requires its actual Host transaction.");
 
         command.Transaction = transaction.GetDbTransaction();
-        command.CommandText = "SELECT "
-            + sql.DelimitIdentifier("HostPayload")
-            + " FROM "
-            + sql.DelimitIdentifier(table)
-            + " WHERE "
-            + sql.DelimitIdentifier("Id")
-            + " = @id";
+        command.CommandText = $$"""
+            SELECT {{sql.DelimitIdentifier("HostPayload")}}
+            FROM {{sql.DelimitIdentifier(table)}}
+            WHERE {{sql.DelimitIdentifier("Id")}} = @id
+            """;
 
         var parameter = command.CreateParameter();
         parameter.ParameterName = "@id";
         parameter.DbType = DbType.Int64;
         parameter.Value = id;
         command.Parameters.Add(parameter);
-        await using var reader = await command.ExecuteReaderAsync(token);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
-        if (!await reader.ReadAsync(token))
+        if (!await reader.ReadAsync(cancellationToken))
         {
             throw new InvalidOperationException("The retained fixture payload row is missing.");
         }
 
         var bytes = reader.GetFieldValue<byte[]>(0);
 
-        if (await reader.ReadAsync(token))
+        if (await reader.ReadAsync(cancellationToken))
         {
             throw new InvalidOperationException("The fixture's primary key returned more than one payload.");
         }

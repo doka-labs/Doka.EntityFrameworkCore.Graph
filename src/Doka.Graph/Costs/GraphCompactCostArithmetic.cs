@@ -79,6 +79,5 @@ internal readonly struct GraphCompactDecimalCostArithmetic : IGraphCostArithmeti
     public static bool TryProject(
         CompactDecimal exact,
         out decimal value
-    )
-        => DecimalCoefficient.TryToDecimal(exact.Coefficient.Value, exact.Scale, out value);
+    ) => DecimalCoefficient.TryToDecimal(exact.Coefficient.Value, exact.Scale, out value);
 }

@@ -1462,6 +1462,9 @@ public sealed class GraphJourneyRangeTests
             {
                 var count = 0;
 
+                // WHY: Count complete maximal-tick tail demands directly in the indexed recording.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                // ReSharper disable once LoopCanBeConvertedToQuery
                 for (var index = 0; index < Demands.Count; index++)
                 {
                     var demand = Demands[index];

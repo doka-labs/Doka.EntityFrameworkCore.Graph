@@ -538,7 +538,11 @@ public sealed class CalendarZoneSnapshotTests
         // Act
         var exception = Record.Exception(() =>
         {
+            // WHY: Record.Exception completes this callback before writer is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             writer.WriteRaw(token);
+            // WHY: Record.Exception completes this callback before writer is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             writer.WriteEndElement();
         });
 

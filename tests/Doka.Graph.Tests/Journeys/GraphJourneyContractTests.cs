@@ -622,6 +622,8 @@ public sealed class GraphJourneyContractTests
         var execution = Scope();
         var batch = new GraphDurationContributionBatch(execution, 1);
 
+        // WHY: Record.Exception completes this callback before batch is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => batch.Append(0, 1, new GraphDurationFunction(0, 0, 0), 0));
         var retainedAfterFailure = execution.RetainedRecords;
         var committed = batch.Count;

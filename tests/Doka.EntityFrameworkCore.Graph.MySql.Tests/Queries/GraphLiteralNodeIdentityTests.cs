@@ -20,8 +20,13 @@ public sealed class GraphLiteralNodeIdentityTests
         {
             var cases = new TheoryData<string, bool, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var installed in new[] { false, true })
                 {
                     cases.Add(target.Alias, installed, "path");
@@ -39,8 +44,13 @@ public sealed class GraphLiteralNodeIdentityTests
         {
             var cases = new TheoryData<string, bool, string, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var converted in new[] { false, true })
                 {
                     var checkViolation = target.IsMariaDb
@@ -67,8 +77,13 @@ public sealed class GraphLiteralNodeIdentityTests
         {
             var cases = new TheoryData<string, bool, byte, int, byte, int, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var installed in new[] { false, true })
                 {
                     cases.Add(
@@ -119,8 +134,13 @@ public sealed class GraphLiteralNodeIdentityTests
         {
             var cases = new TheoryData<string, byte, int, long, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, 0, 42, 9, true);
                 cases.Add(target.Alias, 1, 42, 9, true);
                 cases.Add(target.Alias, 0, 99, 9, false);
@@ -377,16 +397,16 @@ public sealed class GraphLiteralNodeIdentityTests
         var document = Encoding.UTF8.GetBytes(shape.Document);
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             INSERT INTO LiteralAdjScope (S0,S1,NextGeneration) VALUES ({7L},{9L},{2UL})
-             """,
+            INSERT INTO LiteralAdjScope (S0,S1,NextGeneration) VALUES ({7L},{9L},{2UL})
+            """,
             cancellationToken);
 
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             INSERT INTO LiteralAdjGeneration
-                 (S0,S1,Generation,ShapeFormat,ShapeDigest,ShapeDocument,CoverageValidated)
-             VALUES ({7L},{9L},{1UL},{shape.Format},{digest},{document},{(byte)1})
-             """,
+            INSERT INTO LiteralAdjGeneration
+                (S0,S1,Generation,ShapeFormat,ShapeDigest,ShapeDocument,CoverageValidated)
+            VALUES ({7L},{9L},{1UL},{shape.Format},{digest},{document},{(byte)1})
+            """,
             cancellationToken);
 
         var inserted = await InsertWitnessArc(context, "valid", cancellationToken, true);
@@ -400,19 +420,19 @@ public sealed class GraphLiteralNodeIdentityTests
         // can advertise complete coverage. Keep this oracle independent of Graph rebuild.
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             INSERT INTO LiteralAdjSimpleArc
-                 (S0,S1,Generation,Kind,Orientation,F0,F1,T0,T1,Source,E1_0,E1_1,E1_2,
-                  From1_0,From1_1,From1_2,From1_3,To1_0,To1_1,To1_2,To1_3)
-             VALUES ({7L},{9L},{1UL},{(byte)0},{(byte)0},{(byte)1},{groupFrom},{(byte)1},{groupTo},
-                 {1},{7L},{9L},{1L},{7L},{9L},{groupFrom},{1L},{7L},{9L},{groupTo},{2L})
-             """,
+            INSERT INTO LiteralAdjSimpleArc
+                (S0,S1,Generation,Kind,Orientation,F0,F1,T0,T1,Source,E1_0,E1_1,E1_2,
+                 From1_0,From1_1,From1_2,From1_3,To1_0,To1_1,To1_2,To1_3)
+            VALUES ({7L},{9L},{1UL},{(byte)0},{(byte)0},{(byte)1},{groupFrom},{(byte)1},{groupTo},
+                {1},{7L},{9L},{1L},{7L},{9L},{groupFrom},{1L},{7L},{9L},{groupTo},{2L})
+            """,
             cancellationToken);
 
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             UPDATE LiteralAdjScope SET ActiveGeneration={1UL},ActiveProof={(byte)1},ActiveShape={digest}
-             WHERE S0={7L} AND S1={9L}
-             """,
+            UPDATE LiteralAdjScope SET ActiveGeneration={1UL},ActiveProof={(byte)1},ActiveShape={digest}
+            WHERE S0={7L} AND S1={9L}
+            """,
             cancellationToken);
 
         using var observation = database.Probe.Observe();
@@ -572,23 +592,23 @@ public sealed class GraphLiteralNodeIdentityTests
         var document = Encoding.UTF8.GetBytes(shape.Document);
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             INSERT INTO LiteralAdjScope (S0,S1,NextGeneration) VALUES ({7L},{9L},{2UL})
-             """,
+            INSERT INTO LiteralAdjScope (S0,S1,NextGeneration) VALUES ({7L},{9L},{2UL})
+            """,
             cancellationToken);
 
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             INSERT INTO LiteralAdjGeneration
-                 (S0,S1,Generation,ShapeFormat,ShapeDigest,ShapeDocument,CoverageValidated)
-             VALUES ({7L},{9L},{1UL},{1},{digest},{document},{(byte)1})
-             """,
+            INSERT INTO LiteralAdjGeneration
+                (S0,S1,Generation,ShapeFormat,ShapeDigest,ShapeDocument,CoverageValidated)
+            VALUES ({7L},{9L},{1UL},{1},{digest},{document},{(byte)1})
+            """,
             cancellationToken);
 
         await InsertWitnessArc(context, "valid", cancellationToken, converted);
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             DELETE FROM LiteralAdjSimpleArc WHERE S0={7L} AND S1={9L} AND Generation={1UL}
-             """,
+            DELETE FROM LiteralAdjSimpleArc WHERE S0={7L} AND S1={9L} AND Generation={1UL}
+            """,
             cancellationToken);
 
         using var observation = database.Probe.Observe();
@@ -623,21 +643,29 @@ public sealed class GraphLiteralNodeIdentityTests
             ? (byte)1
             : (byte)0;
 
-        long? fromTenant = variant is "all-null"
-            ? null
-            : variant == "cross-scope"
-                ? 8
-                : 7;
+        long? fromTenant = variant switch
+        {
+            "all-null" => null,
+            _ => (long?)(variant switch
+            {
+                "cross-scope" => 8,
+                _ => 7,
+            }),
+        };
 
         long? fromSource = variant is "all-null"
             ? null
             : 9;
 
-        Guid? fromId = variant is "all-null"
-            ? null
-            : variant == "wrong-id-locator"
-                ? Id(43)
-                : Id(42);
+        Guid? fromId = variant switch
+        {
+            "all-null" => null,
+            _ => (Guid?)(variant switch
+            {
+                "wrong-id-locator" => Id(43),
+                _ => Id(42),
+            }),
+        };
 
         long? fromLocator = variant is "partial-null" or "all-null"
             ? null
@@ -686,15 +714,15 @@ public sealed class GraphLiteralNodeIdentityTests
 
         return context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             INSERT INTO LiteralAdjSimpleArc
-                 (S0,S1,Generation,Kind,Orientation,F0,F1,T0,T1,Source,E2_0,E2_1,E2_2,
-                  From2_0,From2_1,From2_2,From2_3,From1_0,From1_1,From1_2,From1_3,
-                  To1_0,To1_1,To1_2,To1_3)
-             VALUES ({7L},{9L},{1UL},{(byte)0},{(byte)0},{fromKind},{canonicalValue},{(byte)1},{targetValue},
-                 {2},{7L},{9L},{originalLocator},{fromTenant},{fromSource},{selectedValue},{fromLocator},
-                 {unselectedTenant},{unselectedSource},{unselectedValue},{unselectedLocator},
-                 {7L},{9L},{targetValue},{1L})
-             """,
+            INSERT INTO LiteralAdjSimpleArc
+                (S0,S1,Generation,Kind,Orientation,F0,F1,T0,T1,Source,E2_0,E2_1,E2_2,
+                 From2_0,From2_1,From2_2,From2_3,From1_0,From1_1,From1_2,From1_3,
+                 To1_0,To1_1,To1_2,To1_3)
+            VALUES ({7L},{9L},{1UL},{(byte)0},{(byte)0},{fromKind},{canonicalValue},{(byte)1},{targetValue},
+                {2},{7L},{9L},{originalLocator},{fromTenant},{fromSource},{selectedValue},{fromLocator},
+                {unselectedTenant},{unselectedSource},{unselectedValue},{unselectedLocator},
+                {7L},{9L},{targetValue},{1L})
+            """,
             cancellationToken);
     }
 
@@ -1149,9 +1177,9 @@ public sealed class GraphLiteralNodeIdentityTests
 
         // WHY: These physical Arrange rows precede any independent adjacency coverage.
         // Selected ordinary Host saves require the initialized native coordinator.
-        for (var index = 0; index < rows.Length; index++)
+        foreach (var rowValue in rows)
         {
-            await NativeDatabase.InsertMappedFixtureRowAsync(seed, rows[index], cancellationToken);
+            await NativeDatabase.InsertMappedFixtureRowAsync(seed, rowValue, cancellationToken);
         }
     }
 

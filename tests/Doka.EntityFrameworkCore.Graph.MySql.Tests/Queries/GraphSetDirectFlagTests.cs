@@ -31,7 +31,7 @@ public sealed class GraphSetDirectFlagTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -45,7 +45,7 @@ public sealed class GraphSetDirectFlagTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var seed = database.CreateContext())
         {
@@ -81,13 +81,13 @@ public sealed class GraphSetDirectFlagTests
                     });
             }
 
-            await seed.SaveChangesAsync(token);
+            await seed.SaveChangesAsync(cancellationToken);
         }
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<NativeDirectedGraph>()
@@ -102,21 +102,21 @@ public sealed class GraphSetDirectFlagTests
             .IncludingSelfPairs()
             .OrderBy(pair => pair.Source.Key)
             .ThenBy(pair => pair.Target.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var union = await scope
             .ReachableFrom(new long[] { 1, 2, 5 })
             .IncludingAnchor()
             .SelectConnections()
             .OrderBy(connection => connection.Node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var reverse = await scope
             .ReachableTo(3)
             .IncludingAnchor()
             .SelectConnections()
             .OrderBy(connection => connection.Node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -175,7 +175,7 @@ public sealed class GraphSetDirectFlagTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -185,17 +185,17 @@ public sealed class GraphSetDirectFlagTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await GraphDirectReadTests.SeedLiteralAsync(database, token);
+        await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await context.Database.ExecuteSqlRawAsync(
             "ALTER TABLE `DirectDriftResultNext` MODIFY `Direct` int NULL",
-            token);
+            cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<NativeDirectedGraph>()
@@ -208,7 +208,7 @@ public sealed class GraphSetDirectFlagTests
         var failure = await Assert.ThrowsAsync<GraphQueryException>(() => scope
             .ReachableFrom(1)
             .SelectConnections()
-            .ToListAsync(token));
+            .ToListAsync(cancellationToken));
 
         // Assert
         Assert.Equal(GraphQueryFailureReason.UnsupportedCombination, failure.Reason);

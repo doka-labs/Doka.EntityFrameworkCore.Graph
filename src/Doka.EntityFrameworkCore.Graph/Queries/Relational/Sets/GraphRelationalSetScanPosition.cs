@@ -241,6 +241,8 @@ internal sealed class GraphRelationalSetScanPosition : IDisposable
             return null;
         }
 
+        // WHY: Reject the first indexed physical key property lacking the required lossless native seek domain.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < key.Properties.Count; index++)
         {
             var property = key.Properties[index];

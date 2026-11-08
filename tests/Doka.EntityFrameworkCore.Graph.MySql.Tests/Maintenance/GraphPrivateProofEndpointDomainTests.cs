@@ -19,8 +19,13 @@ public sealed class GraphPrivateProofEndpointDomainTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, "varchar");
                 result.Add(target.Alias, "decimal");
             }
@@ -35,22 +40,21 @@ public sealed class GraphPrivateProofEndpointDomainTests
     public Task DirectUEndpointNativeEqualityPreservesObservedSourceFacets(
         string target,
         string domain
-    ) =>
-        domain is "varchar"
-            ? InspectAsync<StringGraph>(
-                target,
-                ConfigureString,
-                "short",
-                new string('x', 40),
-                new string('x', 32),
-                operationToken: TestContext.Current.CancellationToken)
-            : InspectAsync<DecimalGraph>(
-                target,
-                ConfigureDecimal,
-                1.12m,
-                1.123m,
-                1.12m,
-                operationToken: TestContext.Current.CancellationToken);
+    ) => domain is "varchar"
+        ? InspectAsync<StringGraph>(
+            target,
+            ConfigureString,
+            "short",
+            new string('x', 40),
+            new string('x', 32),
+            operationCancellationToken: TestContext.Current.CancellationToken)
+        : InspectAsync<DecimalGraph>(
+            target,
+            ConfigureDecimal,
+            1.12m,
+            1.123m,
+            1.12m,
+            operationCancellationToken: TestContext.Current.CancellationToken);
 
     private async Task InspectAsync<TGraph>(
         string target,
@@ -58,12 +62,12 @@ public sealed class GraphPrivateProofEndpointDomainTests
         object first,
         object second,
         object narrowedControl,
-        CancellationToken operationToken
+        CancellationToken operationCancellationToken
     )
         where TGraph : GraphAccess
     {
         // Arrange
-        var cancellationToken = operationToken;
+        var cancellationToken = operationCancellationToken;
         await using var database = await _servers.CreateDatabaseAsync(
             target,
             configure,
@@ -216,8 +220,13 @@ public sealed class GraphPrivateProofEndpointDomainTests
                 }
             }
 
-            foreach (var component in binding.Components)
+            var indexedComponents = binding.Components;
+
+            // WHY: Fill each declared proof component without changing the binding tuple.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
             {
+                var component = indexedComponents[componentIndex];
                 values[component] = Guid.Empty;
             }
 
@@ -245,7 +254,7 @@ public sealed class GraphPrivateProofEndpointDomainTests
 
         foreach (var (property, value) in values)
         {
-            var name = "@value" + parameters.Count.ToString(CultureInfo.InvariantCulture);
+            var name = $$"""@value{{parameters.Count.ToString(CultureInfo.InvariantCulture)}}""";
             columns.Add(helper.DelimitIdentifier(property.GetColumnName(store)!));
             parameters.Add(name);
             command.Parameters.Add(
@@ -258,13 +267,10 @@ public sealed class GraphPrivateProofEndpointDomainTests
                         property.IsNullable));
         }
 
-        command.CommandText = "INSERT INTO "
-            + helper.DelimitIdentifier(store.Name, store.Schema)
-            + " ("
-            + string.Join(',', columns)
-            + ") VALUES ("
-            + string.Join(',', parameters)
-            + ")";
+        command.CommandText = $$"""
+            INSERT INTO {{helper.DelimitIdentifier(store.Name, store.Schema)}} ({{string.Join(',', columns)}})
+            VALUES ({{string.Join(',', parameters)}})
+            """;
 
         await command.PrepareAsync(cancellationToken);
         Assert.True(
@@ -299,23 +305,30 @@ public sealed class GraphPrivateProofEndpointDomainTests
             .GetDbConnection()
             .CreateCommand();
 
-        foreach (var property in binding.Address)
+        var addressProperties = binding.Address;
+
+        // WHY: Construct proof predicates in the declared address tuple order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var propertyIndex = 0; propertyIndex < addressProperties.Count; propertyIndex++)
         {
+            var property = addressProperties[propertyIndex];
             var first = ReferenceEquals(property, storedFirst);
             var second = ReferenceEquals(property, storedSecond);
-            var origin = first
-                ? sourceFirst
-                : second
-                    ? sourceSecond
-                    : property;
+            var origin = first switch
+            {
+                true => sourceFirst,
+                _ when second => sourceSecond,
+                _ => property,
+            };
 
-            var value = first
-                ? firstValue
-                : second
-                    ? secondValue
-                    : original[property];
+            var value = first switch
+            {
+                true => firstValue,
+                _ when second => secondValue,
+                _ => original[property],
+            };
 
-            var name = "@value" + predicates.Count.ToString(CultureInfo.InvariantCulture);
+            var name = $$"""@value{{predicates.Count.ToString(CultureInfo.InvariantCulture)}}""";
             command.Parameters.Add(
                 origin
                     .GetRelationalTypeMapping()
@@ -325,23 +338,22 @@ public sealed class GraphPrivateProofEndpointDomainTests
                         value,
                         origin.IsNullable));
 
-            predicates.Add(helper.DelimitIdentifier(property.GetColumnName(table)!) + "=" + name);
+            predicates.Add($$"""{{helper.DelimitIdentifier(property.GetColumnName(table)!)}}={{name}}""");
 
             if (first)
             {
                 echo = value is string
-                    ? "HEX(" + name + ")"
-                    : "CAST(" + name + " AS CHAR)";
+                    ? $$"""HEX({{name}})"""
+                    : $$"""CAST({{name}} AS CHAR)""";
             }
         }
 
         var projection = echo ?? throw new InvalidOperationException("The actual stored endpoint was not selected.");
-        command.CommandText = "SELECT COUNT(*),"
-            + projection
-            + " FROM "
-            + helper.DelimitIdentifier(table.Name, table.Schema)
-            + " WHERE "
-            + string.Join(" AND ", predicates);
+        command.CommandText = $$"""
+            SELECT COUNT(*),{{projection}}
+            FROM {{helper.DelimitIdentifier(table.Name, table.Schema)}}
+            WHERE {{string.Join(" AND ", predicates)}}
+            """;
 
         await command.PrepareAsync(cancellationToken);
         Assert.True(

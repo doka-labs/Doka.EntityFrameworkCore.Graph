@@ -80,13 +80,11 @@ internal static class MySqlGraphPrivateProofStorage
 
     private static GraphQueryException Unsupported(
         string message
-    ) =>
-        new(GraphQueryFailureReason.UnsupportedCombination, message);
+    ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 
     private static GraphQueryException Unqualified(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     private sealed class Observation
     {
@@ -283,11 +281,11 @@ internal static class MySqlGraphPrivateProofStorage
                 : "CONSTRAINT_NAME,CONSTRAINT_TYPE,ENFORCED";
 
             await ReadAsync(
-                    "SELECT "
-                    + projection
-                    + " FROM information_schema.TABLE_CONSTRAINTS "
-                    + "WHERE TABLE_SCHEMA=COALESCE(@schema,DATABASE()) AND TABLE_NAME=@table "
-                    + "ORDER BY CONSTRAINT_NAME,CONSTRAINT_TYPE",
+                    $$"""
+                    SELECT {{projection}} FROM information_schema.TABLE_CONSTRAINTS WHERE
+                     TABLE_SCHEMA=COALESCE(@schema,DATABASE()) AND TABLE_NAME=@table ORDER BY
+                     CONSTRAINT_NAME,CONSTRAINT_TYPE
+                    """,
                     _mariaDb
                         ? 2
                         : 3,
@@ -397,6 +395,8 @@ internal static class MySqlGraphPrivateProofStorage
                     cancellationToken)
                 .ConfigureAwait(false);
 
+            // WHY: RequireIndexesAsync checks expected in stored order and stops at the first invalid coordinate.
+            // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
             foreach (var pair in expected)
             {
                 if (positions.GetValueOrDefault(pair.Key) != pair.Value.Properties.Count)
@@ -478,10 +478,17 @@ internal static class MySqlGraphPrivateProofStorage
                     {
                         switch (inventory.Observe(MySqlGraphNativeForeignKeyFacts.Decode(data)))
                         {
+                            case MySqlGraphNativeForeignKeyFacts.Agreement.Accepted:
+                                // WHY: Observe already recorded this relationship; accepted tuples need no second pass.
+                                break;
                             case MySqlGraphNativeForeignKeyFacts.Agreement.UnknownConstraint:
                                 throw Unsupported("The native private relationship has no corresponding mapped owner.");
                             case MySqlGraphNativeForeignKeyFacts.Agreement.DifferentTuple:
                                 throw Unsupported("An installed private relationship differs from its declared tuple.");
+                            default:
+                                throw new GraphMutationRejectedException(
+                                    GraphMutationRejectionReason.StateInvariantViolation,
+                                    "The native relationship observation has an unknown agreement.");
                         }
                     },
                     cancellationToken)
@@ -521,13 +528,17 @@ internal static class MySqlGraphPrivateProofStorage
 
             // WHY: MySQL's CHECK_CONSTRAINTS has no TABLE_NAME; resolve ownership through its actual table inventory.
             var sql = _mariaDb
-                ? "SELECT CONSTRAINT_NAME,CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS "
-                + "WHERE CONSTRAINT_SCHEMA=COALESCE(@schema,DATABASE()) AND TABLE_NAME=@table "
-                + "ORDER BY CONSTRAINT_NAME"
-                : "SELECT c.CONSTRAINT_NAME,c.CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS c "
-                + "JOIN information_schema.TABLE_CONSTRAINTS t ON t.CONSTRAINT_SCHEMA=c.CONSTRAINT_SCHEMA "
-                + "AND t.CONSTRAINT_NAME=c.CONSTRAINT_NAME WHERE t.TABLE_SCHEMA=COALESCE(@schema,DATABASE()) "
-                + "AND t.TABLE_NAME=@table AND t.CONSTRAINT_TYPE='CHECK' ORDER BY c.CONSTRAINT_NAME";
+                ? """
+                SELECT CONSTRAINT_NAME,CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS WHERE
+                 CONSTRAINT_SCHEMA=COALESCE(@schema,DATABASE()) AND TABLE_NAME=@table ORDER BY
+                 CONSTRAINT_NAME
+                """
+                : """
+                SELECT c.CONSTRAINT_NAME,c.CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS c JOIN
+                 information_schema.TABLE_CONSTRAINTS t ON t.CONSTRAINT_SCHEMA=c.CONSTRAINT_SCHEMA AND
+                 t.CONSTRAINT_NAME=c.CONSTRAINT_NAME WHERE t.TABLE_SCHEMA=COALESCE(@schema,DATABASE()) AND
+                 t.TABLE_NAME=@table AND t.CONSTRAINT_TYPE='CHECK' ORDER BY c.CONSTRAINT_NAME
+                """;
 
             await ReadAsync(
                     sql,
@@ -543,6 +554,8 @@ internal static class MySqlGraphPrivateProofStorage
                                 "The native private CHECK inventory has an undeclared or duplicate entry.");
                         }
 
+                        // WHY: ReadAsync invokes this consumer inline and finishes before inventory is disposed.
+                        // ReSharper disable once AccessToDisposedClosure
                         if (inventory.Observe(data.GetString(1)))
                         {
                             return;

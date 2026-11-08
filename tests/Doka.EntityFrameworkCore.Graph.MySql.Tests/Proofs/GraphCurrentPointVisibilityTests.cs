@@ -23,6 +23,8 @@ public sealed class GraphCurrentPointVisibilityTests
             var result = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 result.Add(targets[index].Alias, false);
@@ -41,6 +43,8 @@ public sealed class GraphCurrentPointVisibilityTests
             var result = new TheoryData<string, bool, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 result.Add(targets[index].Alias, false, false);
@@ -100,15 +104,16 @@ public sealed class GraphCurrentPointVisibilityTests
         await using var commit = await writer.Database.BeginTransactionAsync(cancellationToken);
         await ExecuteAsync(
             writer,
-            "INSERT INTO `NativeNodes` "
-            + "(`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`,`Payload`) VALUES (501,7,2,0,1,NULL)",
+            """
+            INSERT INTO `NativeNodes` (`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`,`Payload`)
+            VALUES (501,7,2,0,1,NULL)
+            """,
             cancellationToken);
 
         await commit.CommitAsync(cancellationToken);
         var committed = await ScalarAsync(
             writer,
-            "SELECT COUNT(*) FROM `NativeNodes` "
-            + "WHERE `StorageId`=501 AND `GraphId`=7 AND `Id`=2",
+            """SELECT COUNT(*) FROM `NativeNodes` WHERE `StorageId`=501 AND `GraphId`=7 AND `Id`=2""",
             cancellationToken);
 
         var ordinaryBefore = await ScalarAsync(
@@ -286,15 +291,16 @@ public sealed class GraphCurrentPointVisibilityTests
         await using var commit = await writer.Database.BeginTransactionAsync(cancellationToken);
         await ExecuteAsync(
             writer,
-            "INSERT INTO `NativeNodes` "
-            + "(`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`,`Payload`) VALUES (501,7,2,0,1,NULL)",
+            """
+            INSERT INTO `NativeNodes` (`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`,`Payload`)
+            VALUES (501,7,2,0,1,NULL)
+            """,
             cancellationToken);
 
         await commit.CommitAsync(cancellationToken);
         var committed = await ScalarAsync(
             writer,
-            "SELECT COUNT(*) FROM `NativeNodes` "
-            + "WHERE `StorageId`=501 AND `GraphId`=7 AND `Id`=2",
+            """SELECT COUNT(*) FROM `NativeNodes` WHERE `StorageId`=501 AND `GraphId`=7 AND `Id`=2""",
             cancellationToken);
 
         var ordinaryBefore = await ScalarAsync(
@@ -355,8 +361,11 @@ public sealed class GraphCurrentPointVisibilityTests
                 stage = "direct-clustered-record";
                 currentKey = await ScalarAsync(
                     context,
-                    "SELECT `Id` FROM `NativeNodes` FORCE INDEX (`PRIMARY`) "
-                    + "WHERE `StorageId`=501 AND `GraphId`=7 AND `Id`=2 LOCK IN SHARE MODE",
+                    """
+                    SELECT `Id`
+                    FROM `NativeNodes` FORCE INDEX (`PRIMARY`)
+                    WHERE `StorageId`=501 AND `GraphId`=7 AND `Id`=2 LOCK IN SHARE MODE
+                    """,
                     cancellationToken);
 
                 currentCount = 1;
@@ -390,8 +399,7 @@ public sealed class GraphCurrentPointVisibilityTests
         await frame.DisposeAsync();
         var stillCommitted = await ScalarAsync(
             writer,
-            "SELECT COUNT(*) FROM `NativeNodes` "
-            + "WHERE `StorageId`=501 AND `GraphId`=7 AND `Id`=2",
+            """SELECT COUNT(*) FROM `NativeNodes` WHERE `StorageId`=501 AND `GraphId`=7 AND `Id`=2""",
             cancellationToken);
 
         _output.WriteLine(

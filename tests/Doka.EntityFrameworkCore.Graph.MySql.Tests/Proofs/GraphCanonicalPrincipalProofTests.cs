@@ -20,6 +20,8 @@ public sealed class GraphCanonicalPrincipalProofTests
             var result = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 result.Add(targets[index].Alias, true);
@@ -43,8 +45,11 @@ public sealed class GraphCanonicalPrincipalProofTests
     public static TheoryData<string, string> CanonicalTransferCases => ParentCases("page", "eof", "fault");
 
     /// <summary>Gets unobserved, duplicate, cyclic and different-scope parent ownership attempts.</summary>
-    public static TheoryData<string, string> CanonicalOwnershipRejections =>
-        ParentCases("unread", "duplicate", "cycle", "scope");
+    public static TheoryData<string, string> CanonicalOwnershipRejections => ParentCases(
+        "unread",
+        "duplicate",
+        "cycle",
+        "scope");
 
     /// <summary>Retains actual canonical observations until their real child has completed or failed.</summary>
     [Theory]
@@ -267,18 +272,46 @@ public sealed class GraphCanonicalPrincipalProofTests
         {
             if (schedule is "duplicate")
             {
-                child.AttachCanonicalParent(parent);
+                // WHY: Record.Exception checks the parent topology synchronously before any captured owner is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                child.AttachCanonicalParent(
+
+                    // ReSharper disable once AccessToDisposedClosure
+                    parent);
+
+                // WHY: Record.Exception checks the parent topology synchronously before any captured owner is disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 (duplicate ?? throw new InvalidOperationException("The actual duplicate child is absent."))
+
+                    // WHY: Record.Exception checks the parent topology synchronously before any captured owner is
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     .AttachCanonicalParent(parent);
             }
             else if (schedule is "cycle")
             {
-                child.AttachCanonicalParent(parent);
-                parent.AttachCanonicalParent(child);
+                // WHY: Record.Exception checks the parent topology synchronously before any captured owner is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                child.AttachCanonicalParent(
+
+                    // ReSharper disable once AccessToDisposedClosure
+                    parent);
+
+                // WHY: Record.Exception checks the parent topology synchronously before any captured owner is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                parent.AttachCanonicalParent(
+
+                    // ReSharper disable once AccessToDisposedClosure
+                    child);
             }
             else
             {
-                child.AttachCanonicalParent(parent);
+                // WHY: Record.Exception checks the parent topology synchronously before any captured owner is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                child.AttachCanonicalParent(
+
+                    // ReSharper disable once AccessToDisposedClosure
+                    parent);
             }
         });
 
@@ -536,6 +569,8 @@ public sealed class GraphCanonicalPrincipalProofTests
         // Act
         var failure = Record.Exception(() =>
         {
+            // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             _ = current.CurrentQuery();
         });
 
@@ -1003,6 +1038,8 @@ public sealed class GraphCanonicalPrincipalProofTests
             cancellationToken);
 
         // Act
+        // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => proof.ValidateCurrent(foreignFrame, principal));
         maintenance.Dispose();
         guard.SealSourceBefore();
@@ -1031,6 +1068,8 @@ public sealed class GraphCanonicalPrincipalProofTests
         var result = new TheoryData<string, string>();
         var targets = MariaDbTarget.Selected();
 
+        // WHY: Preserve the selected native target list order when generating the fixture cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < targets.Count; index++)
         {
             result.Add(targets[index].Alias, first);
@@ -1047,11 +1086,13 @@ public sealed class GraphCanonicalPrincipalProofTests
         var result = new TheoryData<string, string>();
         var targets = MariaDbTarget.Selected();
 
+        // WHY: Preserve the selected native target list order when generating the fixture cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var target = 0; target < targets.Count; target++)
         {
-            for (var schedule = 0; schedule < schedules.Length; schedule++)
+            foreach (var scheduleValue in schedules)
             {
-                result.Add(targets[target].Alias, schedules[schedule]);
+                result.Add(targets[target].Alias, scheduleValue);
             }
         }
 
@@ -1061,8 +1102,7 @@ public sealed class GraphCanonicalPrincipalProofTests
     private static GraphExecutionScope Execution(
         GraphBinding binding,
         CancellationToken cancellationToken
-    ) =>
-        new(binding.QueryOptions with { MaxRetainedSearchStates = 2048 }, cancellationToken);
+    ) => new(binding.QueryOptions with { MaxRetainedSearchStates = 2048 }, cancellationToken);
 
     private static GraphSourceDescriptor Node(
         GraphBinding binding
@@ -1076,13 +1116,12 @@ public sealed class GraphCanonicalPrincipalProofTests
 
     private static MySqlGraphHostDomainProtection.DomainRequest[] Requests(
         GraphBinding binding
-    ) =>
-        binding
-            .Descriptor
-            .HostReadProofs
-            .Select(proof =>
-                new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, 7L, []))
-            .ToArray();
+    ) => binding
+        .Descriptor
+        .HostReadProofs
+        .Select(proof =>
+            new MySqlGraphHostDomainProtection.DomainRequest(binding, proof, 7L, []))
+        .ToArray();
 
     private static async Task SeedAsync(
         DbContext context,
@@ -1093,24 +1132,25 @@ public sealed class GraphCanonicalPrincipalProofTests
         await context.Database.OpenConnectionAsync(cancellationToken);
         await ExecuteAsync(
             context,
-            "INSERT INTO `CanonicalOwners` "
-            + "(`Id`,`Revision`,`Incarnation`,`Enabled`) VALUES (7,1,101,1)",
+            """INSERT INTO `CanonicalOwners` (`Id`,`Revision`,`Incarnation`,`Enabled`) VALUES (7,1,101,1)""",
             cancellationToken);
 
         await ExecuteAsync(
             context,
-            "INSERT INTO `CanonicalPrincipals` "
-            + "(`StorageId`,`Domain`,`Key`,`Alternate`,`Visible`) VALUES (101,7,2,10,"
-            + (visible
+            $$"""
+            INSERT INTO `CanonicalPrincipals` (`StorageId`,`Domain`,`Key`,`Alternate`,`Visible`)
+            VALUES (101,7,2,10,{{(visible
                 ? "1"
-                : "0")
-            + ")",
+                : "0")}})
+            """,
             cancellationToken);
 
         await ExecuteAsync(
             context,
-            "INSERT INTO `CanonicalRelationships` "
-            + "(`Id`,`Domain`,`FromAlternate`,`ToAlternate`) VALUES (501,7,10,10)",
+            """
+            INSERT INTO `CanonicalRelationships` (`Id`,`Domain`,`FromAlternate`,`ToAlternate`)
+            VALUES (501,7,10,10)
+            """,
             cancellationToken);
     }
 

@@ -149,11 +149,12 @@ public sealed class GraphHostProofRegistrationTests
                     kind is "wrong-type"
                         ? typeof(string)
                         : typeof(HostProofTestPreparer),
-                    kind is "singleton"
-                        ? ServiceLifetime.Singleton
-                        : kind is "transient"
-                            ? ServiceLifetime.Transient
-                            : ServiceLifetime.Scoped));
+                    kind switch
+                    {
+                        "singleton" => ServiceLifetime.Singleton,
+                        "transient" => ServiceLifetime.Transient,
+                        _ => ServiceLifetime.Scoped,
+                    }));
         }
 
         if (kind is "duplicate")
@@ -187,6 +188,8 @@ public sealed class GraphHostProofRegistrationTests
             });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => fixture.Context.SaveChanges());
 
         // Assert
@@ -232,6 +235,8 @@ public sealed class GraphHostProofRegistrationTests
         // Act
         var error = Record.Exception(() =>
         {
+            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             fixture.Context.Add(
                 new BasicNode
                 {
@@ -239,6 +244,8 @@ public sealed class GraphHostProofRegistrationTests
                     Id = 11,
                 });
 
+            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             fixture.Context.SaveChanges();
         });
 
@@ -271,6 +278,8 @@ public sealed class GraphHostProofRegistrationTests
             });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => fixture.Context.SaveChanges());
 
         // Assert
@@ -329,6 +338,9 @@ public sealed class GraphHostProofRegistrationTests
 
         // Act
         var error = Record.Exception(() =>
+
+            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             GraphHostProofServiceRegistration.Original<ICommandBatchPreparer>(scope.ServiceProvider));
 
         // Assert
@@ -429,7 +441,12 @@ public sealed class GraphHostProofRegistrationTests
         fixture.State.BindNativeParticipation(actual);
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var replacement = Record.Exception(() => fixture.State.BindNativeParticipation(other));
+
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var foreignRelease = Record.Exception(() => fixture.State.ReleaseNativeParticipation(other));
         fixture.State.ReleaseNativeParticipation(actual);
         fixture.State.ResetState();
@@ -476,6 +493,9 @@ public sealed class GraphHostProofRegistrationTests
         // Act
         var error = Record.Exception(fixture.State.ResetState);
         var repeated = Record.Exception(fixture.State.ResetState);
+
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var missing = Record.Exception(() => fixture.State.RequireAttempt());
 
         // Assert
@@ -546,6 +566,8 @@ public sealed class GraphHostProofRegistrationTests
         // Act
         var error = Record.Exception(() =>
         {
+            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             context.Add(
                 new BasicNode
                 {
@@ -553,6 +575,8 @@ public sealed class GraphHostProofRegistrationTests
                     Id = 11,
                 });
 
+            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             context.SaveChanges();
         });
 
@@ -595,10 +619,8 @@ public sealed class GraphHostProofRegistrationTests
             typeof(DbContext), typeof(DbConnection), typeof(IDbContextOptions),
         ];
 
-        for (var index = 0; index < forbidden.Length; index++)
+        foreach (var type in forbidden)
         {
-            var type = forbidden[index];
-
             for (var descriptor = registrations.Count - 1; descriptor >= 0; descriptor--)
             {
                 if (!registrations[descriptor].IsKeyedService
@@ -654,9 +676,9 @@ public sealed class GraphHostProofRegistrationTests
         var preparer = services.GetRequiredService<ICommandBatchPreparer>();
         var executor = services.GetRequiredService<IBatchExecutor>();
 
-        for (var index = 0; index < resets.Length; index++)
+        foreach (var reset in resets)
         {
-            resets[index]
+            reset
                 .ResetState();
         }
 
@@ -721,8 +743,7 @@ public sealed class GraphHostProofRegistrationTests
 
         public void ApplyServices(
             IServiceCollection services
-        ) =>
-            GraphHostProofServiceRegistration.WrapServices(services, GetType(), ProviderName);
+        ) => GraphHostProofServiceRegistration.WrapServices(services, GetType(), ProviderName);
     }
 
     private sealed class OpenRegistration<T> : IGraphHostProofRegistration
@@ -802,11 +823,11 @@ internal sealed class HostProofTestFixture : IDisposable
     internal IServiceProvider Services => ((IInfrastructure<IServiceProvider>)Context).Instance;
     internal GraphHostProofScopeState State => Context.GetService<GraphHostProofScopeState>();
 
-    internal HostProofTestPreparer Preparer =>
-        (HostProofTestPreparer)GraphHostProofServiceRegistration.Original<ICommandBatchPreparer>(Services);
+    internal HostProofTestPreparer Preparer => (HostProofTestPreparer)GraphHostProofServiceRegistration
+        .Original<ICommandBatchPreparer>(Services);
 
-    internal HostProofTestExecutor Executor =>
-        (HostProofTestExecutor)GraphHostProofServiceRegistration.Original<IBatchExecutor>(Services);
+    internal HostProofTestExecutor Executor => (HostProofTestExecutor)GraphHostProofServiceRegistration
+        .Original<IBatchExecutor>(Services);
 
     public void Dispose()
     {
@@ -984,7 +1005,7 @@ internal sealed class HostProofTestExecutor : IBatchExecutor, IDisposable
         IRelationalConnection connection
     )
     {
-        Capture(commandBatches, connection, default);
+        Capture(commandBatches, connection, CancellationToken.None);
 
         return 17;
     }
@@ -1005,13 +1026,13 @@ internal sealed class HostProofTestExecutor : IBatchExecutor, IDisposable
     private void Capture(
         IEnumerable<ModificationCommandBatch> batches,
         IRelationalConnection connection,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         Calls++;
         Batches = batches;
         Connection = connection;
-        Token = token;
+        Token = cancellationToken;
         BeforeReturn?.Invoke();
     }
 }

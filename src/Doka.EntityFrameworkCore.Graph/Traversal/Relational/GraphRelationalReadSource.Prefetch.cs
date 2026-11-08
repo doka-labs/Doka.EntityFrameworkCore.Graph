@@ -32,10 +32,10 @@ internal sealed partial class GraphRelationalReadSource<TGraphKey, TNodeKey, TEd
 
         ValueTask<IGraphPrefetchEdgeCursor<TNodeKey, TEdgeKey>> Create(
             TNodeKey node,
-            CancellationToken factoryToken
+            CancellationToken factoryCancellationToken
         )
         {
-            execution.Checkpoint(factoryToken);
+            execution.Checkpoint(factoryCancellationToken);
 
             return ValueTask.FromResult<IGraphPrefetchEdgeCursor<TNodeKey, TEdgeKey>>(
                 new GraphRelationalEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>(this, session, node, direction));

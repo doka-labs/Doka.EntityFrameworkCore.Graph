@@ -19,8 +19,15 @@ public sealed class ProviderDiscoveryFailureTests
         {
             var cases = new TheoryData<string, bool, bool>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 foreach (var installed in new[] { false, true })
                 {
                     cases.Add(target.Alias, installed, false);
@@ -39,10 +46,9 @@ public sealed class ProviderDiscoveryFailureTests
         string target,
         bool installed,
         bool cancel
-    ) =>
-        installed
-            ? ExerciseAsync<PairInstalledContext>(target, true, cancel, TestContext.Current.CancellationToken)
-            : ExerciseAsync<PairTemporaryContext>(target, false, cancel, TestContext.Current.CancellationToken);
+    ) => installed
+        ? ExerciseAsync<PairInstalledContext>(target, true, cancel, TestContext.Current.CancellationToken)
+        : ExerciseAsync<PairTemporaryContext>(target, false, cancel, TestContext.Current.CancellationToken);
 
     private async Task ExerciseAsync<TContext>(
         string target,
@@ -53,8 +59,8 @@ public sealed class ProviderDiscoveryFailureTests
         where TContext : PairContext
     {
         // Arrange
-        var token = cancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var localCancellationToken = cancellationToken;
+        await using var database = await _fixture.CreateAsync(target, localCancellationToken, initializeSchema: false);
         var cleanup = new PairProbe(database.Target, installed);
         var commands = new ProviderStructuralComparisonTests.CandidateCommands();
         await using var host = database.CreateContext<TContext>(options =>
@@ -69,7 +75,7 @@ public sealed class ProviderDiscoveryFailureTests
             return (TContext)context;
         });
 
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(localCancellationToken);
         host.Add(new PairInstance { Id = 1 });
         host.AddRange(
             new PairNode
@@ -100,10 +106,12 @@ public sealed class ProviderDiscoveryFailureTests
                 To = "beta",
             });
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, localCancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, localCancellationToken);
+
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(localCancellationToken);
         commands.CancelAfterVisited = cancel
             ? cancellation
             : null;
@@ -132,19 +140,19 @@ public sealed class ProviderDiscoveryFailureTests
         {
             exploration = await graph
                 .ReachabilityBetween("alpha", "omega")
-                .ExploreAsync(token);
+                .ExploreAsync(localCancellationToken);
         }
 
         commands.Enabled = false;
         var residue = await cleanup.CountRemainingAsync(
             host.Database.GetDbConnection(),
             transaction.GetDbTransaction(),
-            token);
+            localCancellationToken);
 
         var population = await host
             .Set<PairNode>()
             .AsNoTracking()
-            .LongCountAsync(cancellationToken: token);
+            .LongCountAsync(cancellationToken: localCancellationToken);
 
         // Assert
         Assert.Equal(0, residue);

@@ -86,6 +86,8 @@ public sealed class GraphReadOwnershipTests
         var batch = new GraphEdgeBatch<string, int>(scope, 4);
 
         // Act
+        // WHY: Record.Exception completes this callback before batch is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => batch.Append(null!, 1, EdgeKind.Directed));
         var compensated = observations.Capture();
         batch.Dispose();
@@ -175,6 +177,8 @@ public sealed class GraphReadOwnershipTests
         var batch = new GraphEdgeBatch<string, int>(scope, 1);
 
         // Act
+        // WHY: Record.Exception completes this callback before batch is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => batch.Append(null!, 1, EdgeKind.Directed));
         var retainedBeforeDispose = scope.RetainedRecords;
         var countBeforeDispose = batch.Count;
@@ -204,6 +208,8 @@ public sealed class GraphReadOwnershipTests
         var batch = new GraphEdgeBatch<string, int>(scope, 1);
 
         // Act
+        // WHY: Record.Exception completes this callback before batch is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => batch.Append(null!, 1, EdgeKind.Directed));
         var retainedBeforeDispose = scope.RetainedRecords;
         var countBeforeDispose = batch.Count;
@@ -744,10 +750,10 @@ public sealed class GraphReadOwnershipTests
         var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var source = new GraphReadSourceFixture<int>(s_nodesZeroOne, Array.Empty<TestEdge<int>>())
         {
-            OpenPause = async token =>
+            OpenPause = async cancellationToken =>
             {
                 entered.SetResult(true);
-                await gate.Task.WaitAsync(token);
+                await gate.Task.WaitAsync(cancellationToken);
             },
         };
 
@@ -783,10 +789,10 @@ public sealed class GraphReadOwnershipTests
         var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var source = new GraphReadSourceFixture<int>(s_nodesZeroOne, new[] { new TestEdge<int>(1, 0, 1) })
         {
-            ReadPause = async token =>
+            ReadPause = async cancellationToken =>
             {
                 entered.SetResult(true);
-                await gate.Task.WaitAsync(token);
+                await gate.Task.WaitAsync(cancellationToken);
             },
         };
 
@@ -1018,15 +1024,15 @@ public sealed class GraphReadOwnershipTests
         var readGate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var source = new GraphReadSourceFixture<int>(s_nodesZeroOne, new[] { new TestEdge<int>(1, 0, 1) })
         {
-            OpenPause = async token =>
+            OpenPause = async cancellationToken =>
             {
                 openEntered.SetResult(true);
-                await openGate.Task.WaitAsync(token);
+                await openGate.Task.WaitAsync(cancellationToken);
             },
-            ReadPause = async token =>
+            ReadPause = async cancellationToken =>
             {
                 readEntered.SetResult(true);
-                await readGate.Task.WaitAsync(token);
+                await readGate.Task.WaitAsync(cancellationToken);
             },
         };
 

@@ -6,14 +6,14 @@ internal sealed partial class GraphRelationalHostSaveWork
         Effect effect,
         SourceEffect source,
         bool original,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         GraphRelationalMutationRow? parent;
 
         if (original && source.Before is { } before)
         {
-            parent = await StructuralParentAsync(effect.View.Store, before, token)
+            parent = await StructuralParentAsync(effect.View.Store, before, cancellationToken)
                 .ConfigureAwait(false);
         }
         else
@@ -65,22 +65,26 @@ internal sealed partial class GraphRelationalHostSaveWork
                     effect.View.Store,
                     immediate,
                     GraphRelationalProjection.Compose(owner, components),
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
-            parent = selected is null
-                ? null
-                : GraphSourceScope.IsAuxiliary(selected.Source.Kind)
-                    ? await StructuralParentAsync(effect.View.Store, selected, token)
-                        .ConfigureAwait(false)
-                    : await GraphRelationalMutationExecutor
-                        .ReloadOptionalAsync(effect.View.Store, selected, token)
-                        .ConfigureAwait(false);
+            parent = true switch
+            {
+                _ when selected is null => null,
+                _ when GraphSourceScope.IsAuxiliary(selected.Source.Kind) => await StructuralParentAsync(
+                        effect.View.Store,
+                        selected,
+                        cancellationToken)
+                    .ConfigureAwait(false),
+                _ => await GraphRelationalMutationExecutor
+                    .ReloadOptionalAsync(effect.View.Store, selected, cancellationToken)
+                    .ConfigureAwait(false),
+            };
         }
 
         if (parent is not null)
         {
-            var captured = await RetainAuxiliaryParentAsync(effect.View, parent, token)
+            var captured = await RetainAuxiliaryParentAsync(effect.View, parent, cancellationToken)
                 .ConfigureAwait(false);
 
             if (!source.AuxiliaryParents.Contains(captured))
@@ -94,17 +98,19 @@ internal sealed partial class GraphRelationalHostSaveWork
     private async ValueTask<AuxiliaryParent> RetainAuxiliaryParentAsync(
         View view,
         GraphRelationalMutationRow parent,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         try
         {
+            // WHY: Keep ordered index access to resolve the first retained parent with the same physical identity.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < view.AuxiliaryParents.Count; index++)
             {
                 var existing = view.AuxiliaryParents[index];
 
                 if (await GraphRelationalMutationRows
-                    .SamePhysicalAsync(view.Store, existing.Before, parent, token)
+                    .SamePhysicalAsync(view.Store, existing.Before, parent, cancellationToken)
                     .ConfigureAwait(false))
                 {
                     parent.Dispose();
@@ -114,7 +120,7 @@ internal sealed partial class GraphRelationalHostSaveWork
             }
 
             await GraphRelationalMutationRows
-                .CaptureKeysAsync(view.Store, parent, token)
+                .CaptureKeysAsync(view.Store, parent, cancellationToken)
                 .ConfigureAwait(false);
 
             Reserve(1);
@@ -134,7 +140,7 @@ internal sealed partial class GraphRelationalHostSaveWork
     private async ValueTask MarkAuxiliaryParentsAsync(
         Effect effect,
         SourceEffect source,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var store = effect.View.Store;
@@ -153,6 +159,8 @@ internal sealed partial class GraphRelationalHostSaveWork
             // before-owner set was captured while every original owner and its joins still existed.
             if (index == 0)
             {
+                // WHY: Keep ordered index access to mark matching auxiliary parents in their retained order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var parentIndex = 0; parentIndex < source.AuxiliaryParents.Count; parentIndex++)
                 {
                     source.AuxiliaryParents[parentIndex].Changed = true;
@@ -161,7 +169,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                 continue;
             }
 
-            using var actual = await StructuralParentAsync(store, child, token)
+            using var actual = await StructuralParentAsync(store, child, cancellationToken)
                 .ConfigureAwait(false);
 
             if (actual is null)
@@ -178,12 +186,14 @@ internal sealed partial class GraphRelationalHostSaveWork
 
             var found = false;
 
+            // WHY: Keep ordered index access to mark matching auxiliary parents in their retained order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var selected = 0; selected < effect.View.AuxiliaryParents.Count; selected++)
             {
                 var candidate = effect.View.AuxiliaryParents[selected];
 
                 if (await GraphRelationalMutationRows
-                    .SamePhysicalAsync(store, candidate.Before, actual, token)
+                    .SamePhysicalAsync(store, candidate.Before, actual, cancellationToken)
                     .ConfigureAwait(false))
                 {
                     candidate.Changed = true;
@@ -194,7 +204,7 @@ internal sealed partial class GraphRelationalHostSaveWork
             }
 
             if (!found
-                && !await HasStructuralEffectAsync(effect.View, actual, token)
+                && !await HasStructuralEffectAsync(effect.View, actual, cancellationToken)
                     .ConfigureAwait(false))
             {
                 throw Invalid("An auxiliary Host write reached an owner outside its captured lifetime envelope.");
@@ -203,13 +213,17 @@ internal sealed partial class GraphRelationalHostSaveWork
     }
 
     private async ValueTask FinishAuxiliaryParentsAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
+        // WHY: Keep ordered index access to finish changed auxiliary parents in their retained view order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var viewIndex = 0; viewIndex < _views.Count; viewIndex++)
         {
             var view = _views[viewIndex];
 
+            // WHY: Keep ordered index access to finish changed auxiliary parents in their retained view order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < view.AuxiliaryParents.Count; index++)
             {
                 var parent = view.AuxiliaryParents[index];
@@ -224,11 +238,11 @@ internal sealed partial class GraphRelationalHostSaveWork
                     .ReloadOptionalAsync(
                         view.Store,
                         parent.Before,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 if (after is null
-                    || await HasStructuralEffectAsync(view, after, token)
+                    || await HasStructuralEffectAsync(view, after, cancellationToken)
                         .ConfigureAwait(false))
                 {
                     continue;
@@ -236,7 +250,7 @@ internal sealed partial class GraphRelationalHostSaveWork
 
                 await view
                     .Store
-                    .FinishDerivedStateAsync(parent.Before, after, token)
+                    .FinishDerivedStateAsync(parent.Before, after, cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -245,9 +259,11 @@ internal sealed partial class GraphRelationalHostSaveWork
     private async ValueTask<bool> HasStructuralEffectAsync(
         View view,
         GraphRelationalMutationRow row,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
+        // WHY: Keep ordered index access to inspect retained effects and sources in their captured order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _effects.Count; index++)
         {
             var effect = _effects[index];
@@ -257,6 +273,8 @@ internal sealed partial class GraphRelationalHostSaveWork
                 continue;
             }
 
+            // WHY: Keep ordered index access to inspect retained effects and sources in their captured order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var sourceIndex = 0; sourceIndex < effect.Sources.Count; sourceIndex++)
             {
                 var source = effect.Sources[sourceIndex];
@@ -265,7 +283,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                     && !GraphSourceScope.IsAuxiliary(actual.Source.Kind)
                     && (effect.Changed || source.Before is null)
                     && await GraphRelationalMutationRows
-                        .SamePhysicalAsync(view.Store, actual, row, token)
+                        .SamePhysicalAsync(view.Store, actual, row, cancellationToken)
                         .ConfigureAwait(false))
                 {
                     return true;
@@ -279,7 +297,7 @@ internal sealed partial class GraphRelationalHostSaveWork
     private static async ValueTask<GraphRelationalMutationRow?> StructuralParentAsync(
         GraphRelationalMutationStore store,
         GraphRelationalMutationRow child,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var current = child;
@@ -296,10 +314,10 @@ internal sealed partial class GraphRelationalHostSaveWork
                     .KeyBinding!;
 
                 var key = await store
-                    .ReadKeyAsync(current, role, token)
+                    .ReadKeyAsync(current, role, cancellationToken)
                     .ConfigureAwait(false);
 
-                var next = await FindParentAsync(store, parent, key, token)
+                var next = await FindParentAsync(store, parent, key, cancellationToken)
                     .ConfigureAwait(false);
 
                 owned?.Dispose();
@@ -322,7 +340,7 @@ internal sealed partial class GraphRelationalHostSaveWork
         GraphRelationalMutationStore store,
         GraphSourceDescriptor parent,
         object key,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (parent.Kind is GraphSourceKind.Edge or GraphSourceKind.Node or GraphSourceKind.HostNode)
@@ -335,7 +353,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                         ? GraphSourceKind.Node
                         : parent.Kind,
                     key,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -350,8 +368,12 @@ internal sealed partial class GraphRelationalHostSaveWork
                     GraphRelationalCanonicalIdentity.ParentKey(parent),
                     key,
                     null,
-                    token,
+                    cancellationToken,
                     maximumRows: 2)
+                // WHY: ReadRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 if (result is not null)

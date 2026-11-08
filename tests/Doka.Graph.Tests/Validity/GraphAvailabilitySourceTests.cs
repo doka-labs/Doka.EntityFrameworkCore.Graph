@@ -107,8 +107,8 @@ public sealed class GraphAvailabilitySourceTests
         // Assert
         for (var tick = 0; tick < actual.Length; tick++)
         {
-            var recurring = tick < 16 && tick % 6 < 4 && !(tick >= 2 && tick < 8);
-            Assert.Equal(recurring || (tick >= 3 && tick < 7), actual[tick]);
+            var recurring = tick < 16 && tick % 6 < 4 && !(tick is >= 2 and < 8);
+            Assert.Equal(recurring || tick is >= 3 and < 7, actual[tick]);
         }
 
         Assert.Equal(0, execution.RetainedRecords);
@@ -217,8 +217,7 @@ public sealed class GraphAvailabilitySourceTests
             GraphTickRange demand,
             GraphExecutionScope execution,
             CancellationToken cancellationToken
-        ) =>
-            ValueTask.FromResult<IGraphJourneyAvailabilityCursor>(new Cursor(this, demand));
+        ) => ValueTask.FromResult<IGraphJourneyAvailabilityCursor>(new Cursor(this, demand));
 
         private sealed class Cursor : IGraphJourneyAvailabilityCursor
         {
@@ -267,8 +266,7 @@ public sealed class GraphAvailabilitySourceTests
             GraphTickRange demand,
             GraphExecutionScope execution,
             CancellationToken cancellationToken
-        ) =>
-            ValueTask.FromResult<IGraphJourneyAvailabilityCursor>(new Cursor(this, demand));
+        ) => ValueTask.FromResult<IGraphJourneyAvailabilityCursor>(new Cursor(this, demand));
 
         private sealed class Cursor : IGraphJourneyAvailabilityCursor
         {

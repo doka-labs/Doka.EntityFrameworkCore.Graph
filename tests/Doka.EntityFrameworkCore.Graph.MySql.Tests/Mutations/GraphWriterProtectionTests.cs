@@ -195,7 +195,7 @@ public sealed class GraphWriterProtectionTests
             Assert.IsType<WriterReadRow>(admitted)
                 .Payload);
 
-        Assert.Equal(105, admitted!.StorageId);
+        Assert.Equal(105, admitted.StorageId);
         Assert.Equal(1, affected);
         AssertHeldSession(before, Assert.IsType<WriterSessionFacts>(held));
         AssertPhysicalWait(Assert.IsType<WriterLockWaitObservation>(wait), before, writerFacts, "WriterNodes");
@@ -394,7 +394,7 @@ public sealed class GraphWriterProtectionTests
             : await MySqlTestDeadlock.AbortHostAsync(
                 host,
                 writer,
-                async (sql, token) =>
+                async (sql, callbackCancellationToken) =>
                 {
                     await using var command = host
                         .Database
@@ -404,7 +404,7 @@ public sealed class GraphWriterProtectionTests
                     command.Transaction = transaction.GetDbTransaction();
                     command.CommandText = sql;
                     host.RecordNative(command, "nonquery");
-                    await command.ExecuteNonQueryAsync(token);
+                    await command.ExecuteNonQueryAsync(callbackCancellationToken);
                 },
                 cancellationToken);
 
@@ -707,7 +707,7 @@ public sealed class GraphWriterProtectionTests
             Assert.IsType<WriterReadRow>(ordinary)
                 .Payload);
 
-        Assert.Equal(2, ordinary!.Version);
+        Assert.Equal(2, ordinary.Version);
         Assert.Equal(becomesEnabled, ordinaryAdmission);
         Assert.Equal(becomesEnabled, currentAdmission);
         AssertHeldSession(before, after);
@@ -861,7 +861,7 @@ public sealed class GraphWriterProtectionTests
         Assert.True(admitted);
         Assert.Equal(1, affected);
         AssertHeldSession(before, Assert.IsType<WriterSessionFacts>(held));
-        Assert.Equal("SERIALIZABLE", held!.SessionIsolation);
+        Assert.Equal("SERIALIZABLE", held.SessionIsolation);
         AssertPhysicalWait(Assert.IsType<WriterLockWaitObservation>(wait), before, writerFacts, "WriterRules");
         AssertReadersClosed(fixture, host, writer, observer);
     }
@@ -1152,18 +1152,21 @@ public sealed class GraphWriterProtectionTests
                 writing.ConnectionId,
                 holding.ConnectionId,
                 watchdog.Token,
-                async token =>
+                async callbackCancellationToken =>
                 {
                     readEntered.TrySetResult();
-                    await finishRead.Task.WaitAsync(token);
+                    await finishRead.Task.WaitAsync(callbackCancellationToken);
 
                     try
                     {
                         return await WriterReadBasisFixture.ReadLockWaitAsync(
+                            // WHY: The finally block releases and joins the observation task before this observer
+                            // context is disposed.
+                            // ReSharper disable once AccessToDisposedClosure
                             observer,
                             writing.ConnectionId,
                             holding.ConnectionId,
-                            token);
+                            callbackCancellationToken);
                     }
                     finally
                     {
@@ -1207,7 +1210,7 @@ public sealed class GraphWriterProtectionTests
         Assert.Same(original, observed);
         Assert.False(returnedBeforeReadEnded);
         Assert.True(readEnded.Task.IsCompletedSuccessfully);
-        Assert.True(observing!.IsCompleted);
+        Assert.True(observing.IsCompleted);
         AssertReadersClosed(fixture, host, writer, observer);
     }
 
@@ -1252,16 +1255,19 @@ public sealed class GraphWriterProtectionTests
                 writing.ConnectionId,
                 holding.ConnectionId,
                 watchdog.Token,
-                async token =>
+                async callbackCancellationToken =>
                 {
                     readEntered.TrySetResult();
-                    await finishRead.Task.WaitAsync(token);
+                    await finishRead.Task.WaitAsync(callbackCancellationToken);
 
                     return await WriterReadBasisFixture.ReadLockWaitAsync(
+                        // WHY: The finally block releases and joins the observation task before this observer context
+                        // is disposed.
+                        // ReSharper disable once AccessToDisposedClosure
                         observer,
                         writing.ConnectionId,
                         holding.ConnectionId,
-                        token);
+                        callbackCancellationToken);
                 });
 
             await readEntered.Task.WaitAsync(watchdog.Token);
@@ -1291,8 +1297,8 @@ public sealed class GraphWriterProtectionTests
         // Assert
         Assert.Equal(1, affected);
         Assert.IsType<InvalidOperationException>(observed);
-        Assert.True(pending!.IsCompletedSuccessfully);
-        Assert.True(observing!.IsCompleted);
+        Assert.True(pending.IsCompletedSuccessfully);
+        Assert.True(observing.IsCompleted);
         AssertReadersClosed(fixture, host, writer, observer);
     }
 
@@ -1482,9 +1488,9 @@ public sealed class GraphWriterProtectionTests
     )
         => context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             INSERT INTO `WriterRules` (`StorageId`,`GraphId`,`NodeStorageId`,`TenantId`,`Enabled`,`Deleted`,
-                 `Version`,`Payload`) VALUES ({2001L},{7L},{105L},{2L},{true},{false},{1L},{"inserted-rule"})
-             """,
+            INSERT INTO `WriterRules` (`StorageId`,`GraphId`,`NodeStorageId`,`TenantId`,`Enabled`,`Deleted`,
+                `Version`,`Payload`) VALUES ({2001L},{7L},{105L},{2L},{true},{false},{1L},{"inserted-rule"})
+            """,
             cancellationToken);
 
     private static Task<string> ReadBarrierAsync(
@@ -1494,10 +1500,13 @@ public sealed class GraphWriterProtectionTests
     )
     {
         // WHY: This is one fixed test-owned barrier, not an export or replacement of an EF source filter.
-        var sql = "SELECT `Id`,`Value` FROM `WriterSentinels` WHERE `Id`=@barrier"
-            + (exclusive
+        var sql = $$"""
+            SELECT `Id`,`Value`
+            FROM `WriterSentinels`
+            WHERE `Id`=@barrier{{(exclusive
                 ? " FOR UPDATE"
-                : " LOCK IN SHARE MODE");
+                : " LOCK IN SHARE MODE")}}
+            """;
 
         using var command = context
             .Database
@@ -1721,11 +1730,12 @@ public sealed class GraphWriterProtectionTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = MySqlExplainFacts.TraditionalPrefix(context)
-            + WriterReadBasisFixture.NodeSql(
+        command.CommandText = $$"""
+            {{MySqlExplainFacts.TraditionalPrefix(context)}}{{WriterReadBasisFixture.NodeSql(
                 context,
                 WriterReadLock.Share,
-                keyOnly: keyOnly);
+                keyOnly: keyOnly)}}
+            """;
 
         foreach (var parameter in WriterReadBasisFixture.NodeParameters(
             context,
@@ -1797,15 +1807,25 @@ public sealed class GraphWriterProtectionTests
 
         _output.WriteLine("native-wait=" + JsonSerializer.Serialize(wait));
 
-        foreach (var command in fixture.Probe.Commands)
+        var efCommands = fixture.Probe.Commands;
+
+        // WHY: Read one captured EF command snapshot in its recorded order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var commandIndex = 0; commandIndex < efCommands.Count; commandIndex++)
         {
+            var command = efCommands[commandIndex];
             _output.WriteLine("EF " + JsonSerializer.Serialize(command));
         }
 
         foreach (var context in contexts)
         {
-            foreach (var command in context.NativeCommands)
+            var nativeCommands = context.NativeCommands;
+
+            // WHY: Read one captured ADO command snapshot for each context in recorded order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var commandIndex = 0; commandIndex < nativeCommands.Count; commandIndex++)
             {
+                var command = nativeCommands[commandIndex];
                 _output.WriteLine("ADO " + JsonSerializer.Serialize(command));
             }
         }

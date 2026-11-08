@@ -80,7 +80,7 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
         GraphReachabilityDeltaRequest<TGraphKey, TNodeKey> request,
         GraphMutationBinding<TGraphKey> binding,
         GraphRelationalMutationStore scope,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var capture = new GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey>(request, binding, scope);
@@ -98,7 +98,7 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
                         scope.ReadPlatform,
                         scope.ReadPlatform.WorkspaceDialect,
                         scope.ReadSession,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 capture._oldSteps = await GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
@@ -107,7 +107,7 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
                         scope.ReadPlatform,
                         scope.ReadPlatform.WorkspaceDialect,
                         scope.ReadSession,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
             }
             else
@@ -118,7 +118,7 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
                         scope.ReadPlatform,
                         scope.ReadPlatform.WorkspaceDialect,
                         scope.ReadSession,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -138,7 +138,7 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
     internal async ValueTask<GraphReachabilityDelta<TGraphKey, TNodeKey>> FinishAsync(
         Action<CancellationToken> validate,
         GraphEffectLifetime lifetime,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool ended = false
     )
     {
@@ -147,7 +147,7 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
             throw new InvalidOperationException("An exact delta captures one initial and one final relation.");
         }
 
-        _scope.Execution.Checkpoint(token);
+        _scope.Execution.Checkpoint(cancellationToken);
         using var query = _queryExecution?.Activate();
 
         if (_initial is null
@@ -162,7 +162,7 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
                     _scope.ReadSession,
                     nodes,
                     steps,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             _oldNodes = null;
@@ -191,16 +191,16 @@ internal sealed class GraphRelationalMutationDelta<TGraphKey, TNodeKey, TEdgeKey
                     _scope.ReadPlatform,
                     _scope.ReadPlatform.WorkspaceDialect,
                     _scope.ReadSession,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
         var validateQuery = _queryExecution is null
             ? validate
-            : current =>
+            : currentCancellationToken =>
             {
-                validate(current);
-                _queryExecution.Checkpoint(current);
+                validate(currentCancellationToken);
+                _queryExecution.Checkpoint(currentCancellationToken);
             };
 
         return new GraphReachabilityDelta<TGraphKey, TNodeKey>(

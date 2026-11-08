@@ -42,8 +42,7 @@ internal static class GraphContainerPolicy
     internal static DockerAuthentication DockerEndpoint => s_operatingSystem.Value.DockerEndpointAuthConfig;
 
     /// <summary>Shares one compact PostgreSQL profile between functional tests and explicit benchmarks.</summary>
-    internal static string[] PostgresArguments =>
-    [
+    internal static string[] PostgresArguments => [
         "postgres",
         "-c", "shared_buffers=64MB",
         "-c", "work_mem=1MB",
@@ -92,6 +91,9 @@ internal static class GraphContainerPolicy
 
         if (previous is not null)
         {
+            // WHY: Scan the existing indexed limits while retaining every unrelated native limit in order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var index = 0; index < previous.Count; index++)
             {
                 var limit = previous[index];

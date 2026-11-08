@@ -10,8 +10,7 @@ internal static class MySqlGraphFeatureProtection
         object graphOperand,
         IReadOnlyList<GraphSourceDescriptor> requiredSources,
         CancellationToken cancellationToken
-    ) =>
-        Protection.AcquireAsync(frame, binding, graphOperand, requiredSources, cancellationToken);
+    ) => Protection.AcquireAsync(frame, binding, graphOperand, requiredSources, cancellationToken);
 
     /// <summary>Creates a selected-source capability whose ranges are acquired only for actual owner inputs.</summary>
     internal static Protection Bounded(
@@ -28,8 +27,7 @@ internal static class MySqlGraphFeatureProtection
         GraphSourceDescriptor source,
         object typedOwnerModel,
         CancellationToken cancellationToken
-    ) =>
-        DomainResolution.ResolveAsync(frame, binding, source, typedOwnerModel, cancellationToken);
+    ) => DomainResolution.ResolveAsync(frame, binding, source, typedOwnerModel, cancellationToken);
 
     private static object?[] Parts(
         GraphKeyDescriptor key,
@@ -85,8 +83,7 @@ internal static class MySqlGraphFeatureProtection
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     /// <summary>Retains completed physical source closure on its original frame and canonical operand.</summary>
     internal sealed class Protection : IDisposable
@@ -349,7 +346,7 @@ internal static class MySqlGraphFeatureProtection
 
             witness.RequireFor(frame);
 
-            return witness.Active && witness.AddressFailure is null
+            return witness is { Active: true, AddressFailure: null }
                 ? MySqlGraphHostProtectionRollback.NativeLocksRetained
                 : MySqlGraphHostProtectionRollback.Unverified;
         }
@@ -388,6 +385,8 @@ internal static class MySqlGraphFeatureProtection
             IEntityType metadata
         )
         {
+            // WHY: Return the retained locator only from a root with the same physical entity metadata.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var index = 0; index < _roots.Count; index++)
             {
                 var range = _roots[index];
@@ -412,6 +411,8 @@ internal static class MySqlGraphFeatureProtection
 
             var rootIndex = 0;
 
+            // WHY: FindScope keeps the existing first-match or first-failure exit while walking _selected.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _selected.Count; index++)
             {
                 var candidate = _selected[index];
@@ -439,8 +440,7 @@ internal static class MySqlGraphFeatureProtection
 
         private static bool OwnsScope(
             GraphSourceDescriptor source
-        ) =>
-            source.OwnerPath is null || source.GraphKey?.Properties.Count > 0;
+        ) => source.OwnerPath is null || source.GraphKey?.Properties.Count > 0;
 
         internal void RequireCurrent(
             MySqlGraphMutationScope frame,
@@ -457,6 +457,8 @@ internal static class MySqlGraphFeatureProtection
 
             RequireBinding(frame, binding);
 
+            // WHY: Validate every retained physical root against the current mutation frame.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _roots.Count; index++)
             {
                 _roots[index]
@@ -470,6 +472,8 @@ internal static class MySqlGraphFeatureProtection
         {
             var selected = GraphSourceScope.RequiredSources(Binding.Descriptor, sources);
 
+            // WHY: SelectSources appends selected entries directly in their existing traversal order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < selected.Count; index++)
             {
                 Frame.Execution.Retain(1);
@@ -487,24 +491,24 @@ internal static class MySqlGraphFeatureProtection
             GraphSourceDescriptor source,
             object owner,
             object graph,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             RequireCurrent(Frame, Binding);
             var role = GraphSourceScope.OwnerRole(source);
-            var values = await KeyValuesAsync(source, role.KeyBinding!, owner, graph, token)
+            var values = await KeyValuesAsync(source, role.KeyBinding!, owner, graph, cancellationToken)
                     .ConfigureAwait(false)
                 ?? throw Invariant("The actual feature owner differs from its declared complete literal family.");
 
-            var alternative = await AlternativeAsync(source, role.KeyBinding!, owner, graph, token)
+            var alternative = await AlternativeAsync(source, role.KeyBinding!, owner, graph, cancellationToken)
                 .ConfigureAwait(false);
 
             var range = await MySqlGraphPhysicalSource
-                .AcquireAsync(Frame, source.Metadata, values, token, alternative)
+                .AcquireAsync(Frame, source.Metadata, values, cancellationToken, alternative)
                 .ConfigureAwait(false);
 
             AddRoot(range);
-            await ChildrenAsync(source, range, graph, token)
+            await ChildrenAsync(source, range, graph, cancellationToken)
                 .ConfigureAwait(false);
 
             return range.RequirePrefix(Frame, source.Metadata);
@@ -518,13 +522,13 @@ internal static class MySqlGraphFeatureProtection
             Type keyType,
             Func<IProperty, object?> value,
             object graph,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
-            var from = await EndpointInputAsync(source.SourceKey!, value, graph, token)
+            var from = await EndpointInputAsync(source.SourceKey!, value, graph, cancellationToken)
                 .ConfigureAwait(false);
 
-            var to = await EndpointInputAsync(source.TargetKey!, value, graph, token)
+            var to = await EndpointInputAsync(source.TargetKey!, value, graph, cancellationToken)
                 .ConfigureAwait(false);
 
             var kind = Binding.Descriptor.Kind is GraphKind.Undirected
@@ -548,7 +552,7 @@ internal static class MySqlGraphFeatureProtection
                         selected,
                         MySqlGraphOriginalIdentity.KindConstant(source, EdgeKind.Directed)
                             .Value,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 var undirected = await MySqlGraphNativeLiteralEquality
@@ -559,7 +563,7 @@ internal static class MySqlGraphFeatureProtection
                         selected,
                         MySqlGraphOriginalIdentity.KindConstant(source, EdgeKind.Undirected)
                             .Value,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
 
                 if (directed == undirected)
@@ -579,7 +583,7 @@ internal static class MySqlGraphFeatureProtection
             GraphKeyDescriptor endpoint,
             Func<IProperty, object?> value,
             object graph,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             if (endpoint.BindingKind is GraphEndpointBindingKind.Direct)
@@ -592,7 +596,7 @@ internal static class MySqlGraphFeatureProtection
                     .ToArray();
 
                 if (!await MySqlGraphNativeLiteralEquality
-                    .MatchAsync(Frame, endpoint, parts, token)
+                    .MatchAsync(Frame, endpoint, parts, cancellationToken)
                     .ConfigureAwait(false))
                 {
                     throw Invariant("The frozen endpoint differs from its declared complete native literal family.");
@@ -609,17 +613,17 @@ internal static class MySqlGraphFeatureProtection
                 address.Add(endpoint.PrincipalKey[index].Metadata, value(endpoint.DependentForeignKey[index].Metadata));
             }
 
-            await AddScopeAsync(principal, graph, address, token)
+            await AddScopeAsync(principal, graph, address, cancellationToken)
                 .ConfigureAwait(false);
 
             var range = await MySqlGraphPhysicalSource
-                .AcquireAsync(Frame, principal.Metadata, address, token)
+                .AcquireAsync(Frame, principal.Metadata, address, cancellationToken)
                 .ConfigureAwait(false);
 
             AddRoot(range);
             using var cursor = range.OpenCursor(Required(principal));
             using var page = await cursor
-                .ReadAsync(2, token)
+                .ReadAsync(2, cancellationToken)
                 .ConfigureAwait(false);
 
             if (page is null
@@ -637,7 +641,7 @@ internal static class MySqlGraphFeatureProtection
             GraphSourceDescriptor child,
             object owner,
             object graph,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             RequireCurrent(Frame, Binding);
@@ -647,15 +651,15 @@ internal static class MySqlGraphFeatureProtection
                     parent,
                     owner,
                     graph,
-                    (page, _, operationToken) =>
+                    (page, _, operationCancellationToken) =>
                     {
-                        Frame.Execution.Checkpoint(operationToken);
+                        Frame.Execution.Checkpoint(operationCancellationToken);
 
                         prefixes.Add(page.Range.RequirePrefix(Frame, parent.Metadata));
 
                         return ValueTask.CompletedTask;
                     },
-                    token,
+                    cancellationToken,
                     retainRanges: true)
                 .ConfigureAwait(false);
 
@@ -670,6 +674,8 @@ internal static class MySqlGraphFeatureProtection
         {
             var selected = GraphSourceScope.RequiredSources(Binding.Descriptor, sources);
 
+            // WHY: ProtectAsync appends selected entries directly in their existing traversal order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < selected.Count; index++)
             {
                 var source = selected[index];
@@ -696,6 +702,7 @@ internal static class MySqlGraphFeatureProtection
 
             // WHY: Each mapped auxiliary scope has its own native input and empty-range
             // barrier, including when no parent currently participates in the graph.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _selected.Count; index++)
             {
                 var source = _selected[index];
@@ -721,6 +728,8 @@ internal static class MySqlGraphFeatureProtection
 
             var rootIndex = 0;
 
+            // WHY: ProtectAsync walks _selected in stored order, completing each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _selected.Count; index++)
             {
                 var source = _selected[index];
@@ -761,9 +770,8 @@ internal static class MySqlGraphFeatureProtection
 
                 for (var row = 0; row < page.Count; row++)
                 {
-                    for (var childIndex = 0; childIndex < children.Length; childIndex++)
+                    foreach (var child in children)
                     {
-                        var child = children[childIndex];
                         var role = GraphSourceScope.OwnerRole(child);
                         var key = await OwnerAsync(parent, page, row, role.KeyBinding!, cancellationToken)
                             .ConfigureAwait(false);
@@ -843,16 +851,17 @@ internal static class MySqlGraphFeatureProtection
                     parent,
                     value,
                     null,
-                    async (page, row, operationToken) =>
+                    async (page, row, operationCancellationToken) =>
                     {
                         if (parent.GraphKey is { } scope)
                         {
-                            await AddDomainAsync(scope, Parts(scope, page, row), operationToken)
+                            await AddDomainAsync(scope, Parts(scope, page, row), operationCancellationToken)
                                 .ConfigureAwait(false);
                         }
                         else if (Binding.Descriptor.FixedInstanceKey is { } fixedGraph)
                         {
-                            await AddFixedDomainAsync(fixedGraph, operationToken: operationToken)
+                            await AddFixedDomainAsync(fixedGraph,
+                                    operationCancellationToken: operationCancellationToken)
                                 .ConfigureAwait(false);
                         }
                         else
@@ -865,7 +874,7 @@ internal static class MySqlGraphFeatureProtection
                                     page,
                                     row));
 
-                            await ResolveAsync(parent, next, operationToken)
+                            await ResolveAsync(parent, next, operationCancellationToken)
                                 .ConfigureAwait(false);
                         }
                     },
@@ -974,19 +983,19 @@ internal static class MySqlGraphFeatureProtection
                     source.SourceKey!,
                     from,
                     graph,
-                    async (first, firstGraph, operationToken) =>
+                    async (first, firstGraph, operationCancellationToken) =>
                     {
                         await EndpointAsync(
                                 source.TargetKey!,
                                 to,
                                 firstGraph,
-                                async (second, secondGraph, callbackToken) =>
+                                async (second, secondGraph, callbackCancellationToken) =>
                                 {
                                     var values = new Dictionary<IProperty, object?>(first);
 
                                     foreach (var pair in second)
                                     {
-                                        await AddAsync(values, pair.Key, pair.Value, callbackToken)
+                                        await AddAsync(values, pair.Key, pair.Value, callbackCancellationToken)
                                             .ConfigureAwait(false);
                                     }
 
@@ -997,7 +1006,7 @@ internal static class MySqlGraphFeatureProtection
                                                 property.Metadata,
                                                 MySqlGraphOriginalIdentity.KindConstant(source, kind)
                                                     .Value,
-                                                callbackToken)
+                                                callbackCancellationToken)
                                             .ConfigureAwait(false);
                                     }
                                     else if (Binding.Descriptor.Kind is GraphKind.Undirected
@@ -1006,13 +1015,17 @@ internal static class MySqlGraphFeatureProtection
                                         return;
                                     }
 
-                                    await AddScopeAsync(source, secondGraph, values, callbackToken)
+                                    await AddScopeAsync(source, secondGraph, values, callbackCancellationToken)
                                         .ConfigureAwait(false);
 
-                                    await ReadLookupRangeAsync(source, values, consume, retainRanges, callbackToken)
+                                    await ReadLookupRangeAsync(source,
+                                            values,
+                                            consume,
+                                            retainRanges,
+                                            callbackCancellationToken)
                                         .ConfigureAwait(false);
                                 },
-                                operationToken)
+                                operationCancellationToken)
                             .ConfigureAwait(false);
                     },
                     cancellationToken)
@@ -1025,11 +1038,11 @@ internal static class MySqlGraphFeatureProtection
             IReadOnlyDictionary<IProperty, object?> values,
             Func<MySqlGraphPhysicalSource.Page, int, CancellationToken, ValueTask> consume,
             bool retainRanges,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var range = await MySqlGraphPhysicalSource
-                .AcquireAsync(Frame, source.Metadata, values, token)
+                .AcquireAsync(Frame, source.Metadata, values, cancellationToken)
                 .ConfigureAwait(false);
 
             if (retainRanges)
@@ -1044,7 +1057,7 @@ internal static class MySqlGraphFeatureProtection
                 while (true)
                 {
                     using var page = await cursor
-                        .ReadAsync(PageSize, token)
+                        .ReadAsync(PageSize, cancellationToken)
                         .ConfigureAwait(false);
 
                     if (page is null)
@@ -1054,7 +1067,7 @@ internal static class MySqlGraphFeatureProtection
 
                     for (var ordinal = 0; ordinal < page.Count; ordinal++)
                     {
-                        await consume(page, ordinal, token)
+                        await consume(page, ordinal, cancellationToken)
                             .ConfigureAwait(false);
                     }
                 }
@@ -1103,7 +1116,7 @@ internal static class MySqlGraphFeatureProtection
                     principal.Key!,
                     value,
                     graph,
-                    async (page, row, operationToken) =>
+                    async (page, row, operationCancellationToken) =>
                     {
                         var values = new Dictionary<IProperty, object?>();
 
@@ -1119,7 +1132,7 @@ internal static class MySqlGraphFeatureProtection
                                 ? MySqlGraphProjection.Compose(scope, Parts(scope, page, row))
                                 : Binding.Descriptor.FixedInstanceKey);
 
-                        await consume(values, actualGraph, operationToken)
+                        await consume(values, actualGraph, operationCancellationToken)
                             .ConfigureAwait(false);
                     },
                     cancellationToken)
@@ -1143,15 +1156,20 @@ internal static class MySqlGraphFeatureProtection
                 return MySqlGraphProjection.Compose(key, Parts(key, page, row));
             }
 
-            var kind = parent.EdgeKind is null
-                ? Binding.Descriptor.Kind is GraphKind.Undirected
-                    ? EdgeKind.Undirected
-                    : EdgeKind.Directed
-                : page.Comparison(row, 0) == page.Comparison(row, 1)
-                    ? (EdgeKind?)null
-                    : page.Comparison(row, 0)
-                        ? EdgeKind.Directed
-                        : EdgeKind.Undirected;
+            var kind = true switch
+            {
+                _ when parent.EdgeKind is null => (EdgeKind?)(true switch
+                {
+                    _ when Binding.Descriptor.Kind is GraphKind.Undirected => EdgeKind.Undirected,
+                    _ => EdgeKind.Directed,
+                }),
+                _ when page.Comparison(row, 0) == page.Comparison(row, 1) => (EdgeKind?)null,
+                _ => (EdgeKind?)(true switch
+                {
+                    _ when page.Comparison(row, 0) => EdgeKind.Directed,
+                    _ => EdgeKind.Undirected,
+                }),
+            };
 
             if (kind is null)
             {
@@ -1470,10 +1488,10 @@ internal static class MySqlGraphFeatureProtection
 
         private ValueTask AddFixedDomainAsync(
             object value,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
-            Frame.Execution.Checkpoint(operationToken);
+            Frame.Execution.Checkpoint(operationCancellationToken);
 
             if (_domains.Count == 0)
             {
@@ -1501,46 +1519,44 @@ internal static class MySqlGraphFeatureProtection
 
         private static IProperty[] Required(
             GraphSourceDescriptor source
-        ) =>
-            MySqlGraphWriteProtection
-                .MaintenanceScope
-                .RequiredProperties(source)
-                .Concat(
-                    source.Kind is GraphSourceKind.Recurrence
-                        ? source
-                            .Roles
-                            .Single(role => role.Kind is GraphRoleKind.RecurrenceRuleKey)
-                            .Properties
-                            .Select(property => property.Metadata)
-                        : [])
-                .Concat(
-                    GraphSourceScope.IsAuxiliary(source.Kind)
-                        ? GraphSourceScope
-                            .OwnerRole(source)
-                            .Properties
-                            .Select(property => property.Metadata)
-                        : [])
-                .Distinct()
-                .ToArray();
+        ) => MySqlGraphWriteProtection
+            .MaintenanceScope
+            .RequiredProperties(source)
+            .Concat(
+                source.Kind is GraphSourceKind.Recurrence
+                    ? source
+                        .Roles
+                        .Single(role => role.Kind is GraphRoleKind.RecurrenceRuleKey)
+                        .Properties
+                        .Select(property => property.Metadata)
+                    : [])
+            .Concat(
+                GraphSourceScope.IsAuxiliary(source.Kind)
+                    ? GraphSourceScope
+                        .OwnerRole(source)
+                        .Properties
+                        .Select(property => property.Metadata)
+                    : [])
+            .Distinct()
+            .ToArray();
 
         private static IReadOnlyList<MySqlGraphNativeProtectionRead.Comparison> Comparisons(
             GraphSourceDescriptor source
-        ) =>
-            source.EdgeKind is { } kind
-                ?
-                [
-                    new MySqlGraphNativeProtectionRead.Comparison(
-                        kind.Metadata,
-                        kind.Metadata,
-                        MySqlGraphOriginalIdentity.KindConstant(source, EdgeKind.Directed)
-                            .Value),
-                    new MySqlGraphNativeProtectionRead.Comparison(
-                        kind.Metadata,
-                        kind.Metadata,
-                        MySqlGraphOriginalIdentity.KindConstant(source, EdgeKind.Undirected)
-                            .Value),
-                ]
-                : [];
+        ) => source.EdgeKind is { } kind
+            ?
+            [
+                new MySqlGraphNativeProtectionRead.Comparison(
+                    kind.Metadata,
+                    kind.Metadata,
+                    MySqlGraphOriginalIdentity.KindConstant(source, EdgeKind.Directed)
+                        .Value),
+                new MySqlGraphNativeProtectionRead.Comparison(
+                    kind.Metadata,
+                    kind.Metadata,
+                    MySqlGraphOriginalIdentity.KindConstant(source, EdgeKind.Undirected)
+                        .Value),
+            ]
+            : [];
 
         internal Exception? Release(
             Exception? failure

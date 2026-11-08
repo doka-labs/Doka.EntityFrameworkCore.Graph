@@ -133,13 +133,13 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
                 _nativeDomains)
             .ConfigureAwait(false);
 
-        for (var index = 0; index < sources.Length; index++)
+        foreach (var source in sources)
         {
-            await EnsureNativeDomainsAsync(sources[index], cancellationToken)
+            await EnsureNativeDomainsAsync(source, cancellationToken)
                 .ConfigureAwait(false);
 
             await _dialect
-                .ProtectAsync(Lease, sources[index], graphKey, cancellationToken, _nativeDomains)
+                .ProtectAsync(Lease, source, graphKey, cancellationToken, _nativeDomains)
                 .ConfigureAwait(false);
         }
 
@@ -150,23 +150,20 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
         GraphRelationalMutationRow? before,
         GraphRelationalMutationRow? after,
         CancellationToken cancellationToken
-    ) =>
-        GraphRelationalMutationState.FinishAsync(this, before, after, cancellationToken);
+    ) => GraphRelationalMutationState.FinishAsync(this, before, after, cancellationToken);
 
     internal override ValueTask RequireVersionsAsync(
         IReadOnlyList<GraphVersionState> versions,
         GraphVersionRole role,
         object? ownerKey,
         CancellationToken cancellationToken
-    ) =>
-        GraphRelationalMutationState.RequireVersionsAsync(this, versions, role, ownerKey, cancellationToken);
+    ) => GraphRelationalMutationState.RequireVersionsAsync(this, versions, role, ownerKey, cancellationToken);
 
     internal override ValueTask RecordChangedAsync(
         GraphSourceKind kind,
         object ownerKey,
         CancellationToken cancellationToken
-    ) =>
-        GraphRelationalMutationState.RecordChangedAsync(this, kind, ownerKey, cancellationToken);
+    ) => GraphRelationalMutationState.RecordChangedAsync(this, kind, ownerKey, cancellationToken);
 
     public override async ValueTask CompleteAsync(
         CancellationToken cancellationToken
@@ -202,17 +199,16 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
 
     public override async ValueTask CompensateAsync(
         Exception primary,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         _boundary.RecordPrimary(primary);
 
-        if (_boundary.HasQualifiedRollbackMarker
-            && !_boundary.MarkerReleased)
+        if (_boundary is { HasQualifiedRollbackMarker: true, MarkerReleased: false })
         {
             try
             {
-                await CleanupCommandAsync(_dialect.RollbackSql(Marker), cleanupToken)
+                await CleanupCommandAsync(_dialect.RollbackSql(Marker), cleanupCancellationToken)
                     .ConfigureAwait(false);
 
                 _boundary.MarkerRolledBack = true;
@@ -226,7 +222,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
             {
                 if (_dialect.ReleaseSql(Marker) is { } release)
                 {
-                    await CleanupCommandAsync(release, cleanupToken)
+                    await CleanupCommandAsync(release, cleanupCancellationToken)
                         .ConfigureAwait(false);
                 }
 
@@ -256,14 +252,14 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
     }
 
     public override async ValueTask<GraphRelationalMutationStoreWitness?> CaptureWitnessAsync(
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         try
         {
-            Lease.ValidateWitness(cleanupToken);
+            Lease.ValidateWitness(cleanupCancellationToken);
             var active = await _dialect
-                .IsTransactionActiveAsync(Lease, cleanupToken)
+                .IsTransactionActiveAsync(Lease, cleanupCancellationToken)
                 .ConfigureAwait(false);
 
             Exception? addressFailure = null;
@@ -286,7 +282,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
             try
             {
                 await _owner
-                    .DropDatabaseImagesAsync(cleanupToken)
+                    .DropDatabaseImagesAsync(cleanupCancellationToken)
                     .ConfigureAwait(false);
             }
             catch (Exception cleanup)
@@ -301,7 +297,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
 
     internal override async ValueTask<GraphRelationalMutationReconciliation> ReconcileAsync(
         GraphRelationalMutationStoreWitness witness,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     )
     {
         try
@@ -321,7 +317,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
             if (!_boundary.MarkerRolledBack
                 || !_boundary.MarkerReleased
                 || !_dialect.ProtectionSurvivesSavepointRollback
-                || (_unverifiedDispatch && !(_owner._databaseImageMode && _owner._databaseImagesReady))
+                || (_unverifiedDispatch && !(_owner is { _databaseImageMode: true, _databaseImagesReady: true }))
                 || _owner._hostDispatchUnverified)
             {
                 return GraphRelationalMutationReconciliation.Unverified;
@@ -331,7 +327,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
             {
                 return _owner._databaseImagesReady
                     && await _owner
-                        .VerifyDatabaseImagesAsync(cleanupToken)
+                        .VerifyDatabaseImagesAsync(cleanupCancellationToken)
                         .ConfigureAwait(false)
                         ? GraphRelationalMutationReconciliation.ProtectedPrefixRestored
                         : GraphRelationalMutationReconciliation.Unverified;
@@ -347,9 +343,9 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
                             image.Source,
                             image.Locator,
                             image.Values is not null,
-                            cleanupToken)
+                            cleanupCancellationToken)
                         .ConfigureAwait(false)
-                    || !await VerifyBeforeAsync(image, cleanupToken)
+                    || !await VerifyBeforeAsync(image, cleanupCancellationToken)
                         .ConfigureAwait(false))
                 {
                     return GraphRelationalMutationReconciliation.Unverified;
@@ -363,7 +359,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
             // WHY: The final native witness runs before gates are released. Private image cleanup
             // belongs before that witness, including failed capture and unknown dispatch paths.
             await _owner
-                .DropDatabaseImagesAsync(cleanupToken)
+                .DropDatabaseImagesAsync(cleanupCancellationToken)
                 .ConfigureAwait(false);
         }
     }
@@ -400,12 +396,17 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
 
         _boundary.GatesReleased = Lease.GatesReleased;
 
+        // WHY: Dispose indexed before-images sequentially while retaining the first cleanup failure and releasing
+        // charges.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _before.Count; index++)
         {
             failure = GraphReadCleanup.Capture(_before[index], failure);
             failure = GraphReadCleanup.Release(Execution, 1, failure);
         }
 
+        // WHY: Dispose indexed database images sequentially while carrying forward the first cleanup failure.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < _databaseImages.Count; index++)
         {
             failure = GraphReadCleanup.Capture(_databaseImages[index], failure);
@@ -418,6 +419,8 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
         failure = GraphReadCleanup.Release(Execution, _beforeBucketReservations, failure);
         _beforeBucketReservations = 0;
 
+        // WHY: Close indexed Host views independently so later views still receive cleanup after a failure.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _hostViews.Count; index++)
         {
             try
@@ -474,8 +477,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
             return;
         }
 
-        if (_owner._databaseImageMode
-            && !_owner._databaseImagesReady)
+        if (_owner is { _databaseImageMode: true, _databaseImagesReady: false })
         {
             await _owner
                 .PrepareDatabaseBeforeImagesAsync(cancellationToken)

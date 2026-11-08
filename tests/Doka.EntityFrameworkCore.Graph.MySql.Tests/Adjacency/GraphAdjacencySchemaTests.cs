@@ -32,8 +32,13 @@ public sealed class GraphAdjacencySchemaTests
         {
             var cases = new TheoryData<string, string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in new[] { "native", "nodes", "originals", "both" })
                 {
                     foreach (var named in new[] { false, true })
@@ -55,8 +60,13 @@ public sealed class GraphAdjacencySchemaTests
         {
             var cases = new TheoryData<string, string, bool, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in new[] { "native", "nodes", "originals", "both" })
                 {
                     foreach (var named in new[] { false, true })
@@ -79,8 +89,13 @@ public sealed class GraphAdjacencySchemaTests
         {
             var cases = new TheoryData<string, string, bool, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in new[] { "native", "nodes", "originals", "both" })
                 {
                     foreach (var named in new[] { false, true })
@@ -105,8 +120,13 @@ public sealed class GraphAdjacencySchemaTests
         {
             var cases = new TheoryData<string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias);
             }
 
@@ -121,8 +141,13 @@ public sealed class GraphAdjacencySchemaTests
         {
             var cases = new TheoryData<string, string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in new[] { "native", "nodes", "originals", "both" })
                 {
                     foreach (var named in new[] { false, true })
@@ -144,8 +169,13 @@ public sealed class GraphAdjacencySchemaTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in new[] { "nodes", "originals", "both" })
                 {
                     cases.Add(target.Alias, layout, false);
@@ -164,8 +194,13 @@ public sealed class GraphAdjacencySchemaTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in new[] { "originals", "both" })
                 {
                     cases.Add(target.Alias, layout, false);
@@ -181,8 +216,13 @@ public sealed class GraphAdjacencySchemaTests
     {
         var cases = new TheoryData<string, string, bool>();
 
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             foreach (var layout in new[] { "native", "nodes", "originals", "both" })
             {
                 cases.Add(target.Alias, layout, false);
@@ -262,15 +302,20 @@ public sealed class GraphAdjacencySchemaTests
 
         var coverage = await ScalarAsync(
             host,
-            "SELECT SUM(`CoverageValidated`) FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation),
+            $$"""
+            SELECT SUM(`CoverageValidated`) FROM {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation)
+            }}
+            """,
             cancellationToken);
 
         var active = await ScalarAsync(
             host,
-            "SELECT COUNT(*) FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope)
-            + " WHERE `ActiveGeneration` IS NOT NULL",
+            $$"""
+            SELECT COUNT(*) FROM {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope)
+            }} WHERE `ActiveGeneration` IS NOT NULL
+            """,
             cancellationToken);
 
         var after = execution.RetainedRecords;
@@ -522,13 +567,16 @@ public sealed class GraphAdjacencySchemaTests
         var actual = await ReadArcsAsync(host, operation.Binding.Descriptor, cancellationToken);
         var generations = await ScalarAsync(
             host,
-            "SELECT COUNT(DISTINCT `Generation`) FROM "
-            + Table(
-                host,
-                operation.Binding.Descriptor,
-                named
-                    ? GraphAdjacencyTableRole.MultiArc
-                    : GraphAdjacencyTableRole.SimpleArc),
+            $$"""
+            SELECT COUNT(DISTINCT `Generation`) FROM {{
+                Table(
+                    host,
+                    operation.Binding.Descriptor,
+                    named
+                        ? GraphAdjacencyTableRole.MultiArc
+                        : GraphAdjacencyTableRole.SimpleArc)
+            }}
+            """,
             cancellationToken);
 
         var owners = named
@@ -762,26 +810,30 @@ public sealed class GraphAdjacencySchemaTests
         await MySqlGraphAdjacencyStore.PutTargetOriginalAsync(protection, source, root, original, cancellationToken);
         var actual = await ScalarAsync(
             host,
-            "SELECT COUNT(*) FROM "
-            + Table(
-                host,
-                binding.Descriptor,
-                named
-                    ? GraphAdjacencyTableRole.MultiArc
-                    : GraphAdjacencyTableRole.SimpleArc),
+            $$"""
+            SELECT COUNT(*) FROM {{
+                Table(
+                    host,
+                    binding.Descriptor,
+                    named
+                        ? GraphAdjacencyTableRole.MultiArc
+                        : GraphAdjacencyTableRole.SimpleArc)
+            }}
+            """,
             cancellationToken);
 
         var active = await ScalarAsync(
             host,
-            "SELECT `ActiveGeneration` FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope),
+            $$"""SELECT `ActiveGeneration` FROM {{Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope)}}""",
             cancellationToken);
 
         var uncovered = await ScalarAsync(
             host,
-            "SELECT COUNT(*) FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation)
-            + " WHERE `Generation` = 3 AND `CoverageValidated` = 0",
+            $$"""
+            SELECT COUNT(*) FROM {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation)
+            }} WHERE `Generation` = 3 AND `CoverageValidated` = 0
+            """,
             cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
@@ -1087,15 +1139,15 @@ public sealed class GraphAdjacencySchemaTests
         var selected = layout is "nodes" or "both"
             ? await ScalarAsync(
                 host,
-                "SELECT COUNT(*) FROM "
-                + Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactNode)
-                + " WHERE `N0` = 3",
+                $$"""
+                SELECT COUNT(*) FROM {{
+                    Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactNode)
+                }} WHERE `N0` = 3
+                """,
                 cancellationToken)
             : await ScalarAsync(
                 host,
-                "SELECT COUNT(*) FROM "
-                + Table(host, binding.Descriptor, role)
-                + " WHERE `F0` = 3 AND `T0` = 3",
+                $$"""SELECT COUNT(*) FROM {{Table(host, binding.Descriptor, role)}} WHERE `F0` = 3 AND `T0` = 3""",
                 cancellationToken);
 
         var after = execution.RetainedRecords;
@@ -1148,9 +1200,10 @@ public sealed class GraphAdjacencySchemaTests
 
         await ExecuteAsync(
             host,
-            "DELETE FROM "
-            + Table(host, operation.Binding.Descriptor, role)
-            + " WHERE `Generation` = 1 AND `Orientation` = 1",
+            $$"""
+            DELETE FROM {{Table(host, operation.Binding.Descriptor, role)}}
+            WHERE `Generation` = 1 AND `Orientation` = 1
+            """,
             cancellationToken);
 
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
@@ -1327,7 +1380,7 @@ public sealed class GraphAdjacencySchemaTests
             ? GraphAdjacencyTableRole.MultiArc
             : GraphAdjacencyTableRole.SimpleArc;
 
-        conflict.InsertPrefix = "INSERT INTO " + Table(host, operation.Binding.Descriptor, arcRole);
+        conflict.InsertPrefix = $$"""INSERT INTO {{Table(host, operation.Binding.Descriptor, arcRole)}}""";
         conflict.Armed = true;
 
         // Act
@@ -1494,14 +1547,12 @@ public sealed class GraphAdjacencySchemaTests
         await MySqlGraphAdjacencyStore.PutTargetOriginalAsync(protection, source, root, row, cancellationToken);
         var from = await ScalarAsync(
             host,
-            "SELECT `F0` FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.SimpleArc),
+            $$"""SELECT `F0` FROM {{Table(host, binding.Descriptor, GraphAdjacencyTableRole.SimpleArc)}}""",
             cancellationToken);
 
         var to = await ScalarAsync(
             host,
-            "SELECT `T0` FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.SimpleArc),
+            $$"""SELECT `T0` FROM {{Table(host, binding.Descriptor, GraphAdjacencyTableRole.SimpleArc)}}""",
             cancellationToken);
 
         var count = await CountAsync(host, binding.Descriptor, GraphAdjacencyTableRole.SimpleArc, cancellationToken);
@@ -1562,9 +1613,11 @@ public sealed class GraphAdjacencySchemaTests
         await MySqlGraphAdjacencyStore.PutTargetOriginalAsync(protection, source, root, row, cancellationToken);
         var count = await ScalarAsync(
             host,
-            "SELECT COUNT(*) FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.SimpleArc)
-            + " WHERE `ScopeSlot` = 1",
+            $$"""
+            SELECT COUNT(*) FROM {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.SimpleArc)
+            }} WHERE `ScopeSlot` = 1
+            """,
             cancellationToken);
 
         var instances = await ScalarAsync(host, "SELECT COUNT(*) FROM `StoreInstances`", cancellationToken);
@@ -1573,7 +1626,10 @@ public sealed class GraphAdjacencySchemaTests
         // Assert
         Assert.Equal(2, count);
         Assert.Equal(0, instances);
-        Assert.DoesNotContain(binding.Descriptor.Sources, source => source.Kind is GraphSourceKind.Instance);
+        Assert.DoesNotContain(
+            binding.Descriptor.Sources,
+            mappedSource => mappedSource.Kind is GraphSourceKind.Instance);
+
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
@@ -1622,9 +1678,7 @@ public sealed class GraphAdjacencySchemaTests
 
         var remainingBeforeOriginalDelete = await ScalarAsync(
             host,
-            "SELECT COUNT(*) FROM "
-            + Table(host, operation.Binding.Descriptor, role)
-            + " WHERE `S2` = 7",
+            $$"""SELECT COUNT(*) FROM {{Table(host, operation.Binding.Descriptor, role)}} WHERE `S2` = 7""",
             cancellationToken);
 
         await using (var command = host
@@ -1633,8 +1687,9 @@ public sealed class GraphAdjacencySchemaTests
             .CreateCommand())
         {
             command.Transaction = host.Database.CurrentTransaction?.GetDbTransaction();
-            command.CommandText = "DELETE FROM `StoreOriginalB` WHERE `Graph` = 7 AND `Tenant` = 11"
-                + " AND `Physical` = @physical";
+            command.CommandText = """
+            DELETE FROM `StoreOriginalB` WHERE `Graph` = 7 AND `Tenant` = 11 AND `Physical` = @physical
+            """;
 
             var parameter = command.CreateParameter();
             parameter.ParameterName = "physical";
@@ -1645,9 +1700,7 @@ public sealed class GraphAdjacencySchemaTests
 
         var otherArcs = await ScalarAsync(
             host,
-            "SELECT COUNT(*) FROM "
-            + Table(host, operation.Binding.Descriptor, role)
-            + " WHERE `S2` = 8",
+            $$"""SELECT COUNT(*) FROM {{Table(host, operation.Binding.Descriptor, role)}} WHERE `S2` = 8""",
             cancellationToken);
 
         var otherOriginal = await ScalarAsync(
@@ -1747,10 +1800,16 @@ public sealed class GraphAdjacencySchemaTests
         await ExecuteAsync(
             host,
             directed
-                ? "UPDATE `StoreOriginalB` SET `From` = 'second', `To` = 'second', `KindText` = 'U',"
-                + " `KindNumber` = 20 WHERE `Graph` = 7"
-                : "UPDATE `StoreOriginalB` SET `From` = 'second', `To` = 'second', `KindText` = 'D',"
-                + " `KindNumber` = 10 WHERE `Graph` = 7",
+                ? """
+                UPDATE `StoreOriginalB`
+                SET `From` = 'second', `To` = 'second', `KindText` = 'U', `KindNumber` = 20
+                WHERE `Graph` = 7
+                """
+                : """
+                UPDATE `StoreOriginalB`
+                SET `From` = 'second', `To` = 'second', `KindText` = 'D', `KindNumber` = 10
+                WHERE `Graph` = 7
+                """,
             cancellationToken);
 
         // Act
@@ -1852,16 +1911,16 @@ public sealed class GraphAdjacencySchemaTests
 
         var parallelArcs = await ScalarAsync(
             host,
-            "SELECT COUNT(*) FROM "
-            + Table(
-                host,
-                operation.Binding.Descriptor,
-                named
-                    ? GraphAdjacencyTableRole.MultiArc
-                    : GraphAdjacencyTableRole.SimpleArc)
-            + (named
-                ? " WHERE `L1` = 'parallel'"
-                : string.Empty),
+            $$"""
+            SELECT COUNT(*) FROM {{
+                Table(
+                    host,
+                    operation.Binding.Descriptor,
+                    named
+                        ? GraphAdjacencyTableRole.MultiArc
+                        : GraphAdjacencyTableRole.SimpleArc)
+            }}{{(named ? " WHERE `L1` = 'parallel'" : string.Empty)}}
+            """,
             cancellationToken);
 
         var owners = named
@@ -2009,15 +2068,13 @@ public sealed class GraphAdjacencySchemaTests
         {
             await ExecuteAsync(
                 host,
-                "UPDATE "
-                + table
-                + " SET `"
-                + compactColumn
-                + "` = (SELECT `Node` FROM "
-                + Table(host, descriptor, GraphAdjacencyTableRole.CompactNode)
-                + " WHERE `S2` = 7 AND `Generation` = 1 AND `N0` = 3 AND `N1` = 'isolate')"
-                + " WHERE `S2` = 7 AND `Generation` = 1 AND `Orientation` = "
-                + position,
+                $$"""
+                UPDATE {{table}} SET `{{compactColumn}}` = (SELECT `Node` FROM {{
+                    Table(host, descriptor, GraphAdjacencyTableRole.CompactNode)
+                }}
+                WHERE `S2` = 7 AND `Generation` = 1 AND `N0` = 3 AND `N1` = 'isolate')
+                WHERE `S2` = 7 AND `Generation` = 1 AND `Orientation` = {{position}}
+                """,
                 cancellationToken);
 
             return;
@@ -2071,7 +2128,7 @@ public sealed class GraphAdjacencySchemaTests
             var column = property.GetColumnName(store)
                 ?? throw new InvalidOperationException("The native fixture lost an actual mapped column.");
 
-            assignments.Add(sql.DelimitIdentifier(column) + " = @" + name);
+            assignments.Add($$"""{{sql.DelimitIdentifier(column)}} = @{{name}}""");
             command.Parameters.Add(
                 property
                     .GetRelationalTypeMapping()
@@ -2082,12 +2139,10 @@ public sealed class GraphAdjacencySchemaTests
                         property.IsNullable));
         }
 
-        command.CommandText = "UPDATE "
-            + table
-            + " SET "
-            + string.Join(", ", assignments)
-            + " WHERE `S2` = 7 AND `Generation` = 1 AND `Orientation` = "
-            + position;
+        command.CommandText = $$"""
+            UPDATE {{table}} SET {{string.Join(", ", assignments)}}
+            WHERE `S2` = 7 AND `Generation` = 1 AND `Orientation` = {{position}}
+            """;
 
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
@@ -2107,8 +2162,8 @@ public sealed class GraphAdjacencySchemaTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, layout, named, false, cancellationToken);
-        var token = new CancellationToken(canceled: true);
-        var primary = new OperationCanceledException("Actual removal reader failed.", token);
+        var localCancellationToken = new CancellationToken(canceled: true);
+        var primary = new OperationCanceledException("Actual removal reader failed.", localCancellationToken);
         var cleanup = new InvalidOperationException("Actual removal reader cleanup failed.");
         var fault = new RemovalReaderFault(primary, cleanup);
         await using var host = database.CreateContext(interceptor: fault);
@@ -2162,7 +2217,7 @@ public sealed class GraphAdjacencySchemaTests
 
         // Assert
         Assert.Same(primary, failure);
-        Assert.Equal(token, primary.CancellationToken);
+        Assert.Equal(localCancellationToken, primary.CancellationToken);
         Assert.Equal(before, after);
         Assert.Same(cleanup, Assert.Single(recorded));
         Assert.True(
@@ -2313,8 +2368,11 @@ public sealed class GraphAdjacencySchemaTests
         var actual = await CountAsync(host, binding.Descriptor, role, cancellationToken);
         var coverage = await ScalarAsync(
             host,
-            "SELECT SUM(`CoverageValidated`) FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation),
+            $$"""
+            SELECT SUM(`CoverageValidated`) FROM {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation)
+            }}
+            """,
             cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
@@ -2445,9 +2503,11 @@ public sealed class GraphAdjacencySchemaTests
         {
             await ExecuteAsync(
                 host,
-                "ALTER TABLE "
-                + Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactNode)
-                + " AUTO_INCREMENT = 9223372036854775808",
+                $$"""
+                ALTER TABLE {{
+                    Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactNode)
+                }} AUTO_INCREMENT = 9223372036854775808
+                """,
                 cancellationToken);
         }
 
@@ -2455,9 +2515,11 @@ public sealed class GraphAdjacencySchemaTests
         {
             await ExecuteAsync(
                 host,
-                "ALTER TABLE "
-                + Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactOriginal)
-                + " AUTO_INCREMENT = 9223372036854775808",
+                $$"""
+                ALTER TABLE {{
+                    Table(host, binding.Descriptor, GraphAdjacencyTableRole.CompactOriginal)
+                }} AUTO_INCREMENT = 9223372036854775808
+                """,
                 cancellationToken);
         }
 
@@ -2489,7 +2551,7 @@ public sealed class GraphAdjacencySchemaTests
                 : GraphAdjacencyTableRole.SimpleArc);
 
         var predicates = new List<string>();
-        var from = arc + " AS a";
+        var from = $$"""{{arc}} AS a""";
 
         if (layout is "nodes" or "both")
         {
@@ -2500,9 +2562,11 @@ public sealed class GraphAdjacencySchemaTests
         {
             if (named)
             {
-                from += " JOIN "
-                    + Table(host, binding.Descriptor, GraphAdjacencyTableRole.MultiOwner)
-                    + " AS o USING (`S0`,`S1`,`S2`,`Generation`,`L0`,`L1`)";
+                from += $$"""
+                     JOIN {{
+                         Table(host, binding.Descriptor, GraphAdjacencyTableRole.MultiOwner)
+                     }} AS o USING (`S0`,`S1`,`S2`,`Generation`,`L0`,`L1`)
+                    """;
 
                 predicates.Add("o.`Original` > 9223372036854775807");
             }
@@ -2516,10 +2580,7 @@ public sealed class GraphAdjacencySchemaTests
         await MySqlGraphAdjacencyStore.PutTargetOriginalAsync(protection, source, root, row, cancellationToken);
         var actual = await ScalarAsync(
             host,
-            "SELECT COUNT(*) FROM "
-            + from
-            + " WHERE "
-            + string.Join(" AND ", predicates),
+            $$"""SELECT COUNT(*) FROM {{from}} WHERE {{string.Join(" AND ", predicates)}}""",
             cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
@@ -2558,24 +2619,28 @@ public sealed class GraphAdjacencySchemaTests
         // missing-covered-map state using legal scoped deletes; retain the Host original and G2.
         await ExecuteAsync(
             host,
-            "DELETE FROM " + Table(host, operation.Binding.Descriptor, arcs) + scope,
+            $$"""DELETE FROM {{Table(host, operation.Binding.Descriptor, arcs)}}{{scope}}""",
             cancellationToken);
 
         if (named)
         {
             await ExecuteAsync(
                 host,
-                "DELETE FROM "
-                + Table(host, operation.Binding.Descriptor, GraphAdjacencyTableRole.MultiOwner)
-                + scope,
+                $$"""
+                DELETE FROM {{
+                    Table(host, operation.Binding.Descriptor, GraphAdjacencyTableRole.MultiOwner)
+                }}{{scope}}
+                """,
                 cancellationToken);
         }
 
         await ExecuteAsync(
             host,
-            "DELETE FROM "
-            + Table(host, operation.Binding.Descriptor, GraphAdjacencyTableRole.CompactOriginal)
-            + scope,
+            $$"""
+            DELETE FROM {{
+                Table(host, operation.Binding.Descriptor, GraphAdjacencyTableRole.CompactOriginal)
+            }}{{scope}}
+            """,
             cancellationToken);
 
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
@@ -2919,25 +2984,27 @@ public sealed class GraphAdjacencySchemaTests
         await bootstrapFrame.DisposeAsync();
         await ExecuteAsync(
             host,
-            "UPDATE "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation)
-            + " SET `CoverageValidated` = 1",
+            $$"""
+            UPDATE {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation)
+            }} SET `CoverageValidated` = 1
+            """,
             cancellationToken);
 
         // WHY: This is an explicit known-population fixture transition, not D's validator or activation API.
         await ExecuteAsync(
             host,
-            "UPDATE "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope)
-            + " SET `ActiveGeneration` = 1, `ActiveShape` = `TargetShape`, `ActiveProof` = 1,"
-            + " `TargetGeneration` = NULL, `TargetShape` = NULL",
+            $$"""
+            UPDATE {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope)
+            }} SET `ActiveGeneration` = 1, `ActiveShape` = `TargetShape`, `ActiveProof` = 1,
+            `TargetGeneration` = NULL, `TargetShape` = NULL
+            """,
             cancellationToken);
 
         await ExecuteAsync(
             host,
-            "UPDATE "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.SimpleArc)
-            + " SET `T0` = 13",
+            $$"""UPDATE {{Table(host, binding.Descriptor, GraphAdjacencyTableRole.SimpleArc)}} SET `T0` = 13""",
             cancellationToken);
 
         var request = new GraphEdgeRemoveRequest<long, long, SimpleEdgeKey<long>>(
@@ -3026,11 +3093,9 @@ public sealed class GraphAdjacencySchemaTests
                 ?.FindProperty(nameof(NodeRow.Physical))
             ?? throw new InvalidOperationException("The actual node fixture lost its physical identity.");
 
-        var guardPrefix = "FROM `StoreNodes` "
-            + (database.Target.IsMariaDb
-                ? "FORCE INDEX"
-                : "USE INDEX")
-            + " (";
+        var guardPrefix = $$"""
+            FROM `StoreNodes` {{(database.Target.IsMariaDb ? "FORCE INDEX" : "USE INDEX")}} (
+            """;
 
         var before = FixtureRetained(execution);
         using var observation = database.Probe.Observe();
@@ -3113,11 +3178,9 @@ public sealed class GraphAdjacencySchemaTests
 
         var effectsBefore = facts.EffectsMayHaveDispatched;
         var retainedBefore = FixtureRetained(execution);
-        var guardPrefix = "FROM `StoreNodes` "
-            + (database.Target.IsMariaDb
-                ? "FORCE INDEX"
-                : "USE INDEX")
-            + " (";
+        var guardPrefix = $$"""
+            FROM `StoreNodes` {{(database.Target.IsMariaDb ? "FORCE INDEX" : "USE INDEX")}} (
+            """;
 
         using var observation = database.Probe.Observe();
 
@@ -3222,17 +3285,16 @@ public sealed class GraphAdjacencySchemaTests
     /// <summary>Requires enabled retained-state accounting for a fixture that measures ownership.</summary>
     private static long FixtureRetained(
         GraphExecutionScope execution
-    ) => execution.RetainedRecords is long retained
+    ) => execution.RetainedRecords is { } retained
         ? retained
         : throw new InvalidOperationException("The fixture requires enabled retained-state accounting.");
 
     /// <summary>Requires the actual target produced by fixture bootstrap before population.</summary>
     private static ulong FixtureTarget(
         MySqlGraphWriteProtection protection
-    ) =>
-        protection.GenerationState.TargetGeneration is ulong target
-            ? target
-            : throw new InvalidOperationException("The fixture requires its actual bootstrap target.");
+    ) => protection.GenerationState.TargetGeneration is { } target
+        ? target
+        : throw new InvalidOperationException("The fixture requires its actual bootstrap target.");
 
     /// <summary>
     /// Removes the captured old relation through joined, aliased and sparse native witnesses after Host withdrawal.
@@ -3277,8 +3339,10 @@ public sealed class GraphAdjacencySchemaTests
             .CreateCommand())
         {
             command.Transaction = host.Database.CurrentTransaction?.GetDbTransaction();
-            command.CommandText = "UPDATE `StoreOriginalB` SET `To` = 'isolate', `ToStorageId` = @physical,"
-                + " `Enabled` = 0 WHERE `Graph` = 7 AND `Tenant` = 11";
+            command.CommandText = """
+            UPDATE `StoreOriginalB` SET `To` = 'isolate', `ToStorageId` = @physical, `Enabled` = 0
+            WHERE `Graph` = 7 AND `Tenant` = 11
+            """;
 
             command.Parameters.Add(
                 physical
@@ -3344,8 +3408,10 @@ public sealed class GraphAdjacencySchemaTests
 
         var originalSurvives = await ScalarAsync(
             host,
-            "SELECT COUNT(*) FROM `StoreOriginalB` WHERE `Graph` = 7 AND `Tenant` = 11"
-            + " AND `Enabled` = 0 AND `To` = 'isolate'",
+            """
+            SELECT COUNT(*) FROM `StoreOriginalB`
+            WHERE `Graph` = 7 AND `Tenant` = 11 AND `Enabled` = 0 AND `To` = 'isolate'
+            """,
             cancellationToken);
 
         var physicalNodesSurvive = await ScalarAsync(
@@ -3361,11 +3427,15 @@ public sealed class GraphAdjacencySchemaTests
         Assert.Equal(0, owners);
         Assert.Equal(0, maps);
         Assert.Equal(
-            layout is "nodes" or "both"
-                ? mode is "families"
-                    ? 12
-                    : 6
-                : 0,
+            layout switch
+            {
+                "nodes" or "both" => mode switch
+                {
+                    "families" => 12,
+                    _ => 6,
+                },
+                _ => 0,
+            },
             nodes);
 
         Assert.Equal(1, originalSurvives);
@@ -3431,14 +3501,15 @@ public sealed class GraphAdjacencySchemaTests
 
                 return new PlannedOperation(
                     binding.HostBinding,
-                    (frame, token) => MySqlGraphWriteProtection.LocalAsync(frame, request, token));
+                    (frame, cancellationToken) =>
+                        MySqlGraphWriteProtection.LocalAsync(frame, request, cancellationToken));
             }
 
             var add = new GraphEdgeAddRequest<ScopeKey, NodeKey, OriginalKey>(binding, key, structure, default);
 
             return new PlannedOperation(
                 binding.HostBinding,
-                (frame, token) => MySqlGraphWriteProtection.LocalAsync(frame, add, token));
+                (frame, cancellationToken) => MySqlGraphWriteProtection.LocalAsync(frame, add, cancellationToken));
         }
 
         var simple = host
@@ -3458,7 +3529,7 @@ public sealed class GraphAdjacencySchemaTests
 
             return new PlannedOperation(
                 simple.HostBinding,
-                (frame, token) => MySqlGraphWriteProtection.LocalAsync(frame, request, token));
+                (frame, cancellationToken) => MySqlGraphWriteProtection.LocalAsync(frame, request, cancellationToken));
         }
 
         var operation = new GraphEdgeAddRequest<ScopeKey, NodeKey, SimpleEdgeKey<NodeKey>>(
@@ -3469,7 +3540,7 @@ public sealed class GraphAdjacencySchemaTests
 
         return new PlannedOperation(
             simple.HostBinding,
-            (frame, token) => MySqlGraphWriteProtection.LocalAsync(frame, operation, token));
+            (frame, cancellationToken) => MySqlGraphWriteProtection.LocalAsync(frame, operation, cancellationToken));
     }
 
     /// <summary>Sets up a known relation; this fixture transition is not a rebuild/coverage implementation.</summary>
@@ -3506,6 +3577,8 @@ public sealed class GraphAdjacencySchemaTests
                 await SeedTargetNodeFamiliesAsync(protection, cancellationToken);
             }
 
+            // WHY: Seed each declared edge source in descriptor order before qualifying coverage.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var sourceIndex = 0; sourceIndex < binding.Descriptor.Sources.Count; sourceIndex++)
             {
                 var source = binding.Descriptor.Sources[sourceIndex];
@@ -3553,10 +3626,10 @@ public sealed class GraphAdjacencySchemaTests
                 .CreateCommand();
 
             command.Transaction = host.Database.CurrentTransaction?.GetDbTransaction();
-            command.CommandText = "UPDATE "
-                + generationTable
-                + " SET `CoverageValidated` = 1 WHERE `S0` = 2 AND `S1` = 11 AND `S2` = @graph"
-                + " AND `Generation` = @generation";
+            command.CommandText = $$"""
+                UPDATE {{generationTable}} SET `CoverageValidated` = 1
+                WHERE `S0` = 2 AND `S1` = 11 AND `S2` = @graph AND `Generation` = @generation
+                """;
 
             var value = command.CreateParameter();
             value.ParameterName = "generation";
@@ -3567,11 +3640,11 @@ public sealed class GraphAdjacencySchemaTests
             graphValue.Value = graph.Graph;
             command.Parameters.Add(graphValue);
             await command.ExecuteNonQueryAsync(cancellationToken);
-            command.CommandText = "UPDATE "
-                + header
-                + " SET `ActiveGeneration` = @generation, `ActiveShape` = `TargetShape`, `ActiveProof` = 1,"
-                + " `TargetGeneration` = NULL, `TargetShape` = NULL"
-                + " WHERE `S0` = 2 AND `S1` = 11 AND `S2` = @graph";
+            command.CommandText = $$"""
+                UPDATE {{header}}
+                SET `ActiveGeneration` = @generation, `ActiveShape` = `TargetShape`, `ActiveProof` = 1,
+                `TargetGeneration` = NULL, `TargetShape` = NULL WHERE `S0` = 2 AND `S1` = 11 AND `S2` = @graph
+                """;
 
             await command.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -3588,9 +3661,11 @@ public sealed class GraphAdjacencySchemaTests
             .CreateCommand();
 
         command.Transaction = host.Database.CurrentTransaction?.GetDbTransaction();
-        command.CommandText = "INSERT INTO `StoreOriginalB`"
-            + " (`Graph`,`Tenant`,`Physical`,`Name`,`From`,`To`,`Enabled`,`FromStorageId`,`ToStorageId`,`KindNumber`)"
-            + " VALUES (7,11,@physical,@name,'RESUME','second',1,@first,@second,20)";
+        command.CommandText = """
+        INSERT INTO `StoreOriginalB` (`Graph`,`Tenant`,`Physical`,`Name`,`From`,`To`,`Enabled`,
+        `FromStorageId`,`ToStorageId`,`KindNumber`)
+        VALUES (7,11,@physical,@name,'RESUME','second',1,@first,@second,20)
+        """;
 
         foreach (var (name, value) in new[]
             {
@@ -3720,11 +3795,12 @@ public sealed class GraphAdjacencySchemaTests
                             From = mode is "joined"
                                 ? "unused-from"
                                 : "RESUME",
-                            To = mode is "joined"
-                                ? "unused-to"
-                                : self
-                                    ? FirstName
-                                    : SecondName,
+                            To = true switch
+                            {
+                                _ when mode is "joined" => "unused-to",
+                                _ when self => FirstName,
+                                _ => SecondName,
+                            },
                             FromStorageId = s_first,
                             ToStorageId = self
                                 ? s_first
@@ -3796,6 +3872,8 @@ public sealed class GraphAdjacencySchemaTests
             return;
         }
 
+        // WHY: Seed each declared node family in descriptor order for the target proof.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < protection.Descriptor.Sources.Count; sourceIndex++)
         {
             var source = protection.Descriptor.Sources[sourceIndex];
@@ -3875,7 +3953,7 @@ public sealed class GraphAdjacencySchemaTests
         CancellationToken cancellationToken
     ) => ScalarAsync(
         host,
-        "SELECT COUNT(*) FROM " + Table(host, descriptor, role),
+        $$"""SELECT COUNT(*) FROM {{Table(host, descriptor, role)}}""",
         cancellationToken);
 
     private static async Task<long> ScalarAsync(
@@ -3911,14 +3989,16 @@ public sealed class GraphAdjacencySchemaTests
 
         var compact = adjacency.Tables.Any(table => table.Role is GraphAdjacencyTableRole.CompactNode);
         var sql = compact
-            ? "SELECT a.`Orientation`, f.`N1`, t.`N1`, a.`Kind` FROM "
-            + arc
-            + " a JOIN "
-            + Table(host, descriptor, GraphAdjacencyTableRole.CompactNode)
-            + " f ON f.`Node` = a.`FromNode` JOIN "
-            + Table(host, descriptor, GraphAdjacencyTableRole.CompactNode)
-            + " t ON t.`Node` = a.`ToNode` ORDER BY a.`Orientation`"
-            : "SELECT `Orientation`, `F1`, `T1`, `Kind` FROM " + arc + " ORDER BY `Orientation`";
+            ? $$"""
+            SELECT a.`Orientation`, f.`N1`, t.`N1`, a.`Kind` FROM {{arc}} a
+            JOIN {{
+                Table(host, descriptor, GraphAdjacencyTableRole.CompactNode)
+            }} f ON f.`Node` = a.`FromNode` JOIN {{
+                Table(host, descriptor, GraphAdjacencyTableRole.CompactNode)
+            }} t ON t.`Node` = a.`ToNode`
+            ORDER BY a.`Orientation`
+            """
+            : $$"""SELECT `Orientation`, `F1`, `T1`, `Kind` FROM {{arc}} ORDER BY `Orientation`""";
 
         await using var command = host
             .Database
@@ -4412,8 +4492,10 @@ public sealed class GraphAdjacencySchemaTests
             duplicate.Transaction = command.Transaction;
             duplicate.CommandText = command.CommandText;
 
-            foreach (DbParameter original in command.Parameters)
+            // WHY: Clone native parameters in their original binding order.
+            for (var parameterIndex = 0; parameterIndex < command.Parameters.Count; parameterIndex++)
             {
+                var original = command.Parameters[parameterIndex];
                 var copy = duplicate.CreateParameter();
                 copy.ParameterName = original.ParameterName;
                 copy.DbType = original.DbType;
@@ -4594,8 +4676,7 @@ public sealed class GraphAdjacencySchemaTests
             byte[]? buffer,
             int start,
             int length
-        ) =>
-            Inner.GetBytes(ordinal, offset, buffer, start, length);
+        ) => Inner.GetBytes(ordinal, offset, buffer, start, length);
 
         /// <inheritdoc />
         public override char GetChar(
@@ -4609,8 +4690,7 @@ public sealed class GraphAdjacencySchemaTests
             char[]? buffer,
             int start,
             int length
-        ) =>
-            Inner.GetChars(ordinal, offset, buffer, start, length);
+        ) => Inner.GetChars(ordinal, offset, buffer, start, length);
 
         /// <inheritdoc />
         public override string GetDataTypeName(
@@ -4633,8 +4713,7 @@ public sealed class GraphAdjacencySchemaTests
         ) => Inner.GetDouble(ordinal);
 
         /// <inheritdoc />
-        public override IEnumerator GetEnumerator() =>
-            ((IEnumerable)Inner).GetEnumerator();
+        public override IEnumerator GetEnumerator() => ((IEnumerable)Inner).GetEnumerator();
 
         /// <inheritdoc />
         public override Type GetFieldType(
@@ -4702,8 +4781,7 @@ public sealed class GraphAdjacencySchemaTests
         /// <inheritdoc />
         public override Task<bool> NextResultAsync(
             CancellationToken cancellationToken
-        ) =>
-            Inner.NextResultAsync(cancellationToken);
+        ) => Inner.NextResultAsync(cancellationToken);
 
         /// <inheritdoc />
         public override DataTable? GetSchemaTable() => Inner.GetSchemaTable();

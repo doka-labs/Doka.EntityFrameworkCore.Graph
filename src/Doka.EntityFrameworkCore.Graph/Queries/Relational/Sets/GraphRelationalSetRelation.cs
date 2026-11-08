@@ -44,14 +44,13 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         GraphRelationalReadPlatform platform,
         GraphRelationalWorkspaceDialect dialect
-    ) =>
-        new GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>(
-                request,
-                new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, platform),
-                dialect,
-                null,
-                null)
-            .Result<TResult>();
+    ) => new GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>(
+            request,
+            new GraphRelationalReadSource<TGraphKey, TNodeKey, TEdgeKey>(request, platform),
+            dialect,
+            null,
+            null)
+        .Result<TResult>();
 
     internal static async ValueTask<GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>> OpenAsync(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
@@ -157,7 +156,7 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
                 .InitializeSnapshotAsync(
                     nodes,
                     steps,
-                    token => session.Validate(session.Execution, token),
+                    callbackCancellationToken => session.Validate(session.Execution, callbackCancellationToken),
                     dialect.SupportsLongOffsets(session.Context),
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -191,15 +190,13 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
         TNodeKey key,
         GraphExecutionScope execution,
         CancellationToken cancellationToken
-    ) =>
-        _source.InspectNodeAsync(key, execution, cancellationToken);
+    ) => _source.InspectNodeAsync(key, execution, cancellationToken);
 
     protected override async ValueTask<GraphRelationalSetAdjacency?> AdjacencyAsync(
         CancellationToken cancellationToken
-    ) =>
-        await _source
-            .AdjacencyAsync(cancellationToken)
-            .ConfigureAwait(false);
+    ) => await _source
+        .AdjacencyAsync(cancellationToken)
+        .ConfigureAwait(false);
 
     protected override Expression NativeValue(
         Expression value,
@@ -209,19 +206,18 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
     protected override Expression DefaultOrderValue(
         Expression value,
         GraphPropertyDescriptor property
-    ) =>
-        _defaultOrderCollations?.TryGetValue(property.Metadata, out var collation) is true
-            ? Expression.Call(
-                typeof(RelationalDbFunctionsExtensions),
-                nameof(RelationalDbFunctionsExtensions.Collate),
-                [value.Type],
-                Expression.Constant(EF.Functions),
-                value,
-                Expression.Constant(collation))
-            : value;
+    ) => _defaultOrderCollations?.TryGetValue(property.Metadata, out var collation) is true
+        ? Expression.Call(
+            typeof(RelationalDbFunctionsExtensions),
+            nameof(RelationalDbFunctionsExtensions.Collate),
+            [value.Type],
+            Expression.Constant(EF.Functions),
+            value,
+            Expression.Constant(collation))
+        : value;
 
     private async ValueTask PrepareDefaultOrderAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (!_dialect.RequiresScalarOrderCollation
@@ -235,10 +231,14 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
                 GraphQueryFailureReason.QualificationUndetermined,
                 "Native default ordering requires its actual qualified column owner.");
 
+        // WHY: Inspect the indexed node populations for the exact collation terms required by this relation.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < _identity.Nodes.Count; sourceIndex++)
         {
             var source = _identity.Nodes[sourceIndex];
 
+            // WHY: Check indexed source order terms while preserving their coordinate and collation associations.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var orderIndex = 0; orderIndex < source.Order.Count; orderIndex++)
             {
                 var property = source.Order[orderIndex].Property.Metadata;
@@ -253,7 +253,7 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
                 }
 
                 var facts = await session
-                    .CapturePhysicalCoordinateAsync(Request.Binding.Descriptor, property, token)
+                    .CapturePhysicalCoordinateAsync(Request.Binding.Descriptor, property, cancellationToken)
                     .ConfigureAwait(false);
 
                 var collation = facts.Value.Collation
@@ -269,8 +269,7 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
     protected override Expression DifferentClaim(
         GraphSourceDescriptor source,
         Expression row
-    ) =>
-        GraphRelationalOriginalIdentity.DifferentClaim(Request.Binding.Descriptor, source, row, Identity.Root);
+    ) => GraphRelationalOriginalIdentity.DifferentClaim(Request.Binding.Descriptor, source, row, Identity.Root);
 
     protected override Expression EqualEndpoint(
         GraphKeyDescriptor first,
@@ -438,14 +437,12 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
         internal override Expression GraphReference(
             GraphSourceDescriptor source,
             Expression row
-        ) =>
-            _identity.GraphReference(source, row);
+        ) => _identity.GraphReference(source, row);
 
         internal override Expression NodeAdmission(
             GraphSourceDescriptor source,
             Expression row
-        ) =>
-            _identity.NodeAdmission(source, row);
+        ) => _identity.NodeAdmission(source, row);
 
         internal override GraphRelationalSetEndpoint Endpoint(
             GraphKeyDescriptor endpoint,
@@ -468,7 +465,6 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
             Expression to,
             Expression key,
             Expression kind
-        ) =>
-            _identity.EdgeAdmission(source, row, from, to, key, kind);
+        ) => _identity.EdgeAdmission(source, row, from, to, key, kind);
     }
 }

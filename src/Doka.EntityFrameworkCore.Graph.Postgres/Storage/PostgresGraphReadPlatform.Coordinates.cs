@@ -15,6 +15,8 @@ internal sealed partial class PostgresGraphReadPlatform
             var addresses = ColumnAddresses(property);
             GraphRelationalCoordinateFacts? result = null;
 
+            // WHY: Compare native facts at each stored column address in its existing index order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < addresses.Count; index++)
             {
                 var address = addresses[index];
@@ -22,17 +24,24 @@ internal sealed partial class PostgresGraphReadPlatform
 
                 if (address.Schema is not null)
                 {
-                    qualified = Quote(address.Schema) + "." + qualified;
+                    qualified = $$"""{{Quote(address.Schema)}}.{{qualified}}""";
                 }
 
-                const string sql = "SELECT a.atttypid::bigint, a.atttypmod, a.attcollation::bigint, "
-                    + "c.collname::text, n.nspname::text, "
-                    + "COALESCE(a.atttypid = pg_catalog.to_regtype(@type)::oid, FALSE) "
-                    + "FROM pg_catalog.pg_attribute AS a "
-                    + "LEFT JOIN pg_catalog.pg_collation AS c ON c.oid = a.attcollation "
-                    + "LEFT JOIN pg_catalog.pg_namespace AS n ON n.oid = c.collnamespace "
-                    + "WHERE a.attrelid = pg_catalog.to_regclass(@table) "
-                    + "AND a.attname = @column AND a.attnum > 0 AND NOT a.attisdropped";
+                const string sql = """
+                    SELECT a.atttypid::bigint, a.atttypmod, a.attcollation::bigint, c.collname::text,
+                    n.nspname::text, COALESCE(a.atttypid = pg_catalog.to_regtype(@type)::oid, FALSE)
+                    FROM pg_catalog.pg_attribute AS a
+                    LEFT
+                    JOIN pg_catalog.pg_collation AS c
+                    ON c.oid = a.attcollation
+                    LEFT
+                    JOIN pg_catalog.pg_namespace AS n
+                    ON n.oid = c.collnamespace
+                    WHERE a.attrelid = pg_catalog.to_regclass(@table)
+                    AND a.attname = @column
+                    AND a.attnum > 0
+                    AND NOT a.attisdropped
+                    """;
 
                 await using var command = Lease.CreateCommand(sql, cancellationToken);
                 AddParameter(command, "type", mapping.StoreType);
@@ -92,6 +101,8 @@ internal sealed partial class PostgresGraphReadPlatform
             CancellationToken cancellationToken
         )
         {
+            // WHY: Validate every declared native facet directly from its ordered mapped list.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < declaration.NativeFacts.Count; index++)
             {
                 if (declaration.NativeFacts[index].Collation is not { } expected)
@@ -130,11 +141,17 @@ internal sealed partial class PostgresGraphReadPlatform
         )
         {
             var mapping = component.NativeMapping ?? throw DomainConflict();
-            const string sql = "SELECT t.oid::bigint, t.typcollation::bigint, c.collname::text, n.nspname::text "
-                + "FROM pg_catalog.pg_type AS t "
-                + "LEFT JOIN pg_catalog.pg_collation AS c ON c.oid = t.typcollation "
-                + "LEFT JOIN pg_catalog.pg_namespace AS n ON n.oid = c.collnamespace "
-                + "WHERE t.oid = pg_catalog.to_regtype(@type)";
+            const string sql = """
+                SELECT t.oid::bigint, t.typcollation::bigint, c.collname::text, n.nspname::text
+                FROM pg_catalog.pg_type AS t
+                LEFT
+                JOIN pg_catalog.pg_collation AS c
+                ON c.oid = t.typcollation
+                LEFT
+                JOIN pg_catalog.pg_namespace AS n
+                ON n.oid = c.collnamespace
+                WHERE t.oid = pg_catalog.to_regtype(@type)
+                """;
 
             await using var command = Lease.CreateCommand(sql, cancellationToken);
             AddParameter(command, "type", mapping.StoreType);

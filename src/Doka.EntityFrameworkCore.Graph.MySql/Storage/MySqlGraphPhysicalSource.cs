@@ -21,12 +21,11 @@ internal static class MySqlGraphPhysicalSource
     internal static IReadOnlyList<IProperty> ProviderColumns(
         MySqlGraphMutationTable table,
         IReadOnlyList<IProperty> properties
-    ) =>
-        properties
-            .Where(property => CarrierHint(property.GetRelationalTypeMapping()) != typeof(void))
-            .Concat(table.Metadata.FindPrimaryKey()!.Properties)
-            .Distinct()
-            .ToArray();
+    ) => properties
+        .Where(property => CarrierHint(property.GetRelationalTypeMapping()) != typeof(void))
+        .Concat(table.Metadata.FindPrimaryKey()!.Properties)
+        .Distinct()
+        .ToArray();
 
     private static IProperty[] Projection(
         Range range,
@@ -53,20 +52,19 @@ internal static class MySqlGraphPhysicalSource
 
     private static Type CarrierHint(
         RelationalTypeMapping mapping
-    ) =>
-        MySqlGraphIdentityFacts.ScalarTypeNameBase(mapping) switch
-        {
-            "char" or "varchar" or "uuid" => typeof(string),
-            "binary" or "varbinary" => (mapping.Converter?.ProviderClrType ?? mapping.ClrType) == typeof(Guid)
-                ? typeof(Guid)
-                : typeof(byte[]),
-            "tinyint" => typeof(long),
-            "smallint" => typeof(short),
-            "mediumint" or "int" or "integer" => typeof(int),
-            "bigint" => typeof(long),
-            "decimal" or "numeric" => typeof(decimal),
-            _ => typeof(void),
-        };
+    ) => MySqlGraphIdentityFacts.ScalarTypeNameBase(mapping) switch
+    {
+        "char" or "varchar" or "uuid" => typeof(string),
+        "binary" or "varbinary" => (mapping.Converter?.ProviderClrType ?? mapping.ClrType) == typeof(Guid)
+            ? typeof(Guid)
+            : typeof(byte[]),
+        "tinyint" => typeof(long),
+        "smallint" => typeof(short),
+        "mediumint" or "int" or "integer" => typeof(int),
+        "bigint" => typeof(long),
+        "decimal" or "numeric" => typeof(decimal),
+        _ => typeof(void),
+    };
 
     private static (object? Value, Type Carrier) ReadProvider(
         MySqlDataReader native,
@@ -156,8 +154,7 @@ internal static class MySqlGraphPhysicalSource
 
     private static GraphQueryException Unsupported(
         string message
-    ) =>
-        new(GraphQueryFailureReason.UnsupportedCombination, message);
+    ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 
     private static Exception? Dispose(
         MySqlGraphMutationScope frame,
@@ -174,8 +171,7 @@ internal static class MySqlGraphPhysicalSource
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     /// <summary>Describes one complete physical PK and its optional native reverse alternative.</summary>
     internal sealed record PointGroup(
@@ -261,6 +257,8 @@ internal static class MySqlGraphPhysicalSource
                     ?.Properties
                 ?? throw Invariant("A bounded physical source requires its complete actual primary key.");
 
+            // WHY: AcquireAsync checks locator in stored order and stops at the first invalid coordinate.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var index = 0; index < locator.Count; index++)
             {
                 var property = locator[index];
@@ -955,24 +953,25 @@ internal static class MySqlGraphPhysicalSource
 
             try
             {
-                read = points is not null
-                    ? await range
+                read = true switch
+                {
+                    _ when points is not null => await range
                         .OpenNativePointsAsync(frame, properties, points.Groups, cancellationToken)
-                        .ConfigureAwait(false)
-                    : maximumRead
-                        ? await range
-                            .OpenNativeMaximumAsync(frame, after, cancellationToken)
-                            .ConfigureAwait(false)
-                        : await range
-                            .OpenNativePageAsync(
-                                frame,
-                                properties,
-                                after,
-                                maximum,
-                                comparisons,
-                                upper ?? throw Invariant("The native page has no fresh upper locator."),
-                                cancellationToken)
-                            .ConfigureAwait(false);
+                        .ConfigureAwait(false),
+                    _ when maximumRead => await range
+                        .OpenNativeMaximumAsync(frame, after, cancellationToken)
+                        .ConfigureAwait(false),
+                    _ => await range
+                        .OpenNativePageAsync(
+                            frame,
+                            properties,
+                            after,
+                            maximum,
+                            comparisons,
+                            upper ?? throw Invariant("The native page has no fresh upper locator."),
+                            cancellationToken)
+                        .ConfigureAwait(false),
+                };
 
                 var native = read.RequireNativeReader();
 
@@ -1179,8 +1178,7 @@ internal static class MySqlGraphPhysicalSource
         internal ProviderOperand ProviderOperand(
             int row,
             IProperty property
-        ) =>
-            MySqlGraphPhysicalSource.ProviderOperand.Observe(this, row, property);
+        ) => MySqlGraphPhysicalSource.ProviderOperand.Observe(this, row, property);
 
         internal void RequireOwner(
             Range range,
@@ -1634,8 +1632,13 @@ internal static class MySqlGraphPhysicalSource
 
                     IProperty? carrier = null;
 
-                    foreach (var field in stage.Layout.Fields)
+                    // WHY: Find this property's copied carrier in the captured stage layout before checking its native
+                    // evidence.
+                    // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
+                    for (var fieldIndex = 0; fieldIndex < stage.Layout.Fields.Count; fieldIndex++)
                     {
+                        var field = stage.Layout.Fields[fieldIndex];
+
                         if (ReferenceEquals(field.Origin, Property))
                         {
                             carrier = field.Carrier;
@@ -1817,14 +1820,14 @@ internal static class MySqlGraphPhysicalSource
 
             _disposed = true;
 
-            for (var index = 0; index < Groups.Length; index++)
+            foreach (var group in Groups)
             {
-                if (Groups[index].Forward is object?[] forward)
+                if (group.Forward is object?[] forward)
                 {
                     Array.Clear(forward);
                 }
 
-                if (Groups[index].Reverse is object?[] reverse)
+                if (group.Reverse is object?[] reverse)
                 {
                     Array.Clear(reverse);
                 }
@@ -1851,6 +1854,8 @@ internal static class MySqlGraphPhysicalSource
             var locator = range.Table.Metadata.FindPrimaryKey()!.Properties;
             var tuples = 0;
 
+            // WHY: Validate each native point group before reserving and copying this finite comparison page.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < groups.Count; index++)
             {
                 RequireTuple(groups[index].Forward);

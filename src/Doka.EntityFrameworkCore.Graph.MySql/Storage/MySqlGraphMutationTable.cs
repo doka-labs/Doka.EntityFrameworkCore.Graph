@@ -39,8 +39,8 @@ internal sealed partial class MySqlGraphMutationTable
     internal string Address { get; }
 
     /// <summary>Gets the immutable metadata presence plan, independently of native fact authority.</summary>
-    internal GraphModelFactSelection.PresenceCondition Presence =>
-        _presence ??= GraphModelFactSelection.ImplicitPresence(Metadata);
+    internal GraphModelFactSelection.PresenceCondition Presence => _presence ??= GraphModelFactSelection
+        .ImplicitPresence(Metadata);
 
     /// <summary>Gets an actual required model component without reconstructing a column mapping.</summary>
     internal IProperty Property(
@@ -54,13 +54,17 @@ internal sealed partial class MySqlGraphMutationTable
     internal string Column(
         IProperty property,
         string? alias = null
-    ) =>
-        (alias is null
-            ? string.Empty
-            : _sql.DelimitIdentifier(alias) + ".")
-        + _sql.DelimitIdentifier(
-            property.GetColumnName(Store)
-            ?? throw Invariant("A protected physical component has no actual column."));
+    ) => $$"""
+        {{
+            (alias is null
+                ? string.Empty
+                : $$"""{{_sql.DelimitIdentifier(alias)}}.""")
+        }}{{
+            _sql.DelimitIdentifier(
+                property.GetColumnName(Store)
+                ?? throw Invariant("A protected physical component has no actual column."))
+        }}
+        """;
 
     /// <summary>Renders native equality/NULL predicates with each actual mapped parameter exactly once.</summary>
     internal string Match(
@@ -74,8 +78,7 @@ internal sealed partial class MySqlGraphMutationTable
         IReadOnlyDictionary<IProperty, object?> values,
         List<MySqlGraphParameter> parameters,
         string? alias = null
-    ) =>
-        MatchCore(values, parameters, alias, indexed: true);
+    ) => MatchCore(values, parameters, alias, indexed: true);
 
     private string MatchCore(
         IReadOnlyDictionary<IProperty, object?> values,
@@ -102,7 +105,7 @@ internal sealed partial class MySqlGraphMutationTable
 
             if (value is null)
             {
-                parts.Add(column + " IS NULL");
+                parts.Add($$"""{{column}} IS NULL""");
             }
             else
             {
@@ -113,11 +116,13 @@ internal sealed partial class MySqlGraphMutationTable
                 // WHY: EF can rename a DbParameter when the same root is nested. Indexed
                 // slots let EF render that actual name instead of leaving stale SQL tokens.
                 parts.Add(
-                    column
-                    + " = "
-                    + (indexed
-                        ? "{" + ordinal + "}"
-                        : "@" + name));
+                    $$"""
+                    {{column}} = {{
+                        (indexed
+                            ? $$"""{{{ordinal}}}"""
+                            : $$"""@{{name}}""")
+                    }}
+                    """);
             }
         }
 
@@ -142,7 +147,7 @@ internal sealed partial class MySqlGraphMutationTable
                     value,
                     property.IsNullable));
 
-            assignments.Add(Column(property) + " = @" + name);
+            assignments.Add($$"""{{Column(property)}} = @{{name}}""");
         }
 
         return string.Join(", ", assignments);
@@ -167,7 +172,7 @@ internal sealed partial class MySqlGraphMutationTable
         {
             var name = "insert" + parameters.Count.ToString(CultureInfo.InvariantCulture);
             columns.Add(Column(property));
-            slots.Add("@" + name);
+            slots.Add($$"""@{{name}}""");
             parameters.Add(
                 new MySqlGraphParameter(
                     name,
@@ -183,13 +188,9 @@ internal sealed partial class MySqlGraphMutationTable
         return MySqlGraphCommand.ExecuteAsync(
             protection.Frame.Lease,
             protection.Frame.Execution,
-            "INSERT INTO "
-            + Address
-            + " ("
-            + string.Join(", ", columns)
-            + ") VALUES ("
-            + string.Join(", ", slots)
-            + ")",
+            $$"""
+            INSERT INTO {{Address}} ({{string.Join(", ", columns)}}) VALUES ({{string.Join(", ", slots)}})
+            """,
             parameters,
             cancellationToken);
     }
@@ -219,7 +220,7 @@ internal sealed partial class MySqlGraphMutationTable
         {
             var name = "insert" + parameters.Count.ToString(CultureInfo.InvariantCulture);
             columns.Add(Column(property));
-            slots.Add("@" + name);
+            slots.Add($$"""@{{name}}""");
             parameters.Add(
                 new MySqlGraphParameter(
                     name,
@@ -228,17 +229,13 @@ internal sealed partial class MySqlGraphMutationTable
                     property.IsNullable));
         }
 
-        var insert = "INSERT INTO "
-            + Address
-            + " ("
-            + string.Join(", ", columns)
-            + ") VALUES ("
-            + string.Join(", ", slots)
-            + ")";
+        var insert = $$"""
+            INSERT INTO {{Address}} ({{string.Join(", ", columns)}}) VALUES ({{string.Join(", ", slots)}})
+            """;
 
         var selection = string.Join(", ", locator.Select(property => Column(property)));
         var sql = runtime.IsMariaDb
-            ? insert + " RETURNING " + selection
+            ? $$"""{{insert}} RETURNING {{selection}}"""
             : MySqlGeneratedLocatorSql(insert, selection, locator, values, parameters);
 
         RelationalDataReader? reader = null;
@@ -331,7 +328,7 @@ internal sealed partial class MySqlGraphMutationTable
         return MySqlGraphCommand.ExecuteAsync(
             protection.Frame.Lease,
             protection.Frame.Execution,
-            "UPDATE " + Address + " SET " + assignments + " WHERE " + predicate,
+            $$"""UPDATE {{Address}} SET {{assignments}} WHERE {{predicate}}""",
             parameters,
             cancellationToken);
     }
@@ -465,7 +462,7 @@ internal sealed partial class MySqlGraphMutationTable
                             values[property],
                             property.IsNullable));
 
-                    payload[index] = "@" + name;
+                    payload[index] = $$"""@{{name}}""";
                 }
             }
 
@@ -474,16 +471,10 @@ internal sealed partial class MySqlGraphMutationTable
                 .ToArray();
 
             var predicate = MySqlGraphSourceQuery.NativeInputPredicate(source, "original", inputs, uses, parameters);
-            sql = "INSERT INTO "
-                + Address
-                + " ("
-                + string.Join(", ", columns)
-                + ") SELECT "
-                + string.Join(", ", payload)
-                + " FROM "
-                + source.Address
-                + " AS `original` WHERE "
-                + predicate;
+            sql = $$"""
+                INSERT INTO {{Address}} ({{string.Join(", ", columns)}}) SELECT {{string.Join(", ", payload)}}
+                 FROM {{source.Address}} AS `original` WHERE {{predicate}}
+                """;
 
             processing.Value.RequireScalarCurrent(frame, cancellationToken);
             inputs.RequireCurrent(frame, protection.Descriptor);
@@ -561,13 +552,12 @@ internal sealed partial class MySqlGraphMutationTable
         return MySqlGraphCommand.ExecuteAsync(
             protection.Frame.Lease,
             protection.Frame.Execution,
-            "DELETE FROM " + Address + " WHERE " + predicate,
+            $$"""DELETE FROM {{Address}} WHERE {{predicate}}""",
             parameters,
             cancellationToken);
     }
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

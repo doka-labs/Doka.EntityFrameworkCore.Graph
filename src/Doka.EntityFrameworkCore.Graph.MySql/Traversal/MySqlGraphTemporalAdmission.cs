@@ -273,13 +273,12 @@ internal sealed class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey>
         Expression Business(
             GraphKeyDescriptor endpoint,
             bool restricted
-        ) =>
-            _source.Identity.Endpoint(
-                    endpoint,
-                    row,
-                    false,
-                    source => _restricted.Contains(source) == restricted)
-                .Admitted;
+        ) => _source.Identity.Endpoint(
+                endpoint,
+                row,
+                false,
+                source => _restricted.Contains(source) == restricted)
+            .Admitted;
     }
 
     private Expression EqualKey(
@@ -332,8 +331,7 @@ internal sealed class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey>
     private Expression Field(
         Expression row,
         string name
-    ) =>
-        MySqlGraphProjection.Property(row, _tables.Metadata.FindProperty(name)!);
+    ) => MySqlGraphProjection.Property(row, _tables.Metadata.FindProperty(name)!);
 
     private static string[] Columns(
         GraphKeyDescriptor key,

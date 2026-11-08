@@ -31,14 +31,12 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
         GraphSourceDescriptor source,
         IGraphFeaturePage<TNodeKey> parents,
         IReadOnlyList<GraphRoleDescriptor> roles
-    ) =>
-        OpenOwned(source, RequirePage(parents), roles);
+    ) => OpenOwned(source, RequirePage(parents), roles);
 
     IGraphFeatureCursor<TNodeKey> IGraphFeatureReadSource<TNodeKey>.OpenOwnedRecurrences(
         GraphSourceDescriptor source,
         IGraphFeaturePage<TNodeKey> parents
-    ) =>
-        OpenOwnedRecurrences(source, RequirePage(parents));
+    ) => OpenOwnedRecurrences(source, RequirePage(parents));
 
     IGraphFeatureCursor<TNodeKey> IGraphFeatureReadSource<TNodeKey>.OpenNode(
         TNodeKey key,
@@ -52,8 +50,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
         IReadOnlyList<GraphRoleDescriptor> roles,
         TNodeKey current,
         GraphTraversalDirection direction
-    ) =>
-        OpenTargets(RequirePage(edges), nodes, roles, current, direction);
+    ) => OpenTargets(RequirePage(edges), nodes, roles, current, direction);
 
     /// <summary>Reads every participating original of one actual source in bounded native pages.</summary>
     internal Cursor Open(
@@ -333,8 +330,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
 
         if (parents.Source.Kind is GraphSourceKind.Edge
             && !_request.Binding.Descriptor.IsMultigraph
-            && key.Components.Count == 1
-            && key.Components[0].Path.Count == 0)
+            && key.Components is [{ Path.Count: 0 }])
         {
             // WHY: An opaque converted simple key has no SQL inverse. Bind all actual projected
             // parent witnesses in one bounded native predicate through that child's own converter.
@@ -425,16 +421,30 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
         var closure = GraphSourceScope.RequiredSources(_request.Binding.Descriptor, source);
         var dependencies = new MySqlGraphSourceDependencies(_session.Context.Model);
 
-        foreach (var selected in closure)
+        // WHY: Discover source dependencies in the definition's captured closure order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var sourceIndex = 0; sourceIndex < closure.Count; sourceIndex++)
         {
-            foreach (var entity in MySqlGraphSourceDependencies.CollectSource(selected))
+            var selected = closure[sourceIndex];
+
+            var entities = MySqlGraphSourceDependencies.CollectSource(selected);
+
+            // WHY: Add the captured source-entity dependencies before visiting the requested feature-role expressions.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var entityIndex = 0; entityIndex < entities.Count; entityIndex++)
             {
+                var entity = entities[entityIndex];
+
                 dependencies.Add(entity);
             }
         }
 
-        foreach (var role in roles)
+        // WHY: Visit each requested role expression after collecting the actual source dependencies.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var roleIndex = 0; roleIndex < roles.Count; roleIndex++)
         {
+            var role = roles[roleIndex];
+
             dependencies.Visit(role.Expression);
         }
 
@@ -628,8 +638,12 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
     {
         Expression match = Expression.Constant(false);
 
-        foreach (var candidate in candidates)
+        // WHY: Fold supplied candidate addresses left to right into the existing server-side OR expression.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
+        for (var candidateIndex = 0; candidateIndex < candidates.Count; candidateIndex++)
         {
+            var candidate = candidates[candidateIndex];
+
             match = Expression.OrElse(match, Address(row, ownerOrdinal, locator, candidate));
         }
 
@@ -651,8 +665,12 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
             ? MySqlGraphSourceQuery.Ordered(root, Expression.Lambda(ownerOrdinal, parameter))
             : root;
 
-        foreach (var property in locator)
+        // WHY: Append locator ordering in physical key order, retaining the first OrderBy and subsequent ThenBy calls.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var propertyIndex = 0; propertyIndex < locator.Count; propertyIndex++)
         {
+            var property = locator[propertyIndex];
+
             var value = MySqlGraphProjection.Property(row, property);
             selected = selected.Provider.CreateQuery(
                 Expression.Call(
@@ -712,8 +730,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
 
     private static GraphQueryException Invalid(
         string message
-    ) =>
-        new(GraphQueryFailureReason.InvalidRequest, message);
+    ) => new(GraphQueryFailureReason.InvalidRequest, message);
 
     private static GraphQueryException Changed() => new(
         GraphQueryFailureReason.SessionChanged,
@@ -881,9 +898,8 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
         async ValueTask<IGraphFeaturePage<TNodeKey>?> IGraphFeatureCursor<TNodeKey>.ReadAsync(
             int maximum,
             CancellationToken cancellationToken
-        ) =>
-            await ReadAsync(maximum, cancellationToken)
-                .ConfigureAwait(false);
+        ) => await ReadAsync(maximum, cancellationToken)
+            .ConfigureAwait(false);
 
         public void Dispose()
         {

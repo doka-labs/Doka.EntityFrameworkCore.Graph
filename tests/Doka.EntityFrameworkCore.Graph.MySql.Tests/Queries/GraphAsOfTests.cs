@@ -30,19 +30,19 @@ public sealed class GraphAsOfTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, token);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var ordinary = context
             .Graph<TemporalGraph>()
@@ -70,29 +70,29 @@ public sealed class GraphAsOfTests
         var nodes = await blocked
             .Nodes
             .Select(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var edges = await blocked
             .Edges
             .Select(edge => edge.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var contains = await blocked.ContainsNodeAsync(1, token);
-        var absentAvailability = await scope.ContainsNodeAsync(3, token);
-        var route = await scope.CanReachAsync(1, 2, token);
-        var blockedRoute = await blocked.CanReachAsync(1, 2, token);
-        var unavailableTarget = await scope.CanReachAsync(1, 3, token);
-        var selfUnavailable = await scope.CanReachAsync(3, 3, token);
+        var contains = await blocked.ContainsNodeAsync(1, cancellationToken);
+        var absentAvailability = await scope.ContainsNodeAsync(3, cancellationToken);
+        var route = await scope.CanReachAsync(1, 2, cancellationToken);
+        var blockedRoute = await blocked.CanReachAsync(1, 2, cancellationToken);
+        var unavailableTarget = await scope.CanReachAsync(1, 3, cancellationToken);
+        var selfUnavailable = await scope.CanReachAsync(3, 3, cancellationToken);
         var before = await ordinary
             .AsOf(
                 s_start
                     .AddHours(1)
                     .AddTicks(-1))
-            .CanReachAsync(1, 2, token);
+            .CanReachAsync(1, 2, cancellationToken);
 
         var atEnd = await ordinary
             .AsOf(s_start.AddHours(1))
-            .CanReachAsync(1, 2, token);
+            .CanReachAsync(1, 2, cancellationToken);
 
         var reset = scope
             .Structural()
@@ -127,19 +127,19 @@ public sealed class GraphAsOfTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, token);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var graph = context
             .Graph<TemporalGraph>()
@@ -148,57 +148,57 @@ public sealed class GraphAsOfTests
         // Act
         var excludedFirst = await graph
             .AsOf(s_start.AddHours(2.5))
-            .CanReachAsync(1, 2, token);
+            .CanReachAsync(1, 2, cancellationToken);
 
         var second = await graph
             .AsOf(
                 s_start
                     .AddDays(1)
                     .AddHours(2.5))
-            .CanReachAsync(1, 2, token);
+            .CanReachAsync(1, 2, cancellationToken);
 
         var noRefill = await graph
             .AsOf(
                 s_start
                     .AddDays(2)
                     .AddHours(2.5))
-            .CanReachAsync(1, 2, token);
+            .CanReachAsync(1, 2, cancellationToken);
 
         var calendar = await graph
             .AsOf(s_start.AddHours(4))
-            .CanReachAsync(2, 4, token);
+            .CanReachAsync(2, 4, cancellationToken);
 
         var calendarCut = await graph
             .AsOf(
                 s_start
                     .AddHours(4)
                     .AddMinutes(20))
-            .CanReachAsync(2, 4, token);
+            .CanReachAsync(2, 4, cancellationToken);
 
         var calendarAfterCut = await graph
             .AsOf(
                 s_start
                     .AddHours(4)
                     .AddMinutes(30))
-            .CanReachAsync(2, 4, token);
+            .CanReachAsync(2, 4, cancellationToken);
 
         var calendarSecond = await graph
             .AsOf(
                 s_start
                     .AddDays(1)
                     .AddHours(4))
-            .CanReachAsync(2, 4, token);
+            .CanReachAsync(2, 4, cancellationToken);
 
         var calendarNoRefill = await graph
             .AsOf(
                 s_start
                     .AddDays(2)
                     .AddHours(4))
-            .CanReachAsync(2, 4, token);
+            .CanReachAsync(2, 4, cancellationToken);
 
         var foreignOwner = await graph
             .AsOf(s_start)
-            .CanReachAsync(4, 1, token);
+            .CanReachAsync(4, 1, cancellationToken);
 
         // Assert
         Assert.False(excludedFirst);
@@ -221,19 +221,19 @@ public sealed class GraphAsOfTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, token);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var graph = context
             .Graph<TemporalGraph>()
@@ -245,25 +245,25 @@ public sealed class GraphAsOfTests
         var reached = await view
             .ReachableFrom(1)
             .Select(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var adjacent = await view
             .OutgoingEdgesOf(1)
             .Select(edge => edge.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var path = await view
             .PathsBetween(1, 2)
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         var missingPath = await view
             .PathsBetween(1, 3)
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         var page = await view
             .Nodes
             .Select(node => node.Key)
-            .ToPageAsync(new GraphPageRequest.Offset(0, 1, true), token);
+            .ToPageAsync(new GraphPageRequest.Offset(0, 1, true), cancellationToken);
 
         var exported = page.After!.Export();
         var nextView = graph
@@ -293,19 +293,19 @@ public sealed class GraphAsOfTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, token);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var request = context
             .Graph<TemporalGraph>()
@@ -313,12 +313,14 @@ public sealed class GraphAsOfTests
             .AsOf(new DateTimeOffset(s_start))
             .CaptureReadRequest();
 
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 10000 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 10000 }, cancellationToken);
+
         await using var source = new MySqlGraphReadSource<long, long, long>(request);
         using var observation = database.Probe.Observe();
 
         // Act
-        await source.InitializeAsync(execution, token);
+        await source.InitializeAsync(execution, cancellationToken);
         var creates = database
             .Probe
             .Commands
@@ -345,18 +347,24 @@ public sealed class GraphAsOfTests
                 ? "K0"
                 : "E0";
 
-            catalogs.Add(await GraphSetLookupTests.RowsAsync(context, "SHOW INDEX FROM " + address, [], token));
+            catalogs.Add(await GraphSetLookupTests.RowsAsync(context,
+                $$"""
+                SHOW INDEX
+                FROM {{address}}
+                """,
+                [],
+                cancellationToken));
+
             plans.Add(
                 await GraphSetLookupTests.RowsAsync(
                     context,
-                    MySqlExplainFacts.TraditionalPrefix(context)
-                    + "SELECT `Sequence` FROM "
-                    + address
-                    + " WHERE `"
-                    + coordinate
-                    + "` = 1",
+                    $$"""
+                    {{MySqlExplainFacts.TraditionalPrefix(context)}}SELECT `Sequence`
+                    FROM {{address}}
+                    WHERE `{{coordinate}}` = 1
+                    """,
                     [],
-                    token));
+                    cancellationToken));
         }
 
         await source.DisposeAsync();
@@ -416,15 +424,15 @@ public sealed class GraphAsOfTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, token);
+        await SeedAsync(database, cancellationToken);
         await using (var changed = database.CreateContext())
         {
             await changed
@@ -434,13 +442,13 @@ public sealed class GraphAsOfTests
                     setters => setters
                         .SetProperty(row => row.Start, s_start.AddHours(1))
                         .SetProperty(row => row.End, s_start),
-                    token);
+                    cancellationToken);
         }
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var graph = context
             .Graph<TemporalGraph>()
@@ -449,11 +457,11 @@ public sealed class GraphAsOfTests
         // Act
         var failure = await Record.ExceptionAsync(() => graph
             .AsOf(s_start)
-            .CanReachAsync(1, 2, token));
+            .CanReachAsync(1, 2, cancellationToken));
 
         var structural = await graph
             .Structural()
-            .CanReachAsync(1, 2, token);
+            .CanReachAsync(1, 2, cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -474,19 +482,19 @@ public sealed class GraphAsOfTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, token);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var view = context
             .Graph<TemporalGraph>()
@@ -506,30 +514,30 @@ public sealed class GraphAsOfTests
         var receipt = await writer
             .WithReachabilityDelta(request)
             .ExecuteAsync(
-                async (children, cancellation) =>
+                async (children, callbackCancellationToken) =>
                 {
                     await children
                         .Node(2)
                         .Availability
-                        .ReplaceAsync(GraphWindowSet.Empty, cancellation);
+                        .ReplaceAsync(GraphWindowSet.Empty, callbackCancellationToken);
                 },
-                async (effects, cancellation) =>
+                async (effects, callbackCancellationToken) =>
                 {
-                    added = await effects.Reachability!.Added.LongCountAsync(cancellation);
-                    removed = await effects.Reachability.Removed.LongCountAsync(cancellation);
+                    added = await effects.Reachability!.Added.LongCountAsync(callbackCancellationToken);
+                    removed = await effects.Reachability.Removed.LongCountAsync(callbackCancellationToken);
                     targets = await effects
                         .Reachability
                         .Removed
                         .Where(change => change.Source.Key == 1)
                         .Select(change => change.Target.Key)
-                        .ToListAsync(cancellation);
+                        .ToListAsync(callbackCancellationToken);
                 },
-                token);
+                cancellationToken);
 
         var actual = await context
             .Set<Node>()
             .AsNoTracking()
-            .SingleAsync(row => row.GraphId == 7 && row.Id == 2, token);
+            .SingleAsync(row => row.GraphId == 7 && row.Id == 2, cancellationToken);
 
         // Assert
         Assert.Equal(s_start, request.AsOfUtc);
@@ -542,11 +550,11 @@ public sealed class GraphAsOfTests
         Assert.Equal(1, removed);
         Assert.Equal(new long[] { 2 }, targets);
         Assert.False(actual.Present);
-        Assert.False(await view.ContainsNodeAsync(2, token));
+        Assert.False(await view.ContainsNodeAsync(2, cancellationToken));
         Assert.True(
             await view
                 .Structural()
-                .ContainsNodeAsync(2, token));
+                .ContainsNodeAsync(2, cancellationToken));
 
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Empty(context.ChangeTracker.Entries());
@@ -560,19 +568,19 @@ public sealed class GraphAsOfTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, token);
+        await SeedAsync(database, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var graph = context
             .Graph<TemporalGraph>()
@@ -585,7 +593,7 @@ public sealed class GraphAsOfTests
         // Act
         var before = await graph
             .AsOf(instant)
-            .CanReachAsync(1, 2, token);
+            .CanReachAsync(1, 2, cancellationToken);
 
         await context
             .Set<Periodic>()
@@ -594,22 +602,22 @@ public sealed class GraphAsOfTests
                 setters => setters
                     .SetProperty(row => row.Enabled, false)
                     .SetProperty(row => row.Count, 0L),
-                token);
+                cancellationToken);
 
         var cleared = await graph
             .AsOf(instant)
-            .CanReachAsync(1, 2, token);
+            .CanReachAsync(1, 2, cancellationToken);
 
         await context
             .Set<Periodic>()
             .Where(row => row.GraphId == 7)
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(row => row.Enabled, true),
-                token);
+                cancellationToken);
 
         var malformed = await Record.ExceptionAsync(() => graph
             .AsOf(instant)
-            .CanReachAsync(1, 2, token));
+            .CanReachAsync(1, 2, cancellationToken));
 
         // Assert
         Assert.True(before);
@@ -769,7 +777,7 @@ public sealed class GraphAsOfTests
 
     private static async Task SeedAsync(
         NativeDatabase database,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var context = database.CreateContext();
@@ -883,7 +891,7 @@ public sealed class GraphAsOfTests
                     .AddMinutes(30),
             });
 
-        await context.SaveChangesAsync(token);
+        await context.SaveChangesAsync(cancellationToken);
     }
 
     public sealed class TemporalGraph : GraphAccess<long, long, long>;

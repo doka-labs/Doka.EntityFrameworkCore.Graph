@@ -90,6 +90,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
         Validate();
         var guard = _guard;
 
+        // WHY: CaptureBeforeAsync walks _plan.Domains in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var domainIndex = 0; domainIndex < _plan.Domains.Count; domainIndex++)
         {
             var domain = _plan.Domains[domainIndex];
@@ -107,6 +110,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
             var envelope = await EnvelopeAsync(binding, key, guard, cancellationToken)
                 .ConfigureAwait(false);
 
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var sourceIndex = 0; sourceIndex < binding.Descriptor.Sources.Count; sourceIndex++)
             {
                 var source = binding.Descriptor.Sources[sourceIndex];
@@ -131,10 +135,16 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
             }
         }
 
+        // WHY: CaptureBeforeAsync walks _plan.Entries in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var entryIndex = 0; entryIndex < _plan.Entries.Count; entryIndex++)
         {
             var entry = _plan.Entries[entryIndex];
 
+            // WHY: CaptureBeforeAsync walks entry.AdjacencyBindings in stored order, completing each native operation
+            // before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var bindingIndex = 0; bindingIndex < entry.AdjacencyBindings.Count; bindingIndex++)
             {
                 var selected = entry.AdjacencyBindings[bindingIndex];
@@ -187,6 +197,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
 
                         // WHY: Lifecycle/participation changes affect all originals of this actual
                         // instance. Ordinary version-only writes never enter this wider impact path.
+                        // ReSharper disable once ForCanBeConvertedToForeach
                         for (var sourceIndex = 0; sourceIndex < binding.Descriptor.Sources.Count; sourceIndex++)
                         {
                             var source = binding.Descriptor.Sources[sourceIndex];
@@ -308,6 +319,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
         CancellationToken cancellationToken
     )
     {
+        // WHY: WithdrawBeforeAsync walks _originals in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _originals.Count; index++)
         {
             var original = _originals[index];
@@ -367,6 +381,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
             await VerifyNewInstancesAsync(attempt, cancellationToken)
                 .ConfigureAwait(false);
 
+            // WHY: PublishAfterAsync walks _envelopes in stored order, completing each native operation before
+            // advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _envelopes.Count; index++)
             {
                 var envelope = _envelopes[index];
@@ -402,6 +419,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
         var guard = _guard;
         var stored = new HashSet<RowIdentity>();
 
+        // WHY: PublishAfterAsync walks _envelopes in stored order, completing each native operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var envelopeIndex = 0; envelopeIndex < _envelopes.Count; envelopeIndex++)
         {
             var envelope = _envelopes[envelopeIndex];
@@ -428,6 +447,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
 
         // WHY: Incident originals may not themselves be tracked Host writes. Re-read their
         // protected actual physical addresses, rather than fabricate entries for them.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _originals.Count; index++)
         {
             var original = _originals[index];
@@ -440,6 +460,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
                 .ConfigureAwait(false);
         }
 
+        // WHY: PublishAfterAsync walks _plan.Entries in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var entryIndex = 0; entryIndex < _plan.Entries.Count; entryIndex++)
         {
             var entry = _plan.Entries[entryIndex];
@@ -449,6 +472,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
                 continue;
             }
 
+            // WHY: PublishAfterAsync walks entry.AdjacencyBindings in stored order, completing each native operation
+            // before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var bindingIndex = 0; bindingIndex < entry.AdjacencyBindings.Count; bindingIndex++)
             {
                 var selected = entry.AdjacencyBindings[bindingIndex];
@@ -481,6 +507,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
 
         if (_captureDirect)
         {
+            // WHY: PublishAfterAsync walks _originals in stored order, completing each native operation before
+            // advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _originals.Count; index++)
             {
                 var original = _originals[index];
@@ -512,8 +541,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
     // WHY: Native publication has already completed; the shared portable contract still needs its IO token.
     ValueTask IGraphHostAdjacencyPublication.CompleteAfterAsync(
         CancellationToken cancellationToken
-    ) =>
-        ValueTask.CompletedTask;
+    ) => ValueTask.CompletedTask;
 
     /// <summary>Acquires every known old/new generation envelope before actual source point locks.</summary>
     internal async ValueTask PrepareEnvelopesAsync(
@@ -523,6 +551,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
     {
         Validate();
 
+        // WHY: PrepareEnvelopesAsync walks _plan.Domains in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _plan.Domains.Count; index++)
         {
             var domain = _plan.Domains[index];
@@ -536,10 +567,16 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
             }
         }
 
+        // WHY: PrepareEnvelopesAsync walks _plan.Entries in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var entryIndex = 0; entryIndex < _plan.Entries.Count; entryIndex++)
         {
             var entry = _plan.Entries[entryIndex];
 
+            // WHY: PrepareEnvelopesAsync walks entry.AdjacencyBindings in stored order, completing each native
+            // operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < entry.AdjacencyBindings.Count; index++)
             {
                 var selected = entry.AdjacencyBindings[index];
@@ -610,6 +647,9 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
         CancellationToken cancellationToken
     )
     {
+        // WHY: PublishNodeBirthsAsync walks _nodeBirths in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _nodeBirths.Count; index++)
         {
             var birth = _nodeBirths[index];
@@ -681,6 +721,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
         ObjectDisposedException.ThrowIf(_disposed, this);
         _scope.Validate(_scope.Execution.CancellationToken);
 
+        // WHY: Validate each captured adjacency envelope before its protected state is reused.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _envelopes.Count; index++)
         {
             _envelopes[index]
@@ -688,6 +730,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
                 .Validate();
         }
 
+        // WHY: Validate each initialization owner before its protected state is reused.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _initializations.Count; index++)
         {
             _initializations[index]
@@ -700,6 +744,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
     {
         var retained = true;
 
+        // WHY: Combine rollback evidence in captured envelope order without reopening an owner.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < _envelopes.Count; index++)
         {
             retained &= _envelopes[index]
@@ -708,6 +754,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
                 is MySqlGraphProtectionRollback.NativeLocksRetained;
         }
 
+        // WHY: Combine initialization rollback evidence in its original ownership order.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < _initializations.Count; index++)
         {
             retained &= _initializations[index]
@@ -723,10 +771,15 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
         CancellationToken cancellationToken
     )
     {
+        // WHY: Release _plan.Entries entries in traversal order and merge each cleanup failure before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var entryIndex = 0; entryIndex < _plan.Entries.Count; entryIndex++)
         {
             var entry = _plan.Entries[entryIndex];
 
+            // WHY: Release entry.AdjacencyBindings entries in traversal order and merge each cleanup failure before
+            // advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var bindingIndex = 0; bindingIndex < entry.AdjacencyBindings.Count; bindingIndex++)
             {
                 var selected = entry.AdjacencyBindings[bindingIndex];
@@ -800,8 +853,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
     private static bool NewInstance(
         GraphHostMutationPlan.EntrySnapshot entry,
         GraphHostAdjacencyBinding selected
-    ) =>
-        entry.State is EntityState.Added
+    ) => entry.State is EntityState.Added
         && selected.Source.Kind is GraphSourceKind.Instance
         && selected.Definition.HostReadProofs.Count == 0;
 
@@ -822,6 +874,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
             ? [(byte)1]
             : MySqlGraphProjection.Split(selected, key);
 
+        // WHY: Search the captured envelopes for the same binding before preparing another scope.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _envelopes.Count; index++)
         {
             var existing = _envelopes[index];
@@ -851,6 +905,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
 
         try
         {
+            // WHY: Reuse a matching captured graph envelope before constructing another adjacency owner.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _envelopes.Count; index++)
             {
                 var existing = _envelopes[index];
@@ -1202,6 +1258,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
 
         var values = new Dictionary<IProperty, object?>(locator.Count);
 
+        // WHY: Address checks locator in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < locator.Count; index++)
         {
             var property = locator[index];
@@ -1302,8 +1360,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     private sealed record Envelope(
         GraphBinding Binding,

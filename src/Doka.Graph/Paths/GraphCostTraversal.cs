@@ -312,12 +312,13 @@ internal sealed class GraphCostTraversal<TGraphKey, TNodeKey, TEdgeKey, TCost, T
                     ? output.PrepareCandidate
                     : null;
 
-                var winner = signed
-                    && (_strategy
-                        & (GraphCostSearchStrategy.Worklist
-                            | GraphCostSearchStrategy.IntegratedRelevance))
-                    != 0
-                        ? await GraphWorklistCostSearch
+                var winner = true switch
+                {
+                    _ when signed
+                        && (_strategy
+                            & (GraphCostSearchStrategy.Worklist
+                                | GraphCostSearchStrategy.IntegratedRelevance))
+                        != 0 => await GraphWorklistCostSearch
                             .RunAsync(
                                 _source,
                                 canonicalStart,
@@ -328,44 +329,44 @@ internal sealed class GraphCostTraversal<TGraphKey, TNodeKey, TEdgeKey, TCost, T
                                 state,
                                 candidateChanged,
                                 cancellationToken)
-                            .ConfigureAwait(false)
-                        : signed
-                            ? await BellmanFordSearch
-                                .RunAsync(
-                                    _source,
-                                    canonicalStart,
-                                    canonicalTarget,
-                                    direction,
-                                    relevance!,
-                                    execution,
-                                    state,
-                                    candidateChanged,
-                                    cancellationToken)
-                                .ConfigureAwait(false)
-                            : (_strategy & GraphCostSearchStrategy.Bidirectional) != 0
-                                ? await GraphBidirectionalCostSearch
-                                    .RunAsync(
-                                        _source,
-                                        canonicalStart,
-                                        canonicalTarget,
-                                        direction,
-                                        execution,
-                                        state,
-                                        candidateChanged,
-                                        (_strategy & GraphCostSearchStrategy.IndexedFrontier) != 0,
-                                        cancellationToken)
-                                    .ConfigureAwait(false)
-                                : await DijkstraSearch
-                                    .RunAsync(
-                                        _source,
-                                        canonicalStart,
-                                        canonicalTarget,
-                                        direction,
-                                        execution,
-                                        state,
-                                        candidateChanged,
-                                        cancellationToken)
-                                    .ConfigureAwait(false);
+                            .ConfigureAwait(false),
+                    _ when signed => await BellmanFordSearch
+                        .RunAsync(
+                            _source,
+                            canonicalStart,
+                            canonicalTarget,
+                            direction,
+                            relevance!,
+                            execution,
+                            state,
+                            candidateChanged,
+                            cancellationToken)
+                        .ConfigureAwait(false),
+                    _ when (_strategy & GraphCostSearchStrategy.Bidirectional) != 0 => await
+                        GraphBidirectionalCostSearch
+                            .RunAsync(
+                                _source,
+                                canonicalStart,
+                                canonicalTarget,
+                                direction,
+                                execution,
+                                state,
+                                candidateChanged,
+                                (_strategy & GraphCostSearchStrategy.IndexedFrontier) != 0,
+                                cancellationToken)
+                            .ConfigureAwait(false),
+                    _ => await DijkstraSearch
+                        .RunAsync(
+                            _source,
+                            canonicalStart,
+                            canonicalTarget,
+                            direction,
+                            execution,
+                            state,
+                            candidateChanged,
+                            cancellationToken)
+                        .ConfigureAwait(false),
+                };
 
                 if (winner >= 0)
                 {
@@ -453,14 +454,11 @@ internal sealed class GraphCostTraversal<TGraphKey, TNodeKey, TEdgeKey, TCost, T
 
         execution.Checkpoint(cancellationToken);
 
-        if (!inspected.Exists)
-        {
-            throw new GraphReferenceException(
+        return inspected.Exists
+            ? inspected
+            : throw new GraphReferenceException(
                 GraphReferenceRole.Node,
                 "A required node is absent from the qualified graph population.");
-        }
-
-        return inspected;
     }
 
     /// <summary>Stores fixed proof metadata rather than another growing search relation.</summary>

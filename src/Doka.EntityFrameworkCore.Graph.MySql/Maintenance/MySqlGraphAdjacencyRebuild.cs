@@ -22,8 +22,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
             requirements.Add(new GraphSupportRequirement("UnrestrictedMaintenanceScopeRequired"));
         }
 
-        if (!binding.ExplicitStructural
-            && binding.Descriptor.TimePolicy is not null)
+        if (binding is { ExplicitStructural: false, Descriptor.TimePolicy: not null })
         {
             requirements.Add(new GraphSupportRequirement("ExplicitStructuralViewRequired"));
         }
@@ -41,6 +40,8 @@ internal static partial class MySqlGraphAdjacencyRebuild
             requirements.Add(new GraphSupportRequirement("QualifiedOnlineRebuildProtocolRequired"));
         }
 
+        // WHY: InspectSupport appends binding.Descriptor.Sources entries directly in their existing traversal order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < binding.Descriptor.Sources.Count; index++)
         {
             var source = binding.Descriptor.Sources[index];
@@ -79,13 +80,12 @@ internal static partial class MySqlGraphAdjacencyRebuild
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphMutationBoundaryRunner.RunAsync(
-            new ValidationUnit<TGraphKey, TNodeKey, TEdgeKey>(
-                binding,
-                options,
-                cancellationToken),
-            cancellationToken);
+        where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
+        new ValidationUnit<TGraphKey, TNodeKey, TEdgeKey>(
+            binding,
+            options,
+            cancellationToken),
+        cancellationToken);
 
     internal static Task<GraphRebuildPlan<TGraphKey, TNodeKey, TEdgeKey>> PlanRebuildAsync<
         TGraphKey, TNodeKey, TEdgeKey>(
@@ -95,13 +95,12 @@ internal static partial class MySqlGraphAdjacencyRebuild
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphMutationBoundaryRunner.RunAsync(
-            new PreviewUnit<TGraphKey, TNodeKey, TEdgeKey>(
-                binding,
-                mode,
-                cancellationToken),
-            cancellationToken);
+        where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
+        new PreviewUnit<TGraphKey, TNodeKey, TEdgeKey>(
+            binding,
+            mode,
+            cancellationToken),
+        cancellationToken);
 
     internal static Task<GraphRebuildReceipt<TGraphKey>> RebuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphMutationBinding<TGraphKey> binding,
@@ -109,12 +108,11 @@ internal static partial class MySqlGraphAdjacencyRebuild
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphMutationBoundaryRunner.RunAsync(
-            new RebuildUnit<TGraphKey, TNodeKey, TEdgeKey>(
-                binding,
-                cancellationToken),
-            cancellationToken);
+        where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
+        new RebuildUnit<TGraphKey, TNodeKey, TEdgeKey>(
+            binding,
+            cancellationToken),
+        cancellationToken);
 
     /// <summary>Rebuilds within an existing operation without opening another frame or publishing a failure.</summary>
     internal static async ValueTask BuildAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -134,6 +132,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
         // WHY: Every compatible retained generation remains a required writer/reader relation.
         // A valid new active generation cannot leave an older required generation damaged.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < protection.GenerationState.Generations.Count; index++)
         {
             var generation = protection.GenerationState.Generations[index];
@@ -189,6 +188,9 @@ internal static partial class MySqlGraphAdjacencyRebuild
             return;
         }
 
+        // WHY: PopulateNodesAsync walks protection.Descriptor.Sources in stored order, completing each native
+        // operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < protection.Descriptor.Sources.Count; sourceIndex++)
         {
             var source = protection.Descriptor.Sources[sourceIndex];
@@ -241,6 +243,9 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
         var protection = scope.Protection;
 
+        // WHY: PopulateOriginalsAsync walks protection.Descriptor.Sources in stored order, completing each native
+        // operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < protection.Descriptor.Sources.Count; sourceIndex++)
         {
             var source = protection.Descriptor.Sources[sourceIndex];
@@ -289,6 +294,9 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
         var generations = protection.Table(GraphAdjacencyTableRole.Generation);
 
+        // WHY: PublishAsync walks protection.GenerationState.Generations in stored order, completing each native
+        // operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < protection.GenerationState.Generations.Count; index++)
         {
             var identity = protection.ScopeValues(generations);
@@ -324,7 +332,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
                 .ExecuteAsync(
                     protection.Frame.Lease,
                     protection.Frame.Execution,
-                    "UPDATE " + generations.Address + " SET " + assignments + " WHERE " + predicate,
+                    $$"""UPDATE {{generations.Address}} SET {{assignments}} WHERE {{predicate}}""",
                     parameters,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -383,7 +391,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
             .ExecuteAsync(
                 protection.Frame.Lease,
                 protection.Frame.Execution,
-                "UPDATE " + header.Address + " SET " + set + " WHERE " + where,
+                $$"""UPDATE {{header.Address}} SET {{set}} WHERE {{where}}""",
                 headerParameters,
                 cancellationToken)
             .ConfigureAwait(false);
@@ -417,11 +425,10 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
         try
         {
-            var sql = "SELECT COUNT(*) FROM "
-                + table.Address
-                + " WHERE "
-                + table.Match(identity, parameters)
-                + " LOCK IN SHARE MODE";
+            var sql = $$"""
+                SELECT COUNT(*) FROM {{table.Address}} WHERE {{table.Match(identity, parameters)}}
+                 LOCK IN SHARE MODE
+                """;
 
             reader = await MySqlGraphCommand
                 .ReadAsync(
@@ -485,6 +492,8 @@ internal static partial class MySqlGraphAdjacencyRebuild
         var requiredPositions = new List<int>();
         var selected = new HashSet<IProperty>();
 
+        // WHY: Collect declared source columns before reading the native inventory for rebuild qualification.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < binding.Descriptor.Sources.Count; sourceIndex++)
         {
             var source = binding.Descriptor.Sources[sourceIndex];
@@ -518,6 +527,9 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
         if (binding.Descriptor.Adjacency is { } adjacency)
         {
+            // WHY: RequireDeclaredColumnsAsync checks adjacency.Tables in stored order and stops at the first invalid
+            // coordinate.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var roleIndex = 0; roleIndex < adjacency.Tables.Count; roleIndex++)
             {
                 var metadata = binding.Context.Model.FindEntityType(adjacency.Tables[roleIndex].EntityName)
@@ -534,6 +546,9 @@ internal static partial class MySqlGraphAdjacencyRebuild
             .ReadAsync(scope, addresses, cancellationToken)
             .ConfigureAwait(false);
 
+        // WHY: RequireDeclaredColumnsAsync checks requirements in stored order and stops at the first invalid
+        // coordinate.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < requirements.Count; index++)
         {
             var requirement = requirements[index];
@@ -593,8 +608,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     private abstract class Unit<TGraphKey, T> : IMySqlGraphMutationUnit<T>
         where TGraphKey : notnull
@@ -632,14 +646,13 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
         public ValueTask QuiesceAsync(
             Exception? primary
-        ) =>
-            Acquisition?.QuiesceObservedAsync() ?? ValueTask.CompletedTask;
+        ) => Acquisition?.QuiesceObservedAsync() ?? ValueTask.CompletedTask;
 
         public async ValueTask<MySqlGraphMutationReconciliation> ReconcileRollbackAsync(
             MySqlGraphMutationScope scope,
             MySqlGraphMutationBoundary boundary,
             MySqlGraphMutationWitness witness,
-            CancellationToken cleanupToken
+            CancellationToken cleanupCancellationToken
         )
         {
             witness.RequireFor(scope);
@@ -653,7 +666,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
             var proof = SourceGuard is null
                 ? MySqlGraphMutationReconciliation.NoTouchedState
                 : await SourceGuard
-                    .ReconcileRollbackAsync(scope, boundary, witness, cleanupToken)
+                    .ReconcileRollbackAsync(scope, boundary, witness, cleanupCancellationToken)
                     .ConfigureAwait(false);
 
             if (!witness.Active
@@ -685,7 +698,10 @@ internal static partial class MySqlGraphAdjacencyRebuild
                 ? _headerIdentity
                 : Snapshot(_before.BeforeValues);
 
-            var sql = "SELECT COUNT(*) FROM " + _header.Address + " WHERE " + _header.Match(values, parameters);
+            var sql = $$"""
+                SELECT COUNT(*) FROM {{_header.Address}} WHERE {{_header.Match(values, parameters)}}
+                """;
+
             RelationalDataReader? reader = null;
             Exception? failure = null;
             var matched = -1L;
@@ -693,12 +709,12 @@ internal static partial class MySqlGraphAdjacencyRebuild
             try
             {
                 reader = await MySqlGraphCommand
-                    .ReadCleanupAsync(scope.Lease, sql, parameters, cleanupToken)
+                    .ReadCleanupAsync(scope.Lease, sql, parameters, cleanupCancellationToken)
                     .ConfigureAwait(false);
 
                 if (!await reader
                     .DbDataReader
-                    .ReadAsync(cleanupToken)
+                    .ReadAsync(cleanupCancellationToken)
                     .ConfigureAwait(false))
                 {
                     throw Invalid("The cleanup header observation returned no native evidence.");
@@ -708,7 +724,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
 
                 if (await reader
                     .DbDataReader
-                    .ReadAsync(cleanupToken)
+                    .ReadAsync(cleanupCancellationToken)
                     .ConfigureAwait(false))
                 {
                     throw Invalid("The cleanup header observation returned ambiguous native evidence.");
@@ -779,20 +795,24 @@ internal static partial class MySqlGraphAdjacencyRebuild
                 ? GraphPrivateProofSchema.RequiredSources(Binding.Descriptor)
                 : Array.Empty<GraphSourceDescriptor>();
 
-            var required = values.Count == 0
-                ? proofs
-                : proofs.Count == 0
-                    ? values
-                    : Binding
-                        .Descriptor
-                        .Sources
-                        .Where(source => values.Contains(source) || proofs.Contains(source))
-                        .ToArray();
+            var required = true switch
+            {
+                _ when values.Count == 0 => proofs,
+                _ when proofs.Count == 0 => values,
+                _ => Binding
+                    .Descriptor
+                    .Sources
+                    .Where(source => values.Contains(source) || proofs.Contains(source))
+                    .ToArray(),
+            };
 
             if ((areas & GraphValidationAreas.VersionProofs) != 0)
             {
                 List<GraphPrivateProofSchema.Binding>? storage = null;
 
+                // WHY: PrepareAsync appends Binding.Descriptor.Sources entries directly in their existing traversal
+                // order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < Binding.Descriptor.Sources.Count; index++)
                 {
                     var source = Binding.Descriptor.Sources[index];
@@ -1019,11 +1039,12 @@ internal static partial class MySqlGraphAdjacencyRebuild
                 _mode,
                 report.Observation,
                 Targets(Request.Descriptor),
-                Request.Descriptor.Adjacency is null
-                    ? GraphRebuildReadiness.NoConfiguredTargets
-                    : blocked != 0
-                        ? GraphRebuildReadiness.Blocked
-                        : GraphRebuildReadiness.Ready,
+                true switch
+                {
+                    _ when Request.Descriptor.Adjacency is null => GraphRebuildReadiness.NoConfiguredTargets,
+                    _ when blocked != 0 => GraphRebuildReadiness.Blocked,
+                    _ => GraphRebuildReadiness.Ready,
+                },
                 blockers,
                 blocked,
                 GraphCount.Unknown,

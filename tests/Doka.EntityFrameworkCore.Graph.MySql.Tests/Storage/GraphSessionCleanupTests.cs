@@ -25,8 +25,13 @@ public sealed class GraphSessionCleanupTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -134,10 +139,13 @@ public sealed class GraphSessionCleanupTests
             Exception? CleanupError, ConnectionState AfterCleanup, Exception? CommandError, object? Answer,
             long FreshKey, ConnectionState[] HostCloses, Exception? DeferredCleanupError)> ObserveRentalAsync(
             bool cleanupBeforeObservation,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             var services = new ServiceCollection();
+
+            // WHY: The local provider and all pooled rentals are disposed before the enclosing database.
+            // ReSharper disable once AccessToDisposedClosure
             services.AddDbContextPool<NativeContext>(options => database.ConfigureOptions(options, false, true), 1);
             await using var provider = services.BuildServiceProvider();
             var firstLease = provider.CreateAsyncScope();
@@ -148,13 +156,13 @@ public sealed class GraphSessionCleanupTests
                 .Binding;
 
             var firstRental = first.ContextId;
-            await first.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, operationToken);
-            var execution = new GraphExecutionScope(new GraphQueryOptions(), operationToken);
-            var stale = await MySqlGraphReadScope.OpenAsync(binding, execution, true, operationToken);
+            await first.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, operationCancellationToken);
+            var execution = new GraphExecutionScope(new GraphQueryOptions(), operationCancellationToken);
+            var stale = await MySqlGraphReadScope.OpenAsync(binding, execution, true, operationCancellationToken);
             await firstLease.DisposeAsync();
             await using var secondLease = provider.CreateAsyncScope();
             var second = secondLease.ServiceProvider.GetRequiredService<NativeContext>();
-            await second.Database.OpenConnectionAsync(operationToken);
+            await second.Database.OpenConnectionAsync(operationCancellationToken);
             var secondRental = second.ContextId;
             var cleanupError = cleanupBeforeObservation
                 ? await Record.ExceptionAsync(async () => await stale.DisposeAsync())
@@ -171,7 +179,7 @@ public sealed class GraphSessionCleanupTests
             command.CommandText = "SELECT 1";
             object? answer = null;
             var commandError = await Record.ExceptionAsync(async () =>
-                answer = await command.ExecuteScalarAsync(operationToken));
+                answer = await command.ExecuteScalarAsync(operationCancellationToken));
 
             var fresh = second
                 .Graph<NativeDirectedGraph>()
@@ -203,8 +211,11 @@ public sealed class GraphSessionCleanupTests
                 fresh.Key, closeStates.ToArray(), deferredCleanupError);
         }
 
-        var baseline = await ObserveRentalAsync(cleanupBeforeObservation: false, operationToken: cancellationToken);
-        var subject = await ObserveRentalAsync(cleanupBeforeObservation: true, operationToken: cancellationToken);
+        var baseline = await ObserveRentalAsync(cleanupBeforeObservation: false,
+            operationCancellationToken: cancellationToken);
+
+        var subject = await ObserveRentalAsync(cleanupBeforeObservation: true,
+            operationCancellationToken: cancellationToken);
 
         Assert.Same(baseline.First, baseline.Second);
         Assert.Same(subject.First, subject.Second);

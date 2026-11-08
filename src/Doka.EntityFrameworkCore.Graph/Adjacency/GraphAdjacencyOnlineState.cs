@@ -60,16 +60,15 @@ internal static class GraphAdjacencyOnlineState
     /// <summary>Reports an absent lifetime separately from a malformed or unobservable owned operation.</summary>
     internal static GraphOnlineRebuildObservation NoOperation(
         GraphOnlineRebuildOperation? operation
-    ) =>
-        operation is null
-            ? new GraphOnlineRebuildObservation(
-                true,
-                0,
-                0,
-                GraphOnlineRebuildStage.Cleaned,
-                null,
-                null)
-            : default;
+    ) => operation is null
+        ? new GraphOnlineRebuildObservation(
+            true,
+            0,
+            0,
+            GraphOnlineRebuildStage.Cleaned,
+            null,
+            null)
+        : default;
 
     /// <summary>Accepts only all-null uninitialized ownership or a completely typed nonzero durable tuple.</summary>
     internal static bool TryObserve<TValues>(
@@ -77,8 +76,7 @@ internal static class GraphAdjacencyOnlineState
         GraphOnlineRebuildOperation? operation,
         out GraphOnlineRebuildObservation observation
     )
-        where TValues : struct, IGraphAdjacencyOnlineValues =>
-        TryObserveCore(reader, operation, true, out observation);
+        where TValues : struct, IGraphAdjacencyOnlineValues => TryObserveCore(reader, operation, true, out observation);
 
     internal static bool TryCapture<TValues>(
         TValues reader,
@@ -147,12 +145,12 @@ internal static class GraphAdjacencyOnlineState
         }
 
         if (ownership is not byte[] { Length: 32 } token
-            || generationValue is not ulong { } generation
+            || generationValue is not ulong generation
             || generation == 0
-            || previousValue is not ulong { } previous
+            || previousValue is not ulong previous
             || previous == 0
             || phaseValue is not byte phase
-            || revisionValue is not ulong { } revision
+            || revisionValue is not ulong revision
             || revision == 0
             || phase is < (byte)GraphOnlineRebuildStage.Capturing or > (byte)GraphOnlineRebuildStage.Cleaning)
         {

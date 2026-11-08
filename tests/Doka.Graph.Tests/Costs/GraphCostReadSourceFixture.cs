@@ -36,6 +36,8 @@ internal sealed class GraphCostReadSourceFixture<TNodeKey, TCost>
         _excluded = new HashSet<TNodeKey>(_structure.NodeComparer);
         _edges = edges;
 
+        // WHY: Read the indexed node input directly while constructing canonical fixture identities.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < nodes.Count; index++)
         {
             _canonical.Add(nodes[index], nodes[index]);
@@ -147,6 +149,8 @@ internal sealed class GraphCostReadSourceFixture<TNodeKey, TCost>
         {
             BeforeQualification?.Invoke(execution);
 
+            // WHY: Qualify indexed edges in order with a transition charge and cancellation check per edge.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _edges.Count; index++)
             {
                 execution.AcquireTransition();

@@ -20,61 +20,63 @@ public sealed class ProviderQueryTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
             ProviderSeed.Edge(12, 2, 4),
             ProviderSeed.Edge(13, 1, 3),
             ProviderSeed.Edge(14, 3, 4),
             ProviderSeed.Edge(15, 4, 1));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var graph = ProviderSeed.Scope(host);
 
         // Act
-        var nodes = await graph.Nodes.LongCountAsync(token);
-        var edges = await graph.Edges.LongCountAsync(token);
+        var nodes = await graph.Nodes.LongCountAsync(cancellationToken);
+        var edges = await graph.Edges.LongCountAsync(cancellationToken);
         var direct = await graph
             .OutgoingNeighborsOf(1)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var reached = await graph
             .ReachableFrom(1)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var predecessors = await graph
             .ReachableTo(4)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var pairOrigins = await graph
             .ConnectionsFrom(node => node.Key == 1)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var multipleOrigins = await graph
             .ConnectionsFrom(node => node.Key == 1 || node.Key == 2)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var reversePairs = await graph
             .ConnectionsTo(node => node.Key == 4)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var connections = await graph
             .ReachableFrom(1)
             .SelectConnections()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var incoming = await graph
             .IncomingOrientedEdgesOf(4)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var union = await graph
             .ReachableFrom(new long[] { 1, 5 })
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(6L, nodes);
@@ -165,35 +167,39 @@ public sealed class ProviderQueryTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
             ProviderSeed.Edge(12, 2, 4),
             ProviderSeed.Edge(13, 1, 3));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var graph = ProviderSeed.Scope(host);
         var reached = graph
             .ReachableFrom(1)
             .OrderBy(node => node.Key);
 
         // Act
-        var first = await reached.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 2, true), token);
+        var first = await reached.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 2, true),
+            cancellationToken);
+
         var next = await reached.ToPageAsync(
             new GraphPageRequest.Seek(
                 reached.ImportPosition(first.After!.Export()),
                 SeekDirection.Forward,
                 2),
-            token);
+            cancellationToken);
 
         var previous = await reached.ToPageAsync(
             new GraphPageRequest.Seek(next.Before, SeekDirection.Backward, 2),
-            token);
+            cancellationToken);
 
         var output = await graph
             .Host(host.Nodes.AsNoTracking())
@@ -202,19 +208,20 @@ public sealed class ProviderQueryTests
                 (row, node) => row.Id == node.Key)
             .OrderByDescending(row => row.Id)
             .Select(row => row.Name)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var entities = await graph
             .Nodes
             .Where(node => node.Key <= 2)
             .SelectEntities<ProviderNode>()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var filtered = await reached
             .Where(node => node.Key == 4)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
-        var countOnly = await reached.ToPageAsync(new GraphPageRequest.Offset(long.MaxValue, 0, true), token);
+        var countOnly =
+            await reached.ToPageAsync(new GraphPageRequest.Offset(long.MaxValue, 0, true), cancellationToken);
 
         // Assert
         Assert.Equal(new long[] { 2, 3 }, first.Items.Select(node => node.Key));
@@ -246,42 +253,44 @@ public sealed class ProviderQueryTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2),
             ProviderSeed.Edge(12, 2, 4),
             ProviderSeed.Edge(13, 1, 4));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var graph = ProviderSeed.Scope(host);
 
         // Act
         var shortest = await graph
             .PathsBetween(1, 4)
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         var admitted = await graph
             .WhereTraversalEdges(edge => edge.Key != 13)
             .PathsBetween(1, 4)
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         var filtered = await graph
             .ReachableFrom(1)
             .Where(node => node.Key == 4)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var unavailable = await graph
             .PathsBetween(5, 4)
-            .FindAsync(token);
+            .FindAsync(cancellationToken);
 
         var missing = await Record.ExceptionAsync(() => graph
             .PathsBetween(99, 4)
-            .ShortestAsync(token));
+            .ShortestAsync(cancellationToken));
 
         // Assert
         Assert.Equal(
@@ -317,11 +326,13 @@ public sealed class ProviderQueryTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var graph = ProviderSeed.Scope(host);
         var nodes = graph
             .Nodes
@@ -353,28 +364,36 @@ public sealed class ProviderQueryTests
             : [1, 2, 3, 4, 5, 6];
 
         // Act
-        var first = await nodes.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 2, true), token);
-        var second = await nodes.ToPageAsync(new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 2), token);
-        var third = await nodes.ToPageAsync(new GraphPageRequest.Seek(second.After, SeekDirection.Forward, 2), token);
+        var first = await nodes.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 2, true),
+            cancellationToken);
+
+        var second = await nodes.ToPageAsync(new GraphPageRequest.Seek(first.After, SeekDirection.Forward, 2),
+            cancellationToken);
+
+        var third = await nodes.ToPageAsync(new GraphPageRequest.Seek(second.After, SeekDirection.Forward, 2),
+            cancellationToken);
+
         var backward = await nodes.ToPageAsync(
             new GraphPageRequest.Seek(third.Before, SeekDirection.Backward, 2),
-            token);
+            cancellationToken);
 
-        var hostFirst = await hosts.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 2), token);
+        var hostFirst =
+            await hosts.ToPageAsync(new GraphPageRequest.Seek(null, SeekDirection.Forward, 2), cancellationToken);
+
         var hostSecond = await hosts.ToPageAsync(
             new GraphPageRequest.Seek(hostFirst.After, SeekDirection.Forward, 2),
-            token);
+            cancellationToken);
 
         var hostThird = await hosts.ToPageAsync(
             new GraphPageRequest.Seek(hostSecond.After, SeekDirection.Forward, 2),
-            token);
+            cancellationToken);
 
         var hostBackward = await hosts.ToPageAsync(
             new GraphPageRequest.Seek(
                 hostThird.Before,
                 SeekDirection.Backward,
                 2),
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(

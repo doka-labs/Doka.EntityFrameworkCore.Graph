@@ -24,8 +24,15 @@ public sealed partial class ProviderVolatileProjectedInputTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -41,8 +48,15 @@ public sealed partial class ProviderVolatileProjectedInputTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -60,8 +74,8 @@ public sealed partial class ProviderVolatileProjectedInputTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<VolatileContext>(options => new VolatileContext(
             new DbContextOptionsBuilder<VolatileContext>(options)
                 .AddInterceptors(new NativeProjectionDiagnostics(_output))
@@ -70,10 +84,10 @@ public sealed partial class ProviderVolatileProjectedInputTests
                     [CoreEventId.QueryExecutionPlanned])
                 .Options));
 
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         host.Nodes.AddRange(new VolatileNode { Id = 1 }, new VolatileNode { Id = 2 });
 
@@ -82,7 +96,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
             host.Inputs.Add(new VolatileSeed { Id = index + 1 });
         }
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         long edgeOffset = cached
             ? 100
@@ -111,23 +125,23 @@ public sealed partial class ProviderVolatileProjectedInputTests
 
         if (cached)
         {
-            _ = await operation.ExecuteAsync(token);
+            _ = await operation.ExecuteAsync(cancellationToken);
             edgeOffset = 0;
         }
 
         // Act
         var ordinarySql = inputs.ToQueryString();
-        var ordinary = await inputs.ToListAsync(token);
-        var receipt = await operation.ExecuteAsync(token);
+        var ordinary = await inputs.ToListAsync(cancellationToken);
+        var receipt = await operation.ExecuteAsync(cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
             .Where(row => row.Id <= InputCount)
             .OrderBy(row => row.Id)
             .Select(row => new VolatilePayload(row.FirstSample, row.SameSample))
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var privateTables = await CountInputTablesAsync(host, database.Target, token);
+        var privateTables = await CountInputTablesAsync(host, database.Target, cancellationToken);
         _output.WriteLine("Ordinary EF source SQL:\n{0}", ordinarySql);
 
         // Assert
@@ -150,13 +164,13 @@ public sealed partial class ProviderVolatileProjectedInputTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<VolatileContext>(options => new VolatileContext(options));
-        await PrepareAsync(host, token);
+        await PrepareAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var supplied = GraphValue.Specified(new VolatilePayload(0.25d, 0.25d));
         var inputs = host.Inputs.Select(row => new GraphDataInput<NamedEdgeInput<long, long>, VolatilePayload>(
@@ -172,8 +186,8 @@ public sealed partial class ProviderVolatileProjectedInputTests
             .AddNamedEdgesFrom(inputs);
 
         // Act
-        var ordinary = await inputs.ToListAsync(token);
-        var receipt = await operation.ExecuteAsync(token);
+        var ordinary = await inputs.ToListAsync(cancellationToken);
+        var receipt = await operation.ExecuteAsync(cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
@@ -185,9 +199,9 @@ public sealed partial class ProviderVolatileProjectedInputTests
                 row.FirstSample,
                 row.SameSample,
             })
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var privateTables = await CountInputTablesAsync(host, database.Target, token);
+        var privateTables = await CountInputTablesAsync(host, database.Target, cancellationToken);
 
         // Assert
         Assert.Equal(InputCount, ordinary.Count);
@@ -211,13 +225,13 @@ public sealed partial class ProviderVolatileProjectedInputTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<VolatileContext>(options => new VolatileContext(options));
-        await PrepareAsync(host, token);
+        await PrepareAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         long key = 401;
         var supplied = GraphValue.Specified(new VolatilePayload(0.125d, 0.125d));
@@ -233,12 +247,12 @@ public sealed partial class ProviderVolatileProjectedInputTests
             .WithData(VolatileGraph.Payload)
             .AddNamedEdgesFrom(inputs);
 
-        var first = await operation.ExecuteAsync(token);
+        var first = await operation.ExecuteAsync(cancellationToken);
         key = 402;
         supplied = GraphValue.Specified(new VolatilePayload(0.25d, 0.25d));
 
         // Act
-        var second = await operation.ExecuteAsync(token);
+        var second = await operation.ExecuteAsync(cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
@@ -249,9 +263,9 @@ public sealed partial class ProviderVolatileProjectedInputTests
                 row.FirstSample,
                 row.SameSample,
             })
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var privateTables = await CountInputTablesAsync(host, database.Target, token);
+        var privateTables = await CountInputTablesAsync(host, database.Target, cancellationToken);
 
         // Assert
         Assert.Equal(new GraphAddBatchReceipt(1, InputCount - 1), first);
@@ -273,13 +287,13 @@ public sealed partial class ProviderVolatileProjectedInputTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<VolatileContext>(options => new VolatileContext(options));
-        await PrepareAsync(host, token);
+        await PrepareAsync(host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var source = VolatileInputs(host);
         var inputs = callSite
@@ -295,16 +309,16 @@ public sealed partial class ProviderVolatileProjectedInputTests
             .AddNamedEdgesFrom(inputs);
 
         // Act
-        var oracle = await inputs.ToListAsync(token);
-        var receipt = await operation.ExecuteAsync(token);
+        var oracle = await inputs.ToListAsync(cancellationToken);
+        var receipt = await operation.ExecuteAsync(cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
             .OrderBy(row => row.Id)
             .Select(row => new VolatilePayload(row.FirstSample, row.SameSample))
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var privateTables = await CountInputTablesAsync(host, database.Target, token);
+        var privateTables = await CountInputTablesAsync(host, database.Target, cancellationToken);
 
         // Assert
         Assert.Equal(InputCount, oracle.Count);
@@ -325,23 +339,24 @@ public sealed partial class ProviderVolatileProjectedInputTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var firstDatabase = await _fixture.CreateAsync(target, token, initializeSchema: false);
-        await using var secondDatabase = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var firstDatabase = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+        await using var secondDatabase = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var first = firstDatabase.CreateContext<VolatileContext>(options => new VolatileContext(options));
         await using var second = secondDatabase.CreateContext<VolatileContext>(options => new VolatileContext(options));
-        await PrepareAsync(first, token);
-        await PrepareAsync(second, token);
+        await PrepareAsync(first, cancellationToken);
+        await PrepareAsync(second, cancellationToken);
         await using var firstTransaction = await first.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         await using var secondTransaction = await second.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         // Act
-        var observations = await Task.WhenAll(CaptureAsync(first, token), CaptureAsync(second, token));
+        var observations = await Task.WhenAll(CaptureAsync(first, cancellationToken),
+            CaptureAsync(second, cancellationToken));
 
         // Assert
         Assert.All(
@@ -358,11 +373,13 @@ public sealed partial class ProviderVolatileProjectedInputTests
 
     private static async Task PrepareAsync(
         VolatileContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await host.Database.EnsureCreatedAsync(token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.Serializable, token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
+
         host.Nodes.AddRange(new VolatileNode { Id = 1 }, new VolatileNode { Id = 2 });
 
         for (var index = 0; index < InputCount; index++)
@@ -370,14 +387,14 @@ public sealed partial class ProviderVolatileProjectedInputTests
             host.Inputs.Add(new VolatileSeed { Id = index + 1 });
         }
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
-        await transaction.CommitAsync(token);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private static async Task<List<VolatilePayload>> CaptureAsync(
         VolatileContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sampled = host
@@ -400,14 +417,14 @@ public sealed partial class ProviderVolatileProjectedInputTests
             .Mutations()
             .WithData(VolatileGraph.Payload)
             .AddNamedEdgesFrom(inputs)
-            .ExecuteAsync(token);
+            .ExecuteAsync(cancellationToken);
 
         return await host
             .Edges
             .AsNoTracking()
             .OrderBy(row => row.Id)
             .Select(row => new VolatilePayload(row.FirstSample, row.SameSample))
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
     }
 
     private sealed class NativeProjectionDiagnostics

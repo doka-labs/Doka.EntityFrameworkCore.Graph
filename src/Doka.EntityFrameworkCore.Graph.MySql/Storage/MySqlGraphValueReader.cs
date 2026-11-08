@@ -71,6 +71,16 @@ internal static class MySqlGraphValueReader
                     TypeCode.UInt64 => checked((ulong)integer),
                     TypeCode.Decimal => integer,
                     TypeCode.Boolean when integer is 0 or 1 => integer == 1,
+                    // WHY: Boolean accepts only its guarded binary domain; other codes are not integer transports.
+                    TypeCode.Boolean
+                        or TypeCode.Empty
+                        or TypeCode.Object
+                        or TypeCode.DBNull
+                        or TypeCode.Char
+                        or TypeCode.Single
+                        or TypeCode.Double
+                        or TypeCode.DateTime
+                        or TypeCode.String => throw InvalidWire(),
                     _ => throw InvalidWire(),
                 };
             }
@@ -90,8 +100,7 @@ internal static class MySqlGraphValueReader
 
         if (provider == typeof(TimeOnly)
             && store is "time"
-            && value is TimeSpan time
-            && time.Ticks is >= 0 and < TimeSpan.TicksPerDay)
+            && value is TimeSpan { Ticks: >= 0 and < TimeSpan.TicksPerDay } time)
         {
             return TimeOnly.FromTimeSpan(time);
         }

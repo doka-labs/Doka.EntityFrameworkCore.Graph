@@ -56,15 +56,12 @@ internal readonly struct CompactInteger : IComparable<CompactInteger>, IEquatabl
     {
         // WHY: The sign-specific bounds themselves fit Int128. Proving the sum first avoids using
         // exceptions for expected promotion and never widens an already wrapped intermediate.
-        if (!IsExpanded
+        return !IsExpanded
             && !other.IsExpanded
             && !((other._small > 0 && _small > Int128.MaxValue - other._small)
-                || (other._small < 0 && _small < Int128.MinValue - other._small)))
-        {
-            return new CompactInteger(checked(_small + other._small));
-        }
-
-        return new CompactInteger(Value + other.Value);
+                || (other._small < 0 && _small < Int128.MinValue - other._small))
+                ? new CompactInteger(checked(_small + other._small))
+                : new CompactInteger(Value + other.Value);
     }
 
     /// <summary>Subtracts directly so representable differences do not require an overflowing negation.</summary>
@@ -73,28 +70,18 @@ internal readonly struct CompactInteger : IComparable<CompactInteger>, IEquatabl
     )
     {
         // WHY: Direct subtraction can fit even when negating the subtrahend would overflow.
-        if (!IsExpanded
+        return !IsExpanded
             && !other.IsExpanded
             && !((other._small > 0 && _small < Int128.MinValue + other._small)
-                || (other._small < 0 && _small > Int128.MaxValue + other._small)))
-        {
-            return new CompactInteger(checked(_small - other._small));
-        }
-
-        return new CompactInteger(Value - other.Value);
+                || (other._small < 0 && _small > Int128.MaxValue + other._small))
+                ? new CompactInteger(checked(_small - other._small))
+                : new CompactInteger(Value - other.Value);
     }
 
     /// <summary>Negates exactly, promoting the fixed-width minimum before its sign changes.</summary>
-    internal CompactInteger Negate()
-    {
-        if (!IsExpanded
-            && _small != Int128.MinValue)
-        {
-            return new CompactInteger(checked(-_small));
-        }
-
-        return new CompactInteger(-Value);
-    }
+    internal CompactInteger Negate() => !IsExpanded && _small != Int128.MinValue
+        ? new CompactInteger(checked(-_small))
+        : new CompactInteger(-Value);
 
     /// <summary>Aligns a decimal coefficient by a positive power without exception-driven promotion.</summary>
     internal CompactInteger MultiplyPositive(
@@ -105,14 +92,9 @@ internal readonly struct CompactInteger : IComparable<CompactInteger>, IEquatabl
 
         // WHY: Division bounds are safe for a positive factor, including Int128.MinValue. The
         // original coefficient is widened before multiplication when its product cannot fit.
-        if (!IsExpanded
-            && _small <= Int128.MaxValue / factor
-            && _small >= Int128.MinValue / factor)
-        {
-            return new CompactInteger(checked(_small * factor));
-        }
-
-        return new CompactInteger(Value * factor);
+        return !IsExpanded && _small <= Int128.MaxValue / factor && _small >= Int128.MinValue / factor
+            ? new CompactInteger(checked(_small * factor))
+            : new CompactInteger(Value * factor);
     }
 
     /// <summary>Projects only a final exact value to the declared long result domain.</summary>
@@ -131,22 +113,22 @@ internal readonly struct CompactInteger : IComparable<CompactInteger>, IEquatabl
         out long value
     )
     {
-        if (!IsExpanded)
+        if (IsExpanded)
         {
-            if (_small < long.MinValue
-                || _small > long.MaxValue)
-            {
-                value = default;
-
-                return false;
-            }
-
-            value = (long)_small;
-
-            return true;
+            return new ExactInteger(_large).TryToInt64(out value);
         }
 
-        return new ExactInteger(_large).TryToInt64(out value);
+        if (_small < long.MinValue
+            || _small > long.MaxValue)
+        {
+            value = 0;
+
+            return false;
+        }
+
+        value = (long)_small;
+
+        return true;
     }
 
     /// <inheritdoc />

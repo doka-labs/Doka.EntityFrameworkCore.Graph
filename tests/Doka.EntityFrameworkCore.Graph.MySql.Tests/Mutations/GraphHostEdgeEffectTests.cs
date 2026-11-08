@@ -27,8 +27,13 @@ public sealed class GraphHostEdgeEffectTests
         {
             var result = new TheoryData<string, bool, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 for (var layout = 0; layout < 2; layout++)
                 {
                     for (var mode = 0; mode < 3; mode++)
@@ -51,17 +56,19 @@ public sealed class GraphHostEdgeEffectTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<HostEffectGraph>()
             .InGraph(7L)
@@ -69,7 +76,7 @@ public sealed class GraphHostEdgeEffectTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         List<GraphDirectEdgeChange<long, long, SimpleEdgeKey<long>>>? output = null;
@@ -79,12 +86,12 @@ public sealed class GraphHostEdgeEffectTests
             .Mutations()
             .WithDirectChanges()
             .ExecuteAsync(
-                async (writer, signal) =>
+                async (writer, signalCancellationToken) =>
                 {
                     await writer
                         .Node(4L)
                         .AddUsingHostAsync(
-                            async save =>
+                            async saveCancellationToken =>
                             {
                                 host.Add(
                                     new NativeNode
@@ -104,13 +111,15 @@ public sealed class GraphHostEdgeEffectTests
                                         Payload = "created",
                                     });
 
-                                await host.SaveGraphHostChangesAsync(native => host.SaveChangesAsync(native), save);
+                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
+                                        host.SaveChangesAsync(nativeCancellationToken),
+                                    saveCancellationToken);
                             },
-                            signal);
+                            signalCancellationToken);
                 },
-                async (effects, signal) => output = await DirectEdges(effects)
-                    .ToListAsync(signal),
-                token);
+                async (effects, signalCancellationToken) => output = await DirectEdges(effects)
+                    .ToListAsync(signalCancellationToken),
+                cancellationToken);
 
         var actual = await host
             .Set<NativeEdge>()
@@ -120,7 +129,7 @@ public sealed class GraphHostEdgeEffectTests
                 row.ToId,
                 row.Payload,
             })
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.NotNull(output);
@@ -148,17 +157,19 @@ public sealed class GraphHostEdgeEffectTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedEdgeAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedEdgeAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<HostEffectGraph>()
             .InGraph(7L)
@@ -166,7 +177,7 @@ public sealed class GraphHostEdgeEffectTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         List<GraphDirectEdgeChange<long, long, SimpleEdgeKey<long>>>? output = null;
@@ -176,16 +187,16 @@ public sealed class GraphHostEdgeEffectTests
             .Mutations()
             .WithDirectChanges()
             .ExecuteAsync(
-                async (writer, signal) =>
+                async (writer, signalCancellationToken) =>
                 {
                     await writer
                         .Node(1L)
                         .AddUsingHostAsync(
-                            async save =>
+                            async saveCancellationToken =>
                             {
                                 var row = await host
                                     .Set<NativeEdge>()
-                                    .SingleAsync(save);
+                                    .SingleAsync(saveCancellationToken);
 
                                 if (mode == 1)
                                 {
@@ -203,13 +214,15 @@ public sealed class GraphHostEdgeEffectTests
                                         .IsModified = true;
                                 }
 
-                                await host.SaveGraphHostChangesAsync(native => host.SaveChangesAsync(native), save);
+                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
+                                        host.SaveChangesAsync(nativeCancellationToken),
+                                    saveCancellationToken);
                             },
-                            signal);
+                            signalCancellationToken);
                 },
-                async (effects, signal) => output = await DirectEdges(effects)
-                    .ToListAsync(signal),
-                token);
+                async (effects, signalCancellationToken) => output = await DirectEdges(effects)
+                    .ToListAsync(signalCancellationToken),
+                cancellationToken);
 
         var actual = await host
             .Set<NativeEdge>()
@@ -218,7 +231,7 @@ public sealed class GraphHostEdgeEffectTests
                 row.Payload,
                 row.TenantId,
             })
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.NotNull(output);
@@ -259,17 +272,19 @@ public sealed class GraphHostEdgeEffectTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedEdgeAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedEdgeAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<HostEffectGraph>()
             .InGraph(7L)
@@ -277,7 +292,7 @@ public sealed class GraphHostEdgeEffectTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         List<GraphDirectEdgeChange<long, long, SimpleEdgeKey<long>>>? output = null;
@@ -287,30 +302,32 @@ public sealed class GraphHostEdgeEffectTests
             .Mutations()
             .WithDirectChanges()
             .ExecuteAsync(
-                async (writer, signal) =>
+                async (writer, signalCancellationToken) =>
                 {
                     await writer
                         .Node(1L)
                         .AddUsingHostAsync(
-                            async save =>
+                            async saveCancellationToken =>
                             {
                                 var row = await host
                                     .Set<NativeEdge>()
-                                    .SingleAsync(save);
+                                    .SingleAsync(saveCancellationToken);
 
                                 row.ToId = 3;
-                                await host.SaveGraphHostChangesAsync(native => host.SaveChangesAsync(native), save);
+                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
+                                        host.SaveChangesAsync(nativeCancellationToken),
+                                    saveCancellationToken);
                             },
-                            signal);
+                            signalCancellationToken);
                 },
-                async (effects, signal) => output = await DirectEdges(effects)
-                    .ToListAsync(signal),
-                token);
+                async (effects, signalCancellationToken) => output = await DirectEdges(effects)
+                    .ToListAsync(signalCancellationToken),
+                cancellationToken);
 
         var actual = await host
             .Set<NativeEdge>()
             .Select(row => row.ToId)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.NotNull(output);
@@ -339,17 +356,19 @@ public sealed class GraphHostEdgeEffectTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<HostEffectGraph>()
             .InGraph(7L)
@@ -357,7 +376,7 @@ public sealed class GraphHostEdgeEffectTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         var expected = new InvalidOperationException("Injected Host direct-result callback failure.");
@@ -368,13 +387,16 @@ public sealed class GraphHostEdgeEffectTests
             .Mutations()
             .WithDirectChanges()
             .ExecuteAsync(
-                async (writer, signal) =>
+                async (writer, signalCancellationToken) =>
                 {
                     await writer
                         .Node(4L)
                         .AddUsingHostAsync(
-                            async save =>
+                            async saveCancellationToken =>
                             {
+                                // WHY: The awaited mutation or Host-save operation finishes its callback before this
+                                // context is disposed.
+                                // ReSharper disable once AccessToDisposedClosure
                                 host.Add(
                                     new NativeNode
                                     {
@@ -383,6 +405,9 @@ public sealed class GraphHostEdgeEffectTests
                                         Enabled = true,
                                     });
 
+                                // WHY: The awaited mutation or Host-save operation finishes its callback before this
+                                // context is disposed.
+                                // ReSharper disable once AccessToDisposedClosure
                                 host.Add(
                                     new NativeEdge
                                     {
@@ -392,26 +417,33 @@ public sealed class GraphHostEdgeEffectTests
                                         Enabled = true,
                                     });
 
-                                await host.SaveGraphHostChangesAsync(native => host.SaveChangesAsync(native), save);
+                                // WHY: The awaited mutation or Host-save operation finishes its callback before this
+                                // context is disposed.
+                                // ReSharper disable once AccessToDisposedClosure
+                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
+
+                                        // ReSharper disable once AccessToDisposedClosure
+                                        host.SaveChangesAsync(nativeCancellationToken),
+                                    saveCancellationToken);
                             },
-                            signal);
+                            signalCancellationToken);
                 },
-                async (effects, signal) =>
+                async (effects, signalCancellationToken) =>
                 {
                     observed = await DirectEdges(effects)
-                        .LongCountAsync(signal);
+                        .LongCountAsync(signalCancellationToken);
 
                     throw expected;
                 },
-                token));
+                cancellationToken));
 
         var node = await host
             .Set<NativeNode>()
-            .AnyAsync(row => row.Id == 4, token);
+            .AnyAsync(row => row.Id == 4, cancellationToken);
 
         var edges = await host
             .Set<NativeEdge>()
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Same(expected, failure);
@@ -432,7 +464,7 @@ public sealed class GraphHostEdgeEffectTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -453,12 +485,14 @@ public sealed class GraphHostEdgeEffectTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedEdgeAsync(host, token);
-        await host.Database.ExecuteSqlRawAsync("UPDATE `NativeEdges` SET `Payload` = 'UPPER'", token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedEdgeAsync(host, cancellationToken);
+        await host.Database.ExecuteSqlRawAsync("UPDATE `NativeEdges` SET `Payload` = 'UPPER'", cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<HostEffectGraph>()
             .InGraph(7L)
@@ -466,7 +500,7 @@ public sealed class GraphHostEdgeEffectTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         List<GraphDirectEdgeChange<long, long, SimpleEdgeKey<long>>>? output = null;
@@ -476,34 +510,36 @@ public sealed class GraphHostEdgeEffectTests
             .Mutations()
             .WithDirectChanges()
             .ExecuteAsync(
-                async (writer, signal) =>
+                async (writer, signalCancellationToken) =>
                 {
                     await writer
                         .Node(1L)
                         .AddUsingHostAsync(
-                            async save =>
+                            async saveCancellationToken =>
                             {
                                 var row = await host
                                     .Set<NativeEdge>()
-                                    .SingleAsync(save);
+                                    .SingleAsync(saveCancellationToken);
 
                                 host
                                     .Entry(row)
                                     .Property(edge => edge.Payload)
                                     .IsModified = true;
 
-                                await host.SaveGraphHostChangesAsync(native => host.SaveChangesAsync(native), save);
+                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
+                                        host.SaveChangesAsync(nativeCancellationToken),
+                                    saveCancellationToken);
                             },
-                            signal);
+                            signalCancellationToken);
                 },
-                async (effects, signal) => output = await DirectEdges(effects)
-                    .ToListAsync(signal),
-                token);
+                async (effects, signalCancellationToken) => output = await DirectEdges(effects)
+                    .ToListAsync(signalCancellationToken),
+                cancellationToken);
 
         var actual = await host
             .Set<NativeEdge>()
             .Select(row => row.Payload)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.NotNull(output);
@@ -525,18 +561,20 @@ public sealed class GraphHostEdgeEffectTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, adjacency, mapEnabled: true),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedEdgeAsync(host, token);
-        await host.Database.ExecuteSqlRawAsync("UPDATE `NativeEdges` SET `Enabled` = 2", token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedEdgeAsync(host, cancellationToken);
+        await host.Database.ExecuteSqlRawAsync("UPDATE `NativeEdges` SET `Enabled` = 2", cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<HostEffectGraph>()
             .InGraph(7L)
@@ -544,7 +582,7 @@ public sealed class GraphHostEdgeEffectTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         List<GraphDirectEdgeChange<long, long, SimpleEdgeKey<long>>>? changes = null;
@@ -557,29 +595,31 @@ public sealed class GraphHostEdgeEffectTests
                 .Mutations()
                 .WithDirectChanges()
                 .ExecuteAsync(
-                    async (writer, signal) =>
+                    async (writer, signalCancellationToken) =>
                     {
                         await writer
                             .Node(1L)
                             .AddUsingHostAsync(
-                                async save =>
+                                async saveCancellationToken =>
                                 {
                                     var row = await host
                                         .Set<NativeEdge>()
-                                        .SingleAsync(save);
+                                        .SingleAsync(saveCancellationToken);
 
                                     host
                                         .Entry(row)
                                         .Property(edge => edge.Enabled)
                                         .IsModified = true;
 
-                                    await host.SaveGraphHostChangesAsync(native => host.SaveChangesAsync(native), save);
+                                    await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
+                                            host.SaveChangesAsync(nativeCancellationToken),
+                                        saveCancellationToken);
                                 },
-                                signal);
+                                signalCancellationToken);
                     },
-                    async (effects, signal) => changes = await DirectEdges(effects)
-                        .ToListAsync(signal),
-                    token);
+                    async (effects, signalCancellationToken) => changes = await DirectEdges(effects)
+                        .ToListAsync(signalCancellationToken),
+                    cancellationToken);
         }
         catch (GraphQueryException failure) when (failure.Message.Contains(
             "qualified native wire carrier",
@@ -599,7 +639,7 @@ public sealed class GraphHostEdgeEffectTests
             .Database
             .SqlQueryRaw<long>(
                 "SELECT CAST(`Enabled` AS SIGNED) AS `Value` FROM `NativeEdges`")
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.NotNull(changes);
@@ -621,17 +661,19 @@ public sealed class GraphHostEdgeEffectTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, adjacency),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await SeedEdgeAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedEdgeAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<HostEffectGraph>()
             .InGraph(7L)
@@ -639,7 +681,7 @@ public sealed class GraphHostEdgeEffectTests
 
         if (adjacency)
         {
-            await graph.RebuildAsync(token);
+            await graph.RebuildAsync(cancellationToken);
         }
 
         using var observation = database.Probe.Observe();
@@ -648,48 +690,52 @@ public sealed class GraphHostEdgeEffectTests
         await graph
             .Mutations()
             .ExecuteAsync(
-                async (writer, signal) =>
+                async (writer, signalCancellationToken) =>
                 {
                     await writer
                         .Node(1L)
                         .AddUsingHostAsync(
-                            async save =>
+                            async saveCancellationToken =>
                             {
                                 var row = await host
                                     .Set<NativeEdge>()
-                                    .SingleAsync(save);
+                                    .SingleAsync(saveCancellationToken);
 
                                 row.Payload = "ordinary";
-                                await host.SaveGraphHostChangesAsync(native => host.SaveChangesAsync(native), save);
+                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
+                                        host.SaveChangesAsync(nativeCancellationToken),
+                                    saveCancellationToken);
                             },
-                            signal);
+                            signalCancellationToken);
                 },
-                token);
+                cancellationToken);
 
         var ordinary = database.Probe.Commands.Count(command => Regex.IsMatch(command.Sql, @"\bAS `D[0-9]+`"));
         await graph
             .Mutations()
             .WithDirectChanges()
             .ExecuteAsync(
-                async (writer, signal) =>
+                async (writer, signalCancellationToken) =>
                 {
                     await writer
                         .Node(1L)
                         .AddUsingHostAsync(
-                            async save =>
+                            async saveCancellationToken =>
                             {
                                 var row = await host
                                     .Set<NativeEdge>()
-                                    .SingleAsync(save);
+                                    .SingleAsync(saveCancellationToken);
 
                                 row.Payload = "captured";
-                                await host.SaveGraphHostChangesAsync(native => host.SaveChangesAsync(native), save);
+                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
+                                        host.SaveChangesAsync(nativeCancellationToken),
+                                    saveCancellationToken);
                             },
-                            signal);
+                            signalCancellationToken);
                 },
-                (effects, signal) => DirectEdges(effects)
-                    .LongCountAsync(signal),
-                token);
+                (effects, signalCancellationToken) => DirectEdges(effects)
+                    .LongCountAsync(signalCancellationToken),
+                cancellationToken);
 
         var requested = database.Probe.Commands.Count(command => Regex.IsMatch(command.Sql, @"\bAS `D[0-9]+`"));
 
@@ -705,12 +751,12 @@ public sealed class GraphHostEdgeEffectTests
 
     private static async Task SeedEdgeAsync(
         NativeContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await GraphLocalEdgeMutationTests.SeedAsync(host, token);
-        await GraphLocalEdgeMutationTests.SeedOriginalAsync(host, token);
-        await host.Database.ExecuteSqlRawAsync("UPDATE `NativeEdges` SET `Payload` = 'before'", token);
+        await GraphLocalEdgeMutationTests.SeedAsync(host, cancellationToken);
+        await GraphLocalEdgeMutationTests.SeedOriginalAsync(host, cancellationToken);
+        await host.Database.ExecuteSqlRawAsync("UPDATE `NativeEdges` SET `Payload` = 'before'", cancellationToken);
     }
 
     private static void Configure(

@@ -7,7 +7,7 @@ internal static partial class GraphRelationalAdjacencyState
     /// <summary>Withdraws dependents after this same protected store's complete before-definition validation.</summary>
     internal static async ValueTask<Suspension> SuspendPreparedDefinitionAsync(
         GraphRelationalMutationStore store,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (store.Binding.Descriptor.Adjacency is null)
@@ -21,10 +21,10 @@ internal static partial class GraphRelationalAdjacencyState
         }
 
         await store
-            .PrepareDatabaseBeforeImagesAsync(token)
+            .PrepareDatabaseBeforeImagesAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        // WHY: The caller already validated this store before capturing its frozen before images.
+        // WHY: The caller already validated this store before capturing it's frozen before images.
         // No authoritative or adjacency transition intervenes. Repeating that full validation
         // would rescan the same protected population before the Host callback can begin.
         store.Execution.Retain(1);
@@ -33,7 +33,7 @@ internal static partial class GraphRelationalAdjacencyState
         try
         {
             s_suspensions.Add(store, owner);
-            await ClearAllAsync(store, token)
+            await ClearAllAsync(store, cancellationToken)
                 .ConfigureAwait(false);
 
             return owner;
@@ -48,18 +48,19 @@ internal static partial class GraphRelationalAdjacencyState
 
     private static bool Suspended(
         GraphRelationalMutationStore store
-    ) =>
-        s_suspensions.TryGetValue(store, out var suspension) && !suspension.Completed;
+    ) => s_suspensions.TryGetValue(store, out var suspension) && !suspension.Completed;
 
     /// <summary>Distinguishes an ended mapped instance from a fixed graph and a current replacement owner.</summary>
     private static async ValueTask<bool> InstanceRetiredAsync(
         GraphRelationalMutationStore store,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var mapped = false;
         var sources = store.Binding.Descriptor.Sources;
 
+        // WHY: Keep ordered index access to check configured instance populations in their frozen source order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < sources.Count; index++)
         {
             var source = sources[index];
@@ -78,8 +79,12 @@ internal static partial class GraphRelationalAdjacencyState
                     null,
                     null,
                     null,
-                    token,
+                    cancellationToken,
                     maximumRows: 1)
+                // WHY: ReadRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 row.Dispose();
@@ -128,7 +133,7 @@ internal static partial class GraphRelationalAdjacencyState
         /// Repopulates and verifies the same retained generations after the actual Host save finishes.
         /// </summary>
         internal async ValueTask CompleteAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             if (_store is null)
@@ -143,22 +148,22 @@ internal static partial class GraphRelationalAdjacencyState
                 throw Invalid("A derived Host transition can publish completion only once.");
             }
 
-            if (await InstanceRetiredAsync(_store, token)
+            if (await InstanceRetiredAsync(_store, cancellationToken)
                 .ConfigureAwait(false))
             {
                 // WHY: The broad Host plan may retire the instance while per-row maintenance is
                 // suspended. Native final absence, rather than a tracker hint, decides retirement.
-                await RequireRetiredPopulationAsync(_store, token)
+                await RequireRetiredPopulationAsync(_store, cancellationToken)
                     .ConfigureAwait(false);
 
-                await EndAsync(_store, token)
+                await EndAsync(_store, cancellationToken)
                     .ConfigureAwait(false);
             }
             else
             {
                 // WHY: The before phase already withdrew its complete validated relation. Clearing
                 // again here could erase an unexpected Host-side derived write instead of rejecting it.
-                await PopulateRetainedAsync(_store, token)
+                await PopulateRetainedAsync(_store, cancellationToken)
                     .ConfigureAwait(false);
             }
 

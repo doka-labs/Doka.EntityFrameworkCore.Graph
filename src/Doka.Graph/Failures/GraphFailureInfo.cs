@@ -25,12 +25,8 @@ public sealed class GraphFailureInfo
         {
             var failure = cleanupFailures[index];
 
-            if (failure is null)
-            {
-                throw new ArgumentException("A cleanup failure cannot be null.", nameof(cleanupFailures));
-            }
-
-            snapshot[index] = failure;
+            snapshot[index] = failure
+                ?? throw new ArgumentException("A cleanup failure cannot be null.", nameof(cleanupFailures));
         }
 
         Disposition = disposition;

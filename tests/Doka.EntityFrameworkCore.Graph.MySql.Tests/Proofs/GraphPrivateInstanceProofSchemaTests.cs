@@ -47,11 +47,11 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
             var result = new TheoryData<string, string>();
 
-            for (var target = 0; target < targets.Length; target++)
+            foreach (var targetValue in targets)
             {
-                for (var change = 0; change < changes.Length; change++)
+                foreach (var changeValue in changes)
                 {
-                    result.Add(targets[target].Alias, changes[change]);
+                    result.Add(targetValue.Alias, changeValue);
                 }
             }
 
@@ -70,10 +70,10 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
             var result = new TheoryData<string, bool>();
 
-            for (var index = 0; index < targets.Length; index++)
+            foreach (var targetValue in targets)
             {
-                result.Add(targets[index].Alias, false);
-                result.Add(targets[index].Alias, true);
+                result.Add(targetValue.Alias, false);
+                result.Add(targetValue.Alias, true);
             }
 
             return result;
@@ -91,12 +91,12 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
             var result = new TheoryData<string, bool, string>();
 
-            for (var index = 0; index < targets.Length; index++)
+            foreach (var targetValue in targets)
             {
-                result.Add(targets[index].Alias, false, "case");
-                result.Add(targets[index].Alias, true, "case");
-                result.Add(targets[index].Alias, false, "order");
-                result.Add(targets[index].Alias, true, "order");
+                result.Add(targetValue.Alias, false, "case");
+                result.Add(targetValue.Alias, true, "case");
+                result.Add(targetValue.Alias, false, "order");
+                result.Add(targetValue.Alias, true, "order");
             }
 
             return result;
@@ -109,8 +109,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         {
             var cases = new TheoryData<string, string, byte, byte, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "branches", 0, 0, 0);
                 cases.Add(target.Alias, "branches", 1, 0, 0);
                 cases.Add(
@@ -165,8 +170,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         {
             var cases = new TheoryData<string, byte, long, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, 0, 7, 0);
                 cases.Add(
                     target.Alias,
@@ -189,8 +199,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var representation in new[]
                     {
                         "varchar",
@@ -218,8 +233,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         {
             var cases = new TheoryData<string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false, false);
                 cases.Add(target.Alias, true, false);
                 cases.Add(target.Alias, false, true);
@@ -236,8 +256,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var storeType in new[] { "char(36)", "varchar(36)", "binary(16)", "uuid" })
                 {
                     cases.Add(target.Alias, storeType);
@@ -254,8 +279,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -270,8 +300,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -286,8 +321,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         {
             var cases = new TheoryData<string, string, string, string, string, string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(
                     target.Alias,
                     "enum-overlap",
@@ -353,8 +393,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         {
             var cases = new TheoryData<string, bool, string, string, string, string, string, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var noEscapes in new[] { false, true })
                 {
                     cases.Add(
@@ -484,7 +529,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
                         target.Alias,
                         noEscapes,
                         "complete-key-boundary",
-                        "enum('" + wide + "')",
+                        $$"""enum('{{wide}}')""",
                         "enum('b')",
                         wide,
                         "b",
@@ -499,7 +544,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
                             target.Alias,
                             noEscapes,
                             "native-enum-boundary",
-                            "enum('" + nativeMaximum + "')",
+                            $$"""enum('{{nativeMaximum}}')""",
                             "enum('b')",
                             nativeMaximum,
                             "b",
@@ -568,8 +613,10 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             "source-case" => "ALTER TABLE `RangeA` MODIFY `Id` ENUM('a','BB') NOT NULL",
             "source-set-order" => "ALTER TABLE `RangeA` MODIFY `Id` SET('b','a') NOT NULL",
             "private-width" => "ALTER TABLE `RangeProofs` MODIFY `GraphAddress1` VARCHAR(4) NOT NULL",
-            "private-collation" => "ALTER TABLE `RangeProofs` MODIFY `GraphAddress1` VARCHAR(3) "
-                + "CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL",
+            "private-collation" => """
+                ALTER TABLE `RangeProofs` MODIFY `GraphAddress1` VARCHAR(3) CHARACTER
+                SET utf8mb4 COLLATE utf8mb4_bin NOT NULL
+                """,
             _ => throw new ArgumentException("Unknown actual column qualification case.", nameof(change)),
         };
 
@@ -736,8 +783,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         var boundary = new MySqlGraphMutationBoundary();
 
         // Act
-        await InsertRangeAsync(context, 0, left, operationToken: cancellationToken);
-        await InsertRangeAsync(context, 1, "z", operationToken: cancellationToken);
+        await InsertRangeAsync(context, 0, left, operationCancellationToken: cancellationToken);
+        await InsertRangeAsync(context, 1, "z", operationCancellationToken: cancellationToken);
         await using var host = await context.Database.BeginTransactionAsync(cancellationToken);
         await using var scope = await MySqlGraphMutationScope.OpenAsync(
             binding,
@@ -842,8 +889,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         await mode.ExecuteNonQueryAsync(cancellationToken);
         await context.Database.EnsureCreatedAsync(cancellationToken);
-        await InsertRangeAsync(context, 0, "\U0001F600", operationToken: cancellationToken);
-        await InsertRangeAsync(context, 1, "z", operationToken: cancellationToken);
+        await InsertRangeAsync(context, 0, "\U0001F600", operationCancellationToken: cancellationToken);
+        await InsertRangeAsync(context, 1, "z", operationCancellationToken: cancellationToken);
         var binding = GraphBinding.Create(context, typeof(RangeGraph<string>));
         var privateOwner = context
             .Model
@@ -964,13 +1011,11 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         await command.ExecuteNonQueryAsync(cancellationToken);
         await context.Database.EnsureCreatedAsync(cancellationToken);
-        await InsertRangeAsync(context, 0, "z", operationToken: cancellationToken);
-        await InsertRangeAsync(context, 1, "\U0001F600", operationToken: cancellationToken);
-        command.CommandText = "ALTER TABLE `RangeA` MODIFY `Id` "
-            + actualType
-            + " CHARACTER SET utf8mb4 COLLATE "
-            + collation
-            + " NOT NULL";
+        await InsertRangeAsync(context, 0, "z", operationCancellationToken: cancellationToken);
+        await InsertRangeAsync(context, 1, "\U0001F600", operationCancellationToken: cancellationToken);
+        command.CommandText = $$"""
+            ALTER TABLE `RangeA` MODIFY `Id` {{actualType}} CHARACTER SET utf8mb4 COLLATE {{collation}} NOT NULL
+            """;
 
         await command.ExecuteNonQueryAsync(cancellationToken);
         command.CommandText = "INSERT INTO `RangeA` (`Id`) VALUES (@ordinal)";
@@ -978,7 +1023,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         ordinal.ParameterName = "@ordinal";
         ordinal.DbType = DbType.UInt64;
         command.Parameters.Add(ordinal);
-        await PrepareFixtureCommandAsync(command, operationToken: cancellationToken);
+        await PrepareFixtureCommandAsync(command, operationCancellationToken: cancellationToken);
 
         for (var index = 1; index < actualMembers.Length; index++)
         {
@@ -990,7 +1035,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         command.Parameters.Clear();
         command.CommandText = "SELECT `Id` FROM `RangeA` ORDER BY `Id` + 0";
-        await PrepareFixtureCommandAsync(command, operationToken: cancellationToken);
+        await PrepareFixtureCommandAsync(command, operationCancellationToken: cancellationToken);
         var members = new List<string>();
 
         await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
@@ -1007,7 +1052,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         last.DbType = DbType.UInt64;
         last.Value = (ulong)actualMembers.Length;
         command.Parameters.Add(last);
-        await PrepareFixtureCommandAsync(command, operationToken: cancellationToken);
+        await PrepareFixtureCommandAsync(command, operationCancellationToken: cancellationToken);
         await command.ExecuteNonQueryAsync(cancellationToken);
         command.Parameters.Clear();
         var binding = GraphBinding.Create(context, typeof(RangeGraph<string>));
@@ -1147,7 +1192,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         if (prepared)
         {
-            await PrepareFixtureCommandAsync(insert, operationToken: cancellationToken);
+            await PrepareFixtureCommandAsync(insert, operationCancellationToken: cancellationToken);
         }
 
         var actualPrepared = insert is MySqlCommand { IsPrepared: true };
@@ -1271,8 +1316,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
                 .ConnectionString).NoBackslashEscapes;
 
         // Act
-        await InsertRangeAsync(context, 0, left, operationToken: cancellationToken);
-        await InsertRangeAsync(context, 1, right, operationToken: cancellationToken);
+        await InsertRangeAsync(context, 0, left, operationCancellationToken: cancellationToken);
+        await InsertRangeAsync(context, 1, right, operationCancellationToken: cancellationToken);
         var observed = await ObserveFiniteProofAsync(context, cancellationToken);
         _output.WriteLine(
             "Profile={0}; NoBackslashEscapes={1}; Stored=[{2}]; Equality={3}/{4}",
@@ -1292,11 +1337,12 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         Assert.Equal("varchar", observed.DataType);
         Assert.Equal(capacity, observed.Capacity);
         Assert.Equal(
-            profile is "inline-charset"
-                ? "latin1_bin"
-                : profile is "inline-bin"
-                    ? "utf8mb4_bin"
-                    : "utf8mb4_unicode_ci",
+            profile switch
+            {
+                "inline-charset" => "latin1_bin",
+                "inline-bin" => "utf8mb4_bin",
+                _ => "utf8mb4_unicode_ci",
+            },
             observed.Collation);
     }
 
@@ -1335,14 +1381,14 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             INSERT INTO `RangeNodes` (`Id`, `Kind`, `GraphId`) SELECT {1L}, {0}, `Id` FROM `RangeA`
-             """,
+            INSERT INTO `RangeNodes` (`Id`, `Kind`, `GraphId`) SELECT {1L}, {0}, `Id` FROM `RangeA`
+            """,
             cancellationToken);
 
         await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             INSERT INTO `RangeNodes` (`Id`, `Kind`, `GraphId`) SELECT {2L}, {1}, `Id` FROM `RangeB`
-             """,
+            INSERT INTO `RangeNodes` (`Id`, `Kind`, `GraphId`) SELECT {2L}, {1}, `Id` FROM `RangeB`
+            """,
             cancellationToken);
 
         await using var query = context
@@ -1365,9 +1411,11 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         }
 
         await candidateReader.DisposeAsync();
-        query.CommandText = "SELECT (SELECT a.`Id` = b.`Id` FROM `RangeA` a CROSS JOIN `RangeB` b), "
-            + "(SELECT a.`GraphId` = b.`GraphId` FROM `RangeNodes` a CROSS JOIN `RangeNodes` b "
-            + "WHERE a.`Id` = 1 AND b.`Id` = 2)";
+        query.CommandText = """
+        SELECT (SELECT a.`Id` = b.`Id` FROM `RangeA` a CROSS
+        JOIN `RangeB` b), (SELECT a.`GraphId` = b.`GraphId` FROM `RangeNodes` a CROSS JOIN `RangeNodes` b
+        WHERE a.`Id` = 1 AND b.`Id` = 2)
+        """;
 
         await using var comparison = await query.ExecuteReaderAsync(cancellationToken);
         await comparison.ReadAsync(cancellationToken);
@@ -1417,8 +1465,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         await context.Database.OpenConnectionAsync(cancellationToken);
 
         // Act
-        await InsertRangeAsync(context, 0, left, operationToken: cancellationToken);
-        await InsertRangeAsync(context, 1, right, operationToken: cancellationToken);
+        await InsertRangeAsync(context, 0, left, operationCancellationToken: cancellationToken);
+        await InsertRangeAsync(context, 1, right, operationCancellationToken: cancellationToken);
         await using var query = context
             .Database
             .GetDbConnection()
@@ -1438,17 +1486,21 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         }
 
         await valuesReader.DisposeAsync();
-        query.CommandText = "SELECT (SELECT a.`Id` = b.`Id` FROM `RangeA` a CROSS JOIN `RangeB` b), "
-            + "(SELECT a.`GraphAddress1` = b.`GraphAddress1` FROM `RangeProofs` a CROSS JOIN `RangeProofs` b "
-            + "WHERE a.`GraphAddress0` = 0 AND b.`GraphAddress0` = 1)";
+        query.CommandText = """
+        SELECT (SELECT a.`Id` = b.`Id` FROM `RangeA` a CROSS
+        JOIN `RangeB` b), (SELECT a.`GraphAddress1` = b.`GraphAddress1` FROM `RangeProofs` a CROSS
+        JOIN `RangeProofs` b WHERE a.`GraphAddress0` = 0 AND b.`GraphAddress0` = 1)
+        """;
 
         await using var comparison = await query.ExecuteReaderAsync(cancellationToken);
         await comparison.ReadAsync(cancellationToken);
         var sourceEquality = comparison.GetBoolean(0);
         var storedEquality = comparison.GetBoolean(1);
         await comparison.DisposeAsync();
-        query.CommandText = "SELECT DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
-            + "AND TABLE_NAME = 'RangeProofs' AND COLUMN_NAME = 'GraphAddress1'";
+        query.CommandText = """
+        SELECT DATA_TYPE FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'RangeProofs' AND COLUMN_NAME = 'GraphAddress1'
+        """;
 
         var physicalType = await query.ExecuteScalarAsync(cancellationToken);
 
@@ -1494,9 +1546,9 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         var failure = await Record.ExceptionAsync(async () =>
             await context.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO `FamilyProofs` (`GraphAddress0`, `GraphAddress1`, `GraphAddress2`, `PrivateVersion`)
-                 VALUES ({kind}, {flavor}, {7L}, {Guid.Empty})
-                 """,
+                INSERT INTO `FamilyProofs` (`GraphAddress0`, `GraphAddress1`, `GraphAddress2`, `PrivateVersion`)
+                VALUES ({kind}, {flavor}, {7L}, {Guid.Empty})
+                """,
                 TestContext.Current.CancellationToken));
 
         var count = await context
@@ -1546,9 +1598,9 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         var failure = await Record.ExceptionAsync(async () =>
             await context.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO `LocalAProofs` (`GraphAddress0`, `GraphAddress1`, `GraphAddress2`, `PrivateVersion`)
-                 VALUES ({kind}, {0}, {owner}, {Guid.Empty})
-                 """,
+                INSERT INTO `LocalAProofs` (`GraphAddress0`, `GraphAddress1`, `GraphAddress2`, `PrivateVersion`)
+                VALUES ({kind}, {0}, {owner}, {Guid.Empty})
+                """,
                 TestContext.Current.CancellationToken));
 
         var count = await context
@@ -1604,8 +1656,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         // Act
         var changed = await context.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             INSERT INTO `FixedProofs` (`GraphAddress0`, `PrivateVersion`) VALUES ({7L}, {Guid.Empty})
-             """,
+            INSERT INTO `FixedProofs` (`GraphAddress0`, `PrivateVersion`) VALUES ({7L}, {Guid.Empty})
+            """,
             TestContext.Current.CancellationToken);
 
         var address = await context
@@ -1634,10 +1686,11 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         var options = new DbContextOptionsBuilder<NativeContext>();
-        database.ConfigureNativeOptions(options,
+        database.ConfigureNativeOptions(
+            options,
             pooling: false,
             reset: true,
             provider =>
@@ -1650,9 +1703,10 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
                 }
             });
 
-        options.UseQueryTrackingBehavior(tracking
-            ? QueryTrackingBehavior.TrackAll
-            : QueryTrackingBehavior.NoTracking);
+        options.UseQueryTrackingBehavior(
+            tracking
+                ? QueryTrackingBehavior.TrackAll
+                : QueryTrackingBehavior.NoTracking);
 
         await using var context = new NativeContext(options.Options)
         {
@@ -1661,8 +1715,8 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         };
 
         database.TrackContext(context);
-        await context.Database.EnsureCreatedAsync(token);
-        await context.Database.OpenConnectionAsync(token);
+        await context.Database.EnsureCreatedAsync(cancellationToken);
+        await context.Database.OpenConnectionAsync(cancellationToken);
         var value = Convert.FromHexString("00112233445566778899AABBCCDDEEFF");
 
         var proof = context
@@ -1671,14 +1725,14 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             .Single(entity => entity.GetTableName() == "RangeProofs");
 
         // Act
-        await InsertRangeAsync(context, 0, value, operationToken: token);
+        await InsertRangeAsync(context, 0, value, operationCancellationToken: cancellationToken);
         var host = await context
             .Set<RangeA<byte[]>>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var actualProof = await context
             .Set<Dictionary<string, object>>(proof.Name)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         await using var query = context
             .Database
@@ -1686,20 +1740,22 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             .CreateCommand();
 
         query.CommandText = "SELECT `GraphAddress1` FROM `RangeProofs`";
-        await using var reader = await query.ExecuteReaderAsync(token);
-        await reader.ReadAsync(token);
+        await using var reader = await query.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync(cancellationToken);
         var stored = new byte[16];
         var copied = reader.GetBytes(0, 0, stored, 0, stored.Length);
 
         // Assert
-        Assert.Equal(buffered,
+        Assert.Equal(
+            buffered,
             context.Database.CreateExecutionStrategy()
                 .RetriesOnFailure);
 
         Assert.Equal(value, host.Id);
         Assert.Equal(value, Assert.IsType<byte[]>(actualProof["GraphAddress1"]));
         Assert.Equal(Guid.Empty, Assert.IsType<Guid>(actualProof["PrivateVersion"]));
-        Assert.Equal(tracking
+        Assert.Equal(
+            tracking
                 ? 2
                 : 0,
             context
@@ -1749,7 +1805,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         byte[] value = [7, 7, 7, 7, 7, 7, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0];
 
         // Act
-        await InsertRangeAsync(context, 0, value, operationToken: TestContext.Current.CancellationToken);
+        await InsertRangeAsync(context, 0, value, operationCancellationToken: TestContext.Current.CancellationToken);
         var host = await context
             .Set<RangeA<byte[]>>()
             .AsNoTracking()
@@ -1809,8 +1865,12 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         await context.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
 
         // Act
-        await InsertRangeAsync(context, 0, 12345L, operationToken: TestContext.Current.CancellationToken);
-        await InsertRangeAsync(context, 1, long.MaxValue, operationToken: TestContext.Current.CancellationToken);
+        await InsertRangeAsync(context, 0, 12345L, operationCancellationToken: TestContext.Current.CancellationToken);
+        await InsertRangeAsync(context,
+            1,
+            long.MaxValue,
+            operationCancellationToken: TestContext.Current.CancellationToken);
+
         var proof = context
             .Model
             .GetEntityTypes()
@@ -1863,7 +1923,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         var value = Guid.Parse("80cb941b-9ba4-4c8c-b0f2-1eecb6d3d8a7");
 
         // Act
-        await InsertRangeAsync(context, 0, value, operationToken: TestContext.Current.CancellationToken);
+        await InsertRangeAsync(context, 0, value, operationCancellationToken: TestContext.Current.CancellationToken);
         var host = await context
             .Set<RangeA<Guid>>()
             .AsNoTracking()
@@ -2090,8 +2150,16 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         await context.Database.OpenConnectionAsync(TestContext.Current.CancellationToken);
 
         // Act
-        await InsertRangeAsync(context, 0, values[0], operationToken: TestContext.Current.CancellationToken);
-        await InsertRangeAsync(context, 1, values[1], operationToken: TestContext.Current.CancellationToken);
+        await InsertRangeAsync(context,
+            0,
+            values[0],
+            operationCancellationToken: TestContext.Current.CancellationToken);
+
+        await InsertRangeAsync(context,
+            1,
+            values[1],
+            operationCancellationToken: TestContext.Current.CancellationToken);
+
         await using var query = context
             .Database
             .GetDbConnection()
@@ -2116,20 +2184,24 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         // WHY: UNION coerces fixed widths and BIT result metadata before the test can observe
         // either actual source domain. Separate physical reads provide an unmodified oracle.
         query.CommandText = "SELECT `Id` FROM `RangeA`";
-        var firstSource = await ReadSourceAsync(operationToken: TestContext.Current.CancellationToken);
+        var firstSource = await ReadSourceAsync(operationCancellationToken: TestContext.Current.CancellationToken);
         query.CommandText = "SELECT `Id` FROM `RangeB`";
-        var secondSource = await ReadSourceAsync(operationToken: TestContext.Current.CancellationToken);
-        query.CommandText = "SELECT (SELECT a.`Id` = b.`Id` FROM `RangeA` a CROSS JOIN `RangeB` b), "
-            + "(SELECT a.`GraphAddress1` = b.`GraphAddress1` FROM `RangeProofs` a CROSS JOIN `RangeProofs` b "
-            + "WHERE a.`GraphAddress0` = 0 AND b.`GraphAddress0` = 1)";
+        var secondSource = await ReadSourceAsync(operationCancellationToken: TestContext.Current.CancellationToken);
+        query.CommandText = """
+        SELECT (SELECT a.`Id` = b.`Id` FROM `RangeA` a CROSS
+        JOIN `RangeB` b), (SELECT a.`GraphAddress1` = b.`GraphAddress1` FROM `RangeProofs` a CROSS
+        JOIN `RangeProofs` b WHERE a.`GraphAddress0` = 0 AND b.`GraphAddress0` = 1)
+        """;
 
         await using var equalityReader = await query.ExecuteReaderAsync(TestContext.Current.CancellationToken);
         await equalityReader.ReadAsync(TestContext.Current.CancellationToken);
         var sourceEquality = equalityReader.GetBoolean(0);
         var proofEquality = equalityReader.GetBoolean(1);
         await equalityReader.DisposeAsync();
-        query.CommandText = "SELECT DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
-            + "AND TABLE_NAME = 'RangeProofs' AND COLUMN_NAME = 'GraphAddress1'";
+        query.CommandText = """
+        SELECT DATA_TYPE FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'RangeProofs' AND COLUMN_NAME = 'GraphAddress1'
+        """;
 
         var physicalType = await query.ExecuteScalarAsync(TestContext.Current.CancellationToken);
 
@@ -2142,7 +2214,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         Assert.False(sourceEquality);
         Assert.Equal(sourceEquality, proofEquality);
         var ddl = string.Join("\n", database.SchemaCommands.Select(command => command.Sql));
-        Assert.Contains("`GraphAddress1` " + joined, ddl, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains($$"""`GraphAddress1` {{joined}}""", ddl, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(
             representation switch
             {
@@ -2157,11 +2229,13 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         return;
 
         async Task<object> ReadSourceAsync(
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
-            await using var sourceReader = await query.ExecuteReaderAsync(operationToken);
-            await sourceReader.ReadAsync(operationToken);
+            // WHY: Every local source read is awaited before the captured command leaves its using scope.
+            // ReSharper disable once AccessToDisposedClosure
+            await using var sourceReader = await query.ExecuteReaderAsync(operationCancellationToken);
+            await sourceReader.ReadAsync(operationCancellationToken);
 
             return ReadNativeValue(sourceReader, modelType);
         }
@@ -2209,12 +2283,19 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         await query.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
 
         // Act
-        await InsertRangeAsync(context, 0, "shared ", operationToken: TestContext.Current.CancellationToken);
-        await InsertRangeAsync(context, 1, "shared", operationToken: TestContext.Current.CancellationToken);
-        query.CommandText = "SELECT (SELECT a.`Id` = b.`Id` FROM `RangeA` a CROSS JOIN `RangeB` b), "
-            + "(SELECT a.`GraphAddress1` = b.`GraphAddress1` FROM `RangeProofs` a CROSS JOIN `RangeProofs` b "
-            + "WHERE a.`GraphAddress0` = 0 AND b.`GraphAddress0` = 1), "
-            + "(SELECT CHAR_LENGTH(`Id`) FROM `RangeA`), (SELECT CHAR_LENGTH(`Id`) FROM `RangeB`)";
+        await InsertRangeAsync(context,
+            0,
+            "shared ",
+            operationCancellationToken: TestContext.Current.CancellationToken);
+
+        await InsertRangeAsync(context, 1, "shared", operationCancellationToken: TestContext.Current.CancellationToken);
+        query.CommandText = """
+        SELECT (SELECT a.`Id` = b.`Id` FROM `RangeA` a CROSS
+        JOIN `RangeB` b), (SELECT a.`GraphAddress1` = b.`GraphAddress1` FROM `RangeProofs` a CROSS
+        JOIN `RangeProofs` b
+        WHERE a.`GraphAddress0` = 0 AND b.`GraphAddress0` = 1), (SELECT CHAR_LENGTH(`Id`)
+        FROM `RangeA`), (SELECT CHAR_LENGTH(`Id`) FROM `RangeB`)
+        """;
 
         await using var reader = await query.ExecuteReaderAsync(TestContext.Current.CancellationToken);
         await reader.ReadAsync(TestContext.Current.CancellationToken);
@@ -2242,7 +2323,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         NativeContext context,
         byte kind,
         object value,
-        CancellationToken operationToken
+        CancellationToken operationCancellationToken
     )
     {
         await using var command = context
@@ -2255,10 +2336,10 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             ? "RangeA"
             : "RangeB";
 
-        command.CommandText = "INSERT INTO `RangeProofs` (`GraphAddress0`, `GraphAddress1`, `PrivateVersion`) "
-            + "SELECT @kind, `Id`, @version FROM `"
-            + source
-            + "`";
+        command.CommandText = $$"""
+            INSERT INTO `RangeProofs` (`GraphAddress0`, `GraphAddress1`, `PrivateVersion`) SELECT @kind, `Id`,
+            @version FROM `{{source}}`
+            """;
 
         Add("@kind", kind);
         var mapping = context
@@ -2276,12 +2357,12 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         Add("@version", version.Converter?.ConvertToProvider(Guid.Empty) ?? Guid.Empty, version.DbType);
         var proofSql = command.CommandText;
-        command.CommandText = "INSERT INTO `" + source + "` (`Id`) VALUES (@value)";
-        await PrepareFixtureCommandAsync(command, operationToken: operationToken);
-        await command.ExecuteNonQueryAsync(operationToken);
+        command.CommandText = $$"""INSERT INTO `{{source}}` (`Id`) VALUES (@value)""";
+        await PrepareFixtureCommandAsync(command, operationCancellationToken: operationCancellationToken);
+        await command.ExecuteNonQueryAsync(operationCancellationToken);
         command.CommandText = proofSql;
-        await PrepareFixtureCommandAsync(command, operationToken: operationToken);
-        await command.ExecuteNonQueryAsync(operationToken);
+        await PrepareFixtureCommandAsync(command, operationCancellationToken: operationCancellationToken);
+        await command.ExecuteNonQueryAsync(operationCancellationToken);
 
         return;
 
@@ -2306,12 +2387,12 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     private static async Task PrepareFixtureCommandAsync(
         DbCommand command,
-        CancellationToken operationToken
+        CancellationToken operationCancellationToken
     )
     {
         // WHY: This fixture checks stored representation, not the connector's text-literal
         // serializer. Binary protocol keeps Guid bytes intact under NO_BACKSLASH_ESCAPES.
-        await command.PrepareAsync(operationToken);
+        await command.PrepareAsync(operationCancellationToken);
 
         if (command is not MySqlCommand { IsPrepared: true })
         {
@@ -2350,18 +2431,21 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         }
 
         await valuesReader.DisposeAsync();
-        query.CommandText = "SELECT (SELECT a.`Id` = b.`Id` FROM `RangeA` a CROSS JOIN `RangeB` b), "
-            + "(SELECT a.`GraphAddress1` = b.`GraphAddress1` FROM `RangeProofs` a CROSS JOIN `RangeProofs` b "
-            + "WHERE a.`GraphAddress0` = 0 AND b.`GraphAddress0` = 1)";
+        query.CommandText = """
+        SELECT (SELECT a.`Id` = b.`Id` FROM `RangeA` a CROSS
+        JOIN `RangeB` b), (SELECT a.`GraphAddress1` = b.`GraphAddress1` FROM `RangeProofs` a CROSS
+        JOIN `RangeProofs` b WHERE a.`GraphAddress0` = 0 AND b.`GraphAddress0` = 1)
+        """;
 
         await using var comparison = await query.ExecuteReaderAsync(cancellationToken);
         await comparison.ReadAsync(cancellationToken);
         var sourceEquality = comparison.GetBoolean(0);
         var storedEquality = comparison.GetBoolean(1);
         await comparison.DisposeAsync();
-        query.CommandText = "SELECT DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, COLLATION_NAME "
-            + "FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
-            + "AND TABLE_NAME = 'RangeProofs' AND COLUMN_NAME = 'GraphAddress1'";
+        query.CommandText = """
+        SELECT DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, COLLATION_NAME FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'RangeProofs' AND COLUMN_NAME = 'GraphAddress1'
+        """;
 
         await using var column = await query.ExecuteReaderAsync(cancellationToken);
 

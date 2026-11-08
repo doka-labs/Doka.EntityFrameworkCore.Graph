@@ -24,8 +24,7 @@ internal sealed class GraphRelationalSetReadOwner
     public void Validate(
         GraphExecutionScope execution,
         CancellationToken cancellationToken
-    ) =>
-        _session?.Validate(execution, cancellationToken);
+    ) => _session?.Validate(execution, cancellationToken);
 
     internal void RegisterRoots(
         IReadOnlySet<Expression> roots

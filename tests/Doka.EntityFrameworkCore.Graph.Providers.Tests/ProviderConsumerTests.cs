@@ -35,13 +35,13 @@ public sealed class ProviderConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<ScimGraphContext>(options => new ScimGraphContext(options));
-        await SeedScimAsync(database, host, token);
+        await SeedScimAsync(database, host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var service = new ScimMembershipService(host);
         var operation = Guid.NewGuid();
@@ -54,22 +54,22 @@ public sealed class ProviderConsumerTests
             true,
             operation,
             beforeSave: null,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var direct = await service
             .DirectGroups(s_directoryId, s_user)
             .OrderBy(group => group.Value)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var transitive = await service
             .TransitiveGroups(s_directoryId, s_user)
             .OrderBy(group => group.Value)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var journal = await host
             .Journal
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var revisions = await host
             .Resources
@@ -77,7 +77,7 @@ public sealed class ProviderConsumerTests
             .ToDictionaryAsync(
                 row => row.Id,
                 row => row.Revision,
-                token);
+                cancellationToken);
 
         // Assert
         Assert.True(receipt.HasDirectChanges);
@@ -105,13 +105,13 @@ public sealed class ProviderConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<ScimGraphContext>(options => new ScimGraphContext(options));
-        await SeedScimAsync(database, host, token);
+        await SeedScimAsync(database, host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var service = new ScimMembershipService(host);
         var failure = new InvalidOperationException("The consumer rejected its saved publication.");
@@ -123,31 +123,37 @@ public sealed class ProviderConsumerTests
             "B",
             true,
             Guid.NewGuid(),
-            async cancellation =>
+            async callbackCancellationToken =>
             {
-                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellation);
+                // WHY: ChangeAsync awaits this save hook and the mutation group before the captured Host is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                await host.SaveGraphHostChangesAsync(
+
+                    // ReSharper disable once AccessToDisposedClosure
+                    host.SaveChangesAsync,
+                    callbackCancellationToken);
 
                 throw failure;
             },
-            token));
+            cancellationToken));
 
         host.ChangeTracker.Clear();
         var direct = await service
             .DirectGroups(s_directoryId, s_user)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var transitive = await service
             .TransitiveGroups(s_directoryId, s_user)
             .OrderBy(group => group.Value)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var journalCount = await host.Journal.LongCountAsync(token);
+        var journalCount = await host.Journal.LongCountAsync(cancellationToken);
         var revisions = await host
             .Resources
             .Select(row => row.Revision)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var originals = await host.Memberships.LongCountAsync(token);
+        var originals = await host.Memberships.LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Same(failure, observed);
@@ -172,15 +178,17 @@ public sealed class ProviderConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<RoutingGraphContext>(options => new RoutingGraphContext(options));
-        await SeedRoutingAsync(database, host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await SeedRoutingAsync(database, host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var service = new RoutingService(host);
 
         // Act
-        var cheapest = await service.CheapestAsync(1, 4, s_epoch, token);
+        var cheapest = await service.CheapestAsync(1, 4, s_epoch, cancellationToken);
         var earliest = await service.EarliestAsync(
             1,
             4,
@@ -189,7 +197,7 @@ public sealed class ProviderConsumerTests
             s_epoch.AddMinutes(1),
             null,
             null,
-            token);
+            cancellationToken);
 
         // Assert
         Assert.Equal(0.3m, cheapest.Path!.Cost);
@@ -210,20 +218,23 @@ public sealed class ProviderConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<RoutingGraphContext>(options => new RoutingGraphContext(options));
-        await SeedRoutingAsync(database, host, token);
+        await SeedRoutingAsync(database, host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var service = new RoutingService(host);
 
         // Act
-        var fare = await service.SetFareAsync(13, 0.2m, token);
-        var closure = await service.CloseAsync(11, GraphWindowSet.Create([new GraphTimeWindow(null, null)]), token);
-        var cheapest = await service.CheapestAsync(1, 4, s_epoch, token);
+        var fare = await service.SetFareAsync(13, 0.2m, cancellationToken);
+        var closure = await service.CloseAsync(11,
+            GraphWindowSet.Create([new GraphTimeWindow(null, null)]),
+            cancellationToken);
+
+        var cheapest = await service.CheapestAsync(1, 4, s_epoch, cancellationToken);
         var earliest = await service.EarliestAsync(
             1,
             4,
@@ -232,14 +243,14 @@ public sealed class ProviderConsumerTests
             s_epoch.AddMinutes(1),
             null,
             null,
-            token);
+            cancellationToken);
 
         var original = await host
             .Links
             .AsNoTracking()
-            .SingleAsync(link => link.Id == 11, token);
+            .SingleAsync(link => link.Id == 11, cancellationToken);
 
-        var windows = await host.LinkWindows.CountAsync(window => window.LinkId == 11, token);
+        var windows = await host.LinkWindows.CountAsync(window => window.LinkId == 11, cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, fare.Outcome);
@@ -265,18 +276,18 @@ public sealed class ProviderConsumerTests
     private static async Task SeedScimAsync(
         ProviderDatabase database,
         ScimGraphContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await host.Database.EnsureCreatedAsync(token);
-        await host.Database.OpenConnectionAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await host.Database.OpenConnectionAsync(cancellationToken);
 
         // WHY: Bootstrap is an explicit pre-proof import, matching the existing SCIM consumer seed.
         // Maintenance subsequently establishes proof and adjacency authority over these actual rows.
         await InsertAsync(
             host,
             "Directories",
-            token,
+            cancellationToken,
             ("Id", s_directoryId.ToString("D")),
             ("Tenant", "tenant"),
             ("Source", "source"),
@@ -292,7 +303,7 @@ public sealed class ProviderConsumerTests
             await InsertAsync(
                 host,
                 "Resources",
-                token,
+                cancellationToken,
                 ("DirectoryId", s_directoryId.ToString("D")),
                 ("Kind", key.Kind),
                 ("Id", key.Id),
@@ -303,7 +314,7 @@ public sealed class ProviderConsumerTests
         await InsertAsync(
             host,
             "Memberships",
-            token,
+            cancellationToken,
             ("DirectoryId", s_directoryId.ToString("D")),
             ("SubjectKind", s_user.Kind),
             ("SubjectId", s_user.Id),
@@ -312,7 +323,7 @@ public sealed class ProviderConsumerTests
         await InsertAsync(
             host,
             "Memberships",
-            token,
+            cancellationToken,
             ("DirectoryId", s_directoryId.ToString("D")),
             ("SubjectKind", ScimResourceKinds.Group),
             ("SubjectId", "A"),
@@ -320,22 +331,22 @@ public sealed class ProviderConsumerTests
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var maintenance = host
             .Graph<ScimMembershipGraph>()
             .InGraph(s_directoryId)
             .Maintenance();
 
-        await maintenance.InitializePrivateProofsAsync(token);
-        await maintenance.RebuildAsync(token);
-        await transaction.CommitAsync(token);
+        await maintenance.InitializePrivateProofsAsync(cancellationToken);
+        await maintenance.RebuildAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private static async Task InsertAsync(
         DbContext host,
         string table,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         params (string Column, object Value)[] values
     )
     {
@@ -345,13 +356,14 @@ public sealed class ProviderConsumerTests
             .GetDbConnection()
             .CreateCommand();
 
-        command.CommandText = "INSERT INTO "
-            + sql.DelimitIdentifier(table)
-            + " ("
-            + string.Join(",", values.Select(value => sql.DelimitIdentifier(value.Column)))
-            + ") VALUES ("
-            + string.Join(",", values.Select((_, index) => "@p" + index.ToString(CultureInfo.InvariantCulture)))
-            + ")";
+        command.CommandText = $$"""
+            INSERT INTO {{sql.DelimitIdentifier(table)}} ({{
+                string.Join(",", values.Select(value => sql.DelimitIdentifier(value.Column)))
+            }})
+            VALUES ({{
+                string.Join(",", values.Select((_, index) => "@p" + index.ToString(CultureInfo.InvariantCulture)))
+            }})
+            """;
 
         for (var index = 0; index < values.Length; index++)
         {
@@ -361,19 +373,19 @@ public sealed class ProviderConsumerTests
             command.Parameters.Add(parameter);
         }
 
-        await command.ExecuteNonQueryAsync(token);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static async Task SeedRoutingAsync(
         ProviderDatabase database,
         RoutingGraphContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var maintenance = host
             .Graph<RoutingGraph>()
@@ -381,8 +393,8 @@ public sealed class ProviderConsumerTests
             .Structural()
             .Maintenance();
 
-        await maintenance.RebuildAsync(token);
-        await maintenance.InitializePrivateProofsAsync(token);
+        await maintenance.RebuildAsync(cancellationToken);
+        await maintenance.InitializePrivateProofsAsync(cancellationToken);
         var links = new[] { Link(11, 1, 2, 0.1m, 10), Link(12, 2, 4, 0.2m, 10), Link(13, 1, 4, 1m, 30) };
         host.Stops.AddRange(
             new RoutingStop
@@ -418,8 +430,8 @@ public sealed class ProviderConsumerTests
                 ElapsedTicks = 1,
             }));
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
-        await transaction.CommitAsync(token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         host.ChangeTracker.Clear();
     }
 

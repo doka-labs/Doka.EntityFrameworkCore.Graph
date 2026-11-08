@@ -83,7 +83,7 @@ internal static class CalendarWindowComposer
 
         if (pairing is GraphBoundaryPairing.Outer)
         {
-            result.Add(starts[0], ends[ends.Count - 1], generatedPolicy);
+            result.Add(starts[0], ends[^1], generatedPolicy);
 
             return;
         }

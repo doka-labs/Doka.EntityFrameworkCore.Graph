@@ -113,6 +113,9 @@ internal static class GraphServiceCollectionExtensions
         Type implementationType
     )
     {
+        // WHY: Inspect the ordered service descriptors by index before TryAdd can retain a conflicting registration.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < services.Count; index++)
         {
             var descriptor = services[index];
@@ -139,6 +142,8 @@ internal static class GraphServiceCollectionExtensions
     {
         // WHY: This read-only pass uses IServiceCollection's existing ordered index access.
         // ReSharper disable once ForCanBeConvertedToForeach
+        // WHY: Inspect service descriptors by index and reject the first conflicting scoped registration.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < services.Count; index++)
         {
             var descriptor = services[index];

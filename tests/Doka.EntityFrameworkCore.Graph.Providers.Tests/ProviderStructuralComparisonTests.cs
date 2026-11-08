@@ -24,8 +24,15 @@ public sealed partial class ProviderStructuralComparisonTests
         {
             var cases = new TheoryData<string, bool, string>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 foreach (var installed in new[] { false, true })
                 {
                     foreach (var strategy in new[] { "discovery", "bidirectional", "prefetch" })
@@ -60,10 +67,10 @@ public sealed partial class ProviderStructuralComparisonTests
         where TContext : PairContext
     {
         // Arrange
-        var token = cancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var localCancellationToken = cancellationToken;
+        await using var database = await _fixture.CreateAsync(target, localCancellationToken, initializeSchema: false);
         var cleanup = new PairProbe(database.Target, installed);
-        await using var native = await ProviderNativeCommandProbe.OpenAsync(database, token);
+        await using var native = await ProviderNativeCommandProbe.OpenAsync(database, localCancellationToken);
         var commands = new CandidateCommands();
         await using var host = database.CreateContext<TContext>(
             options =>
@@ -79,7 +86,7 @@ public sealed partial class ProviderStructuralComparisonTests
             },
             sharedConnection: native.Connection);
 
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(localCancellationToken);
         host.Add(new PairInstance { Id = 1 });
 
         for (var index = 0; index < PairContext.Keys.Length; index++)
@@ -101,9 +108,11 @@ public sealed partial class ProviderStructuralComparisonTests
             Edge(15, "gamma", "delta"),
             Edge(16, "delta", "alpha"));
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, localCancellationToken);
         host.ChangeTracker.Clear();
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, localCancellationToken);
+
         var graph = host
             .Graph<PairGraph>()
             .InGraph(1L)
@@ -124,14 +133,14 @@ public sealed partial class ProviderStructuralComparisonTests
 
         // Act
         var referenceNativeStart = native.Capture();
-        var first = await reference.CanReachAsync("alpha", "delta", token);
+        var first = await reference.CanReachAsync("alpha", "delta", localCancellationToken);
         var referenceNative = native
             .Capture()
             .Since(referenceNativeStart);
 
         var referenceCommands = commands.Drain();
         var candidateNativeStart = native.Capture();
-        var second = await candidate.CanReachAsync("alpha", "delta", token);
+        var second = await candidate.CanReachAsync("alpha", "delta", localCancellationToken);
         var candidateNative = native
             .Capture()
             .Since(candidateNativeStart);
@@ -140,17 +149,17 @@ public sealed partial class ProviderStructuralComparisonTests
         var path = await graph
             .WithQueryOptions(Options(algorithms with { StructuralObservations = null }))
             .PathsBetween("alpha", "delta")
-            .ShortestAsync(token);
+            .ShortestAsync(localCancellationToken);
 
         var absent = await graph
             .WithQueryOptions(Options(algorithms with { StructuralObservations = null }))
-            .CanReachAsync("alpha", "omega", token);
+            .CanReachAsync("alpha", "omega", localCancellationToken);
 
         commands.Enabled = false;
         var residue = await cleanup.CountRemainingAsync(
             host.Database.GetDbConnection(),
             transaction.GetDbTransaction(),
-            token);
+            localCancellationToken);
 
         var referenceSnapshot = referenceCounters.Capture();
         var candidateSnapshot = candidateCounters.Capture();
@@ -265,14 +274,13 @@ public sealed partial class ProviderStructuralComparisonTests
         long id,
         string source,
         string target
-    ) =>
-        new()
-        {
-            Graph = 1,
-            Id = id,
-            From = source,
-            To = target,
-        };
+    ) => new()
+    {
+        Graph = 1,
+        Id = id,
+        From = source,
+        To = target,
+    };
 
     internal sealed record Command(
         string Sql,

@@ -18,11 +18,11 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
     ) : base(request, captureCorrelation) { }
 
     internal string Columns => _columns ?? throw Invalid("Prepare the actual typed input domains before staging.");
-    internal string Names => string.Join(", ", Fields.Select(column => "`" + column.Name + "`"));
+    internal string Names => string.Join(", ", Fields.Select(column => $$"""`{{column.Name}}`"""));
 
     internal async ValueTask PrepareDomainsAsync(
         MySqlGraphWriteProtection protection,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sourceFields = Fields
@@ -39,7 +39,7 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
             _domains.Add(
                 group.Key,
                 await protection
-                    .BulkColumnsAsync(group.Key, properties, token)
+                    .BulkColumnsAsync(group.Key, properties, cancellationToken)
                     .ConfigureAwait(false));
         }
 
@@ -53,13 +53,13 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
         for (var index = 0; index < Fields.Count; index++)
         {
             var column = Fields[index];
-            var native = column.Source is { } source && column.Property is { } property
+            var native = column is { Source: { } source, Property: { } property }
                 ? _domains[source]
                     .RequireSource(protection.Frame, protection.Descriptor, source, property)
                 : null;
 
             var type = native is not null
-                ? MySqlGraphNativeColumnFacts.BulkType(native, protection.Frame, token)
+                ? MySqlGraphNativeColumnFacts.BulkType(native, protection.Frame, cancellationToken)
                 : column.Mapping.StoreType;
 
             if (native is null
@@ -70,7 +70,7 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
             }
 
             types[index] = type;
-            columns.Add("`" + column.Name + "` " + type + " NULL DEFAULT NULL");
+            columns.Add($$"""`{{column.Name}}` {{type}} NULL DEFAULT NULL""");
         }
 
         _columnTypes = types;
@@ -93,7 +93,7 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
                 ? types[representative]
                 : layout.StoreTypes[physical];
 
-            columns[physical + 1] = PhysicalColumn(physical) + " " + type + " NULL DEFAULT NULL";
+            columns[physical + 1] = $$"""{{PhysicalColumn(physical)}} {{type}} NULL DEFAULT NULL""";
         }
 
         return string.Join(", ", columns);
@@ -102,12 +102,14 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
     /// <summary>Names a finite original SQL ordinal independently of source aliases and logical duplicates.</summary>
     internal static string PhysicalColumn(
         int ordinal
-    ) => "`p" + ordinal.ToString(CultureInfo.InvariantCulture) + "`";
+    ) => $$"""`p{{ordinal.ToString(CultureInfo.InvariantCulture)}}`""";
 
     internal void ReleaseDomains()
     {
         Exception? failure = null;
 
+        // WHY: Release _domains.Values entries in traversal order and merge each cleanup failure before advancing.
+        // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
         foreach (var domain in _domains.Values)
         {
             failure = GraphReadCleanup.Capture(domain, failure);
@@ -151,6 +153,5 @@ internal sealed class MySqlGraphBulkInputLayout<TGraphKey, TNodeKey, TEdgeKey, T
 
     private static GraphQueryException Invalid(
         string message
-    ) =>
-        new(GraphQueryFailureReason.UnsupportedCombination, message);
+    ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 }

@@ -70,9 +70,9 @@ internal static class MySqlGraphCheckGrammar
 
             _disposed = true;
 
-            for (var index = 0; index < _expected.Length; index++)
+            foreach (var expected in _expected)
             {
-                _expected[index]
+                expected
                     ?.Dispose();
             }
         }
@@ -170,13 +170,17 @@ internal static class MySqlGraphCheckGrammar
                 var value = sql[position];
                 retain(2);
                 var quoted = value is '\'' or '`' or '"';
-                var boundary = result.Count > 0
-                    && result[^1].Kind == 'w'
-                    && (quoted || (value == '(' && Keyword(result[^1].Text) is null))
-                        ? position == before
-                            ? (byte)1
-                            : (byte)2
-                        : (byte)0;
+                var boundary = true switch
+                {
+                    _ when result.Count > 0
+                        && result[^1].Kind == 'w'
+                        && (quoted || (value == '(' && Keyword(result[^1].Text) is null)) => true switch
+                        {
+                            _ when position == before => (byte)1,
+                            _ => (byte)2,
+                        },
+                    _ => (byte)0,
+                };
 
                 if (quoted)
                 {
@@ -237,8 +241,7 @@ internal static class MySqlGraphCheckGrammar
                     {
                         result.Add(new Token('s', CatalogQuoted(sql, ref position, execution, cancellationToken), 0));
                     }
-                    else if (word.Length == 1
-                        && word[0] is 'x' or 'X' or 'b' or 'B' or 'n' or 'N'
+                    else if (word is ['x' or 'X' or 'b' or 'B' or 'n' or 'N']
                         && position < sql.Length
                         && sql[position] == '\'')
                     {
@@ -418,6 +421,9 @@ internal static class MySqlGraphCheckGrammar
 
             var name = tokens[index - 2].Text;
 
+            // WHY: Keep the ASCII column match and native integer-type check together before canonicalizing a CHECK
+            // token.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var pair in columns)
             {
                 if (AsciiEquals(pair.Key, name)
@@ -442,6 +448,8 @@ internal static class MySqlGraphCheckGrammar
             string value
         )
         {
+            // WHY: Return the first ASCII keyword match from the closed grammar vocabulary.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var keyword in s_keywords)
             {
                 if (AsciiEquals(keyword, value))
@@ -615,8 +623,7 @@ internal static class MySqlGraphCheckGrammar
 
         private static bool WordCharacter(
             char value
-        ) =>
-            char.IsAsciiLetterOrDigit(value) || value == '_' || value > 127;
+        ) => char.IsAsciiLetterOrDigit(value) || value == '_' || value > 127;
 
         /// <summary>Retains one lexical representation and lazily caches its generated-algebra form.</summary>
         internal sealed class Prepared : IDisposable
@@ -865,11 +872,12 @@ internal static class MySqlGraphCheckGrammar
                     continue;
                 }
 
-                var next = Word("AND")
-                    ? '&'
-                    : Word("OR")
-                        ? '|'
-                        : throw Unknown();
+                var next = true switch
+                {
+                    _ when Word("AND") => '&',
+                    _ when Word("OR") => '|',
+                    _ => throw Unknown(),
+                };
 
                 while (_operators.TryPeek(out var prior)
                     && prior != '('
@@ -913,6 +921,9 @@ internal static class MySqlGraphCheckGrammar
                 {
                     pending.Push((current.Value, true));
 
+                    // WHY: Push child nodes in their current order so the existing stack traversal completes before
+                    // canonical sorting.
+                    // ReSharper disable once ForCanBeConvertedToForeach
                     for (var index = 0; index < children.Count; index++)
                     {
                         pending.Push((children[index], false));
@@ -936,11 +947,12 @@ internal static class MySqlGraphCheckGrammar
         private Node Atom()
         {
             Space();
-            var column = Peek('`')
-                ? Quoted('`', false)
-                : _ansiQuotes && Peek('"')
-                    ? Quoted('"', false)
-                    : throw Unknown();
+            var column = true switch
+            {
+                _ when Peek('`') => Quoted('`', false),
+                _ when _ansiQuotes && Peek('"') => Quoted('"', false),
+                _ => throw Unknown(),
+            };
 
             string predicate;
 
@@ -1166,11 +1178,12 @@ internal static class MySqlGraphCheckGrammar
             var number = _sql[first.._position]
                 .Replace(" ", string.Empty, StringComparison.Ordinal);
 
-            return (approximate
-                    ? "real:"
-                    : number.Contains('.')
-                        ? "decimal:"
-                        : "integer:")
+            return (approximate switch
+                {
+                    true => "real:",
+                    _ when number.Contains('.') => "decimal:",
+                    _ => "integer:",
+                })
                 + number.ToUpperInvariant();
         }
 

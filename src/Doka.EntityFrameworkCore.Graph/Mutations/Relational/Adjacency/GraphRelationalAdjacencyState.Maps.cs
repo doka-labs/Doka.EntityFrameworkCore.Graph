@@ -7,17 +7,17 @@ internal static partial class GraphRelationalAdjacencyState
         ulong generation,
         GraphRelationalMutationRow node,
         bool allowAllocation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await GraphRelationalMutationRows
-            .CaptureKeysAsync(store, node, token)
+            .CaptureKeysAsync(store, node, cancellationToken)
             .ConfigureAwait(false);
 
         var table = Table(store, GraphAdjacencyTableRole.CompactNode);
         var key = node.Source.Key!;
         var canonical = await store
-            .ReadKeyAsync(node, key, token)
+            .ReadKeyAsync(node, key, cancellationToken)
             .ConfigureAwait(false);
 
         var identity = Scope(store, table, generation);
@@ -32,7 +32,7 @@ internal static partial class GraphRelationalAdjacencyState
                 values,
                 "Node",
                 allowAllocation,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -41,7 +41,7 @@ internal static partial class GraphRelationalAdjacencyState
         ulong generation,
         GraphRelationalMutationRow original,
         bool allowAllocation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var table = Table(store, GraphAdjacencyTableRole.CompactOriginal);
@@ -55,7 +55,7 @@ internal static partial class GraphRelationalAdjacencyState
                 values,
                 "Original",
                 allowAllocation,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -63,7 +63,7 @@ internal static partial class GraphRelationalAdjacencyState
         GraphRelationalMutationStore store,
         ulong generation,
         GraphRelationalMutationRow original,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var table = Table(store, GraphAdjacencyTableRole.CompactOriginal);
@@ -71,7 +71,7 @@ internal static partial class GraphRelationalAdjacencyState
                 store,
                 table,
                 OriginalValues(store, table, generation, original, null),
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         return found is null
@@ -86,17 +86,17 @@ internal static partial class GraphRelationalAdjacencyState
         IReadOnlyDictionary<IProperty, object?> values,
         string generated,
         bool allowAllocation,
-        CancellationToken token
+        CancellationToken cancellationToken
     ) => GraphAdjacencyMaintenance.ResolveCompactAsync(
         new RelationalCompactRows(store, table, identity, values, generated),
         allowAllocation,
-        token);
+        cancellationToken);
 
     private static async ValueTask RemoveNodeAsync(
         GraphRelationalMutationStore store,
         ulong generation,
         GraphRelationalMutationRow node,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var table = Table(store, GraphAdjacencyTableRole.CompactNode);
@@ -104,12 +104,12 @@ internal static partial class GraphRelationalAdjacencyState
         var canonical = node.TryGetKey(key, out var before)
             ? before!
             : await store
-                .ReadKeyAsync(node, key, token)
+                .ReadKeyAsync(node, key, cancellationToken)
                 .ConfigureAwait(false);
 
         var identity = Scope(store, table, generation);
         AddCanonical(identity, table, "N", GraphRelationalProjection.Split(key, canonical));
-        await DeleteMatchingAsync(store, table, identity, token)
+        await DeleteMatchingAsync(store, table, identity, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -119,7 +119,7 @@ internal static partial class GraphRelationalAdjacencyState
         ulong generation,
         GraphRelationalMutationRow node,
         bool deleting,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (deleting)
@@ -132,7 +132,7 @@ internal static partial class GraphRelationalAdjacencyState
                 .RetireAsync(
                     new RelationalRetirementRows(store, generation),
                     GraphAdjacencyRetirementScope.OriginalDependencies,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -146,12 +146,12 @@ internal static partial class GraphRelationalAdjacencyState
         var canonical = node.TryGetKey(key, out var before)
             ? before!
             : await store
-                .ReadKeyAsync(node, key, token)
+                .ReadKeyAsync(node, key, cancellationToken)
                 .ConfigureAwait(false);
 
         var identity = Scope(store, map, generation);
         AddCanonical(identity, map, "N", GraphRelationalProjection.Split(key, canonical));
-        using var retained = await FindAsync(store, map, identity, token)
+        using var retained = await FindAsync(store, map, identity, cancellationToken)
             .ConfigureAwait(false);
 
         if (retained is null)
@@ -163,7 +163,7 @@ internal static partial class GraphRelationalAdjacencyState
         AddEndpoint(store, witness, node, GraphAdjacencyEndpointSide.Node);
 
         if (!await store
-            .MatchAsync(retained, witness, token)
+            .MatchAsync(retained, witness, cancellationToken)
             .ConfigureAwait(false))
         {
             throw Invalid("A retired compact node has a different complete native physical witness.");
@@ -178,7 +178,7 @@ internal static partial class GraphRelationalAdjacencyState
                     map,
                     identity),
                 compact,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -212,16 +212,16 @@ internal static partial class GraphRelationalAdjacencyState
         GraphSourceDescriptor table,
         IReadOnlyDictionary<IProperty, object?> identity,
         IReadOnlyDictionary<IProperty, object?> values,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        using var existing = await FindAsync(store, table, identity, token)
+        using var existing = await FindAsync(store, table, identity, cancellationToken)
             .ConfigureAwait(false);
 
         if (existing is not null)
         {
             if (!await store
-                .MatchAsync(existing, values, token)
+                .MatchAsync(existing, values, cancellationToken)
                 .ConfigureAwait(false))
             {
                 throw Invalid("A retained derived identity already contains another complete original witness.");
@@ -231,10 +231,10 @@ internal static partial class GraphRelationalAdjacencyState
         }
 
         _ = await store
-            .InsertAsync(table, values, [], token)
+            .InsertAsync(table, values, [], cancellationToken)
             .ConfigureAwait(false);
 
-        await RequireExactAsync(store, table, identity, values, token)
+        await RequireExactAsync(store, table, identity, values, cancellationToken)
             .ConfigureAwait(false);
 
         return new GraphAdjacencyPublishedRow(1, GraphAdjacencyEffectProof.Readback);
@@ -245,15 +245,15 @@ internal static partial class GraphRelationalAdjacencyState
         GraphSourceDescriptor table,
         IReadOnlyDictionary<IProperty, object?> identity,
         IReadOnlyDictionary<IProperty, object?> values,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        using var found = await FindAsync(store, table, identity, token)
+        using var found = await FindAsync(store, table, identity, cancellationToken)
                 .ConfigureAwait(false)
             ?? throw Invalid("A complete derived owner is missing from validated native coverage.");
 
         if (!await store
-            .MatchAsync(found, values, token)
+            .MatchAsync(found, values, cancellationToken)
             .ConfigureAwait(false))
         {
             throw Invalid("A stored derived owner differs from its actual complete original witness.");
@@ -286,10 +286,10 @@ internal static partial class GraphRelationalAdjacencyState
 
         public async ValueTask<ulong?> ReadAsync(
             Exception? conflict,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
-            using var found = await FindAsync(_store, _table, _identity, token)
+            using var found = await FindAsync(_store, _table, _identity, cancellationToken)
                 .ConfigureAwait(false);
 
             if (found is null)
@@ -298,7 +298,7 @@ internal static partial class GraphRelationalAdjacencyState
             }
 
             if (!await _store
-                .MatchAsync(found, _values, token)
+                .MatchAsync(found, _values, cancellationToken)
                 .ConfigureAwait(false))
             {
                 throw Invalid("A compact reference has a different complete native physical witness.");
@@ -308,12 +308,12 @@ internal static partial class GraphRelationalAdjacencyState
         }
 
         public async ValueTask<GraphAdjacencyCompactAllocation> AllocateAsync(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var property = Property(_table, _generated);
             var result = await _store
-                .InsertAsync(_table, _values, [property], token)
+                .InsertAsync(_table, _values, [property], cancellationToken)
                 .ConfigureAwait(false);
 
             if (!result.TryGetValue(property, out var value)
@@ -354,7 +354,7 @@ internal static partial class GraphRelationalAdjacencyState
         public ValueTask RemoveIncidentAsync(
             ulong node,
             string endpoint,
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             var arc = Table(
@@ -366,14 +366,13 @@ internal static partial class GraphRelationalAdjacencyState
             var incident = Scope(_store, arc, _generation);
             incident.Add(Property(arc, endpoint), node);
 
-            return DeleteMatchingAsync(_store, arc, incident, token);
+            return DeleteMatchingAsync(_store, arc, incident, cancellationToken);
         }
 
         public ValueTask RemoveNodeMapAsync(
             ulong node,
-            CancellationToken token
-        ) =>
-            DeleteMatchingAsync(_store, _map, _identity, token);
+            CancellationToken cancellationToken
+        ) => DeleteMatchingAsync(_store, _map, _identity, cancellationToken);
     }
 
     /// <summary>Keeps alias codec rebinding and source selection in the relational physical backend.</summary>
@@ -413,8 +412,7 @@ internal static partial class GraphRelationalAdjacencyState
         public object? PrincipalValue(
             IProperty property,
             StoreObjectIdentifier address
-        ) =>
-            GraphRelationalAdjacencyIdentity.Value(_row!, property, address);
+        ) => GraphRelationalAdjacencyIdentity.Value(_row!, property, address);
 
         /// <inheritdoc />
         public object?[] CanonicalValues()

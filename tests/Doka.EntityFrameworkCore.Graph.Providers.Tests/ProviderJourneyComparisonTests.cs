@@ -22,8 +22,15 @@ public sealed class ProviderJourneyComparisonTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 foreach (var scenario in new[] { "constant", "waiting", "affine", "nonfifo" })
                 {
                     cases.Add(target.Alias, scenario, false);
@@ -46,10 +53,10 @@ public sealed class ProviderJourneyComparisonTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = ProviderSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await using var native = await ProviderNativeCommandProbe.OpenAsync(database, token);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await using var native = await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken);
         var commands = new ProviderStructuralComparisonTests.CandidateCommands();
         await using var host = database.CreateContext<ProviderContext>(
             options =>
@@ -70,7 +77,7 @@ public sealed class ProviderJourneyComparisonTests
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             firstEdge,
             secondEdge,
             directEdge,
@@ -78,7 +85,7 @@ public sealed class ProviderJourneyComparisonTests
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = ProviderSeed.Writer(host);
         var durations = ProviderGraph.Fixed;
@@ -95,7 +102,7 @@ public sealed class ProviderJourneyComparisonTests
                     ProviderSeed.Windows(
                         epoch.AddTicks(50),
                         epoch.AddTicks(1000)),
-                    token);
+                    cancellationToken);
 
             await writer
                 .Edge(13)
@@ -104,7 +111,7 @@ public sealed class ProviderJourneyComparisonTests
                     ProviderSeed.Windows(
                         epoch.AddTicks(100),
                         epoch.AddTicks(1000)),
-                    token);
+                    cancellationToken);
         }
         else if (scenario is "affine" or "nonfifo")
         {
@@ -112,12 +119,12 @@ public sealed class ProviderJourneyComparisonTests
             await writer
                 .Edge(13)
                 .Availability
-                .ReplaceAsync(GraphWindowSet.Empty, token);
+                .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
 
             await writer
                 .Edge(14)
                 .Availability
-                .ReplaceAsync(GraphWindowSet.Empty, token);
+                .ReplaceAsync(GraphWindowSet.Empty, cancellationToken);
 
             var end = epoch.AddTicks(
                 scenario == "nonfifo"
@@ -127,7 +134,7 @@ public sealed class ProviderJourneyComparisonTests
             await writer
                 .Edge(11)
                 .Availability
-                .ReplaceAsync(ProviderSeed.Windows(epoch, end), token);
+                .ReplaceAsync(ProviderSeed.Windows(epoch, end), cancellationToken);
 
             await writer
                 .Edge(11)
@@ -144,12 +151,12 @@ public sealed class ProviderJourneyComparisonTests
                                 : 1,
                             1),
                     ]),
-                    token);
+                    cancellationToken);
 
             await writer
                 .Edge(12)
                 .Availability
-                .ReplaceAsync(ProviderSeed.Windows(epoch, epoch.AddTicks(400)), token);
+                .ReplaceAsync(ProviderSeed.Windows(epoch, epoch.AddTicks(400)), cancellationToken);
 
             await writer
                 .Edge(12)
@@ -161,7 +168,7 @@ public sealed class ProviderJourneyComparisonTests
                             new GraphTimeWindow(epoch, epoch.AddTicks(400)),
                             TimeSpan.Zero),
                     ]),
-                    token);
+                    cancellationToken);
         }
 
         var reference = new GraphJourneyDiagnostics { Observations = new GraphExecutionObservations() };
@@ -173,30 +180,29 @@ public sealed class ProviderJourneyComparisonTests
         GraphJourneyQuery<long, long, long> Build(
             GraphJourneyReduction rules,
             GraphJourneyDiagnostics diagnostics
-        ) =>
-            ProviderSeed
-                .Scope(host)
-                .WithQueryOptions(
-                    new GraphQueryOptions
+        ) => ProviderSeed
+            .Scope(host)
+            .WithQueryOptions(
+                new GraphQueryOptions
+                {
+                    MaxExaminedTransitions = 100000,
+                    MaxRetainedSearchStates = 100000,
+                    Algorithms = new GraphAlgorithmOptions
                     {
-                        MaxExaminedTransitions = 100000,
-                        MaxRetainedSearchStates = 100000,
-                        Algorithms = new GraphAlgorithmOptions
-                        {
-                            JourneyReductions = rules,
-                            JourneyDiagnostics = diagnostics,
-                        },
-                    })
-                .JourneysBetween(1, 4, durations, GraphEdgeAvailabilityRule.AtDeparture, waiting)
-                .DepartNoEarlierThan(epoch)
-                .FirstDepartureNoLaterThan(epoch.AddTicks(40))
-                .ArrivalNoLaterThan(epoch.AddTicks(400));
+                        JourneyReductions = rules,
+                        JourneyDiagnostics = diagnostics,
+                    },
+                })
+            .JourneysBetween(1, 4, durations, GraphEdgeAvailabilityRule.AtDeparture, waiting)
+            .DepartNoEarlierThan(epoch)
+            .FirstDepartureNoLaterThan(epoch.AddTicks(40))
+            .ArrivalNoLaterThan(epoch.AddTicks(400));
 
         // Act
         var referenceNativeStart = native.Capture();
         var first = fastest
-            ? await baseline.FastestAsync(token)
-            : await baseline.EarliestArrivalAsync(token);
+            ? await baseline.FastestAsync(cancellationToken)
+            : await baseline.EarliestArrivalAsync(cancellationToken);
 
         var referenceNative = native
             .Capture()
@@ -205,8 +211,8 @@ public sealed class ProviderJourneyComparisonTests
         var referenceCommands = commands.Drain();
         var candidateNativeStart = native.Capture();
         var second = fastest
-            ? await reduced.FastestAsync(token)
-            : await reduced.EarliestArrivalAsync(token);
+            ? await reduced.FastestAsync(cancellationToken)
+            : await reduced.EarliestArrivalAsync(cancellationToken);
 
         var candidateNative = native
             .Capture()

@@ -21,8 +21,13 @@ public sealed class GraphReferenceNativeEqualityTests
         {
             var cases = new TheoryData<string, string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "same", "SAME");
                 cases.Add(target.Alias, "Caf\u00e9", "CAFE");
                 cases.Add(target.Alias, "a", "a ");
@@ -38,8 +43,13 @@ public sealed class GraphReferenceNativeEqualityTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -56,7 +66,7 @@ public sealed class GraphReferenceNativeEqualityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(
@@ -66,10 +76,10 @@ public sealed class GraphReferenceNativeEqualityTests
                     : "preferred-missing"),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        var expected = await NativeEqualAsync(context, "Caf\u00e9", "CAFE", "utf8mb4_unicode_ci", token);
+        var expected = await NativeEqualAsync(context, "Caf\u00e9", "CAFE", "utf8mb4_unicode_ci", cancellationToken);
         var source = context
             .Graph<TextGraph>()
             .InGraph(new TextKey("Caf\u00e9"));
@@ -124,16 +134,16 @@ public sealed class GraphReferenceNativeEqualityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, "provider"),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        var expected = await NativeEqualAsync(context, "same", "b", "utf8mb4_unicode_ci", token);
+        var expected = await NativeEqualAsync(context, "same", "b", "utf8mb4_unicode_ci", cancellationToken);
         var source = context
             .Graph<TextGraph>()
             .InGraph(new TextKey("same"));
@@ -171,13 +181,13 @@ public sealed class GraphReferenceNativeEqualityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, "unknown"),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var first = database.CreateContext();
         await using var second = database.CreateContext();
@@ -218,17 +228,17 @@ public sealed class GraphReferenceNativeEqualityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, "unknown"),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var first = database.CreateContext();
         await using var second = database.CreateContext();
-        var expected = await NativeEqualAsync(first, left, right, "utf8mb4_unicode_ci", token);
+        var expected = await NativeEqualAsync(first, left, right, "utf8mb4_unicode_ci", cancellationToken);
         var source = first
             .Graph<TextGraph>()
             .InGraph(new TextKey(left));
@@ -263,17 +273,17 @@ public sealed class GraphReferenceNativeEqualityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, "provider"),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var first = database.CreateContext();
         await using var second = database.CreateContext();
-        var expected = await NativeEqualAsync(first, left, right, "utf8mb4_unicode_ci", token);
+        var expected = await NativeEqualAsync(first, left, right, "utf8mb4_unicode_ci", cancellationToken);
         var source = first
             .Graph<TextGraph>()
             .InGraph(new TextKey(left));
@@ -311,7 +321,7 @@ public sealed class GraphReferenceNativeEqualityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var noPad = MariaDbTarget
             .Selected()
             .Single(profile => profile.Alias == target)
@@ -324,10 +334,10 @@ public sealed class GraphReferenceNativeEqualityTests
             model => Configure(model, "nopad", noPad),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        var expected = await NativeEqualAsync(context, "a", "a ", noPad, token);
+        var expected = await NativeEqualAsync(context, "a", "a ", noPad, cancellationToken);
         var source = context
             .Graph<TextGraph>()
             .InGraph(new TextKey("a"));
@@ -359,16 +369,16 @@ public sealed class GraphReferenceNativeEqualityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, "model"),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        var expected = await NativeEqualAsync(context, "Caf\u00e9", "CAFE", "utf8mb4_unicode_ci", token);
+        var expected = await NativeEqualAsync(context, "Caf\u00e9", "CAFE", "utf8mb4_unicode_ci", cancellationToken);
         var source = context
             .Graph<TextGraph>()
             .InGraph(new TextKey("Caf\u00e9"));
@@ -387,7 +397,7 @@ public sealed class GraphReferenceNativeEqualityTests
         // Assert
         Assert.True(expected);
         Assert.IsType<GraphQueryException>(error);
-        Assert.All(descriptor.Sources, source => Assert.Null(source.GraphKey!.Components[0].Comparison));
+        Assert.All(descriptor.Sources, mappedSource => Assert.Null(mappedSource.GraphKey!.Components[0].Comparison));
         Assert.Empty(database.Probe.Commands);
     }
 
@@ -398,16 +408,16 @@ public sealed class GraphReferenceNativeEqualityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, "inherited"),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        var expected = await NativeEqualAsync(context, "Caf\u00e9", "CAFE", "utf8mb4_unicode_ci", token);
+        var expected = await NativeEqualAsync(context, "Caf\u00e9", "CAFE", "utf8mb4_unicode_ci", cancellationToken);
         var source = context
             .Graph<TextGraph>()
             .InGraph(new TextKey("Caf\u00e9"));
@@ -452,16 +462,16 @@ public sealed class GraphReferenceNativeEqualityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, "wrong"),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        var expected = await NativeEqualAsync(context, "Caf\u00e9", "CAFE", "utf8mb4_unicode_ci", token);
+        var expected = await NativeEqualAsync(context, "Caf\u00e9", "CAFE", "utf8mb4_unicode_ci", cancellationToken);
         var scope = context
             .Graph<TextGraph>()
             .InGraph(new TextKey("Caf\u00e9"));
@@ -490,16 +500,16 @@ public sealed class GraphReferenceNativeEqualityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, "conflict"),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        var expected = await NativeEqualAsync(context, "Caf\u00e9", "CAFE", "utf8mb4_unicode_ci", token);
+        var expected = await NativeEqualAsync(context, "Caf\u00e9", "CAFE", "utf8mb4_unicode_ci", cancellationToken);
         var source = context
             .Graph<TextGraph>()
             .InGraph(new TextKey("Caf\u00e9"));
@@ -532,25 +542,25 @@ public sealed class GraphReferenceNativeEqualityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, "unknown"),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        var equal = await NativeEqualAsync(context, "same", "SAME", "utf8mb4_unicode_ci", token);
+        var equal = await NativeEqualAsync(context, "same", "SAME", "utf8mb4_unicode_ci", cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
             "INSERT INTO ReferenceTextNodes (Id, GraphId) VALUES (17, {0})",
             new object[] { "same" },
-            token);
+            cancellationToken);
 
         await using var consumer = database.CreateContext();
         await using var transaction = await consumer.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var graph = consumer
             .Graph<TextGraph>()
@@ -559,7 +569,7 @@ public sealed class GraphReferenceNativeEqualityTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var exists = await graph.ContainsNodeAsync(17, token);
+        var exists = await graph.ContainsNodeAsync(17, cancellationToken);
 
         // Assert
         Assert.True(equal);
@@ -609,24 +619,25 @@ public sealed class GraphReferenceNativeEqualityTests
             model
                 .Entity<TextNode>()
                 .Property(row => row.GraphId),
-            profile is "inherited"
-                ? "unknown"
-                : profile.StartsWith("preferred-missing", StringComparison.Ordinal)
-                    ? "provider"
-                    : profile,
+            true switch
+            {
+                _ when profile is "inherited" => "unknown",
+                _ when profile.StartsWith("preferred-missing", StringComparison.Ordinal) => "provider",
+                _ => profile,
+            },
             noPad);
 
         ConfigureKey(
             model
                 .Entity<TextEdge>()
                 .Property(row => row.GraphId),
-            profile is "inherited"
-                ? "unknown"
-                : profile is "preferred-missing-conflict"
-                    ? "wrong"
-                    : profile is "preferred-missing"
-                        ? "provider"
-                        : profile,
+            profile switch
+            {
+                "inherited" => "unknown",
+                "preferred-missing-conflict" => "wrong",
+                "preferred-missing" => "provider",
+                _ => profile,
+            },
             noPad);
 
         if (profile is "inherited")
@@ -740,8 +751,10 @@ public sealed class GraphReferenceNativeEqualityTests
             second.ParameterName = "@right";
             second.Value = right;
             command.Parameters.Add(second);
-            command.CommandText = "SELECT COLLATION_NAME FROM information_schema.COLUMNS "
-                + "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ReferenceTextInstances' AND COLUMN_NAME='Id'";
+            command.CommandText = """
+            SELECT COLLATION_NAME FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ReferenceTextInstances' AND COLUMN_NAME='Id'
+            """;
 
             var actualCollation = await command.ExecuteScalarAsync(cancellationToken);
             Assert.Equal(collation, Assert.IsType<string>(actualCollation));

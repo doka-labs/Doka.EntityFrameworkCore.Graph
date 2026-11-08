@@ -28,6 +28,8 @@ public sealed class GraphTemporalStructuralIsolationTests
             var cases = new TheoryData<string, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, "contains");
@@ -49,7 +51,10 @@ public sealed class GraphTemporalStructuralIsolationTests
     public Task StructuralTerminalsIgnoreTemporalRowsWithoutACalendarSource(
         string target,
         string terminal
-    ) => RunCaseAsync(target, terminal, calendar: false, operationToken: TestContext.Current.CancellationToken);
+    ) => RunCaseAsync(target,
+        terminal,
+        calendar: false,
+        operationCancellationToken: TestContext.Current.CancellationToken);
 
     /// <summary>Exercises GW-013, CF-010, CP-013, MD-011, RC-018 and RB-020 with actual calendar roles.</summary>
     /// <param name="target">The selected native server profile.</param>
@@ -65,17 +70,20 @@ public sealed class GraphTemporalStructuralIsolationTests
     public Task StructuralTerminalsLeaveUnusableCalendarProfilesAndExceptionsUnread(
         string target,
         string terminal
-    ) => RunCaseAsync(target, terminal, calendar: true, operationToken: TestContext.Current.CancellationToken);
+    ) => RunCaseAsync(target,
+        terminal,
+        calendar: true,
+        operationCancellationToken: TestContext.Current.CancellationToken);
 
     private async Task RunCaseAsync(
         string target,
         string terminal,
         bool calendar,
-        CancellationToken operationToken
+        CancellationToken operationCancellationToken
     )
     {
         // Arrange
-        var cancellationToken = operationToken;
+        var cancellationToken = operationCancellationToken;
         using var activation = new ActivationObservation();
         Action<ModelBuilder> configure = calendar
             ? ConfigureCalendar
@@ -219,7 +227,7 @@ public sealed class GraphTemporalStructuralIsolationTests
             Assert.DoesNotContain(
                 commands,
                 command => command.Sql.Contains(
-                    "`" + table + "`",
+                    $$"""`{{table}}`""",
                     StringComparison.Ordinal));
         }
 

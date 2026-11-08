@@ -31,7 +31,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
         string? durationName,
         GraphDurationProfile? profile,
         TimeSpan? constant,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var plan = new MySqlGraphTemporalWritePlan(protection);
@@ -42,7 +42,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
             using var features = new MySqlGraphFeatureSource(borrowed);
             using var current = protection.OpenFeatureOwner(borrowed, owner);
             using var page = await current
-                .ReadAsync(2, token)
+                .ReadAsync(2, cancellationToken)
                 .ConfigureAwait(false);
 
             if (page is null
@@ -54,13 +54,13 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
             if (durationName is null)
             {
                 await plan
-                    .AvailabilityAsync(features, page, operation, windows!, token)
+                    .AvailabilityAsync(features, page, operation, windows!, cancellationToken)
                     .ConfigureAwait(false);
             }
             else
             {
                 await plan
-                    .DurationAsync(features, page, durationName, profile, constant, token)
+                    .DurationAsync(features, page, durationName, profile, constant, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -79,7 +79,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
         MySqlGraphWriteProtection.CurrentPage owner,
         GraphAvailabilityMutationOperation operation,
         GraphWindowSet input,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var policy = _protection.Descriptor.TimePolicy ?? GraphTimePolicy.Ticks;
@@ -89,24 +89,24 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
         // cannot prove that explicit contribution changes are already complete.
         if ((operation is GraphAvailabilityMutationOperation.Extend
                 && await MySqlGraphConfiguredValueValidation
-                    .AvailabilityRelationAsync(owner, input, true, token)
+                    .AvailabilityRelationAsync(owner, input, true, cancellationToken)
                     .ConfigureAwait(false))
             || (operation is GraphAvailabilityMutationOperation.Withdraw
                 && !await MySqlGraphConfiguredValueValidation
-                    .AvailabilityRelationAsync(owner, input, false, token)
+                    .AvailabilityRelationAsync(owner, input, false, cancellationToken)
                     .ConfigureAwait(false))
             || (operation is GraphAvailabilityMutationOperation.Replace
                 && !_protection.Descriptor.Sources.Any(source => source.Kind is GraphSourceKind.Recurrence
                     && StringComparer.Ordinal.Equals(source.OwnerPath, owner.Source.Path))
                 && await MySqlGraphConfiguredValueValidation
-                    .AvailabilityRelationAsync(owner, input, true, token)
+                    .AvailabilityRelationAsync(owner, input, true, cancellationToken)
                     .ConfigureAwait(false)
                 && !await MySqlGraphConfiguredValueValidation
                     .AvailabilityRelationAsync(
                         owner,
                         GraphWindowSet.Unbounded.Except(input),
                         false,
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false)))
         {
             return;
@@ -123,7 +123,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                 : [start, end, presence];
 
             using var values = await features
-                .ProjectAsync(owner, roles, token)
+                .ProjectAsync(owner, roles, cancellationToken)
                 .ConfigureAwait(false);
 
             var before = presence is not null && values[0][2] is false
@@ -205,10 +205,9 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
 
         try
         {
-            for (var sourceIndex = 0; sourceIndex < windowSources.Length; sourceIndex++)
+            foreach (var source in windowSources)
             {
-                var source = windowSources[sourceIndex];
-                var sourceRows = await ReadRowsAsync(features, source, owner, token)
+                var sourceRows = await ReadRowsAsync(features, source, owner, cancellationToken)
                     .ConfigureAwait(false);
 
                 var startRole = source.Roles.Single(role => role.Kind is GraphRoleKind.ValidityStart);
@@ -277,7 +276,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
 
                     for (var index = 0; index < after.Count; index++)
                     {
-                        var values = await ChildValuesAsync(mutable[0], owner, token)
+                        var values = await ChildValuesAsync(mutable[0], owner, cancellationToken)
                             .ConfigureAwait(false);
 
                         Put(
@@ -314,12 +313,12 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                 throw Unsupported("Single-interval availability cannot independently rewrite additional windows.");
             }
 
-            for (var index = 0; index < sources.Length; index++)
+            foreach (var source in sources)
             {
-                if (sources[index].Kind is GraphSourceKind.Recurrence
+                if (source.Kind is GraphSourceKind.Recurrence
                     && operation is not GraphAvailabilityMutationOperation.Extend)
                 {
-                    await RecurrencesAsync(features, sources[index], owner, operation, input, token)
+                    await RecurrencesAsync(features, source, owner, operation, input, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
@@ -340,17 +339,17 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
         MySqlGraphWriteProtection.CurrentPage owner,
         GraphAvailabilityMutationOperation operation,
         GraphWindowSet input,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         using var current = await features
-            .OpenOwnedAsync(source, owner, 0, token, FeatureProperties(source))
+            .OpenOwnedAsync(source, owner, 0, cancellationToken, FeatureProperties(source))
             .ConfigureAwait(false);
 
         while (true)
         {
             using var page = await current
-                .ReadAsync(64, token)
+                .ReadAsync(64, cancellationToken)
                 .ConfigureAwait(false);
 
             if (page is null)
@@ -371,30 +370,30 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
 
                     if (clear.Any(role => (role.Flags & GraphRoleFlags.DeleteOnClear) != 0))
                     {
-                        await DeleteExceptionsAsync(features, source, page, index, true, token)
+                        await DeleteExceptionsAsync(features, source, page, index, true, cancellationToken)
                             .ConfigureAwait(false);
 
                         Add(source, row, null);
                     }
                     else if (clear.Length != 0)
                     {
-                        await DeleteExceptionsAsync(features, source, page, index, false, token)
+                        await DeleteExceptionsAsync(features, source, page, index, false, cancellationToken)
                             .ConfigureAwait(false);
 
                         var values = new Dictionary<IProperty, object?>();
 
-                        for (var clearIndex = 0; clearIndex < clear.Length; clearIndex++)
+                        foreach (var component in clear)
                         {
-                            Put(values, clear[clearIndex], clear[clearIndex].Constant!.Value);
+                            Put(values, component, component.Constant!.Value);
                         }
 
                         using var claims = Claims(values);
                         var stored = await _protection
-                            .CaptureFeaturePageRowAsync(page, index, token)
+                            .CaptureFeaturePageRowAsync(page, index, cancellationToken)
                             .ConfigureAwait(false);
 
                         if (!await claims
-                            .MatchesAsync(_protection, stored, token)
+                            .MatchesAsync(_protection, stored, cancellationToken)
                             .ConfigureAwait(false))
                         {
                             Add(source, row, values);
@@ -422,7 +421,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
 
                     for (var cutIndex = 0; cutIndex < input.Count; cutIndex++)
                     {
-                        var values = await ChildValuesAsync(exceptions[0], page, token, index)
+                        var values = await ChildValuesAsync(exceptions[0], page, cancellationToken, index)
                             .ConfigureAwait(false);
 
                         Put(
@@ -452,7 +451,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
         MySqlGraphWriteProtection.CurrentPage parent,
         int ordinal,
         bool deletingRule,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var children = _protection
@@ -462,21 +461,21 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                 StringComparer.Ordinal.Equals(child.OwnerPath, source.Path))
             .ToArray();
 
-        for (var childIndex = 0; childIndex < children.Length; childIndex++)
+        foreach (var child in children)
         {
             using var current = await features
                 .OpenOwnedAsync(
-                    children[childIndex],
+                    child,
                     parent,
                     ordinal,
-                    token,
-                    FeatureProperties(children[childIndex]))
+                    cancellationToken,
+                    FeatureProperties(child))
                 .ConfigureAwait(false);
 
             while (true)
             {
                 using var page = await current
-                    .ReadAsync(64, token)
+                    .ReadAsync(64, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (page is null)
@@ -487,10 +486,10 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                 for (var index = 0; index < page.Count; index++)
                 {
                     if (GraphTemporalWriteValues.ShouldDeleteExceptionOnClear(
-                        children[childIndex].GraphOwned,
+                        child.GraphOwned,
                         deletingRule))
                     {
-                        Add(children[childIndex], Row(page, index), null);
+                        Add(child, Row(page, index), null);
                     }
                 }
             }
@@ -503,7 +502,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
         string name,
         GraphDurationProfile? profile,
         TimeSpan? constant,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (constant is { } value)
@@ -517,11 +516,11 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
             Put(values, role, value);
             using var claims = Claims(values);
             var stored = await _protection
-                .CaptureFeaturePageRowAsync(owner, 0, token)
+                .CaptureFeaturePageRowAsync(owner, 0, cancellationToken)
                 .ConfigureAwait(false);
 
             if (!await claims
-                .MatchesAsync(_protection, stored, token)
+                .MatchesAsync(_protection, stored, cancellationToken)
                 .ConfigureAwait(false))
             {
                 Add(owner.Source, Row(owner, 0), values);
@@ -566,13 +565,15 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
 
         try
         {
-            for (var sourceIndex = 0; sourceIndex < sources.Length; sourceIndex++)
+            foreach (var source in sources)
             {
-                var rows = await ReadRowsAsync(features, sources[sourceIndex], owner, token)
+                var rows = await ReadRowsAsync(features, source, owner, cancellationToken)
                     .ConfigureAwait(false);
 
-                var roles = sources[sourceIndex].Roles;
+                var roles = source.Roles;
 
+                // WHY: DurationAsync appends rows entries directly in their existing traversal order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < rows.Count; index++)
                 {
                     var row = rows[index];
@@ -585,12 +586,12 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                     var section = GraphRelationalFeatureDecoding.DecodeSection(roles, raw);
                     sections.Add(section);
 
-                    if (!sources[sourceIndex].GraphOwned)
+                    if (!source.GraphOwned)
                     {
                         independent.Add(section);
                     }
 
-                    captured.Add((sources[sourceIndex], row));
+                    captured.Add((source, row));
                 }
             }
 
@@ -637,7 +638,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
 
                     for (var domain = 0; domain < domains.Count; domain++)
                     {
-                        var values = await ChildValuesAsync(writable[0], owner, token)
+                        var values = await ChildValuesAsync(writable[0], owner, cancellationToken)
                             .ConfigureAwait(false);
 
                         GraphTemporalWriteValues.AddSection(
@@ -670,12 +671,12 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
         MySqlGraphFeatureSource features,
         GraphSourceDescriptor source,
         MySqlGraphWriteProtection.CurrentPage owner,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var result = new List<Dictionary<IProperty, object?>>();
         using var current = await features
-            .OpenOwnedAsync(source, owner, 0, token, FeatureProperties(source))
+            .OpenOwnedAsync(source, owner, 0, cancellationToken, FeatureProperties(source))
             .ConfigureAwait(false);
 
         try
@@ -683,7 +684,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
             while (true)
             {
                 using var page = await current
-                    .ReadAsync(64, token)
+                    .ReadAsync(64, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (page is null)
@@ -701,6 +702,8 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
         }
         catch
         {
+            // WHY: Release already decoded temporal rows in their retained order when reading another row fails.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < result.Count; index++)
             {
                 ReleaseRow(result[index]);
@@ -721,7 +724,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
     private async ValueTask<Dictionary<IProperty, object?>> ChildValuesAsync(
         GraphSourceDescriptor child,
         MySqlGraphWriteProtection.CurrentPage parent,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         int ordinal = 0
     )
     {
@@ -741,7 +744,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
             && !_protection.Descriptor.IsMultigraph)
         {
             using var endpoints = await _protection
-                .ReadOriginalEndpointsAsync(parent, parent[ordinal], token)
+                .ReadOriginalEndpointsAsync(parent, parent[ordinal], cancellationToken)
                 .ConfigureAwait(false);
 
             var from = MySqlGraphProjection.Compose(
@@ -887,18 +890,21 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
 
     internal async ValueTask RequireAffectedAsync(
         Func<GraphSourceDescriptor, IReadOnlyDictionary<IProperty, object?>, CancellationToken, ValueTask> consume,
-        CancellationToken operationToken
+        CancellationToken operationCancellationToken
     )
     {
-        operationToken.ThrowIfCancellationRequested();
+        operationCancellationToken.ThrowIfCancellationRequested();
 
+        // WHY: RequireAffectedAsync walks _effects in stored order, completing each native operation before
+        // advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _effects.Count; index++)
         {
             var effect = _effects[index];
 
             if (effect.Before is { } before)
             {
-                await consume(effect.Source, before, operationToken)
+                await consume(effect.Source, before, operationCancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -911,16 +917,18 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                     merged[pair.Key] = pair.Value;
                 }
 
-                await consume(effect.Source, merged, operationToken)
+                await consume(effect.Source, merged, operationCancellationToken)
                     .ConfigureAwait(false);
             }
         }
     }
 
     internal async ValueTask ApplyAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
+        // WHY: ApplyAsync walks _effects in stored order, completing each native operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _effects.Count; index++)
         {
             var effect = _effects[index];
@@ -940,13 +948,13 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
             if (effect.After is null)
             {
                 affected = await table
-                    .DeleteAsync(_protection, address!, token)
+                    .DeleteAsync(_protection, address!, cancellationToken)
                     .ConfigureAwait(false);
             }
             else if (address is null)
             {
                 var actual = await table
-                    .InsertReturningAsync(_protection, effect.After, token)
+                    .InsertReturningAsync(_protection, effect.After, cancellationToken)
                     .ConfigureAwait(false);
 
                 inserted = actual.ToDictionary(pair => pair.Key, pair => pair.Value);
@@ -955,7 +963,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
             else
             {
                 affected = await table
-                    .UpdateAsync(_protection, address, effect.After, token)
+                    .UpdateAsync(_protection, address, effect.After, cancellationToken)
                     .ConfigureAwait(false);
             }
 
@@ -974,7 +982,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                 }
             }
 
-            await RequirePersistedAsync(table, expected, effect.After is not null, token)
+            await RequirePersistedAsync(table, expected, effect.After is not null, cancellationToken)
                 .ConfigureAwait(false);
         }
     }
@@ -983,7 +991,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
         MySqlGraphMutationTable table,
         IReadOnlyDictionary<IProperty, object?> expected,
         bool exists,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var parameters = new List<MySqlGraphParameter>();
@@ -997,14 +1005,14 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                 .ReadAsync(
                     _protection.Frame.Lease,
                     _protection.Frame.Execution,
-                    "SELECT 1 FROM " + table.Address + " WHERE " + predicate + " LOCK IN SHARE MODE",
+                    $$"""SELECT 1 FROM {{table.Address}} WHERE {{predicate}} LOCK IN SHARE MODE""",
                     parameters,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             if (await read
                     .DbDataReader
-                    .ReadAsync(token)
+                    .ReadAsync(cancellationToken)
                     .ConfigureAwait(false)
                 != exists)
             {
@@ -1068,8 +1076,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
 
     private static GraphQueryException Unsupported(
         string message
-    ) =>
-        new(GraphQueryFailureReason.UnsupportedCombination, message);
+    ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 
     private sealed record Effect(
         GraphSourceDescriptor Source,

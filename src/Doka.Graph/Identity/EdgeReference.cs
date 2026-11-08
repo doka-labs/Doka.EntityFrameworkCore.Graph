@@ -3,10 +3,10 @@ namespace Doka.Graph;
 /// <summary>Addresses one mapped edge and describes its complete endpoints without copying its payload.</summary>
 /// <typeparam name="TGraphKey">The complete mapped graph-instance key type.</typeparam>
 /// <typeparam name="TNodeKey">The complete mapped node-key type.</typeparam>
-/// <typeparam name="TEdgeKey">A structural simple-edge key or independent mapped multiedge key.</typeparam>
+/// <typeparam name="TEdgeKey">A structural simple-edge key or independent mapped multi edge key.</typeparam>
 /// <remarks>
 /// Identity is graph plus edge key. Endpoints and kind describe the observed edge, so a later endpoint
-/// replacement does not change a multiedge's independent identity. Ordinary equality uses CLR keys;
+/// replacement does not change a multi edge's independent identity. Ordinary equality uses CLR keys;
 /// the binding's qualified comparer is required where native database equality differs. The graph
 /// value retains its complete bound domain or relative local meaning without a context or connection.
 /// Key values and their equality rules must remain stable while retained in a collection.
@@ -95,19 +95,13 @@ public readonly struct
     public static bool operator ==(
         EdgeReference<TGraphKey, TNodeKey, TEdgeKey> left,
         EdgeReference<TGraphKey, TNodeKey, TEdgeKey> right
-    )
-    {
-        return left.Equals(right);
-    }
+    ) => left.Equals(right);
 
     /// <summary>Compares graph-scoped edge identity for inequality using CLR keys.</summary>
     public static bool operator !=(
         EdgeReference<TGraphKey, TNodeKey, TEdgeKey> left,
         EdgeReference<TGraphKey, TNodeKey, TEdgeKey> right
-    )
-    {
-        return !left.Equals(right);
-    }
+    ) => !left.Equals(right);
 }
 
 /// <summary>Creates mapping-qualified equality for graph-scoped edge identities.</summary>

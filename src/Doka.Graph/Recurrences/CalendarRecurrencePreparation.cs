@@ -80,12 +80,9 @@ internal static class CalendarRecurrencePreparation
             GraphCalendarPattern.Daily daily => daily.IntervalDays > 0,
             GraphCalendarPattern.Weekly weekly => weekly.IntervalWeeks > 0
                 && (int)weekly.Day is >= 0 and <= 6,
-            GraphCalendarPattern.Monthly monthly => monthly.IntervalMonths > 0
-                && monthly.Day is >= 1 and <= 31
+            GraphCalendarPattern.Monthly monthly => monthly is { IntervalMonths: > 0, Day: >= 1 and <= 31 }
                 && IsMissingDay(monthly.MissingDay),
-            GraphCalendarPattern.Yearly yearly => yearly.IntervalYears > 0
-                && yearly.Month is >= 1 and <= 12
-                && yearly.Day is >= 1 and <= 31
+            GraphCalendarPattern.Yearly yearly => yearly is { IntervalYears: > 0, Month: >= 1 and <= 12, Day: >= 1 and <= 31 }
                 && IsMissingDay(yearly.MissingDay),
             _ => false,
         };
@@ -136,8 +133,7 @@ internal static class CalendarRecurrencePreparation
                         nameof(boundaries.EndDayOffset));
                 }
 
-                if (boundaries.Pairing is { } pairing
-                    && pairing is not (GraphBoundaryPairing.Outer or GraphBoundaryPairing.Corresponding))
+                if (boundaries.Pairing is { } and not (GraphBoundaryPairing.Outer or GraphBoundaryPairing.Corresponding))
                 {
                     throw Failure(
                         GraphRecurrenceFailureReason.InvalidClockPolicy,
@@ -168,8 +164,7 @@ internal static class CalendarRecurrencePreparation
         TimeSpan clock
     )
     {
-        if (clock.Ticks < 0
-            || clock.Ticks >= TimeSpan.TicksPerDay)
+        if (clock.Ticks is < 0 or >= TimeSpan.TicksPerDay)
         {
             throw Failure(
                 GraphRecurrenceFailureReason.InvalidCalendarWindow,

@@ -185,6 +185,8 @@ internal sealed class GraphSearchState<TNodeKey, TEdgeKey> : IDisposable
     /// <summary>Borrows queued source identities only until their next frontier mutation.</summary>
     internal IEnumerable<TNodeKey> PendingNodes()
     {
+        // WHY: Borrow the native queue only until its next mutation, preserving its version checks across yield.
+        // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
         foreach (var pending in _frontier)
         {
             yield return pending.NodeKey;

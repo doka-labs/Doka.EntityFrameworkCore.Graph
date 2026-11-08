@@ -3,8 +3,11 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Retains the actual Graph frame while genuine tableless native observations are pending.</summary>
 public sealed class GraphNativeObservationLifetimeTests
 {
-    private const string CatalogSql = "SELECT TABLE_NAME FROM information_schema.TABLES "
-        + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @metadataTable";
+    private const string CatalogSql = """
+        SELECT TABLE_NAME
+        FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @metadataTable
+        """;
 
     private readonly GraphDatabaseFixture _fixture;
 
@@ -23,6 +26,8 @@ public sealed class GraphNativeObservationLifetimeTests
             var result = new TheoryData<string, string, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 foreach (var path in new[] { "equality", "ordering" })
@@ -439,7 +444,15 @@ public sealed class GraphNativeObservationLifetimeTests
         var rejected = Record.Exception(() =>
         {
             using var nested = BeginObservation(
+
+                // WHY: Record.Exception finishes this nested-observation check while the original frame and range are
+                // still owned.
+                // ReSharper disable once AccessToDisposedClosure
                 frame,
+
+                // WHY: Record.Exception finishes this nested-observation check while the original frame and range are
+                // still owned.
+                // ReSharper disable once AccessToDisposedClosure
                 range,
                 metadata,
                 kind == "scalar"
@@ -534,8 +547,26 @@ public sealed class GraphNativeObservationLifetimeTests
         var rejected = Record.Exception(() =>
         {
             using var invalid = foreign == "frame"
-                ? otherFrame.BeginNativeMetadataObservation(range, metadata, cancellationToken)
-                : frame.BeginNativeMetadataObservation(range, otherMetadata, cancellationToken);
+
+                // WHY: Record.Exception completes this ownership check before either frame or the held range is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                ? otherFrame.BeginNativeMetadataObservation(
+
+                    // ReSharper disable once AccessToDisposedClosure
+                    range,
+                    metadata,
+                    cancellationToken)
+
+                // WHY: Record.Exception completes this ownership check before either frame or the held range is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                : frame.BeginNativeMetadataObservation(
+
+                    // ReSharper disable once AccessToDisposedClosure
+                    range,
+                    otherMetadata,
+                    cancellationToken);
         });
 
         var readyEffect = Record.Exception(frame.RequireEffectBoundary);
@@ -675,6 +706,8 @@ public sealed class GraphNativeObservationLifetimeTests
         var result = new TheoryData<string, string>();
         var targets = MariaDbTarget.Selected();
 
+        // WHY: Preserve the selected native target list order when generating the fixture cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < targets.Count; index++)
         {
             foreach (var variant in variants)
@@ -688,8 +721,7 @@ public sealed class GraphNativeObservationLifetimeTests
 
     private static IEntityType RequiredMetadata(
         NativeContext context
-    ) =>
-        context.Model.FindEntityType(typeof(NativeGraphInstance))
+    ) => context.Model.FindEntityType(typeof(NativeGraphInstance))
         ?? throw new InvalidOperationException("The actual native instance table is absent.");
 
     private static ValueTask<MySqlGraphPhysicalSource.Range> AcquireRangeAsync(
@@ -777,11 +809,11 @@ public sealed class GraphNativeObservationLifetimeTests
 
         public CatalogSuspension(
             string phase,
-            CancellationToken cleanupToken
+            CancellationToken cleanupCancellationToken
         )
         {
             _phase = phase;
-            _cleanupToken = cleanupToken;
+            _cleanupToken = cleanupCancellationToken;
         }
 
         internal CancellationToken ForwardToken { get; private set; }

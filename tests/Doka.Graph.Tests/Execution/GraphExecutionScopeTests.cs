@@ -1033,6 +1033,8 @@ public sealed class GraphExecutionScopeTests
         var outcomes = await Task.WhenAll(attempts);
         var accepted = 0;
 
+        // WHY: Count the completed acquisition outcomes explicitly before asserting the shared limit.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var outcome in outcomes)
         {
             if (outcome)
@@ -1316,6 +1318,12 @@ public sealed class GraphExecutionScopeTests
                     execution.Retain(5);
 
                     break;
+                default:
+                    // WHY: Each theory case must trigger one of the declared execution-budget boundaries.
+                    throw new ArgumentOutOfRangeException(
+                        nameof(dimension),
+                        dimension,
+                        "The theory budget dimension is unsupported.");
             }
         });
 
@@ -1624,6 +1632,8 @@ public sealed class GraphExecutionScopeTests
         var batch = new GraphJourneyWindowBatch(execution, 1);
 
         // Act
+        // WHY: Record.Exception completes this callback before batch is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => batch.Append(2, 1));
         var afterCompensation = execution.RetainedRecords;
         batch.Dispose();
@@ -1818,10 +1828,11 @@ public sealed class GraphExecutionScopeTests
         var marker = new IOException("already failed");
 
         // Act
-        ReadOnlySpan<GraphRetainedRelease> releases = stackalloc GraphRetainedRelease[]
-        {
-            new(1, GraphRetainedRole.ProjectionBatch), new(2, GraphRetainedRole.ProjectionRow),
-        };
+        ReadOnlySpan<GraphRetainedRelease> releases =
+        [
+            new(1, GraphRetainedRole.ProjectionBatch),
+            new(2, GraphRetainedRole.ProjectionRow),
+        ];
 
         var failure = GraphReadCleanup.ReleaseMany(execution, releases, marker);
 
@@ -2047,8 +2058,8 @@ public sealed class GraphExecutionScopeTests
             return Volatile.Read(ref _timestamp);
         }
 
-        public override DateTimeOffset GetUtcNow() =>
-            throw new InvalidOperationException("Execution timing must not read a domain clock.");
+        public override DateTimeOffset GetUtcNow() => throw new InvalidOperationException(
+            "Execution timing must not read a domain clock.");
 
         internal void Advance(
             long units

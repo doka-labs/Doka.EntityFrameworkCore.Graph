@@ -24,13 +24,13 @@ public sealed class ProviderDatabaseBeforeImageTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
-        await SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+        await SeedAsync(database, cancellationToken);
         await using var host = CreateContext(database, limited: true);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         await host
             .Prefixes
@@ -38,7 +38,7 @@ public sealed class ProviderDatabaseBeforeImageTests
             .ExecuteUpdateAsync(
                 update => update
                     .SetProperty(row => row.Value, "outer-prefix"),
-                token);
+                cancellationToken);
 
         var writer = host
             .Graph<ImageGraph>()
@@ -51,13 +51,13 @@ public sealed class ProviderDatabaseBeforeImageTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => writer.ExecuteAsync(
-            async (group, ct) =>
+            async (group, callbackCancellationToken) =>
             {
                 for (var index = 0; index < EdgeCount; index++)
                 {
                     var receipt = await group
                         .Edge(index + 1L)
-                        .RemoveAsync(ct);
+                        .RemoveAsync(callbackCancellationToken);
 
                     removed += receipt.Outcome is GraphRemoveOutcome.Removed
                         ? 1
@@ -66,22 +66,22 @@ public sealed class ProviderDatabaseBeforeImageTests
 
                 throw primary;
             },
-            token));
+            cancellationToken));
 
         var retained = await host
             .Edges
             .AsNoTracking()
             .OrderBy(row => row.Id)
             .Select(row => row.Id)
-            .ToArrayAsync(token);
+            .ToArrayAsync(cancellationToken);
 
         var prefix = await host
             .Prefixes
             .Where(row => row.Id == 1)
             .Select(row => row.Value)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
-        var privateTables = await CountPrivateTablesAsync(host, database.Target, token);
+        var privateTables = await CountPrivateTablesAsync(host, database.Target, cancellationToken);
         var info = failure is null
             ? null
             : GraphFailures.Inspect(failure);
@@ -113,15 +113,15 @@ public sealed class ProviderDatabaseBeforeImageTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
-        await SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+        await SeedAsync(database, cancellationToken);
         await using var host = CreateContext(database, limited: true);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
-        using var canceled = CancellationTokenSource.CreateLinkedTokenSource(token);
+        using var canceled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var writer = host
             .Graph<ImageGraph>()
             .InGraph(1L)
@@ -132,26 +132,29 @@ public sealed class ProviderDatabaseBeforeImageTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => writer.ExecuteAsync(
-            async (group, ct) =>
+            async (group, callbackCancellationToken) =>
             {
                 for (var index = 0; index < 4; index++)
                 {
                     var receipt = await group
                         .Edge(index + 1L)
-                        .RemoveAsync(ct);
+                        .RemoveAsync(callbackCancellationToken);
 
                     removed += receipt.Outcome is GraphRemoveOutcome.Removed
                         ? 1
                         : 0;
                 }
 
+                // WHY: The awaited mutation group completes this cancellation callback before the token source is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 canceled.Cancel();
-                ct.ThrowIfCancellationRequested();
+                callbackCancellationToken.ThrowIfCancellationRequested();
             },
             canceled.Token));
 
-        var retained = await host.Edges.LongCountAsync(token);
-        var privateTables = await CountPrivateTablesAsync(host, database.Target, token);
+        var retained = await host.Edges.LongCountAsync(cancellationToken);
+        var privateTables = await CountPrivateTablesAsync(host, database.Target, cancellationToken);
         var info = failure is null
             ? null
             : GraphFailures.Inspect(failure);
@@ -180,13 +183,13 @@ public sealed class ProviderDatabaseBeforeImageTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
-        await SeedAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
+        await SeedAsync(database, cancellationToken);
         await using var host = CreateContext(database, limited: true);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = host
             .Graph<ImageGraph>()
@@ -196,16 +199,16 @@ public sealed class ProviderDatabaseBeforeImageTests
 
         // Act
         var receipt = await writer.ExecuteAsync(
-            async (group, ct) =>
+            async (group, callbackCancellationToken) =>
             {
                 await group
                     .Edge(1L)
-                    .RemoveAsync(ct);
+                    .RemoveAsync(callbackCancellationToken);
             },
-            token);
+            cancellationToken);
 
-        var retained = await host.Edges.LongCountAsync(token);
-        var privateTables = await CountPrivateTablesAsync(host, database.Target, token);
+        var retained = await host.Edges.LongCountAsync(cancellationToken);
+        var privateTables = await CountPrivateTablesAsync(host, database.Target, cancellationToken);
 
         // Assert
         Assert.Equal(1L, receipt.CompletedOperationCount);
@@ -218,23 +221,22 @@ public sealed class ProviderDatabaseBeforeImageTests
     private static ImageContext CreateContext(
         ProviderDatabase database,
         bool limited
-    ) =>
-        database.CreateContext<ImageContext>(
-            options => new ImageContext(options),
-            limited
-                ? options => options.QueryLimits(new GraphQueryOptions { MaxRetainedSearchStates = RetainedLimit })
-                : null);
+    ) => database.CreateContext<ImageContext>(
+        options => new ImageContext(options),
+        limited
+            ? options => options.QueryLimits(new GraphQueryOptions { MaxRetainedSearchStates = RetainedLimit })
+            : null);
 
     private static async Task SeedAsync(
         ProviderDatabase database,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var seed = CreateContext(database, limited: false);
-        await seed.Database.EnsureCreatedAsync(token);
+        await seed.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await seed.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         seed.Nodes.AddRange(new ImageNode { Id = 1 }, new ImageNode { Id = 2 });
         seed.Prefixes.Add(
@@ -255,14 +257,14 @@ public sealed class ProviderDatabaseBeforeImageTests
                 });
         }
 
-        await seed.SaveGraphHostChangesAsync(seed.SaveChangesAsync, token);
-        await transaction.CommitAsync(token);
+        await seed.SaveGraphHostChangesAsync(seed.SaveChangesAsync, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     private static async Task<long> CountPrivateTablesAsync(
         DbContext context,
         ProviderTarget target,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = context
@@ -275,18 +277,30 @@ public sealed class ProviderDatabaseBeforeImageTests
                 "The temporary-storage oracle requires its original Host transaction.");
 
         command.Transaction = transaction.GetDbTransaction();
-        command.CommandText = target.IsSqlite
-            ? "SELECT COUNT(*) FROM sqlite_temp_master WHERE type = 'table' AND "
-            + "(name GLOB 'dg_before_*' OR name GLOB 'dg_current_*' OR name GLOB 'dg_owners_*')"
-            : target.IsPostgres
-                ? "SELECT COUNT(*) FROM pg_catalog.pg_class WHERE relnamespace = pg_my_temp_schema() AND "
-                + "(relname LIKE 'dg_before_%' OR relname LIKE 'dg_current_%' OR relname LIKE 'dg_owners_%')"
-                : "SELECT COUNT_BIG(*) FROM tempdb.sys.tables WHERE "
-                + "(name LIKE '#dg[_]before[_]%' OR name LIKE '#dg[_]current[_]%' "
-                + "OR name LIKE '#dg[_]owners[_]%') AND CHARINDEX('___', name) > 0 "
-                + "AND object_id = OBJECT_ID(N'tempdb..' + LEFT(name, CHARINDEX('___', name) - 1))";
+        command.CommandText = true switch
+        {
+            _ when target.IsSqlite => """
+            SELECT COUNT(*)
+            FROM sqlite_temp_master
+            WHERE type = 'table' AND (name GLOB 'dg_before_*' OR name GLOB 'dg_current_*' OR
+            name GLOB 'dg_owners_*')
+            """,
+            _ when target.IsPostgres => """
+            SELECT COUNT(*)
+            FROM pg_catalog.pg_class
+            WHERE relnamespace = pg_my_temp_schema() AND (relname LIKE 'dg_before_%' OR
+            relname LIKE 'dg_current_%' OR relname LIKE 'dg_owners_%')
+            """,
+            _ => """
+                SELECT COUNT_BIG(*)
+                FROM tempdb.sys.tables
+                WHERE (name LIKE '#dg[_]before[_]%' OR name LIKE '#dg[_]current[_]%' OR name
+                LIKE '#dg[_]owners[_]%') AND CHARINDEX('___', name) > 0 AND object_id =
+                OBJECT_ID(N'tempdb..' + LEFT(name, CHARINDEX('___', name) - 1))
+                """,
+        };
 
-        var count = await command.ExecuteScalarAsync(token);
+        var count = await command.ExecuteScalarAsync(cancellationToken);
 
         return Convert.ToInt64(count, CultureInfo.InvariantCulture);
     }

@@ -368,6 +368,8 @@ public sealed class GraphInstalledObservedModelTests
         }
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => OfflineModelFixture.Descriptor<InstalledGraph>(restored));
 
         // Assert
@@ -395,15 +397,13 @@ public sealed class GraphInstalledObservedModelTests
 
     private static object FieldShape(
         IProperty field
-    ) =>
-        (field.Name, field.GetColumnName(), field.ClrType, field.IsNullable, field.GetMaxLength(),
-            field.GetRelationalTypeMapping()
-                .StoreType, field.ValueGenerated);
+    ) => (field.Name, field.GetColumnName(), field.ClrType, field.IsNullable, field.GetMaxLength(),
+        field.GetRelationalTypeMapping()
+            .StoreType, field.ValueGenerated);
 
     private static string IndexShape(
         IIndex index
-    ) =>
-        string.Join(",", index.Properties.Select(field => field.Name)) + ":" + index.IsUnique;
+    ) => string.Join(",", index.Properties.Select(field => field.Name)) + ":" + index.IsUnique;
 
     private static Dictionary<string, string> Generate(
         MappingContext context,

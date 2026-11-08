@@ -27,7 +27,7 @@ internal abstract partial class GraphRelationalQueryExecutor
             CancellationToken cancellationToken
         ) => RunJourneyAsync<TGraphKey, TNodeKey, TEdgeKey, GraphJourneyResult<TGraphKey, TNodeKey, TEdgeKey>>(
         request,
-        static (source, operation, token) =>
+        static (source, operation, callbackCancellationToken) =>
             new GraphJourneyTraversal<TGraphKey, TNodeKey, TEdgeKey>(
                 source,
                 reductions: operation.Read.Binding.Options.Algorithms?.JourneyReductions
@@ -38,7 +38,7 @@ internal abstract partial class GraphRelationalQueryExecutor
                 operation.Semantics,
                 operation.Read.Direction,
                 operation.Read.Binding.Options,
-                token),
+                callbackCancellationToken),
         cancellationToken);
 
     /// <inheritdoc />
@@ -48,7 +48,7 @@ internal abstract partial class GraphRelationalQueryExecutor
             CancellationToken cancellationToken
         ) => RunJourneyAsync<TGraphKey, TNodeKey, TEdgeKey, GraphJourneyExploration<TGraphKey, TNodeKey, TEdgeKey>>(
         request,
-        static (source, operation, token) =>
+        static (source, operation, callbackCancellationToken) =>
             new GraphJourneyTraversal<TGraphKey, TNodeKey, TEdgeKey>(
                 source,
                 reductions: operation.Read.Binding.Options.Algorithms?.JourneyReductions
@@ -59,7 +59,7 @@ internal abstract partial class GraphRelationalQueryExecutor
                 operation.Semantics,
                 operation.Read.Direction,
                 operation.Read.Binding.Options,
-                token),
+                callbackCancellationToken),
         cancellationToken);
 
     /// <summary>Closes temporal native ownership after the Core journey owner releases its state.</summary>

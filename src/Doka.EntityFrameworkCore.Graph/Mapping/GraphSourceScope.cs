@@ -43,10 +43,15 @@ internal static class GraphSourceScope
         var selected = new HashSet<GraphSourceDescriptor>(ReferenceEqualityComparer.Instance);
         var pending = new List<GraphSourceDescriptor>(sources);
 
+        // WHY: Keep ordered index access to select required sources and owner chains in their existing indexed order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < pending.Count; index++)
         {
             var chain = Resolve(definition, pending[index]);
 
+            // WHY: Keep ordered index access to select required sources and owner chains in their existing indexed
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var level = 0; level < chain.Count; level++)
             {
                 var current = chain[level];
@@ -61,6 +66,9 @@ internal static class GraphSourceScope
                 AddPrincipal(current.SourceKey);
                 AddPrincipal(current.TargetKey);
 
+                // WHY: Keep ordered index access to select required sources and owner chains in their existing indexed
+                // order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var role = 0; role < current.Roles.Count; role++)
                 {
                     AddPrincipal(current.Roles[role].KeyBinding);
@@ -72,6 +80,9 @@ internal static class GraphSourceScope
 
         // WHY: Metadata discovery order can differ for recursive principals. Consumers receive
         // one deterministic declaration order without introducing another source/role registry.
+        // WHY: Append selected sources by their definition indices so recursive discovery cannot reorder the result.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < definition.Sources.Count; index++)
         {
             var source = definition.Sources[index];
@@ -95,6 +106,9 @@ internal static class GraphSourceScope
 
             GraphSourceDescriptor? principal = null;
 
+            // WHY: Keep ordered index access to select required sources and owner chains in their existing indexed
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < definition.Sources.Count; index++)
             {
                 var candidate = definition.Sources[index];
@@ -180,6 +194,9 @@ internal static class GraphSourceScope
     )
         where TSource : class
     {
+        // WHY: Search the indexed definition for this exact source before applying its owner-image rule.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < sources.Count; index++)
         {
             if (ReferenceEquals(sources[index], source))
@@ -221,28 +238,25 @@ internal static class GraphSourceScope
     /// <summary>Identifies the three declared sources whose canonical scope can come from an actual owner.</summary>
     internal static bool IsAuxiliary(
         GraphSourceKind kind
-    ) =>
-        kind is GraphSourceKind.Window or GraphSourceKind.Recurrence or GraphSourceKind.DurationSection;
+    ) => kind is GraphSourceKind.Window or GraphSourceKind.Recurrence or GraphSourceKind.DurationSection;
 
     /// <summary>Gets the existing canonical owner role belonging to this source's exact declared parent.</summary>
     internal static GraphRoleDescriptor OwnerRole(
         GraphSourceDescriptor source
-    ) =>
-        OwnerRole(
-            source.Kind,
-            source.OwnerPath,
-            source.Roles,
-            static role => (role.Kind, role.RelatedSource, role.KeyBinding is not null));
+    ) => OwnerRole(
+        source.Kind,
+        source.OwnerPath,
+        source.Roles,
+        static role => (role.Kind, role.RelatedSource, role.KeyBinding is not null));
 
     /// <summary>Shares the same exact parent-role rule with schema and native-fact compilation.</summary>
     internal static GraphBoundRole OwnerRole(
         GraphBoundSource source
-    ) =>
-        OwnerRole(
-            source.Kind,
-            source.Owner?.Path,
-            source.Roles,
-            static role => (role.Kind, role.RelatedSource?.Path, role.KeyBinding is not null));
+    ) => OwnerRole(
+        source.Kind,
+        source.Owner?.Path,
+        source.Roles,
+        static role => (role.Kind, role.RelatedSource?.Path, role.KeyBinding is not null));
 
     private static TRole OwnerRole<TRole>(
         GraphSourceKind kind,
@@ -260,6 +274,8 @@ internal static class GraphSourceScope
 
         TRole? selected = null;
 
+        // WHY: Keep ordered index access to resolve the first stored role satisfying the owner contract.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < roles.Count; index++)
         {
             var candidate = roles[index];
@@ -277,8 +293,7 @@ internal static class GraphSourceScope
             };
 
             if (parentRole
-                && selectedFacts.HasKey
-                && selectedFacts.OwnerPath is not null
+                && selectedFacts is { HasKey: true, OwnerPath: not null }
                 && StringComparer.Ordinal.Equals(selectedFacts.OwnerPath, ownerPath))
             {
                 if (selected is not null)
@@ -339,6 +354,8 @@ internal static class GraphSourceScope
 
             // WHY: A path is resolved only against this definition. A same-typed root elsewhere
             // cannot substitute an owner, and malformed manifests cannot choose the first duplicate.
+            // WHY: Keep ordered index access to resolve source membership in its existing order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < sources.Count; index++)
             {
                 var candidate = sources[index];
@@ -364,6 +381,5 @@ internal static class GraphSourceScope
 
     private static GraphMappingException Invalid(
         string message
-    ) =>
-        new(GraphMappingFailureReason.InvalidManifest, message);
+    ) => new(GraphMappingFailureReason.InvalidManifest, message);
 }

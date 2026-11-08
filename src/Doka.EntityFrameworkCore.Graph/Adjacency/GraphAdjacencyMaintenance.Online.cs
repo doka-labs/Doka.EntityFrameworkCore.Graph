@@ -4,29 +4,29 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal interface IGraphAdjacencyOnlinePhaseRows
 {
     ValueTask<bool> BuildAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     ValueTask ActivateAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     ValueTask WriteStageAsync(
         GraphOnlineRebuildStage stage,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     ValueTask RetireTargetAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     ValueTask<bool> CleanupAsync(
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     ValueTask AdvanceRevisionAsync(
         ulong previous,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 
     Exception Failure(
@@ -43,7 +43,7 @@ internal static partial class GraphAdjacencyMaintenance
         TRows rows,
         GraphOnlineRebuildObservation before,
         GraphRebuildPhaseKind phase,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TRows : struct, IGraphAdjacencyOnlinePhaseRows
     {
@@ -56,52 +56,54 @@ internal static partial class GraphAdjacencyMaintenance
         {
             case GraphRebuildPhaseKind.Build:
                 if (await rows
-                    .BuildAsync(token)
+                    .BuildAsync(cancellationToken)
                     .ConfigureAwait(false))
                 {
                     await rows
-                        .WriteStageAsync(GraphOnlineRebuildStage.Built, token)
+                        .WriteStageAsync(GraphOnlineRebuildStage.Built, cancellationToken)
                         .ConfigureAwait(false);
                 }
 
                 break;
             case GraphRebuildPhaseKind.Activate:
                 await rows
-                    .ActivateAsync(token)
+                    .ActivateAsync(cancellationToken)
                     .ConfigureAwait(false);
 
                 break;
             case GraphRebuildPhaseKind.Cleanup:
                 await rows
-                    .WriteStageAsync(GraphOnlineRebuildStage.Cleaning, token)
+                    .WriteStageAsync(GraphOnlineRebuildStage.Cleaning, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (await rows
-                    .CleanupAsync(token)
+                    .CleanupAsync(cancellationToken)
                     .ConfigureAwait(false))
                 {
                     await rows
-                        .WriteStageAsync(GraphOnlineRebuildStage.Cleaned, token)
+                        .WriteStageAsync(GraphOnlineRebuildStage.Cleaned, cancellationToken)
                         .ConfigureAwait(false);
                 }
 
                 break;
             case GraphRebuildPhaseKind.Abort:
                 await rows
-                    .WriteStageAsync(GraphOnlineRebuildStage.Aborted, token)
+                    .WriteStageAsync(GraphOnlineRebuildStage.Aborted, cancellationToken)
                     .ConfigureAwait(false);
 
                 await rows
-                    .RetireTargetAsync(token)
+                    .RetireTargetAsync(cancellationToken)
                     .ConfigureAwait(false);
 
                 break;
+            case GraphRebuildPhaseKind.PrepareCapture:
             default:
+                // WHY: Phase admission already rejected capture preparation and unknown phases before any row effect.
                 throw new ArgumentOutOfRangeException(nameof(phase));
         }
 
         await rows
-            .AdvanceRevisionAsync(before.Revision, token)
+            .AdvanceRevisionAsync(before.Revision, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -109,19 +111,11 @@ internal static partial class GraphAdjacencyMaintenance
     internal static int ConsumeOnlineBatch(
         int remaining,
         long affected
-    )
-    {
-        if (remaining is < 1 or > OnlineBatchSize
-            || affected < 0
-            || affected > remaining)
-        {
-            throw new GraphMutationRejectedException(
-                GraphMutationRejectionReason.StateInvariantViolation,
-                "The bounded native cleanup returned an invalid affected-row count.");
-        }
-
-        return remaining - (int)affected;
-    }
+    ) => remaining is < 1 or > OnlineBatchSize || affected < 0 || affected > remaining
+        ? throw new GraphMutationRejectedException(
+            GraphMutationRejectionReason.StateInvariantViolation,
+            "The bounded native cleanup returned an invalid affected-row count.")
+        : remaining - (int)affected;
 
     internal static bool ParticipatesInOnlinePass(
         GraphSourceKind kind,
@@ -133,17 +127,13 @@ internal static partial class GraphAdjacencyMaintenance
 
     internal static bool CanPrepareOnline(
         GraphOnlineRebuildObservation current
-    ) => current.IsCoherent
-        && current.TargetGeneration is null
-        && current.Recovery is GraphRecoveryRequirement.NotRequired;
+    ) => current is { IsCoherent: true, TargetGeneration: null, Recovery: GraphRecoveryRequirement.NotRequired };
 
     internal static bool IsOnlineCapture(
         GraphOnlineRebuildObservation observed,
         byte[]? targetShape,
         byte[] expected
-    ) =>
-        observed.MatchesOperation
-        && observed.IsCoherent
+    ) => observed is { MatchesOperation: true, IsCoherent: true }
         && observed.Generation != 0
         && observed.TargetGeneration == observed.Generation
         && observed.ActiveGeneration == observed.PreviousGeneration
@@ -262,7 +252,7 @@ internal interface IGraphAdjacencyOnlineCleanupRows
     ValueTask<long> DeleteRetiredRoleAsync(
         GraphAdjacencyTableRole role,
         int maximum,
-        CancellationToken token
+        CancellationToken cancellationToken
     );
 }
 
@@ -271,17 +261,19 @@ internal static partial class GraphAdjacencyMaintenance
     /// <summary>Owns the shared cleanup bound and child-first role order for all retired generations.</summary>
     internal static async ValueTask<bool> CleanupOnlineAsync<TRows>(
         TRows rows,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
-        where TRows : struct, IGraphAdjacencyOnlineCleanupRows =>
-        await CleanupOnlineRolesAsync(rows, OnlineBatchSize, token)
-            .ConfigureAwait(false)
+        where TRows : struct, IGraphAdjacencyOnlineCleanupRows => await CleanupOnlineRolesAsync(
+        rows,
+        OnlineBatchSize,
+        cancellationToken)
+        .ConfigureAwait(false)
         != 0;
 
     internal static async ValueTask<int> CleanupOnlineRolesAsync<TRows>(
         TRows rows,
         int remaining,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TRows : struct, IGraphAdjacencyOnlineCleanupRows
     {
@@ -297,7 +289,7 @@ internal static partial class GraphAdjacencyMaintenance
             }
 
             var removed = await rows
-                .DeleteRetiredRoleAsync(role, remaining, token)
+                .DeleteRetiredRoleAsync(role, remaining, cancellationToken)
                 .ConfigureAwait(false);
 
             remaining = ConsumeOnlineBatch(remaining, removed);

@@ -19,8 +19,13 @@ public sealed class GraphSetUniformBatchTests
         {
             var cases = new TheoryData<string, bool, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var installed in new[] { false, true })
                 {
                     foreach (var schedule in new[] { "success", "mutate", "forge", "shape" })
@@ -44,7 +49,7 @@ public sealed class GraphSetUniformBatchTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -58,23 +63,25 @@ public sealed class GraphSetUniformBatchTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var fault = new BatchFault(schedule);
         await using var context = database.CreateContext(interceptor: fault);
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         await using var session = await MySqlGraphSession.OpenAsync(
             GraphBinding.Create(context, typeof(NativeDirectedGraph)),
             execution,
             true,
-            token);
+            cancellationToken);
 
         await using var tables = new MySqlGraphSetTable(session, 7L);
-        var address = await tables.CreateAsync(token);
+        var address = await tables.CreateAsync(cancellationToken);
         fault.Address = address;
         object?[][] input = schedule is "shape"
             ? [[101L]]
@@ -82,16 +89,18 @@ public sealed class GraphSetUniformBatchTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
-            await tables.AppendAsync(address, ["O0", "K0", "Direct"], input, token));
+            await tables.AppendAsync(address, ["O0", "K0", "Direct"], input, cancellationToken));
 
         fault.Armed = false;
         var rows = await GraphSetLookupTests.RowsAsync(
             context,
-            "SELECT `Sequence`,`O0`,`K0`,`Direct`,`Kind`,`EffectOperation`,`EffectKind` FROM ("
-            + tables.RelationSql(address)
-            + ") AS `stored` ORDER BY `Sequence`",
-            tables.ReadParameters(address, token),
-            token);
+            $$"""
+            SELECT `Sequence`,`O0`,`K0`,`Direct`,`Kind`,`EffectOperation`,`EffectKind`
+            FROM ({{tables.RelationSql(address)}}) AS `stored`
+            ORDER BY `Sequence`
+            """,
+            tables.ReadParameters(address, cancellationToken),
+            cancellationToken);
 
         await tables.DisposeAsync();
         await session.DisposeAsync();
@@ -145,8 +154,7 @@ public sealed class GraphSetUniformBatchTests
     private static long Number(
         Dictionary<string, object?> row,
         string column
-    ) =>
-        Convert.ToInt64(row[column], CultureInfo.InvariantCulture);
+    ) => Convert.ToInt64(row[column], CultureInfo.InvariantCulture);
 
     private sealed class BatchFault : DbCommandInterceptor
     {
@@ -181,12 +189,12 @@ public sealed class GraphSetUniformBatchTests
                     .Cast<DbParameter>()
                     .ToArray();
 
-                UniformOriginInputs = parameters.Count(parameter => parameter.Value is long value && value == 101L);
-                RepeatedVariedKeyInputs = parameters.Count(parameter => parameter.Value is long value && value == 201L);
+                UniformOriginInputs = parameters.Count(parameter => parameter.Value is 101L);
+                RepeatedVariedKeyInputs = parameters.Count(parameter => parameter.Value is 201L);
 
                 if (_schedule is "mutate")
                 {
-                    Assert.Single(parameters, parameter => parameter.Value is long value && value == 101L)
+                    Assert.Single(parameters, parameter => parameter.Value is 101L)
                         .Value = 999L;
                 }
             }
@@ -218,6 +226,6 @@ public sealed class GraphSetUniformBatchTests
             DbCommand command
         ) => Armed
             && Address is { } address
-            && command.CommandText.StartsWith("INSERT INTO " + address + " ", StringComparison.Ordinal);
+            && command.CommandText.StartsWith($$"""INSERT INTO {{address}} """, StringComparison.Ordinal);
     }
 }

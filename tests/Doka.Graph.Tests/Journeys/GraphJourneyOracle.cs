@@ -318,6 +318,8 @@ internal static class GraphJourneyOracle
 
             var node = graph.Node(state.Node);
 
+            // WHY: Visit the indexed oracle edges in order while expanding only admitted outgoing alternatives.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var edgeIndex = 0; edgeIndex < graph.Edges.Count; edgeIndex++)
             {
                 var edge = graph.Edges[edgeIndex];
@@ -335,6 +337,8 @@ internal static class GraphJourneyOracle
                     continue;
                 }
 
+                // WHY: Scan indexed availability windows and enumerate their literal departure ticks independently.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var windowIndex = 0; windowIndex < edge.Availability.Count; windowIndex++)
                 {
                     var window = edge.Availability[windowIndex];
@@ -557,6 +561,8 @@ internal static class GraphJourneyOracle
         long denominator = 1;
         var found = false;
 
+        // WHY: Inspect indexed duration sections directly until the literal departure selects a section.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < edge.Sections.Count; index++)
         {
             var section = edge.Sections[index];
@@ -603,6 +609,9 @@ internal static class GraphJourneyOracle
             return true;
         }
 
+        // WHY: Search the indexed windows directly and return as soon as one contains the instant.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < windows.Count; index++)
         {
             if (windows[index].StartInclusive <= instant
@@ -632,6 +641,8 @@ internal static class GraphJourneyOracle
         {
             var previous = reached;
 
+            // WHY: Scan the indexed windows repeatedly as the independently computed coverage boundary advances.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < windows.Count; index++)
             {
                 var window = windows[index];

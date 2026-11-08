@@ -5,14 +5,15 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// </summary>
 internal static class MySqlGraphNativeForeignKeyFacts
 {
-    internal const string SelectSql = "SELECT k.CONSTRAINT_NAME,k.ORDINAL_POSITION,k.COLUMN_NAME,"
-        + "k.REFERENCED_TABLE_SCHEMA,k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,"
-        + "r.UPDATE_RULE,r.DELETE_RULE,r.MATCH_OPTION "
-        + "FROM information_schema.KEY_COLUMN_USAGE AS k INNER JOIN information_schema.REFERENTIAL_CONSTRAINTS "
-        + "AS r ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.TABLE_NAME=k.TABLE_NAME "
-        + "AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME WHERE k.TABLE_SCHEMA=COALESCE(@schema,DATABASE()) "
-        + "AND k.TABLE_NAME=@table AND k.REFERENCED_TABLE_NAME IS NOT NULL "
-        + "ORDER BY k.CONSTRAINT_NAME,k.ORDINAL_POSITION";
+    internal const string SelectSql = """
+        SELECT k.CONSTRAINT_NAME,k.ORDINAL_POSITION,k.COLUMN_NAME,k.REFERENCED_TABLE_SCHEMA,
+        k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,r.UPDATE_RULE,r.DELETE_RULE,r.MATCH_OPTION
+         FROM information_schema.KEY_COLUMN_USAGE AS k INNER JOIN information_schema.REFERENTIAL_CONSTRAINTS
+         AS r ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.TABLE_NAME=k.TABLE_NAME AND
+         r.CONSTRAINT_NAME=k.CONSTRAINT_NAME WHERE k.TABLE_SCHEMA=COALESCE(@schema,DATABASE()) AND
+         k.TABLE_NAME=@table AND k.REFERENCED_TABLE_NAME IS NOT NULL ORDER BY k.CONSTRAINT_NAME,
+        k.ORDINAL_POSITION
+        """;
 
     /// <summary>Reads only the original nine native scalar fields, preserving native getter failures.</summary>
     internal static Row Decode(

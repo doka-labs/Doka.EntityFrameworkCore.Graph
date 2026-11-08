@@ -28,9 +28,9 @@ public sealed class GraphNestedBudgetCleanupTests
                 }
             },
             ReadPause = asynchronous
-                ? async token =>
+                ? async cancellationToken =>
                 {
-                    token.ThrowIfCancellationRequested();
+                    cancellationToken.ThrowIfCancellationRequested();
                     GraphReadCleanup.Throw(await GraphReadCleanup.CaptureAsync(probe, null));
                 }
                 : null,
@@ -96,9 +96,9 @@ public sealed class GraphNestedBudgetCleanupTests
                 }
             },
             ReadPause = asynchronous
-                ? async token =>
+                ? async cancellationToken =>
                 {
-                    token.ThrowIfCancellationRequested();
+                    cancellationToken.ThrowIfCancellationRequested();
                     GraphReadCleanup.Throw(await GraphReadCleanup.CaptureAsync(probe, null));
                 }
                 : null,

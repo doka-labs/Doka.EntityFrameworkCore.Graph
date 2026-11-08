@@ -92,6 +92,8 @@ public sealed class GraphConnectionConfigurationCacheTests
         // Act
         for (var index = 0; index < failures.Length; index++)
         {
+            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             failures[index] = Record.Exception(() => cache.Get(connection, rejected));
         }
 
@@ -117,6 +119,8 @@ public sealed class GraphConnectionConfigurationCacheTests
         // Act
         for (var index = 0; index < captures.Length; index++)
         {
+            // WHY: Task.WhenAll joins every cache callback, including failures, before the connection is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             captures[index] = Task.Run(() => cache.Get(connection, configuration));
         }
 

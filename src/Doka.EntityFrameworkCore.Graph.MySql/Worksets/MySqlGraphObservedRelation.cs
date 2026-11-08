@@ -158,8 +158,7 @@ internal sealed class MySqlGraphObservedRelation : IAsyncDisposable
     internal static bool TryQueryRoot(
         Expression expression,
         out QueryRoot root
-    ) =>
-        s_queryRoots.TryGetValue(expression, out root!);
+    ) => s_queryRoots.TryGetValue(expression, out root!);
 
     /// <summary>Projects finite native input tests while retaining every physical row for aggregate counts.</summary>
     internal IQueryable QueryPlan(
@@ -213,38 +212,38 @@ internal sealed class MySqlGraphObservedRelation : IAsyncDisposable
 
             var projection = string.Join(
                 ", ",
-                matches.Select((match, index) => "("
-                    + match
-                    + ") AS "
-                    + sql.DelimitIdentifier("ObservedInputMatch" + index.ToString(CultureInfo.InvariantCulture))));
+                matches.Select((match, index) => $$"""
+                    ({{match}}) AS {{
+                        sql.DelimitIdentifier("ObservedInputMatch" + index.ToString(CultureInfo.InvariantCulture))
+                    }}
+                    """));
 
             var nativeSequence = sql.DelimitIdentifier(sequenceProperty.Name);
-            var scoped = MySqlGraphSourceQuery.SqlRootLiteral(
-                    "SELECT "
-                    + nativeSequence
-                    + " AS "
-                    + sql.DelimitIdentifier(sequence.Name)
-                    + ", "
-                    + columns)
-                + ", "
-                + projection
-                + MySqlGraphSourceQuery.SqlRootLiteral(
-                    " FROM "
-                    + domains.Table.Address
-                    + " WHERE "
-                    + sql.DelimitIdentifier(operation.Name)
-                    + " = ")
-                + "{0}";
+
+            var selectRoot = MySqlGraphSourceQuery.SqlRootLiteral(
+                $$"""
+                SELECT {{nativeSequence}} AS {{sql.DelimitIdentifier(sequence.Name)}}, {{columns}}
+                """);
+
+            var projectionSql = projection;
+            var fromRoot = MySqlGraphSourceQuery.SqlRootLiteral(
+                $$""" FROM {{domains.Table.Address}} WHERE {{sql.DelimitIdentifier(operation.Name)}} = """);
+
+            var scoped = $$"""
+                {{selectRoot}}, {{projectionSql}}{{fromRoot}}{0}
+                """;
 
             if (inputs is not null)
             {
-                scoped += " AND ("
-                    + MySqlGraphSourceQuery.NativeObservedInputSqlRootPredicate(
-                        this,
-                        inputs,
-                        uses,
-                        parameters)
-                    + ")";
+                scoped += $$"""
+                     AND ({{
+                         MySqlGraphSourceQuery.NativeObservedInputSqlRootPredicate(
+                             this,
+                             inputs,
+                             uses,
+                             parameters)
+                     }})
+                    """;
             }
 
             return Register(
@@ -256,17 +255,22 @@ internal sealed class MySqlGraphObservedRelation : IAsyncDisposable
         }
 
         var source = new MySqlGraphMutationTable(Layout.Source.Metadata, sql);
-        var empty = "SELECT CAST(0 AS SIGNED) AS "
-            + sql.DelimitIdentifier(sequence.Name)
-            + ", "
-            + string.Join(
-                ", ",
-                Layout.Fields.Select(field => source.Column(field.Origin, "observedSource")
-                    + " AS "
-                    + sql.DelimitIdentifier(field.Carrier.Name)))
-            + ", TRUE AS `ObservedInputMatch0`, TRUE AS `ObservedInputMatch1` FROM "
-            + source.Address
-            + " AS `observedSource` WHERE 1 = 0";
+
+        var identifierSql = sql.DelimitIdentifier(sequence.Name);
+        var columnSql = string.Join(
+            ", ",
+            Layout.Fields.Select(field => $$"""
+                {{
+                    source.Column(field.Origin, "observedSource")
+                }} AS {{sql.DelimitIdentifier(field.Carrier.Name)}}
+                """));
+
+        var addressSql = source.Address;
+        var empty = $$"""
+            SELECT CAST(0 AS SIGNED) AS {{identifierSql}}, {{columnSql}}, TRUE AS
+             `ObservedInputMatch0`, TRUE AS `ObservedInputMatch1` FROM {{addressSql}} AS `observedSource`
+             WHERE 1 = 0
+            """;
 
         return Register(
             MySqlGraphSourceQuery.SqlRoot(
@@ -588,8 +592,7 @@ internal sealed class MySqlGraphObservedRelation : IAsyncDisposable
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     /// <summary>Retains exact native root provenance and optional original row-input constraints.</summary>
     internal sealed record QueryRoot(
@@ -735,16 +738,14 @@ internal sealed class MySqlGraphObservedRelation : IAsyncDisposable
             GraphBinding binding,
             MySqlGraphDirectQuery.PointRelation points,
             IReadOnlyList<MySqlGraphObservedRelation> relations
-        ) =>
-            Create(frame, binding, MySqlGraphNativeReadDependency.FromPoints(points), relations, ownerPoints: points);
+        ) => Create(frame, binding, MySqlGraphNativeReadDependency.FromPoints(points), relations, ownerPoints: points);
 
         internal static ObservedQueryInputs FromPrivate(
             MySqlGraphMutationScope frame,
             GraphBinding binding,
             MySqlGraphNativeReadDependency.RowInputs inputs,
             IReadOnlyList<MySqlGraphObservedRelation> relations
-        ) =>
-            Create(frame, binding, inputs.Dependency, relations, inputs);
+        ) => Create(frame, binding, inputs.Dependency, relations, inputs);
 
         /// <summary>Borrows a genuine published population without manufacturing an unrelated source page.</summary>
         internal static ObservedQueryInputs FromRelation(

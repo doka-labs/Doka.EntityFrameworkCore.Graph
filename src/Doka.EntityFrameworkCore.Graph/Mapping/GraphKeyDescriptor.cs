@@ -286,11 +286,9 @@ internal sealed class GraphKeyComparisonDescriptor
         {
             var visited = (MethodCallExpression)base.VisitMethodCall(node);
 
-            if (visited.Object is { } receiver
-                && visited.Method.DeclaringType is { } declaring
+            if (visited is { Object: { } receiver, Method.DeclaringType: { } declaring }
                 && receiver.Type != declaring
-                && !receiver.Type.IsValueType
-                && !receiver.Type.IsGenericParameter
+                && receiver.Type is { IsValueType: false, IsGenericParameter: false }
                 && declaring.IsAssignableFrom(receiver.Type))
             {
                 // WHY: C# emission can spell the same virtual call with its implicit reference
@@ -492,8 +490,13 @@ internal sealed class GraphKeyDescriptor
                 "Canonical mapped coordinates differ from their actual physical binding subset.");
         }
 
-        foreach (var component in Components)
+        // WHY: Use indexed traversal of the component list to validate and capture the supplied coordinate lists in
+        // their existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var componentIndex = 0; componentIndex < Components.Count; componentIndex++)
         {
+            var component = Components[componentIndex];
+
             var parameter = Expression.Parameter(canonicalType, "canonical");
 
             if (GraphKeyExpressionShape.ReadComponent(parameter, component.Path)

@@ -154,7 +154,7 @@ public sealed class GraphRoleAcceptanceTests
             .Source<BasicEdge>(descriptor)
             .Roles
             .Single(value =>
-                value.Kind == GraphRoleKind.DataAssignment && value.Name == "normalized-constant");
+                value is { Kind: GraphRoleKind.DataAssignment, Name: "normalized-constant" });
 
         caller[0] = 99;
 
@@ -199,7 +199,7 @@ public sealed class GraphRoleAcceptanceTests
             .Source<BasicEdge>(cached)
             .Roles
             .Single(role =>
-                role.Kind == GraphRoleKind.DataAssignment && role.Name == "binary-constant")
+                role is { Kind: GraphRoleKind.DataAssignment, Name: "binary-constant" })
             .Constant!;
 
         Assert.Same(descriptor, cached);
@@ -793,8 +793,7 @@ public sealed class GraphRoleAcceptanceTests
         var edge = OfflineModelFixture.Source<MembershipRow>(descriptor);
         var optional = edge
             .Roles
-            .Where(role => role.Kind == GraphRoleKind.DataAssignment
-                && role.Name == "optional-relations")
+            .Where(role => role is { Kind: GraphRoleKind.DataAssignment, Name: "optional-relations" })
             .ToArray();
 
         var nullInput = GraphValue.Specified<string?>(null);
@@ -854,33 +853,29 @@ public sealed class GraphRoleAcceptanceTests
 
         var descriptor = OfflineModelFixture.Descriptor<RouteGraph>(context);
         var edge = OfflineModelFixture.Source<RouteEdge>(descriptor, GraphSourceKind.Edge);
-        var profile = edge.Roles.Single(role => role.Kind == GraphRoleKind.DurationRead && role.Name == "profile");
+        var profile = edge.Roles.Single(role => role is { Kind: GraphRoleKind.DurationRead, Name: "profile" });
         var durations = OfflineModelFixture.Source<DurationRow>(descriptor);
 
         Assert.Contains(
             edge.Roles,
-            role => role.Kind == GraphRoleKind.CostRead
-                && role.Name == "fare"
+            role => role is { Kind: GraphRoleKind.CostRead, Name: "fare" }
                 && role.ValueType == typeof(long)
                 && !role.Flags.HasFlag(GraphRoleFlags.Signed));
 
         Assert.Contains(
             edge.Roles,
-            role => role.Kind == GraphRoleKind.CostRead
-                && role.Name == "balance"
+            role => role is { Kind: GraphRoleKind.CostRead, Name: "balance" }
                 && role.ValueType == typeof(decimal)
                 && role.Flags.HasFlag(GraphRoleFlags.Signed));
 
         Assert.Equal(
             1L,
-            edge.Roles.Single(role => role.Kind == GraphRoleKind.CostRead
-                    && role.Name == "hop")
+            edge.Roles.Single(role => role is { Kind: GraphRoleKind.CostRead, Name: "hop" })
                 .Constant!.Value);
 
         Assert.Contains(
             edge.Roles,
-            role => role.Kind == GraphRoleKind.CostWrite
-                && role.Name == "fare"
+            role => role is { Kind: GraphRoleKind.CostWrite, Name: "fare" }
                 && role.Properties.Single()
                     .Name
                 == "Fare");
@@ -1085,8 +1080,7 @@ public sealed class GraphRoleAcceptanceTests
 
         Assert.Contains(
             facts.Properties,
-            property => property.TableName == "FixedNodeProofs"
-                && property.PropertyName == "GraphAddress0"
+            property => property is { TableName: "FixedNodeProofs", PropertyName: "GraphAddress0" }
                 && property.ProviderClrType == typeof(Guid));
 
         Assert.Contains(

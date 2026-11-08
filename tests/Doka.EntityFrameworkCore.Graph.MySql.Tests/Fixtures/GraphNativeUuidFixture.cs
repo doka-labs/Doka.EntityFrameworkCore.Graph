@@ -23,6 +23,8 @@ internal static class GraphNativeUuidFixture
             EngineVersion = target.ServerVersion,
         };
 
+        // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => _ = context.Model);
 
         var unsupported = Assert.IsType<NotSupportedException>(failure);

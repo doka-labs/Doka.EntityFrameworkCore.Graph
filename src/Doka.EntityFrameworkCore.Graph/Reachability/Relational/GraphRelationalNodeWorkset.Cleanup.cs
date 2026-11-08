@@ -15,7 +15,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
 
         // WHY: Required cleanup outlives forward cancellation. Each command retains the
         // Host/native timeout; Graph must not add an aggregate wallclock deadline.
-        var cleanupToken = CancellationToken.None;
+        var cleanupCancellationToken = CancellationToken.None;
 
         for (var index = _roles.Count - 1; index >= 0; index--)
         {
@@ -26,7 +26,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
                 if (!Installed
                     && role.Creation.WasRolledBack(_session, _dialect))
                 {
-                    _session.ValidateCleanup(cleanupToken);
+                    _session.ValidateCleanup(cleanupCancellationToken);
 
                     continue;
                 }
@@ -35,7 +35,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
                 {
                     var predicate = Scope();
                     await ExecuteChangedAsync(
-                            "DELETE FROM " + role.Address + " WHERE " + predicate,
+                            $$"""DELETE FROM {{role.Address}} WHERE {{predicate}}""",
                             ScopeParameters(),
                             new GraphRelationalWorkspacePopulation(
                                 role.Address,
@@ -44,7 +44,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
                                 role.Count,
                                 false),
                             affected => RequireCount(affected, role.Count),
-                            cleanupToken,
+                            cleanupCancellationToken,
                             cleanup: true)
                         .ConfigureAwait(false);
                 }
@@ -54,7 +54,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
                             _dialect.DropTemporaryTableSql(role.Address),
                             ScopeParameters(),
                             null,
-                            cleanupToken,
+                            cleanupCancellationToken,
                             cleanup: true)
                         .ConfigureAwait(false);
                 }
@@ -72,10 +72,10 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
             try
             {
                 await ExecuteAsync(
-                        "DELETE FROM " + _owner + " WHERE " + Scope(),
+                        $$"""DELETE FROM {{_owner}} WHERE {{Scope()}}""",
                         ScopeParameters(),
                         affected => RequireCount(affected, 1),
-                        cleanupToken,
+                        cleanupCancellationToken,
                         cleanup: true)
                     .ConfigureAwait(false);
             }

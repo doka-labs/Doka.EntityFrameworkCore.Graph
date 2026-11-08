@@ -217,11 +217,14 @@ internal sealed class GraphRecurrenceCutCursor : IAsyncDisposable
         try
         {
             _execution.Observations?.RecordWork(GraphObservationMetric.CutsSorted, _cuts.Count);
+
+            // WHY: Build the heap bottom-up so each parent's child heaps are already established.
             for (var root = _cuts.Count / 2 - 1; root >= 0; root--)
             {
                 Sift(root, _cuts.Count, cancellationToken);
             }
 
+            // WHY: Each extraction fixes the next sorted suffix slot and sifts only the remaining heap prefix.
             for (var end = _cuts.Count - 1; end > 0; end--)
             {
                 (_cuts[0], _cuts[end]) = (_cuts[end], _cuts[0]);
@@ -230,6 +233,7 @@ internal sealed class GraphRecurrenceCutCursor : IAsyncDisposable
 
             var count = 1;
 
+            // WHY: Merge into the already scanned prefix before retiring the duplicate rows at the tail.
             for (var index = 1; index < _cuts.Count; index++)
             {
                 _execution.Checkpoint(cancellationToken);

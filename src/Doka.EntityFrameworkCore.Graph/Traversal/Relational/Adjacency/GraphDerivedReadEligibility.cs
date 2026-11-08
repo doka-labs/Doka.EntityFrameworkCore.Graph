@@ -7,17 +7,20 @@ internal static class GraphDerivedReadEligibility
     internal static ValueTask<bool> CanUseAsync(
         GraphBinding binding,
         GraphExecutionScope execution,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sources = binding.Descriptor.Sources;
 
+        // WHY: Keep ordered index access to stop at the first structural source requiring native inspection.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < sources.Count; index++)
         {
             if (Structural(sources[index])
                 && NeedsInspection(sources[index]))
             {
-                return InspectAsync(binding, execution, token);
+                return InspectAsync(binding, execution, cancellationToken);
             }
         }
 
@@ -27,11 +30,13 @@ internal static class GraphDerivedReadEligibility
     private static async ValueTask<bool> InspectAsync(
         GraphBinding binding,
         GraphExecutionScope execution,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sources = binding.Descriptor.Sources;
 
+        // WHY: Keep ordered index access to inspect frozen source bindings in their existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < sources.Count; index++)
         {
             var source = sources[index];
@@ -42,12 +47,12 @@ internal static class GraphDerivedReadEligibility
                 continue;
             }
 
-            execution.Checkpoint(token);
+            execution.Checkpoint(cancellationToken);
 
-            var eligible = await InspectSourceAsync(binding.Context, source, token)
+            var eligible = await InspectSourceAsync(binding.Context, source, cancellationToken)
                 .ConfigureAwait(false);
 
-            execution.Checkpoint(token);
+            execution.Checkpoint(cancellationToken);
 
             if (!eligible)
             {
@@ -62,15 +67,17 @@ internal static class GraphDerivedReadEligibility
     private static async ValueTask<bool> InspectSourceAsync(
         DbContext context,
         GraphSourceDescriptor source,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         // WHY: Graph identity has already been qualified separately. Omitting its operand here
         // prevents a graph-key parameter from masquerading as contextual eligibility evidence.
-        token.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
         var root = GraphRelationalSourceQuery.Root(context, source.Metadata);
         var row = Expression.Parameter(root.ElementType, "derivedEligibility");
 
+        // WHY: Keep ordered index access to apply source filters in their stored role order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < source.Roles.Count; index++)
         {
             if (source.Roles[index] is { Kind: GraphRoleKind.SourceFilter, Expression: { } filter })
@@ -144,6 +151,8 @@ internal static class GraphDerivedReadEligibility
             return true;
         }
 
+        // WHY: Keep ordered index access to stop at the first role requiring native inspection.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < source.Roles.Count; index++)
         {
             if (source.Roles[index].Kind is GraphRoleKind.SourceFilter)
@@ -161,8 +170,7 @@ internal static class GraphDerivedReadEligibility
     private static bool JoinedFilters(
         IModel model,
         GraphKeyDescriptor? key
-    ) =>
-        key is { BindingKind: GraphEndpointBindingKind.PrincipalJoin, PrincipalEntityName: { } name }
+    ) => key is { BindingKind: GraphEndpointBindingKind.PrincipalJoin, PrincipalEntityName: { } name }
         && model.FindEntityType(name) is { } principal
         && HasFilters(principal);
 
@@ -172,6 +180,8 @@ internal static class GraphDerivedReadEligibility
     {
         for (var type = metadata; type is not null; type = type.BaseType)
         {
+            // WHY: Stop at the first declared filter while walking the actual metadata inheritance chain.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var _ in type.GetDeclaredQueryFilters())
             {
                 return true;

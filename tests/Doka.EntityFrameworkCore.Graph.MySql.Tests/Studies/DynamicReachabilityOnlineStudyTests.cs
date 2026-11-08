@@ -23,6 +23,8 @@ public sealed class DynamicReachabilityOnlineStudyTests
             var cases = new TheoryData<string, int, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 for (var strategy = 0; strategy < 5; strategy++)
@@ -46,8 +48,8 @@ public sealed class DynamicReachabilityOnlineStudyTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var caller = database.CreateContext();
         await using var observation = database.CreateContext();
         var study = new NativeDynamicReachabilityStudy(observation, (StudyReachabilityStrategy)strategy);
@@ -60,21 +62,21 @@ public sealed class DynamicReachabilityOnlineStudyTests
             .InGraph(7L)
             .Maintenance()
             .RebuildOnlineAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
                     phases.Add(phase.Kind);
                     await using (var host = database.CreateContext())
                     await using (var transaction = await host.Database.BeginTransactionAsync(
                         phase.RequiredIsolation,
-                        cancellation))
+                        callbackCancellationToken))
                     {
                         await phase.ExecuteAsync(
                             host
                                 .Graph<NativeDirectedGraph>()
                                 .InGraph(7L),
-                            cancellation);
+                            callbackCancellationToken);
 
-                        await transaction.CommitAsync(cancellation);
+                        await transaction.CommitAsync(callbackCancellationToken);
                     }
 
                     if (phase.Kind is GraphRebuildPhaseKind.PrepareCapture)
@@ -82,7 +84,7 @@ public sealed class DynamicReachabilityOnlineStudyTests
                         await using var writer = database.CreateContext();
                         await using var change = await writer.Database.BeginTransactionAsync(
                             IsolationLevel.RepeatableRead,
-                            cancellation);
+                            callbackCancellationToken);
 
                         var graph = writer
                             .Graph<NativeDirectedGraph>()
@@ -91,11 +93,11 @@ public sealed class DynamicReachabilityOnlineStudyTests
                         await graph
                             .Mutations()
                             .Edge(40, 41)
-                            .RemoveAsync(cancellation);
+                            .RemoveAsync(callbackCancellationToken);
 
                         await graph
                             .Mutations()
-                            .AddEdgeAsync(1, 80, cancellation);
+                            .AddEdgeAsync(1, 80, callbackCancellationToken);
 
                         var original = await writer
                             .Set<NativeEdge>()
@@ -103,18 +105,21 @@ public sealed class DynamicReachabilityOnlineStudyTests
                                 edge => edge.GraphId == 7
                                     && edge.FromId == 20
                                     && edge.ToId == 21,
-                                cancellation);
+                                callbackCancellationToken);
 
                         original.ToId = 75;
-                        await writer.SaveGraphHostChangesAsync(inner => writer.SaveChangesAsync(inner), cancellation);
-                        await change.CommitAsync(cancellation);
+                        await writer.SaveGraphHostChangesAsync(
+                            innerCancellationToken => writer.SaveChangesAsync(innerCancellationToken),
+                            callbackCancellationToken);
+
+                        await change.CommitAsync(callbackCancellationToken);
                     }
 
                     await using var read = await observation.Database.BeginTransactionAsync(
                         IsolationLevel.RepeatableRead,
-                        cancellation);
+                        callbackCancellationToken);
 
-                    var candidate = await study.ReachedAsync(1, false, cancellation);
+                    var candidate = await study.ReachedAsync(1, false, callbackCancellationToken);
                     var native = await observation
                         .Graph<NativeDirectedGraph>()
                         .InGraph(7L)
@@ -123,17 +128,17 @@ public sealed class DynamicReachabilityOnlineStudyTests
                         .IncludingAnchor()
                         .Select(node => node.Key)
                         .OrderBy(key => key)
-                        .ToListAsync(cancellation);
+                        .ToListAsync(callbackCancellationToken);
 
                     comparisons.Add((candidate, native.ToArray()));
                 },
-                token);
+                cancellationToken);
 
         var status = await caller
             .Graph<NativeDirectedGraph>()
             .InGraph(7L)
             .Maintenance()
-            .InspectOnlineRebuildAsync(token);
+            .InspectOnlineRebuildAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphRebuildMode.Online, receipt.Mode);
@@ -155,7 +160,7 @@ public sealed class DynamicReachabilityOnlineStudyTests
         string lostPhase
     )
     {
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var childConnection = Environment.GetEnvironmentVariable("DOKA_GRAPH_STUDY_ONLINE_CONNECTION");
 
         if (childConnection is not null)
@@ -183,20 +188,20 @@ public sealed class DynamicReachabilityOnlineStudyTests
                 .InGraph(7L)
                 .Maintenance()
                 .RebuildOnlineAsync(
-                    async (phase, cancellation) =>
+                    async (phase, callbackCancellationToken) =>
                     {
                         await using var host = ChildContext();
                         await using var transaction = await host.Database.BeginTransactionAsync(
                             phase.RequiredIsolation,
-                            cancellation);
+                            callbackCancellationToken);
 
                         await phase.ExecuteAsync(
                             host
                                 .Graph<NativeDirectedGraph>()
                                 .InGraph(7L),
-                            cancellation);
+                            callbackCancellationToken);
 
-                        await transaction.CommitAsync(cancellation);
+                        await transaction.CommitAsync(callbackCancellationToken);
 
                         if (phase.Kind.ToString() == lostPhase)
                         {
@@ -205,13 +210,13 @@ public sealed class DynamicReachabilityOnlineStudyTests
                             Environment.Exit(17);
                         }
                     },
-                    token);
+                    cancellationToken);
 
             throw new InvalidOperationException("The requested committed phase was not reached by the child.");
         }
 
         // Arrange
-        await using var database = await CreateAsync(target, token);
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var parent = database.CreateContext();
         var start = new ProcessStartInfo("dotnet")
         {
@@ -242,7 +247,7 @@ public sealed class DynamicReachabilityOnlineStudyTests
         GraphOnlineRebuildStatus before;
         GraphOnlineRebuildStatus after;
         long[] reached;
-        using var deadline = TestExecutionPolicy.CreateWatchdog(token);
+        using var deadline = TestExecutionPolicy.CreateWatchdog(cancellationToken);
 
         // Act
         using var child = Process.Start(start) ?? throw new InvalidOperationException("Study child did not start.");
@@ -270,39 +275,40 @@ public sealed class DynamicReachabilityOnlineStudyTests
             .Graph<NativeDirectedGraph>()
             .InGraph(7L)
             .Maintenance()
-            .InspectOnlineRebuildAsync(token);
+            .InspectOnlineRebuildAsync(cancellationToken);
 
         after = await reopened
             .Graph<NativeDirectedGraph>()
             .InGraph(7L)
             .Maintenance()
             .RecoverOnlineRebuildAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
                     await using var host = database.CreateContext();
                     await using var transaction = await host.Database.BeginTransactionAsync(
                         phase.RequiredIsolation,
-                        cancellation);
+                        callbackCancellationToken);
 
                     await phase.ExecuteAsync(
                         host
                             .Graph<NativeDirectedGraph>()
                             .InGraph(7L),
-                        cancellation);
+                        callbackCancellationToken);
 
-                    await transaction.CommitAsync(cancellation);
+                    await transaction.CommitAsync(callbackCancellationToken);
                 },
-                token);
+                cancellationToken);
 
-        await using (var read = await reopened.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token))
+        await using (var read =
+            await reopened.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken))
         {
             var study = new NativeDynamicReachabilityStudy(reopened, (StudyReachabilityStrategy)strategy);
-            reached = await study.ReachedAsync(1, false, token);
+            reached = await study.ReachedAsync(1, false, cancellationToken);
             await reopened
                 .Graph<NativeDirectedGraph>()
                 .InGraph(7L)
                 .Mutations()
-                .AddEdgeAsync(1, 80, token);
+                .AddEdgeAsync(1, 80, cancellationToken);
         }
 
         // Assert
@@ -324,7 +330,7 @@ public sealed class DynamicReachabilityOnlineStudyTests
 
     private async Task<NativeDatabase> CreateAsync(
         string target,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var database = await _fixture.CreateDatabaseAsync(
@@ -332,17 +338,17 @@ public sealed class DynamicReachabilityOnlineStudyTests
             ConfigureOnline,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var setup = database.CreateContext())
         {
-            await setup.Database.ExecuteSqlRawAsync("INSERT INTO NativeGraphs (Id) VALUES (7)", token);
+            await setup.Database.ExecuteSqlRawAsync("INSERT INTO NativeGraphs (Id) VALUES (7)", cancellationToken);
 
             for (var node = 1; node <= 80; node++)
             {
                 await setup.Database.ExecuteSqlInterpolatedAsync(
                     $"INSERT INTO NativeNodes (GraphId, Id, TenantId, Enabled) VALUES (7,{node},0,1)",
-                    token);
+                    cancellationToken);
             }
 
             // WHY: Both endpoint rows must exist before an original edge is inserted; the actual
@@ -353,20 +359,20 @@ public sealed class DynamicReachabilityOnlineStudyTests
 
                 await setup.Database.ExecuteSqlInterpolatedAsync(
                     $"INSERT INTO NativeEdges (GraphId,FromId,ToId,TenantId,Enabled) VALUES (7,{node},{next},0,1)",
-                    token);
+                    cancellationToken);
             }
 
             await using var transaction = await setup.Database.BeginTransactionAsync(
                 IsolationLevel.RepeatableRead,
-                token);
+                cancellationToken);
 
             await setup
                 .Graph<NativeDirectedGraph>()
                 .InGraph(7L)
                 .Maintenance()
-                .RebuildAsync(token);
+                .RebuildAsync(cancellationToken);
 
-            await transaction.CommitAsync(token);
+            await transaction.CommitAsync(cancellationToken);
         }
 
         return database;

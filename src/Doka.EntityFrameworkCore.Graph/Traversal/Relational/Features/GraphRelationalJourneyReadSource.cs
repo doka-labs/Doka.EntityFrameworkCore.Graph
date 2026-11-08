@@ -84,6 +84,8 @@ internal sealed class GraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdg
         Initialize(execution, cancellationToken);
         var nodes = _source.NodeSources;
 
+        // WHY: Keep ordered index access to inspect configured journey nodes in their frozen source order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < nodes.Count; index++)
         {
             var node = nodes[index];
@@ -377,6 +379,8 @@ internal sealed class GraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdg
             var found = new bool[edges.Count];
             var nodes = _owner._source.NodeSources;
 
+            // WHY: Keep ordered index access to read endpoint targets in their frozen node-source order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var sourceIndex = 0; sourceIndex < nodes.Count; sourceIndex++)
             {
                 var node = nodes[sourceIndex];
@@ -462,6 +466,8 @@ internal sealed class GraphRelationalJourneyReadSource<TGraphKey, TNodeKey, TEdg
 
             var sources = _owner._request.Read.Binding.Descriptor.Sources;
 
+            // WHY: Keep ordered index access to read configured duration sections in their frozen source order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var sourceIndex = 0; sourceIndex < sources.Count; sourceIndex++)
             {
                 var source = sources[sourceIndex];

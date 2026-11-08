@@ -14,6 +14,8 @@ internal static class GraphRelationalQueryShape
         var descriptor = request.Binding.Descriptor;
         var hasNodes = false;
 
+        // WHY: Inspect indexed source declarations and their structural query prerequisites in declaration order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < descriptor.Sources.Count; index++)
         {
             var source = descriptor.Sources[index];
@@ -80,6 +82,5 @@ internal static class GraphRelationalQueryShape
 
     private static GraphQueryException Unsupported(
         string message
-    ) =>
-        new(GraphQueryFailureReason.UnsupportedCombination, message);
+    ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 }

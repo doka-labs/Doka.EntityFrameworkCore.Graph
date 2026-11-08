@@ -183,8 +183,13 @@ internal sealed class GraphAdjacencyDescriptor
                 "The selected adjacency family omits or duplicates a required closed table role.");
         }
 
-        foreach (var table in Tables)
+        // WHY: Use indexed traversal of the table list to validate captured tables and witnesses before rebinding the
+        // adjacency descriptor.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var tableIndex = 0; tableIndex < Tables.Count; tableIndex++)
         {
+            var table = Tables[tableIndex];
+
             var entity = model.FindEntityType(table.EntityName)
                 ?? throw new GraphMappingException(
                     GraphMappingFailureReason.InvalidManifest,
@@ -202,13 +207,23 @@ internal sealed class GraphAdjacencyDescriptor
             }
         }
 
-        foreach (var original in Originals)
+        // WHY: Use indexed traversal of the original list to validate captured tables and witnesses before rebinding
+        // the adjacency descriptor.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var originalIndex = 0; originalIndex < Originals.Count; originalIndex++)
         {
+            var original = Originals[originalIndex];
+
             ValidateWitness(original.ScopedPrincipalTuple, original.WitnessTuple, original.PrincipalTable);
         }
 
-        foreach (var endpoint in Endpoints)
+        // WHY: Use indexed traversal of the endpoint list to validate captured tables and witnesses before rebinding
+        // the adjacency descriptor.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var endpointIndex = 0; endpointIndex < Endpoints.Count; endpointIndex++)
         {
+            var endpoint = Endpoints[endpointIndex];
+
             ValidateWitness(endpoint.PrincipalTuple, endpoint.WitnessTuple, endpoint.PrincipalTable);
         }
 

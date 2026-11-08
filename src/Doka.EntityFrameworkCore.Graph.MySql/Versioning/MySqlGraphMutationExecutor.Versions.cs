@@ -74,14 +74,13 @@ internal sealed partial class MySqlGraphMutationExecutor : IGraphVersionExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull =>
-        MySqlGraphMutationBoundaryRunner.RunAsync(
-            new VersionUnit<TGraphKey, TNodeKey, TEdgeKey>(
-                binding,
-                role,
-                key,
-                cancellationToken),
-            cancellationToken);
+        where TEdgeKey : notnull => MySqlGraphMutationBoundaryRunner.RunAsync(
+        new VersionUnit<TGraphKey, TNodeKey, TEdgeKey>(
+            binding,
+            role,
+            key,
+            cancellationToken),
+        cancellationToken);
 
     private sealed class VersionUnit<TGraphKey, TNodeKey, TEdgeKey>
         : MySqlGraphEdgeWriter.Unit<TGraphKey, GraphVersionState>

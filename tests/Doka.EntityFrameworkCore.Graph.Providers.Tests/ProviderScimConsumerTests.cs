@@ -29,27 +29,29 @@ public sealed class ProviderScimConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var service = new ScimMembershipService(host);
 
         // Act
         var direct = await service
             .DirectGroups(DirectoryId, Subject)
             .OrderBy(row => row.Value)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var reached = await service
             .TransitiveGroups(DirectoryId, Subject)
             .OrderBy(row => row.Value)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var page = await service
             .TransitiveGroups(DirectoryId, Subject)
             .OrderBy(row => row.Value)
-            .ToPageAsync(new GraphPageRequest.Offset(1, 2, IncludeCount: true), token);
+            .ToPageAsync(new GraphPageRequest.Offset(1, 2, IncludeCount: true), cancellationToken);
 
         // Assert
         Assert.Equal(s_expectedProviderScimConsumer1, direct.Select(row => row.Value));
@@ -70,12 +72,12 @@ public sealed class ProviderScimConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var service = new ScimMembershipService(host);
         var operation = Guid.NewGuid();
@@ -88,23 +90,23 @@ public sealed class ProviderScimConsumerTests
             false,
             operation,
             beforeSave: null,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var reached = await service
             .TransitiveGroups(DirectoryId, Subject)
             .OrderBy(row => row.Value)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var journal = await host
             .Journal
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var revision = await host
             .Resources
             .Where(row => row.DirectoryId == DirectoryId && row.Id == Subject.Id)
             .Select(row => row.Revision)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.True(receipt.HasDirectChanges);
@@ -125,12 +127,12 @@ public sealed class ProviderScimConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token, alternativePath: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken, alternativePath: false);
         await using var host = Context(database);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var service = new ScimMembershipService(host);
 
@@ -142,19 +144,19 @@ public sealed class ProviderScimConsumerTests
             false,
             Guid.NewGuid(),
             beforeSave: null,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var reached = await service
             .TransitiveGroups(DirectoryId, Subject)
             .OrderBy(row => row.Value)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var journal = await host
             .Journal
             .AsNoTracking()
             .OrderBy(row => row.ResourceKind)
             .ThenBy(row => row.ResourceId)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(s_expectedProviderScimConsumer1, reached.Select(row => row.Value));
@@ -171,12 +173,12 @@ public sealed class ProviderScimConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var service = new ScimMembershipService(host);
 
@@ -188,13 +190,13 @@ public sealed class ProviderScimConsumerTests
             true,
             Guid.NewGuid(),
             beforeSave: null,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        var journal = await host.Journal.LongCountAsync(token);
+        var journal = await host.Journal.LongCountAsync(cancellationToken);
         var revisions = await host
             .Resources
             .Select(row => row.Revision)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.False(receipt.HasDirectChanges);
@@ -210,12 +212,12 @@ public sealed class ProviderScimConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var service = new ScimMembershipService(host);
         var expected = new InvalidOperationException("SCIM publication failed after Host persistence.");
@@ -227,25 +229,31 @@ public sealed class ProviderScimConsumerTests
             "C",
             true,
             Guid.NewGuid(),
-            async cancellation =>
+            async callbackCancellationToken =>
             {
-                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellation);
+                // WHY: ChangeAsync awaits this save hook and the mutation group before the captured Host is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                await host.SaveGraphHostChangesAsync(
+
+                    // ReSharper disable once AccessToDisposedClosure
+                    host.SaveChangesAsync,
+                    callbackCancellationToken);
 
                 throw expected;
             },
-            token));
+            cancellationToken));
 
         host.ChangeTracker.Clear();
         var direct = await service
             .DirectGroups(DirectoryId, Subject)
             .OrderBy(row => row.Value)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var journal = await host.Journal.LongCountAsync(token);
+        var journal = await host.Journal.LongCountAsync(cancellationToken);
         var revisions = await host
             .Resources
             .Select(row => row.Revision)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Same(expected, failure);
@@ -263,33 +271,35 @@ public sealed class ProviderScimConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token, includeIndependentSubjects: true);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken, includeIndependentSubjects: true);
         await using var host = Context(database);
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var service = new ScimMembershipService(host);
 
         // Act
         var original = await service
             .DirectGroups(DirectoryId, Subject)
             .OrderBy(row => row.Value)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var trailing = await service
             .TransitiveGroups(
                 DirectoryId,
                 new ScimResourceKey(Subject.Kind, Subject.Id + " "))
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var upper = await service
             .TransitiveGroups(
                 DirectoryId,
                 new ScimResourceKey(Subject.Kind, Subject.Id.ToUpperInvariant()))
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var foreign = await service
             .DirectGroups(s_otherDirectoryId, Subject)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(s_expectedProviderScimConsumer1, original.Select(row => row.Value));
@@ -308,34 +318,33 @@ public sealed class ProviderScimConsumerTests
     internal static ScimGraphContext Context(
         ProviderDatabase database,
         DbConnection? connection = null
-    ) =>
-        database.CreateContext<ScimGraphContext>(
-            options => new ScimGraphContext(options),
-            sharedConnection: connection);
+    ) => database.CreateContext<ScimGraphContext>(
+        options => new ScimGraphContext(options),
+        sharedConnection: connection);
 
     private Task<ProviderDatabase> CreateAsync(
         string target,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool alternativePath = true,
         bool includeIndependentSubjects = false
-    ) => CreateSeededAsync(_fixture, target, token, alternativePath, includeIndependentSubjects);
+    ) => CreateSeededAsync(_fixture, target, cancellationToken, alternativePath, includeIndependentSubjects);
 
     /// <summary>Seeds the actual example once for semantic and native-footprint consumer cases.</summary>
     internal static async Task<ProviderDatabase> CreateSeededAsync(
         ProviderDatabaseFixture fixture,
         string target,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool alternativePath = true,
         bool includeIndependentSubjects = false,
         int unrelatedMemberships = 0
     )
     {
-        var database = await fixture.CreateAsync(target, token, initializeSchema: false);
+        var database = await fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
 
         try
         {
             await using var host = Context(database);
-            await host.Database.EnsureCreatedAsync(token);
+            await host.Database.EnsureCreatedAsync(cancellationToken);
             host.Directories.Add(
                 new ScimDirectory
                 {
@@ -353,9 +362,9 @@ public sealed class ProviderScimConsumerTests
                 Group("D"),
             };
 
-            for (var index = 0; index < resources.Length; index++)
+            foreach (var resource in resources)
             {
-                AddResource(host, DirectoryId, resources[index]);
+                AddResource(host, DirectoryId, resource);
             }
 
             var originals = new List<(ScimResourceKey Subject, string Group)>
@@ -372,6 +381,8 @@ public sealed class ProviderScimConsumerTests
                 originals.Add((Group("B"), "C"));
             }
 
+            // WHY: Read the indexed original memberships in seed order without changing their representation.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < originals.Count; index++)
             {
                 var original = originals[index];
@@ -407,20 +418,20 @@ public sealed class ProviderScimConsumerTests
 
             await using var transaction = await host.Database.BeginTransactionAsync(
                 ProviderTarget.MutationIsolation,
-                token);
+                cancellationToken);
 
             // WHY: The public example selects Host proofs and adjacency. Its first Host save
             // must use the same coordinated contract as later saves, including new-instance birth.
-            await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+            await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
             host.ChangeTracker.Clear();
-            await InitializeAsync(host, DirectoryId, token);
+            await InitializeAsync(host, DirectoryId, cancellationToken);
 
             if (includeIndependentSubjects)
             {
-                await InitializeAsync(host, s_otherDirectoryId, token);
+                await InitializeAsync(host, s_otherDirectoryId, cancellationToken);
             }
 
-            await transaction.CommitAsync(token);
+            await transaction.CommitAsync(cancellationToken);
 
             return database;
         }
@@ -436,35 +447,33 @@ public sealed class ProviderScimConsumerTests
         ScimGraphContext host,
         Guid directory,
         ScimResourceKey key
-    ) =>
-        host.Resources.Add(
-            new ScimResource
-            {
-                DirectoryId = directory,
-                Kind = key.Kind,
-                Id = key.Id,
-                DisplayName = "Display " + key.Id,
-            });
+    ) => host.Resources.Add(
+        new ScimResource
+        {
+            DirectoryId = directory,
+            Kind = key.Kind,
+            Id = key.Id,
+            DisplayName = "Display " + key.Id,
+        });
 
     private static void AddMembership(
         ScimGraphContext host,
         Guid directory,
         ScimResourceKey subject,
         string group
-    ) =>
-        host.Memberships.Add(
-            new ScimMembership
-            {
-                DirectoryId = directory,
-                SubjectKind = subject.Kind,
-                SubjectId = subject.Id,
-                GroupId = group,
-            });
+    ) => host.Memberships.Add(
+        new ScimMembership
+        {
+            DirectoryId = directory,
+            SubjectKind = subject.Kind,
+            SubjectId = subject.Id,
+            GroupId = group,
+        });
 
     private static async Task InitializeAsync(
         ScimGraphContext host,
         Guid directory,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var maintenance = host
@@ -472,7 +481,7 @@ public sealed class ProviderScimConsumerTests
             .InGraph(directory)
             .Maintenance();
 
-        await maintenance.InitializePrivateProofsAsync(token);
-        await maintenance.RebuildAsync(token);
+        await maintenance.InitializePrivateProofsAsync(cancellationToken);
+        await maintenance.RebuildAsync(cancellationToken);
     }
 }

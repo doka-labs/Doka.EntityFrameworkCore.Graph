@@ -19,8 +19,13 @@ public sealed class GraphNativeFacetCopyDdlTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "enum");
                 cases.Add(target.Alias, "set");
                 cases.Add(target.Alias, "binary");
@@ -37,8 +42,13 @@ public sealed class GraphNativeFacetCopyDdlTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -54,8 +64,13 @@ public sealed class GraphNativeFacetCopyDdlTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "enum");
                 cases.Add(target.Alias, "set");
             }
@@ -139,6 +154,8 @@ public sealed class GraphNativeFacetCopyDdlTests
         try
         {
             // Act
+            // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             var failure = Record.Exception(() => context.Database.GenerateCreateScript());
 
             // Assert
@@ -500,11 +517,13 @@ public sealed class GraphNativeFacetCopyDdlTests
                 .HasCharSet("utf8mb4")
                 .UseCollation("utf8mb4_bin");
 
-            var columnType = typeof(TDomain) == typeof(BinaryDomain)
-                ? "varbinary(16)"
-                : typeof(TDomain) == typeof(EnumDomain)
-                    ? "enum('A','B') CHARACTER SET utf8mb4 COLLATE utf8mb4_bin"
-                    : "set('A','B') CHARACTER SET utf8mb4 COLLATE utf8mb4_bin";
+            var columnType = true switch
+            {
+                _ when typeof(TDomain) == typeof(BinaryDomain) => "varbinary(16)",
+                _ when typeof(TDomain) == typeof(EnumDomain) =>
+                    "enum('A','B') CHARACTER SET utf8mb4 COLLATE utf8mb4_bin",
+                _ => "set('A','B') CHARACTER SET utf8mb4 COLLATE utf8mb4_bin",
+            };
 
             var nodes = modelBuilder.Entity<FacetNode<TKey>>();
             nodes

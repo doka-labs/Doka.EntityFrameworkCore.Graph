@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Serializes phase admission, task publication and closure without holding a lock across IO.</summary>
 internal sealed class GraphOnlinePhaseExecution
 {
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private Exception? _failure;
     private Task? _pending;
     private TaskCompletionSource<Task>? _publication;

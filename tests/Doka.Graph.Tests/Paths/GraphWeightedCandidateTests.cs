@@ -23,6 +23,8 @@ public sealed class GraphWeightedCandidateTests
     {
         get
         {
+            // WHY: Yield the signed strategy's literal case codes directly from this fixture-owned inventory.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var strategy in new[]
                 {
                     0,
@@ -42,6 +44,8 @@ public sealed class GraphWeightedCandidateTests
     {
         get
         {
+            // WHY: Yield the four literal nonnegative strategy codes directly from this fixture-owned inventory.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var strategy in new[] { 0, 4, 8, 12 })
             {
                 yield return new TheoryDataRow<int>(strategy);
@@ -54,6 +58,8 @@ public sealed class GraphWeightedCandidateTests
     {
         get
         {
+            // WHY: Yield the literal failure-route codes directly from this fixture-owned inventory.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             foreach (var candidate in new[]
                 {
                     0,

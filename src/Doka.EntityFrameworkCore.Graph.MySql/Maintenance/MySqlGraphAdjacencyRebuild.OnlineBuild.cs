@@ -6,7 +6,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
     private static async ValueTask<bool> PopulateOnlineBatchAsync(
         MySqlGraphWriteProtection.MaintenanceScope scope,
         ulong generation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var remaining = GraphAdjacencyMaintenance.OnlineBatchSize;
@@ -20,6 +20,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
         {
             var nodes = pass == 0;
 
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var sourceIndex = 0; sourceIndex < protection.Descriptor.Sources.Count; sourceIndex++)
             {
                 var source = protection.Descriptor.Sources[sourceIndex];
@@ -34,7 +35,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
                     MissingOnlineOriginal(protection, source, generation, nodes));
 
                 using var page = await current
-                    .ReadAsync(remaining, token)
+                    .ReadAsync(remaining, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (page is null)
@@ -52,7 +53,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
                                 generation,
                                 page,
                                 page[row],
-                                token)
+                                cancellationToken)
                             .ConfigureAwait(false);
                     }
                     else
@@ -63,7 +64,7 @@ internal static partial class MySqlGraphAdjacencyRebuild
                                 generation,
                                 page,
                                 page[row],
-                                token)
+                                cancellationToken)
                             .ConfigureAwait(false);
                     }
                 }
@@ -89,13 +90,14 @@ internal static partial class MySqlGraphAdjacencyRebuild
     )
     {
         var adjacency = protection.Descriptor.Adjacency!;
-        var role = node
-            ? GraphAdjacencyTableRole.CompactNode
-            : adjacency.Tables.Any(table => table.Role is GraphAdjacencyTableRole.CompactOriginal)
-                ? GraphAdjacencyTableRole.CompactOriginal
-                : protection.Descriptor.IsMultigraph
-                    ? GraphAdjacencyTableRole.MultiOwner
-                    : GraphAdjacencyTableRole.SimpleArc;
+        var role = node switch
+        {
+            true => GraphAdjacencyTableRole.CompactNode,
+            _ when adjacency.Tables.Any(table => table.Role is GraphAdjacencyTableRole.CompactOriginal) =>
+                GraphAdjacencyTableRole.CompactOriginal,
+            _ when protection.Descriptor.IsMultigraph => GraphAdjacencyTableRole.MultiOwner,
+            _ => GraphAdjacencyTableRole.SimpleArc,
+        };
 
         var table = protection.Table(role);
         var root = MySqlGraphSourceQuery.Root(protection.Binding.Context, table.Metadata);

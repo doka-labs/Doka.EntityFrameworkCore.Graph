@@ -372,6 +372,8 @@ internal sealed partial class GraphRelationalDbMutationInputStage : GraphRelatio
 
             if (!_created)
             {
+                // WHY: Yield indexed direct rows only after validating the current execution and cancellation state.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < _direct.Count; index++)
                 {
                     Validate(cancellationToken);
@@ -397,6 +399,8 @@ internal sealed partial class GraphRelationalDbMutationInputStage : GraphRelatio
 
                 // WHY: ReadPageAsync closes the genuine native reader before yielding. A consumer may
                 // now mutate Host tables on this connection without overlapping an EF or ADO reader.
+                // Validate indexed page rows in order before advancing the input ordinal.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < page.Rows.Count; index++)
                 {
                     Validate(cancellationToken);
@@ -457,16 +461,11 @@ internal sealed partial class GraphRelationalDbMutationInputStage : GraphRelatio
             .ConfigureAwait(false);
 
         _sealed = true;
-        var text = "SELECT ("
-            + _ordinal
-            + " - 1) AS "
-            + _sql.DelimitIdentifier("Ordinal")
-            + ", "
-            + _sql.DelimitIdentifier(_columns[columnOrdinal].Name)
-            + " AS "
-            + _sql.DelimitIdentifier("Value")
-            + " FROM "
-            + _table;
+        var text = $$"""
+            SELECT ({{_ordinal}} - 1) AS {{_sql.DelimitIdentifier("Ordinal")}},
+            {{_sql.DelimitIdentifier(_columns[columnOrdinal].Name)}} AS {{_sql.DelimitIdentifier("Value")}}
+            FROM {{_table}}
+            """;
 
         return _lease.Context.Database.SqlQueryRaw<GraphBulkCorrelationRow<TCorrelation>>(text);
     }
@@ -494,16 +493,17 @@ internal sealed partial class GraphRelationalDbMutationInputStage : GraphRelatio
         {
             var column = _columns[index];
             var type = column.NativeFacts is { } native
-                ? _mutations.ImageColumnType(native.Value)
-                + _workspace.CollationSql(native.Value, _sql)
+                ? $$"""
+                {{_mutations.ImageColumnType(native.Value)}}{{_workspace.CollationSql(native.Value, _sql)}}
+                """
                 : column.Mapping.StoreType;
 
             // WHY: Host OLD matching must keep the source's actual codepage and equality domain,
             // including after LIVE deletion. Pure caller cells are transported but never infer Host identity.
-            fields[index + 1] = _sql.DelimitIdentifier(column.Name) + " " + type + " NULL";
+            fields[index + 1] = $$"""{{_sql.DelimitIdentifier(column.Name)}} {{type}} NULL""";
         }
 
-        _createdInsideMarker = _boundary.HasQualifiedRollbackMarker && !_boundary.MarkerReleased;
+        _createdInsideMarker = _boundary is { HasQualifiedRollbackMarker: true, MarkerReleased: false };
         _creationAttempted = true;
         await CreateOwnedTableAsync(
                 _workspace.CreateTemporaryTableSql(_table, string.Join(", ", fields)),
@@ -566,6 +566,8 @@ internal sealed partial class GraphRelationalDbMutationInputStage : GraphRelatio
 
         try
         {
+            // WHY: Insert indexed direct rows sequentially and clear each retained value buffer after its write.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < _direct.Count; index++)
             {
                 _ = await InsertAsync(_direct[index].Values, cancellationToken)
@@ -835,6 +837,8 @@ internal sealed partial class GraphRelationalDbMutationInputStage : GraphRelatio
                 .ConfigureAwait(false);
         }
 
+        // WHY: Clear each indexed direct-row buffer before releasing its retained-record accounting.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _direct.Count; index++)
         {
             Array.Clear(_direct[index].Values);
@@ -849,8 +853,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage : GraphRelatio
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     private sealed class InputPage : IDisposable
     {
@@ -871,6 +874,8 @@ internal sealed partial class GraphRelationalDbMutationInputStage : GraphRelatio
 
         public void Dispose()
         {
+            // WHY: Clear the indexed page buffers before releasing the page's retained-record ownership.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < Rows.Count; index++)
             {
                 Array.Clear(Rows[index].Values);

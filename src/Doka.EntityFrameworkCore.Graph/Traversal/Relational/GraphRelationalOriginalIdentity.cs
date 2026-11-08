@@ -7,8 +7,7 @@ internal static class GraphRelationalOriginalIdentity
     internal static GraphConstantValue KindConstant(
         GraphSourceDescriptor source,
         EdgeKind kind
-    ) =>
-        GraphRelationalProjection.KindConstant(source, kind);
+    ) => GraphRelationalProjection.KindConstant(source, kind);
 
     /// <summary>Builds both native direction predicates using the actual mapped discriminator.</summary>
     internal static (Expression Directed, Expression Undirected) Kinds(
@@ -96,8 +95,7 @@ internal static class GraphRelationalOriginalIdentity
         GraphKeyDescriptor childKey,
         Expression featureRow,
         Func<GraphSourceDescriptor, IQueryable> currentRoot
-    ) =>
-        FeatureOwnerCore(descriptor, owner, ownerRow, childKey, featureRow, OrdinaryPrincipal(currentRoot));
+    ) => FeatureOwnerCore(descriptor, owner, ownerRow, childKey, featureRow, OrdinaryPrincipal(currentRoot));
 
     private static BinaryExpression FeatureOwnerCore(
         GraphModelDescriptor descriptor,
@@ -220,6 +218,8 @@ internal static class GraphRelationalOriginalIdentity
     {
         Expression conflict = Expression.Constant(false);
 
+        // WHY: Keep ordered index access to inspect competing source claims in their stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < descriptor.Sources.Count; index++)
         {
             var source = descriptor.Sources[index];
@@ -245,14 +245,13 @@ internal static class GraphRelationalOriginalIdentity
 
     private static PrincipalJoin OrdinaryPrincipal(
         Func<GraphSourceDescriptor, IQueryable> currentRoot
-    ) =>
-        (_, _, principal, name, body) =>
-        {
-            var root = currentRoot(principal);
-            var row = Expression.Parameter(root.ElementType, name);
+    ) => (_, _, principal, name, body) =>
+    {
+        var root = currentRoot(principal);
+        var row = Expression.Parameter(root.ElementType, name);
 
-            return GraphRelationalSourceQuery.Any(root, Expression.Lambda(body(row), row));
-        };
+        return GraphRelationalSourceQuery.Any(root, Expression.Lambda(body(row), row));
+    };
 
     /// <summary>Shares complete native endpoint equality, including principal joins and literal families.</summary>
     internal static Expression EqualEndpoint(
@@ -262,16 +261,15 @@ internal static class GraphRelationalOriginalIdentity
         GraphKeyDescriptor second,
         Expression right,
         Func<GraphSourceDescriptor, IQueryable> currentRoot
-    ) =>
-        EqualEndpointCore(
-            descriptor,
-            null,
-            first,
-            left,
-            null,
-            second,
-            right,
-            OrdinaryPrincipal(currentRoot));
+    ) => EqualEndpointCore(
+        descriptor,
+        null,
+        first,
+        left,
+        null,
+        second,
+        right,
+        OrdinaryPrincipal(currentRoot));
 
     private static Expression EqualEndpointCore(
         GraphModelDescriptor descriptor,
@@ -361,6 +359,9 @@ internal static class GraphRelationalOriginalIdentity
 
         Expression predicate = Expression.Constant(true);
 
+        // WHY: Compose canonical endpoint equality by index in the existing left-associated expression shape.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < endpoint.Components.Count; index++)
         {
             var component = endpoint.Components[index];
@@ -407,8 +408,7 @@ internal static class GraphRelationalOriginalIdentity
 
     private static GraphQueryException Unqualified(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     private delegate Expression PrincipalJoin(
         GraphSourceDescriptor? dependent,

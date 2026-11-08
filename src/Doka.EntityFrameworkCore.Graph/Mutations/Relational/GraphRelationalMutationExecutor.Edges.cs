@@ -2,108 +2,111 @@ namespace Doka.EntityFrameworkCore.Graph;
 
 internal abstract partial class GraphRelationalMutationExecutor
 {
-    protected override Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteAddCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        ) =>
-        RunAsync(request.Binding, (store, token) => EnsureAsync(store, request, null, token), cancellationToken);
-
-    protected override Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteAddCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TData>(
-            GraphEdgeDataAddRequest<TGraphKey, TNodeKey, TEdgeKey, TData> request,
-            CancellationToken cancellationToken
-        ) =>
-        RunAsync(
-            request.Operation.Binding,
-            (store, token) => EnsureAsync(
-                store,
-                request.Operation,
-                new GraphMutationValues.Input<TData>(request.Mapping, request.Values),
-                token),
-            cancellationToken);
-
-    protected override Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteRemoveCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        ) =>
-        RunAsync(request.Binding, (store, token) => RemoveAsync(store, request, token), cancellationToken);
-
-    protected override Task<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteCreateCoreAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken cancellationToken
-        ) =>
-        RunAsync(request.Binding, (store, token) => CreateAsync(store, request, null, token), cancellationToken);
-
-    protected override Task<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>
-        ExecuteCreateCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TData>(
-            GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            GraphData<TData> mapping,
-            TData values,
-            CancellationToken cancellationToken
-        ) => RunAsync(
+    protected override Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteAddCoreAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    ) => RunAsync(
         request.Binding,
-        (store, token) =>
-            CreateAsync(store, request, new GraphMutationValues.Input<TData>(mapping, values), token),
+        (store, callbackCancellationToken) => EnsureAsync(store, request, null, callbackCancellationToken),
         cancellationToken);
 
-    private async ValueTask<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        EnsureAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphRelationalMutationStore store,
-            GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            GraphMutationValues.IInput? input,
-            CancellationToken token
-        )
+    protected override Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteAddCoreAsync<TGraphKey, TNodeKey,
+        TEdgeKey, TData>(
+        GraphEdgeDataAddRequest<TGraphKey, TNodeKey, TEdgeKey, TData> request,
+        CancellationToken cancellationToken
+    ) => RunAsync(
+        request.Operation.Binding,
+        (store, callbackCancellationToken) => EnsureAsync(
+            store,
+            request.Operation,
+            new GraphMutationValues.Input<TData>(request.Mapping, request.Values),
+            callbackCancellationToken),
+        cancellationToken);
+
+    protected override Task<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>> ExecuteRemoveCoreAsync<TGraphKey,
+        TNodeKey, TEdgeKey>(
+        GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    ) => RunAsync(
+        request.Binding,
+        (store, callbackCancellationToken) => RemoveAsync(store, request, callbackCancellationToken),
+        cancellationToken);
+
+    protected override Task<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>> ExecuteCreateCoreAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    ) => RunAsync(
+        request.Binding,
+        (store, callbackCancellationToken) => CreateAsync(store, request, null, callbackCancellationToken),
+        cancellationToken);
+
+    protected override Task<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>> ExecuteCreateCoreAsync<TGraphKey, TNodeKey,
+        TEdgeKey, TData>(
+        GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        GraphData<TData> mapping,
+        TData values,
+        CancellationToken cancellationToken
+    ) => RunAsync(
+        request.Binding,
+        (store, callbackCancellationToken) => CreateAsync(
+            store,
+            request,
+            new GraphMutationValues.Input<TData>(mapping, values),
+            callbackCancellationToken),
+        cancellationToken);
+
+    private async ValueTask<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>> EnsureAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphRelationalMutationStore store,
+        GraphEdgeAddRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        GraphMutationValues.IInput? input,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
     {
         var binding = request.Binding;
         var kind = binding.ResolveKind(request.Structure);
-        using var from = await RequiredNodeAsync(store, binding.Graph.Key, request.Structure.Source, token)
+        using var from = await RequiredNodeAsync(store, binding.Graph.Key, request.Structure.Source, cancellationToken)
             .ConfigureAwait(false);
 
-        using var to = await RequiredNodeAsync(store, binding.Graph.Key, request.Structure.Target, token)
+        using var to = await RequiredNodeAsync(store, binding.Graph.Key, request.Structure.Target, cancellationToken)
             .ConfigureAwait(false);
 
         var first = await store
-            .ReadKeyAsync(from, from.Source.Key!, token)
+            .ReadKeyAsync(from, from.Source.Key!, cancellationToken)
             .ConfigureAwait(false);
 
         var second = await store
-            .ReadKeyAsync(to, to.Source.Key!, token)
+            .ReadKeyAsync(to, to.Source.Key!, cancellationToken)
             .ConfigureAwait(false);
 
         var self = await GraphRelationalMutationRows
-            .KeyMatchesAsync(store, to, to.Source.Key!, first, token)
+            .KeyMatchesAsync(store, to, to.Source.Key!, first, cancellationToken)
             .ConfigureAwait(false);
 
         binding.Descriptor.Rules.ValidateEdge(kind, self);
         await store
-            .RequireVersionsAsync(binding.VersionPreconditions, GraphVersionRole.Edge, request.Key, token)
+            .RequireVersionsAsync(binding.VersionPreconditions, GraphVersionRole.Edge, request.Key, cancellationToken)
             .ConfigureAwait(false);
 
         using var original = await GraphRelationalMutationRows
-            .FindAsync(
-                store,
-                binding.Graph.Key,
-                GraphSourceKind.Edge,
-                request.Key,
-                token)
+            .FindAsync(store, binding.Graph.Key, GraphSourceKind.Edge, request.Key, cancellationToken)
             .ConfigureAwait(false);
 
         if (original is not null)
         {
-            await RequireStructureAsync(store, original, first, second, kind, token)
+            await RequireStructureAsync(store, original, first, second, kind, cancellationToken)
                 .ConfigureAwait(false);
 
             using var claims = input?.Read(original.Source, store.Execution);
 
             if (claims is not null
                 && !await store
-                    .MatchAsync(original, claims.Values, token)
+                    .MatchAsync(original, claims.Values, cancellationToken)
                     .ConfigureAwait(false))
             {
                 throw new GraphMutationRejectedException(
@@ -114,11 +117,7 @@ internal abstract partial class GraphRelationalMutationExecutor
             return new GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>(
                 GraphAddOutcome.AlreadyPresent,
                 await GraphRelationalMutationRows
-                    .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                        store,
-                        binding,
-                        original,
-                        token)
+                    .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(store, binding, original, cancellationToken)
                     .ConfigureAwait(false));
         }
 
@@ -132,27 +131,23 @@ internal abstract partial class GraphRelationalMutationExecutor
                 second,
                 kind,
                 input,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         var reference = await GraphRelationalMutationRows
-            .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                store,
-                binding,
-                inserted,
-                token)
+            .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(store, binding, inserted, cancellationToken)
             .ConfigureAwait(false);
 
         await store
-            .FinishDerivedStateAsync(null, inserted, token)
+            .FinishDerivedStateAsync(null, inserted, cancellationToken)
             .ConfigureAwait(false);
 
         await store
-            .RecordChangedAsync(GraphSourceKind.Edge, reference.Key, token)
+            .RecordChangedAsync(GraphSourceKind.Edge, reference.Key, cancellationToken)
             .ConfigureAwait(false);
 
         Changed();
-        await RecordDirectAsync(GraphDirectEdgeChangeKind.Added, reference, token)
+        await RecordDirectAsync(GraphDirectEdgeChangeKind.Added, reference, cancellationToken)
             .ConfigureAwait(false);
 
         return new GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>(GraphAddOutcome.Added, reference);
@@ -162,34 +157,46 @@ internal abstract partial class GraphRelationalMutationExecutor
         GraphRelationalMutationStore store,
         GraphEdgeCreateRequest<TGraphKey, TNodeKey, TEdgeKey> request,
         GraphMutationValues.IInput? input,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
     {
         var kind = request.Binding.ResolveKind(request.Structure);
-        using var from = await RequiredNodeAsync(store, request.Binding.Graph.Key, request.Structure.Source, token)
+        using var from = await RequiredNodeAsync(
+                store,
+                request.Binding.Graph.Key,
+                request.Structure.Source,
+                cancellationToken)
             .ConfigureAwait(false);
 
-        using var to = await RequiredNodeAsync(store, request.Binding.Graph.Key, request.Structure.Target, token)
+        using var to = await RequiredNodeAsync(
+                store,
+                request.Binding.Graph.Key,
+                request.Structure.Target,
+                cancellationToken)
             .ConfigureAwait(false);
 
         var first = await store
-            .ReadKeyAsync(from, from.Source.Key!, token)
+            .ReadKeyAsync(from, from.Source.Key!, cancellationToken)
             .ConfigureAwait(false);
 
         var second = await store
-            .ReadKeyAsync(to, to.Source.Key!, token)
+            .ReadKeyAsync(to, to.Source.Key!, cancellationToken)
             .ConfigureAwait(false);
 
         var self = await GraphRelationalMutationRows
-            .KeyMatchesAsync(store, to, to.Source.Key!, first, token)
+            .KeyMatchesAsync(store, to, to.Source.Key!, first, cancellationToken)
             .ConfigureAwait(false);
 
         request.Binding.Descriptor.Rules.ValidateEdge(kind, self);
         await store
-            .RequireVersionsAsync(request.Binding.VersionPreconditions, GraphVersionRole.Instance, null, token)
+            .RequireVersionsAsync(
+                request.Binding.VersionPreconditions,
+                GraphVersionRole.Instance,
+                null,
+                cancellationToken)
             .ConfigureAwait(false);
 
         using var inserted = await InsertEdgeAsync(
@@ -200,38 +207,34 @@ internal abstract partial class GraphRelationalMutationExecutor
                 second,
                 kind,
                 input,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         var reference = await GraphRelationalMutationRows
-            .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                store,
-                request.Binding,
-                inserted,
-                token)
+            .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(store, request.Binding, inserted, cancellationToken)
             .ConfigureAwait(false);
 
         await store
-            .FinishDerivedStateAsync(null, inserted, token)
+            .FinishDerivedStateAsync(null, inserted, cancellationToken)
             .ConfigureAwait(false);
 
         await store
-            .RecordChangedAsync(GraphSourceKind.Edge, reference.Key, token)
+            .RecordChangedAsync(GraphSourceKind.Edge, reference.Key, cancellationToken)
             .ConfigureAwait(false);
 
         Changed();
-        await RecordDirectAsync(GraphDirectEdgeChangeKind.Added, reference, token)
+        await RecordDirectAsync(GraphDirectEdgeChangeKind.Added, reference, cancellationToken)
             .ConfigureAwait(false);
 
         return reference;
     }
 
-    private async ValueTask<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>>
-        RemoveAsync<TGraphKey, TNodeKey, TEdgeKey>(
-            GraphRelationalMutationStore store,
-            GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey> request,
-            CancellationToken token
-        )
+    private async ValueTask<GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>> RemoveAsync<TGraphKey, TNodeKey,
+        TEdgeKey>(
+        GraphRelationalMutationStore store,
+        GraphEdgeRemoveRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        CancellationToken cancellationToken
+    )
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
@@ -241,16 +244,11 @@ internal abstract partial class GraphRelationalMutationExecutor
                 request.Binding.VersionPreconditions,
                 GraphVersionRole.Edge,
                 request.Key,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         using var row = await GraphRelationalMutationRows
-            .FindAsync(
-                store,
-                request.Binding.Graph.Key,
-                GraphSourceKind.Edge,
-                request.Key,
-                token)
+            .FindAsync(store, request.Binding.Graph.Key, GraphSourceKind.Edge, request.Key, cancellationToken)
             .ConfigureAwait(false);
 
         if (row is null)
@@ -261,22 +259,18 @@ internal abstract partial class GraphRelationalMutationExecutor
         }
 
         var reference = await GraphRelationalMutationRows
-            .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(
-                store,
-                request.Binding,
-                row,
-                token)
+            .ReferenceAsync<TGraphKey, TNodeKey, TEdgeKey>(store, request.Binding, row, cancellationToken)
             .ConfigureAwait(false);
 
-        await DeleteOwnerFeaturesAsync(store, row, reference.Key, token)
+        await DeleteOwnerFeaturesAsync(store, row, reference.Key, cancellationToken)
             .ConfigureAwait(false);
 
         await GraphRelationalMutationRows
-            .CaptureKeysAsync(store, row, token)
+            .CaptureKeysAsync(store, row, cancellationToken)
             .ConfigureAwait(false);
 
         if (await store
-                .DeleteAsync(row, token)
+                .DeleteAsync(row, cancellationToken)
                 .ConfigureAwait(false)
             != 1)
         {
@@ -284,15 +278,15 @@ internal abstract partial class GraphRelationalMutationExecutor
         }
 
         await store
-            .FinishDerivedStateAsync(row, null, token)
+            .FinishDerivedStateAsync(row, null, cancellationToken)
             .ConfigureAwait(false);
 
         await store
-            .RecordChangedAsync(GraphSourceKind.Edge, reference.Key, token)
+            .RecordChangedAsync(GraphSourceKind.Edge, reference.Key, cancellationToken)
             .ConfigureAwait(false);
 
         Changed();
-        await RecordDirectAsync(GraphDirectEdgeChangeKind.Removed, reference, token)
+        await RecordDirectAsync(GraphDirectEdgeChangeKind.Removed, reference, cancellationToken)
             .ConfigureAwait(false);
 
         return new GraphEdgeRemoveReceipt<TGraphKey, TNodeKey, TEdgeKey>(GraphRemoveOutcome.Removed, reference.Key);
@@ -302,10 +296,9 @@ internal abstract partial class GraphRelationalMutationExecutor
         GraphRelationalMutationStore store,
         object graphKey,
         object key,
-        CancellationToken token
-    ) =>
-        await GraphRelationalMutationRows
-            .FindNodeAsync(store, graphKey, key, token)
+        CancellationToken cancellationToken
+    ) => await GraphRelationalMutationRows
+            .FindNodeAsync(store, graphKey, key, cancellationToken)
             .ConfigureAwait(false)
         ?? throw new GraphReferenceException(GraphReferenceRole.Node, "A required endpoint node is absent.");
 
@@ -315,11 +308,11 @@ internal abstract partial class GraphRelationalMutationExecutor
         object first,
         object second,
         EdgeKind kind,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (await GraphRelationalMutationRows
-                .KindAsync(store, original, token)
+                .KindAsync(store, original, cancellationToken)
                 .ConfigureAwait(false)
             != kind)
         {
@@ -328,12 +321,12 @@ internal abstract partial class GraphRelationalMutationExecutor
                 "The named edge already has another structural direction.");
         }
 
-        var forward = await Match(first, second, token)
+        var forward = await Match(first, second, cancellationToken)
             .ConfigureAwait(false);
 
         var reverse = !forward
             && kind is EdgeKind.Undirected
-            && await Match(second, first, token)
+            && await Match(second, first, cancellationToken)
                 .ConfigureAwait(false);
 
         if (!forward
@@ -344,26 +337,17 @@ internal abstract partial class GraphRelationalMutationExecutor
                 "The named edge already has different endpoints.");
         }
 
+        return;
+
         async ValueTask<bool> Match(
             object from,
             object to,
-            CancellationToken operationToken
-        ) =>
-            await GraphRelationalMutationRows
-                .KeyMatchesAsync(
-                    store,
-                    original,
-                    original.Source.SourceKey!,
-                    from,
-                    operationToken)
+            CancellationToken operationCancellationToken
+        ) => await GraphRelationalMutationRows
+                .KeyMatchesAsync(store, original, original.Source.SourceKey!, from, operationCancellationToken)
                 .ConfigureAwait(false)
             && await GraphRelationalMutationRows
-                .KeyMatchesAsync(
-                    store,
-                    original,
-                    original.Source.TargetKey!,
-                    to,
-                    operationToken)
+                .KeyMatchesAsync(store, original, original.Source.TargetKey!, to, operationCancellationToken)
                 .ConfigureAwait(false);
     }
 
@@ -375,7 +359,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         object second,
         EdgeKind kind,
         GraphMutationValues.IInput? input,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var prepared = await PrepareEdgeValuesAsync(
@@ -386,7 +370,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                 second,
                 kind,
                 input,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         using var claims = prepared.Claims;
@@ -396,10 +380,10 @@ internal abstract partial class GraphRelationalMutationExecutor
             ?? throw GraphRelationalMutationRows.Invariant("An original edge has no complete physical locator.");
 
         var output = await store
-            .InsertAsync(selected, prepared.Values, locator, token)
+            .InsertAsync(selected, prepared.Values, locator, cancellationToken)
             .ConfigureAwait(false);
 
-        return await ReadInsertedEdgeAsync(store, graphKey, selected, claims, output, token)
+        return await ReadInsertedEdgeAsync(store, graphKey, selected, claims, output, cancellationToken)
             .ConfigureAwait(false);
     }
 
@@ -412,7 +396,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         object second,
         EdgeKind kind,
         GraphMutationValues.IInput? input,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var prepared = await PrepareEdgeValuesAsync(
@@ -423,7 +407,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                 second,
                 kind,
                 input,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         try
@@ -447,12 +431,14 @@ internal abstract partial class GraphRelationalMutationExecutor
         object second,
         EdgeKind kind,
         GraphMutationValues.IInput? input,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         GraphSourceDescriptor? selected = null;
         Dictionary<IProperty, object?>? structure = null;
 
+        // WHY: Keep ordered index access to prepare mapped edge claims in their frozen source order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < store.Binding.Descriptor.Sources.Count; index++)
         {
             var source = store.Binding.Descriptor.Sources[index];
@@ -472,7 +458,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                     first,
                     second,
                     kind,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             if (candidate is null)
@@ -519,7 +505,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         GraphSourceDescriptor selected,
         GraphMutationValues.Claims? claims,
         IReadOnlyDictionary<IProperty, object?> output,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         GraphRelationalMutationRow? inserted = null;
@@ -533,8 +519,13 @@ internal abstract partial class GraphRelationalMutationExecutor
                     null,
                     null,
                     output,
-                    token,
+                    cancellationToken,
                     maximumRows: 2)
+
+                // WHY: ReadRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 if (inserted is not null)
@@ -550,7 +541,7 @@ internal abstract partial class GraphRelationalMutationExecutor
             if (inserted is null
                 || (claims is not null
                     && !await store
-                        .MatchAsync(inserted, claims.Values, token)
+                        .MatchAsync(inserted, claims.Values, cancellationToken)
                         .ConfigureAwait(false)))
             {
                 throw GraphRelationalMutationRows.Invariant("The inserted edge does not satisfy its mapped claims.");

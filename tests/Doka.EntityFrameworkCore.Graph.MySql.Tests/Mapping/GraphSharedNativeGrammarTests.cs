@@ -8,8 +8,10 @@ public sealed class GraphSharedNativeGrammarTests
     public void ScalarAndFiniteDeclarationDecodingPreserveTheSameNativeEscapes()
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 128 }, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 128 }, cancellationToken);
+
         const string literal = "'line\\nnext\\_part'";
         const string declaration = "enum('line\\nnext\\_part')";
 
@@ -17,7 +19,7 @@ public sealed class GraphSharedNativeGrammarTests
         var scalarAccepted = MySqlGraphSqlStringLexical.TryReadCatalogLiteral(
             literal,
             execution,
-            token,
+            cancellationToken,
             out var scalar);
 
         var finiteAccepted = MySqlGraphFiniteTextFacetReader.EquivalentMembers(

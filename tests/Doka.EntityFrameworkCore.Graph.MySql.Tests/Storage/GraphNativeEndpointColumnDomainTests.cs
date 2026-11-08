@@ -25,22 +25,21 @@ public sealed class GraphNativeEndpointColumnDomainTests
     public Task ReverseEndpointRelationKeepsSourceFacetsAndNativeNonmatch(
         string target,
         string domain
-    ) =>
-        domain is "varchar"
-            ? InspectAsync<GraphPrivateProofEndpointDomainTests.StringGraph>(
-                target,
-                domain,
-                "short",
-                new string('x', 40),
-                new string('x', 32),
-                operationToken: TestContext.Current.CancellationToken)
-            : InspectAsync<GraphPrivateProofEndpointDomainTests.DecimalGraph>(
-                target,
-                domain,
-                1.12m,
-                1.123m,
-                1.12m,
-                operationToken: TestContext.Current.CancellationToken);
+    ) => domain is "varchar"
+        ? InspectAsync<GraphPrivateProofEndpointDomainTests.StringGraph>(
+            target,
+            domain,
+            "short",
+            new string('x', 40),
+            new string('x', 32),
+            operationCancellationToken: TestContext.Current.CancellationToken)
+        : InspectAsync<GraphPrivateProofEndpointDomainTests.DecimalGraph>(
+            target,
+            domain,
+            1.12m,
+            1.123m,
+            1.12m,
+            operationCancellationToken: TestContext.Current.CancellationToken);
 
     private async Task InspectAsync<TGraph>(
         string target,
@@ -48,12 +47,12 @@ public sealed class GraphNativeEndpointColumnDomainTests
         object first,
         object second,
         object narrowed,
-        CancellationToken operationToken
+        CancellationToken operationCancellationToken
     )
         where TGraph : GraphAccess
     {
         // Arrange
-        var cancellationToken = operationToken;
+        var cancellationToken = operationCancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, domain),
@@ -222,11 +221,12 @@ public sealed class GraphNativeEndpointColumnDomainTests
                 object b
             ) => binding.Source.Metadata.FindPrimaryKey()!
                 .Properties
-                .Select(property => ReferenceEquals(property, storedFrom)
-                    ? a
-                    : ReferenceEquals(property, storedTo)
-                        ? b
-                        : forwardValues[property])
+                .Select(property => true switch
+                {
+                    _ when ReferenceEquals(property, storedFrom) => a,
+                    _ when ReferenceEquals(property, storedTo) => b,
+                    _ => forwardValues[property],
+                })
                 .ToArray();
         }
 
@@ -363,13 +363,29 @@ public sealed class GraphNativeEndpointColumnDomainTests
             failure = Record.Exception(() =>
             {
                 using var relation = MySqlGraphNativeColumnFacts.Relation.ForReversedPrivateUse(
+
+                    // WHY: Record.Exception completes this relation check inside all three observed-column ownership
+                    // scopes.
+                    // ReSharper disable once AccessToDisposedClosure
                     frame,
                     definition,
                     binding,
                     coordinate,
                     use,
+
+                    // WHY: Record.Exception completes this relation check inside all three observed-column ownership
+                    // scopes.
+                    // ReSharper disable once AccessToDisposedClosure
                     sourceColumns,
+
+                    // WHY: Record.Exception completes this relation check inside all three observed-column ownership
+                    // scopes.
+                    // ReSharper disable once AccessToDisposedClosure
                     copiedColumns,
+
+                    // WHY: Record.Exception completes this relation check inside all three observed-column ownership
+                    // scopes.
+                    // ReSharper disable once AccessToDisposedClosure
                     privateColumns);
             });
         }
@@ -403,8 +419,13 @@ public sealed class GraphNativeEndpointColumnDomainTests
     )
     {
         var cases = new TheoryData<string, string>();
-        foreach (var target in MariaDbTarget.Selected())
+        var selectedTargets = MariaDbTarget.Selected();
+
+        // WHY: Preserve catalog order when generating each selected native target's test cases.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
+            var target = selectedTargets[targetIndex];
             foreach (var mode in modes)
             {
                 cases.Add(target.Alias, mode);
@@ -460,8 +481,13 @@ public sealed class GraphNativeEndpointColumnDomainTests
             }
         }
 
-        foreach (var component in binding.Components)
+        var indexedComponents = binding.Components;
+
+        // WHY: Fill each declared endpoint proof component without changing the binding tuple.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
         {
+            var component = indexedComponents[componentIndex];
             values[component] = Guid.Empty;
         }
 
@@ -521,7 +547,7 @@ public sealed class GraphNativeEndpointColumnDomainTests
         DbParameter? original = null;
         foreach (var (property, value) in values)
         {
-            var name = "@value" + names.Count.ToString(CultureInfo.InvariantCulture);
+            var name = $$"""@value{{names.Count.ToString(CultureInfo.InvariantCulture)}}""";
             columns.Add(helper.DelimitIdentifier(property.GetColumnName(store)!));
             names.Add(name);
             var parameter = property
@@ -539,13 +565,10 @@ public sealed class GraphNativeEndpointColumnDomainTests
             }
         }
 
-        command.CommandText = "INSERT INTO "
-            + helper.DelimitIdentifier(store.Name, store.Schema)
-            + " ("
-            + string.Join(',', columns)
-            + ") VALUES ("
-            + string.Join(',', names)
-            + ")";
+        command.CommandText = $$"""
+            INSERT INTO {{helper.DelimitIdentifier(store.Name, store.Schema)}} ({{string.Join(',', columns)}})
+            VALUES ({{string.Join(',', names)}})
+            """;
 
         await command.PrepareAsync(cancellationToken);
         await command.ExecuteNonQueryAsync(cancellationToken);
@@ -572,8 +595,7 @@ public sealed class GraphNativeEndpointColumnDomainTests
     private static bool SameParameter(
         NativeParameterObservation original,
         NativeParameterObservation actual
-    ) =>
-        original.DbType == actual.DbType
+    ) => original.DbType == actual.DbType
         && original.NativeType == actual.NativeType
         && original.Size == actual.Size
         && original.Precision == actual.Precision

@@ -3,14 +3,14 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphMappingCompilationTests
 {
     private const string Imports = """
-                                   using System;
-                                   using Doka.Graph;
-                                   using Doka.EntityFrameworkCore.Graph;
-                                   using Doka.EntityFrameworkCore.Graph.Tests;
-                                   using Doka.EntityFrameworkCore.MySql;
-                                   using Microsoft.EntityFrameworkCore;
-                                   using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
-                                   """;
+        using System;
+        using Doka.Graph;
+        using Doka.EntityFrameworkCore.Graph;
+        using Doka.EntityFrameworkCore.Graph.Tests;
+        using Doka.EntityFrameworkCore.MySql;
+        using Microsoft.EntityFrameworkCore;
+        using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+        """;
 
     private const string Positive =
         """
@@ -118,13 +118,13 @@ public sealed class GraphMappingCompilationTests
         using var compiler = new GraphCompilerDriver();
         var body = variant == "canonical"
             ? """
-              model.HasGraph<WrongKeyGraph>(graph => {
-                  graph.IsDirected();
-                  graph.Instances<BasicScope>(row => row.HasGraphKey(value => value.Id));
-                  graph.Nodes<BasicNode>(row => row.HasGraphKey(value => value.GraphId)
-                      .HasNodeKey(value => value.Id));
-              });
-              """
+            model.HasGraph<WrongKeyGraph>(graph => {
+                graph.IsDirected();
+                graph.Instances<BasicScope>(row => row.HasGraphKey(value => value.Id));
+                graph.Nodes<BasicNode>(row => row.HasGraphKey(value => value.GraphId)
+                    .HasNodeKey(value => value.Id));
+            });
+            """
             : "MappingDefinitions.DeclareBasic(model); model.HasGraph<BasicGraph>(graph => "
             + "graph.Nodes<BasicNode>(node => "
             + (variant == "private-conflict"
@@ -136,12 +136,12 @@ public sealed class GraphMappingCompilationTests
         var source = Imports
             + """
 
-              public static class InvalidMappingControl
-              {
-                  public static void Configure(ModelBuilder model)
-                  {
-                      MappingDefinitions.ConfigureBasicHost(model);
-              """
+            public static class InvalidMappingControl
+            {
+                public static void Configure(ModelBuilder model)
+                {
+                    MappingDefinitions.ConfigureBasicHost(model);
+            """
             + body
             + "}}";
 
@@ -160,6 +160,8 @@ public sealed class GraphMappingCompilationTests
 
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(configure);
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => context.Model);
         _output.WriteLine(variant + ": model code=" + (error as GraphMappingException)?.DiagnosticCode);
 

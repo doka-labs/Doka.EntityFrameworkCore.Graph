@@ -178,7 +178,7 @@ public sealed class GraphMutationInputBatchTests
             cancellation.Token);
 
         var cells = new object?[] { 7L };
-        var forwarded = CancellationToken.None;
+        var forwardedCancellationToken = CancellationToken.None;
         var published = false;
 
         // Act
@@ -186,9 +186,9 @@ public sealed class GraphMutationInputBatchTests
         {
             using var capture = new GraphMutationInputBatch(execution, 1, 1, borrowed: false);
             await capture.CaptureAsync(
-                (index, readToken) =>
+                (index, readCancellationToken) =>
                 {
-                    forwarded = readToken;
+                    forwardedCancellationToken = readCancellationToken;
                     cancellation.Cancel();
 
                     return ValueTask.FromResult(new GraphRelationalMutationInputRow(index, cells));
@@ -199,7 +199,7 @@ public sealed class GraphMutationInputBatchTests
         });
 
         // Assert
-        Assert.Equal(cancellation.Token, forwarded);
+        Assert.Equal(cancellation.Token, forwardedCancellationToken);
         Assert.Equal(
             cancellation.Token,
             Assert.IsType<OperationCanceledException>(failure)
@@ -267,9 +267,9 @@ public sealed class GraphMutationInputBatchTests
         using (var capture = new GraphMutationInputBatch(execution, 4, 8, borrowed: true))
         {
             await capture.CaptureAsync(
-                (index, readToken) =>
+                (index, readCancellationToken) =>
                 {
-                    readToken.ThrowIfCancellationRequested();
+                    readCancellationToken.ThrowIfCancellationRequested();
 
                     return ValueTask.FromResult(new GraphRelationalMutationInputRow(index * 3L + 1, originals[index]));
                 },
@@ -329,9 +329,9 @@ public sealed class GraphMutationInputBatchTests
         {
             using var capture = new GraphMutationInputBatch(execution, 4, 8, borrowed: false);
             await capture.CaptureAsync(
-                (index, readToken) =>
+                (index, readCancellationToken) =>
                 {
-                    readToken.ThrowIfCancellationRequested();
+                    readCancellationToken.ThrowIfCancellationRequested();
                     reads++;
 
                     return index == 0
@@ -355,7 +355,6 @@ public sealed class GraphMutationInputBatchTests
     {
         internal static GraphValue<T> Specified<T>(
             T value
-        ) =>
-            throw new InvalidOperationException($"The foreign factory must execute for {value}.");
+        ) => throw new InvalidOperationException($"The foreign factory must execute for {value}.");
     }
 }

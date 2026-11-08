@@ -249,19 +249,17 @@ public sealed class GraphJourneyIntervalDominanceTests
         string source,
         string target,
         TimeSpan duration
-    ) =>
-        new(key,
-            source,
-            target,
-            DurationSource: new JourneyLiteralDurations([
-                new GraphDurationContribution(
-                    new GraphJourneyTemporalRange(null, null),
-                    GraphDurationArithmetic.Constant(duration),
-                    BigInteger.Zero),
-            ]));
+    ) => new(key,
+        source,
+        target,
+        DurationSource: new JourneyLiteralDurations([
+            new GraphDurationContribution(
+                new GraphJourneyTemporalRange(null, null),
+                GraphDurationArithmetic.Constant(duration),
+                BigInteger.Zero),
+        ]));
 
     private static GraphJourneyNodeFacts<string> Node(
         string key
-    ) =>
-        GraphJourneyReadSourceFixture<string>.Node(key);
+    ) => GraphJourneyReadSourceFixture<string>.Node(key);
 }

@@ -91,10 +91,11 @@ internal abstract class GraphProjectionBatch<TProjection> : IDisposable
         Execution.Observations?.ChangeCapacity(GraphObservationStorage.ProjectionSlots, capacity, 0);
         _count = 0;
         _pending = false;
-        ReadOnlySpan<GraphRetainedRelease> releases = stackalloc GraphRetainedRelease[]
-        {
-            new(rows, GraphRetainedRole.ProjectionRow), new(1, GraphRetainedRole.ProjectionBatch),
-        };
+        ReadOnlySpan<GraphRetainedRelease> releases =
+        [
+            new(rows, GraphRetainedRole.ProjectionRow),
+            new(1, GraphRetainedRole.ProjectionBatch),
+        ];
 
         Execution.ReleaseMany(releases);
     }

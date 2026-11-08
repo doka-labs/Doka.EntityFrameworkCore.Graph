@@ -386,6 +386,8 @@ public sealed class GraphAddressCarrierModelTests
             })));
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => context.Model);
 
         // Assert

@@ -89,13 +89,7 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
         // WHY: An UPDATE with no matches upgrades an existing deferred transaction to SQLite's
         // native writer without changing a row or firing a row trigger. It never starts or commits Host work.
         await using var command = lease.CreateCommand(
-            "UPDATE "
-            + table.Address
-            + " SET "
-            + column
-            + " = "
-            + column
-            + " WHERE 0 = 1",
+            $$"""UPDATE {{table.Address}} SET {{column}} = {{column}} WHERE 0 = 1""",
             cancellationToken);
 
         await command
@@ -108,46 +102,42 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
 
     internal override string SavepointSql(
         string marker
-    ) => "SAVEPOINT " + marker;
+    ) => $$"""SAVEPOINT {{marker}}""";
 
     internal override string RollbackSql(
         string marker
-    ) => "ROLLBACK TO SAVEPOINT " + marker;
+    ) => $$"""ROLLBACK TO SAVEPOINT {{marker}}""";
 
     internal override string ReleaseSql(
         string marker
-    ) => "RELEASE SAVEPOINT " + marker;
+    ) => $$"""RELEASE SAVEPOINT {{marker}}""";
 
     internal override string InsertReturningSql(
         string table,
         IReadOnlyList<string> columns,
         IReadOnlyList<string> slots,
         IReadOnlyList<(string Column, string StoreType)> returning
-    ) =>
-        (columns.Count == 0
-            ? "INSERT INTO " + table + " DEFAULT VALUES"
-            : "INSERT INTO "
-            + table
-            + " ("
-            + string.Join(", ", columns)
-            + ") VALUES ("
-            + string.Join(", ", slots)
-            + ")")
-        + " RETURNING "
-        + string.Join(", ", returning.Select(value => value.Column));
+    ) => $$"""
+        {{
+            (columns.Count == 0
+                ? $$"""INSERT INTO {{table}} DEFAULT VALUES"""
+                : $$"""
+                INSERT INTO {{table}} ({{string.Join(", ", columns)}})
+                VALUES ({{string.Join(", ", slots)}})
+                """)
+        }} RETURNING {{string.Join(", ", returning.Select(value => value.Column))}}
+        """;
 
     internal override string UpdateCountSql(
         string table,
         string assignments,
         string predicate
-    ) =>
-        "UPDATE " + table + " SET " + assignments + " WHERE " + predicate + " RETURNING 1";
+    ) => $$"""UPDATE {{table}} SET {{assignments}} WHERE {{predicate}} RETURNING 1""";
 
     internal override string DeleteCountSql(
         string table,
         string predicate
-    ) =>
-        "DELETE FROM " + table + " WHERE " + predicate + " RETURNING 1";
+    ) => $$"""DELETE FROM {{table}} WHERE {{predicate}} RETURNING 1""";
 
     internal override ValueTask<bool> IsTransactionActiveAsync(
         GraphRelationalSessionLease lease,

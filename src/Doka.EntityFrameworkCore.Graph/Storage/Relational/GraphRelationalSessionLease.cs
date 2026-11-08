@@ -406,14 +406,12 @@ internal abstract partial class GraphRelationalOwnedReadSession
 
     internal override void ValidateCleanup(
         CancellationToken cancellationToken
-    ) =>
-        Lease.ValidateCleanup(cancellationToken);
+    ) => Lease.ValidateCleanup(cancellationToken);
 
     internal override void Validate(
         GraphExecutionScope execution,
         CancellationToken cancellationToken
-    ) =>
-        Lease.Validate(execution, cancellationToken);
+    ) => Lease.Validate(execution, cancellationToken);
 
     /// <inheritdoc />
     public override ValueTask DisposeAsync() => Lease.DisposeAsync();

@@ -44,6 +44,8 @@ internal sealed class MySqlGraphFeatureSource : IDisposable
     {
         List<GraphSourceDescriptor>? roots = null;
 
+        // WHY: RequiredSources appends descriptor.Sources entries directly in their existing traversal order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < descriptor.Sources.Count; index++)
         {
             var source = descriptor.Sources[index];
@@ -179,7 +181,7 @@ internal sealed class MySqlGraphFeatureSource : IDisposable
         GraphSourceDescriptor child,
         MySqlGraphWriteProtection.CurrentPage parent,
         int ordinal,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var protection = _scope.Protection;
@@ -190,7 +192,7 @@ internal sealed class MySqlGraphFeatureSource : IDisposable
             && !protection.Descriptor.IsMultigraph)
         {
             using var endpoints = await protection
-                .ReadOriginalEndpointsAsync(parent, parent[ordinal], token)
+                .ReadOriginalEndpointsAsync(parent, parent[ordinal], cancellationToken)
                 .ConfigureAwait(false);
 
             var first = MySqlGraphProjection.Compose(
@@ -216,7 +218,7 @@ internal sealed class MySqlGraphFeatureSource : IDisposable
                 row,
                 [MySqlGraphProjection.ReadKey(identity, row)],
                 null,
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         return values[0][0]
@@ -244,7 +246,6 @@ internal sealed class MySqlGraphFeatureSource : IDisposable
         var values = new Expression[width];
 
         // WHY: Role order is also the decoding layout; no Host payload or entity enters the result.
-        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < roles.Count; index++)
         {
             var role = roles[index];
@@ -596,8 +597,7 @@ internal sealed class MySqlGraphFeatureSource : IDisposable
     private bool RequiresAtomicOwner(
         GraphSourceDescriptor parent,
         GraphKeyDescriptor? key
-    ) =>
-        parent.Kind is GraphSourceKind.Edge && !_scope.Protection.Descriptor.IsMultigraph && IsAtomicSimple(key);
+    ) => parent.Kind is GraphSourceKind.Edge && !_scope.Protection.Descriptor.IsMultigraph && IsAtomicSimple(key);
 
     private bool RequiresOwnerScan(
         GraphSourceDescriptor source

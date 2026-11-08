@@ -70,13 +70,16 @@ public sealed class GraphCapturedDemandCancellationTests
             new GraphQueryOptions { MaxRetainedSearchStates = 100 },
             TestContext.Current.CancellationToken);
 
-        var observedToken = default(CancellationToken);
+        var observedCancellationToken = CancellationToken.None;
         var source = new GraphReadSourceFixture<int>(s_nodes, s_edges)
         {
             ReadPause = duringRead
-                ? token =>
+                ? cancellationToken =>
                 {
-                    observedToken = token;
+                    observedCancellationToken = cancellationToken;
+                    // WHY: The awaited search completes this read-pause callback before the demand cancellation source
+                    // is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     demand.Cancel();
 
                     return ValueTask.CompletedTask;
@@ -101,8 +104,8 @@ public sealed class GraphCapturedDemandCancellationTests
         Assert.Equal(
             duringRead
                 ? demand.Token
-                : default,
-            observedToken);
+                : CancellationToken.None,
+            observedCancellationToken);
 
         Assert.Equal(
             duringRead

@@ -25,8 +25,8 @@ internal sealed class MySqlGraphReferenceProvider : GraphReferenceProvider
     {
         GraphKeyDescriptor? key = null;
 
-        // WHY: The qualified family has one complete key meaning; prefer its instance source without
-        // materializing component lists or allocating an enumerable for every facade construction.
+        // WHY: Walk the captured source declarations in order, preferring the instance source
+        // while retaining the first qualified family as the fallback.
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < descriptor.Sources.Count; index++)
         {

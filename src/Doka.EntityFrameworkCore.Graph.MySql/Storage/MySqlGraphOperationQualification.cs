@@ -68,11 +68,12 @@ internal static class MySqlGraphOperationQualification
 
             requirements.Add(
                 new GraphSupportRequirement(
-                    recursive is not null
-                        ? "NativeRecursiveCompletenessRequired"
-                        : request.Binding.Descriptor.Workset.IsInstalled
-                            ? "InstalledWorksetTransactionRequired"
-                            : "TemporaryWorksetRequired"));
+                    true switch
+                    {
+                        _ when recursive is not null => "NativeRecursiveCompletenessRequired",
+                        _ when request.Binding.Descriptor.Workset.IsInstalled => "InstalledWorksetTransactionRequired",
+                        _ => "TemporaryWorksetRequired",
+                    }));
         }
 
         return new GraphSupport(GraphSupportStatus.Conditional, requirements);

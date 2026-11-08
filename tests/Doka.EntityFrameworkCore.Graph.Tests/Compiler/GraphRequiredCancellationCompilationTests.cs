@@ -4,13 +4,13 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphRequiredCancellationCompilationTests
 {
     private const string Imports = """
-                                   using System;
-                                   using System.Collections.Generic;
-                                   using System.Linq.Expressions;
-                                   using System.Threading;
-                                   using Doka.Graph;
-                                   using Doka.EntityFrameworkCore.Graph;
-                                   """;
+        using System;
+        using System.Collections.Generic;
+        using System.Linq.Expressions;
+        using System.Threading;
+        using Doka.Graph;
+        using Doka.EntityFrameworkCore.Graph;
+        """;
 
     private const string Positive =
         """
@@ -44,12 +44,12 @@ public sealed class GraphRequiredCancellationCompilationTests
             public static void Maintenance(
                 GraphMaintenance<long, long, SimpleEdgeKey<long>> maintenance,
                 GraphValidationOptions options,
-                CancellationToken token)
+                CancellationToken cancellationToken)
             {
-                _ = maintenance.ValidateAsync(token);
-                _ = maintenance.ValidateAsync(options, token);
-                _ = maintenance.PlanRebuildAsync(token);
-                _ = maintenance.PlanRebuildAsync(GraphRebuildMode.Online, token);
+                _ = maintenance.ValidateAsync(cancellationToken);
+                _ = maintenance.ValidateAsync(options, cancellationToken);
+                _ = maintenance.PlanRebuildAsync(cancellationToken);
+                _ = maintenance.PlanRebuildAsync(GraphRebuildMode.Online, cancellationToken);
                 _ = maintenance.RebuildAsync(CancellationToken.None);
             }
 
@@ -68,12 +68,12 @@ public sealed class GraphRequiredCancellationCompilationTests
             public static void Durations(
                 GraphEdgeDurationMutation<long, long, SimpleEdgeKey<long>> duration,
                 GraphDurationProfile profile,
-                CancellationToken token)
+                CancellationToken cancellationToken)
             {
-                _ = duration.ReplaceAsync(default, token);
-                _ = duration.ReplaceAsync(duration: TimeSpan.Zero, cancellationToken: token);
-                _ = duration.ReplaceProfileAsync(profile, token);
-                _ = duration.ReplaceProfileAsync(profile: profile, cancellationToken: token);
+                _ = duration.ReplaceAsync(default, cancellationToken);
+                _ = duration.ReplaceAsync(duration: TimeSpan.Zero, cancellationToken: cancellationToken);
+                _ = duration.ReplaceProfileAsync(profile, cancellationToken);
+                _ = duration.ReplaceProfileAsync(profile: profile, cancellationToken: cancellationToken);
             }
 
             public static void Mutations(
@@ -83,17 +83,17 @@ public sealed class GraphRequiredCancellationCompilationTests
                 GraphEdgeMutation<long, long, SimpleEdgeKey<long>> edge,
                 GraphEdgeDataMutation<long, long, SimpleEdgeKey<long>, string> edgeData,
                 GraphData<string> mapping,
-                CancellationToken token)
+                CancellationToken cancellationToken)
             {
                 EdgeInput<long> structure = new(1, 2);
-                _ = writer.AddEdgeAsync(structure, token);
-                _ = writer.AddEdgeAsync(1L, 2L, token);
-                _ = data.AddEdgeAsync(structure, "value", token);
-                _ = scope.AddEdgeAsync(1L, 2L, token);
-                _ = edge.ReplaceWithAsync(structure, token);
-                _ = edgeData.ReplaceWithAsync(structure, "value", token);
-                _ = writer.AddNodeAsync(1L, token);
-                _ = writer.AddNodeAsync(1L, mapping, "value", token);
+                _ = writer.AddEdgeAsync(structure, cancellationToken);
+                _ = writer.AddEdgeAsync(1L, 2L, cancellationToken);
+                _ = data.AddEdgeAsync(structure, "value", cancellationToken);
+                _ = scope.AddEdgeAsync(1L, 2L, cancellationToken);
+                _ = edge.ReplaceWithAsync(structure, cancellationToken);
+                _ = edgeData.ReplaceWithAsync(structure, "value", cancellationToken);
+                _ = writer.AddNodeAsync(1L, cancellationToken);
+                _ = writer.AddNodeAsync(1L, mapping, "value", cancellationToken);
             }
 
             public static void Queries(
@@ -101,14 +101,14 @@ public sealed class GraphRequiredCancellationCompilationTests
                 GraphCostQuery<long, long, SimpleEdgeKey<long>, long> costs,
                 GraphJourneyQuery<long, long, SimpleEdgeKey<long>> journey,
                 GraphQuery<long> nodes,
-                CancellationToken token)
+                CancellationToken cancellationToken)
             {
-                _ = reachability.ExecuteAsync(token);
+                _ = reachability.ExecuteAsync(cancellationToken);
                 _ = reachability.ExploreAsync(CancellationToken.None);
-                _ = costs.MinimumAsync(token);
-                _ = journey.EarliestArrivalAsync(token);
-                _ = nodes.ToListAsync(token);
-                _ = nodes.AsAsyncEnumerable(token);
+                _ = costs.MinimumAsync(cancellationToken);
+                _ = journey.EarliestArrivalAsync(cancellationToken);
+                _ = nodes.ToListAsync(cancellationToken);
+                _ = nodes.AsAsyncEnumerable(cancellationToken);
             }
         }
         """;
@@ -172,9 +172,10 @@ public sealed class GraphRequiredCancellationCompilationTests
 
         var sources = new Dictionary<string, string>();
 
-        for (var index = 0; index < cases.Length; index++)
+        // WHY: Keep each literal compiler case paired with its fixture filename and complete generated source body.
+        // ReSharper disable once LoopCanBeConvertedToQuery
+        foreach (var item in cases)
         {
-            var item = cases[index];
             sources.Add(
                 item.Name + ".cs",
                 Imports
@@ -233,14 +234,13 @@ public sealed class GraphRequiredCancellationCompilationTests
     {
         var violations = new List<string>();
 
-        for (var assemblyIndex = 0; assemblyIndex < assemblies.Length; assemblyIndex++)
+        foreach (var assembly in assemblies)
         {
-            var types = assemblies[assemblyIndex]
+            var types = assembly
                 .GetExportedTypes();
 
-            for (var typeIndex = 0; typeIndex < types.Length; typeIndex++)
+            foreach (var type in types)
             {
-                var type = types[typeIndex];
                 var methods = type.GetMethods(
                     BindingFlags.Public
                     | BindingFlags.Static
@@ -249,14 +249,14 @@ public sealed class GraphRequiredCancellationCompilationTests
 
                 var constructors = type.GetConstructors();
 
-                for (var index = 0; index < methods.Length; index++)
+                foreach (var method in methods)
                 {
-                    CheckCancellation(methods[index], checkedMembers, violations);
+                    CheckCancellation(method, checkedMembers, violations);
                 }
 
-                for (var index = 0; index < constructors.Length; index++)
+                foreach (var constructor in constructors)
                 {
-                    CheckCancellation(constructors[index], checkedMembers, violations);
+                    CheckCancellation(constructor, checkedMembers, violations);
                 }
             }
         }

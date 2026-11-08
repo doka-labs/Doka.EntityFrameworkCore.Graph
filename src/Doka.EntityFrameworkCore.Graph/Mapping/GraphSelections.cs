@@ -236,6 +236,5 @@ internal sealed class GraphNavigationEndpointSelection<TEntity, TNode> : GraphNa
 {
     internal GraphNavigationEndpointSelection(
         Expression<Func<TEntity, TNode>> navigation
-    )
-        : base(typeof(TEntity), typeof(TNode), navigation) { }
+    ) : base(typeof(TEntity), typeof(TNode), navigation) { }
 }

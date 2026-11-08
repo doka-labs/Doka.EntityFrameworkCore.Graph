@@ -27,7 +27,7 @@ internal sealed class GraphRelationalHostPhysicalSet : IAsyncDisposable
     internal static async ValueTask<GraphRelationalHostPhysicalSet> CreateAsync(
         GraphRelationalMutationStore store,
         GraphSourceDescriptor source,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var key = source.Metadata.FindPrimaryKey()
@@ -50,7 +50,7 @@ internal sealed class GraphRelationalHostPhysicalSet : IAsyncDisposable
         }
 
         var stage = await store
-            .CreateInputStageAsync(columns, token)
+            .CreateInputStageAsync(columns, cancellationToken)
             .ConfigureAwait(false);
 
         return new GraphRelationalHostPhysicalSet(store, source, stage, locator);
@@ -58,19 +58,17 @@ internal sealed class GraphRelationalHostPhysicalSet : IAsyncDisposable
 
     internal ValueTask<bool> ContainsAsync(
         GraphRelationalMutationRow point,
-        CancellationToken token
-    ) =>
-        _stage.ContainsPhysicalAsync(_store.Binding.Descriptor, point, _locator, token);
+        CancellationToken cancellationToken
+    ) => _stage.ContainsPhysicalAsync(_store.Binding.Descriptor, point, _locator, cancellationToken);
 
     internal ValueTask<long?> FindOrdinalAsync(
         GraphRelationalMutationRow point,
-        CancellationToken token
-    ) =>
-        _stage.FindPhysicalOrdinalAsync(_store.Binding.Descriptor, point, _locator, token);
+        CancellationToken cancellationToken
+    ) => _stage.FindPhysicalOrdinalAsync(_store.Binding.Descriptor, point, _locator, cancellationToken);
 
     internal ValueTask<bool> AddAsync(
         GraphRelationalMutationRow point,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var values = new object?[_locator.Count];
@@ -80,6 +78,6 @@ internal sealed class GraphRelationalHostPhysicalSet : IAsyncDisposable
             values[index] = point.Value(_locator[index].Property);
         }
 
-        return _stage.AppendUniquePhysicalAsync(_store.Binding.Descriptor, point, _locator, values, token);
+        return _stage.AppendUniquePhysicalAsync(_store.Binding.Descriptor, point, _locator, values, cancellationToken);
     }
 }

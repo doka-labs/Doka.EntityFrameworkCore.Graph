@@ -29,8 +29,13 @@ public sealed class GraphWriteReadBasisTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var profile in new[] { "flat", "converted", "shared", "tph" })
                 {
                     cases.Add(target.Alias, profile);
@@ -48,8 +53,13 @@ public sealed class GraphWriteReadBasisTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var profile in new[] { "flat", "converted", "shared", "tph" })
                 {
                     cases.Add(target.Alias, profile, false);
@@ -68,8 +78,13 @@ public sealed class GraphWriteReadBasisTests
         {
             var cases = new TheoryData<string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var updateLock in new[] { false, true })
                 {
                     cases.Add(target.Alias, updateLock, false);
@@ -88,8 +103,13 @@ public sealed class GraphWriteReadBasisTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -105,8 +125,13 @@ public sealed class GraphWriteReadBasisTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "count");
                 cases.Add(target.Alias, "partial");
                 cases.Add(target.Alias, "null");
@@ -123,8 +148,13 @@ public sealed class GraphWriteReadBasisTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var profile in new[]
                     {
                         "random",
@@ -150,8 +180,13 @@ public sealed class GraphWriteReadBasisTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var profile in new[] { "uint", "ulong" })
                 {
                     cases.Add(target.Alias, profile, false);
@@ -170,8 +205,13 @@ public sealed class GraphWriteReadBasisTests
         {
             var cases = new TheoryData<string, string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var profile in new[] { "flat", "converted", "shared", "tph" })
                 {
                     cases.Add(target.Alias, profile, "disabled");
@@ -191,8 +231,13 @@ public sealed class GraphWriteReadBasisTests
         {
             var cases = new TheoryData<string, string, long>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "flat", 102);
                 cases.Add(target.Alias, "flat", 103);
                 cases.Add(target.Alias, "tph", 102);
@@ -609,9 +654,8 @@ public sealed class GraphWriteReadBasisTests
         using var observation = database.Probe.Observe();
 
         // Act
-        for (var contextIndex = 0; contextIndex < contexts.Length; contextIndex++)
+        foreach (var context in contexts)
         {
-            var context = contexts[contextIndex];
             await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
             var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
             var facts = new MySqlGraphMutationBoundary();
@@ -736,6 +780,9 @@ public sealed class GraphWriteReadBasisTests
 
         // Act
         var error = Record.Exception(() => MySqlGraphWriterSourceQuery.BindScope(
+
+            // WHY: Record.Exception completes this read-basis check while the captured frame remains owned.
+            // ReSharper disable once AccessToDisposedClosure
             frame,
             source,
             7L,
@@ -800,6 +847,9 @@ public sealed class GraphWriteReadBasisTests
 
         // Act
         var error = Record.Exception(() => MySqlGraphWriterSourceQuery.BindScope(
+
+            // WHY: Record.Exception completes this volatile-basis check while the captured frame remains owned.
+            // ReSharper disable once AccessToDisposedClosure
             frame,
             source,
             s_scope,
@@ -1207,6 +1257,10 @@ public sealed class GraphWriteReadBasisTests
         var error = Record.Exception(() =>
         {
             using var unexpected = MySqlGraphWriterSourceQuery.BindAddress(
+
+                // WHY: Record.Exception finishes this address check and any temporary root cleanup before the frame is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 frame,
                 source,
                 s_scope,
@@ -2045,8 +2099,10 @@ public sealed class GraphWriteReadBasisTests
             .CreateCommand();
 
         command.Transaction = host.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = "EXPLAIN FORMAT=JSON " + page.Sql;
+        command.CommandText = $$"""EXPLAIN FORMAT=JSON {{page.Sql}}""";
 
+        // WHY: Replay the captured page parameters in their original native binding order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < page.Parameters.Count; index++)
         {
             var value = page.Parameters[index];
@@ -2586,8 +2642,7 @@ public sealed class GraphWriteReadBasisTests
 
     private static bool IsProtectedScalar(
         DbCommand command
-    ) =>
-        command.CommandText.Contains("CurrentNodes", StringComparison.Ordinal)
+    ) => command.CommandText.Contains("CurrentNodes", StringComparison.Ordinal)
         && command.CommandText.Contains("LOCK IN SHARE MODE", StringComparison.Ordinal);
 
     /// <summary>Fails the real successor model decoder after a successful first native page.</summary>

@@ -211,25 +211,26 @@ internal static partial class MySqlGraphAdjacencyStore
     {
         page?.RequireRow(page.Owner, row);
         var named = protection.Descriptor.IsMultigraph;
-        var values = named
-            ? Scope(protection, arc, generation)
-            : page is null
-                ? OriginalValues(
-                    protection,
-                    arc,
-                    generation,
-                    source,
-                    root,
-                    row,
-                    original)
-                : OriginalHeaderValues(
-                    protection,
-                    arc,
-                    generation,
-                    source,
-                    root,
-                    row,
-                    original);
+        var values = named switch
+        {
+            true => Scope(protection, arc, generation),
+            _ when page is null => OriginalValues(
+                protection,
+                arc,
+                generation,
+                source,
+                root,
+                row,
+                original),
+            _ => OriginalHeaderValues(
+                protection,
+                arc,
+                generation,
+                source,
+                root,
+                row,
+                original),
+        };
 
         if (named)
         {
@@ -274,50 +275,47 @@ internal static partial class MySqlGraphAdjacencyStore
 
         var stored = protection.BindStoredOriginalSql(page, row, parameters, observation);
         var structure = protection.BindStoredStructure(page.Source, page.Root, row, stored, parameters);
-        var expectedKind = "(CASE WHEN "
-            + structure.Directed
-            + " THEN "
-            + ((byte)EdgeKind.Directed).ToString(CultureInfo.InvariantCulture)
-            + " ELSE "
-            + ((byte)EdgeKind.Undirected).ToString(CultureInfo.InvariantCulture)
-            + " END)";
+        var expectedKind = $$"""
+            (CASE WHEN {{structure.Directed}} THEN {{
+                ((byte)EdgeKind.Directed).ToString(CultureInfo.InvariantCulture)
+            }} ELSE {{
+                ((byte)EdgeKind.Undirected).ToString(CultureInfo.InvariantCulture)
+            }} END)
+            """;
 
         var arcIdentity = Identity(arc, "arc");
-        var matchingEndpoints = "(CASE WHEN "
-            + arc.Column(arc.Property("Orientation"), "arc")
-            + " = 0 THEN ("
-            + MatchesEndpoint(protection, adjacency, arc, stored, GraphAdjacencyEndpointSide.From, stored.From)
-            + " AND "
-            + MatchesEndpoint(protection, adjacency, arc, stored, GraphAdjacencyEndpointSide.To, stored.To)
-            + ") ELSE ("
-            + MatchesEndpoint(protection, adjacency, arc, stored, GraphAdjacencyEndpointSide.From, stored.To)
-            + " AND "
-            + MatchesEndpoint(protection, adjacency, arc, stored, GraphAdjacencyEndpointSide.To, stored.From)
-            + ") END)";
+        var matchingEndpoints = $$"""
+            (CASE WHEN {{
+                arc.Column(arc.Property("Orientation"), "arc")
+            }} = 0 THEN ({{
+                MatchesEndpoint(protection, adjacency, arc, stored, GraphAdjacencyEndpointSide.From, stored.From)
+            }} AND {{
+                MatchesEndpoint(protection, adjacency, arc, stored, GraphAdjacencyEndpointSide.To, stored.To)
+            }}) ELSE ({{
+                MatchesEndpoint(protection, adjacency, arc, stored, GraphAdjacencyEndpointSide.From, stored.To)
+            }} AND {{
+                MatchesEndpoint(protection, adjacency, arc, stored, GraphAdjacencyEndpointSide.To, stored.From)
+            }}) END)
+            """;
 
-        var arcFrom = " FROM " + arc.Address + " AS `arc` WHERE " + arcIdentity;
-        var arcCount = "(SELECT COUNT(*)" + arcFrom + " LOCK IN SHARE MODE)";
-        var zeroCount = "(SELECT COUNT(*)"
-            + arcFrom
-            + " AND "
-            + arc.Column(arc.Property("Orientation"), "arc")
-            + " = 0 LOCK IN SHARE MODE)";
+        var arcFrom = $$""" FROM {{arc.Address}} AS `arc` WHERE {{arcIdentity}}""";
+        var arcCount = $$"""(SELECT COUNT(*){{arcFrom}} LOCK IN SHARE MODE)""";
+        var zeroCount = $$"""
+            (SELECT COUNT(*){{arcFrom}} AND {{
+                arc.Column(arc.Property("Orientation"), "arc")
+            }} = 0 LOCK IN SHARE MODE)
+            """;
 
-        var oneCount = "(SELECT COUNT(*)"
-            + arcFrom
-            + " AND "
-            + arc.Column(arc.Property("Orientation"), "arc")
-            + " = 1 LOCK IN SHARE MODE)";
+        var oneCount = $$"""
+            (SELECT COUNT(*){{arcFrom}} AND {{
+                arc.Column(arc.Property("Orientation"), "arc")
+            }} = 1 LOCK IN SHARE MODE)
+            """;
 
-        var badArcs = "(SELECT COUNT(*)"
-            + arcFrom
-            + " AND (NOT "
-            + matchingEndpoints
-            + " OR "
-            + arc.Column(arc.Property("Kind"), "arc")
-            + " <> "
-            + expectedKind
-            + ") LOCK IN SHARE MODE)";
+        var badArcs = $$"""
+            (SELECT COUNT(*){{arcFrom}} AND (NOT {{matchingEndpoints}}
+             OR {{arc.Column(arc.Property("Kind"), "arc")}} <> {{expectedKind}}) LOCK IN SHARE MODE)
+            """;
 
         var ownerCount = "0";
         var badOwners = "0";
@@ -325,17 +323,14 @@ internal static partial class MySqlGraphAdjacencyStore
         if (named)
         {
             var owner = protection.Table(GraphAdjacencyTableRole.MultiOwner);
-            var ownerFrom = " FROM " + owner.Address + " AS `owner` WHERE " + Identity(owner, "owner");
-            ownerCount = "(SELECT COUNT(*)" + ownerFrom + " LOCK IN SHARE MODE)";
-            badOwners = "(SELECT COUNT(*)"
-                + ownerFrom
-                + " AND (NOT ("
-                + MatchesOriginal(owner, "owner")
-                + ") OR "
-                + owner.Column(owner.Property("Kind"), "owner")
-                + " <> "
-                + expectedKind
-                + ") LOCK IN SHARE MODE)";
+            var ownerFrom = $$""" FROM {{owner.Address}} AS `owner` WHERE {{Identity(owner, "owner")}}""";
+            ownerCount = $$"""(SELECT COUNT(*){{ownerFrom}} LOCK IN SHARE MODE)""";
+            badOwners = $$"""
+                (SELECT COUNT(*){{ownerFrom}} AND (NOT ({{MatchesOriginal(owner, "owner")}}) OR {{
+                    owner.Column(owner.Property("Kind"), "owner")
+                }} <>
+                 {{expectedKind}}) LOCK IN SHARE MODE)
+                """;
         }
 
         var mapCount = "1";
@@ -344,48 +339,27 @@ internal static partial class MySqlGraphAdjacencyStore
         if (Has(adjacency, GraphAdjacencyTableRole.CompactOriginal))
         {
             var address = MySqlGraphCompactReferences.BindCurrentOriginalAddress(scope, generation, page, row);
-            var mapFrom = " FROM "
-                + address.Table.Address
-                + " AS `originalMap` WHERE "
-                + address.Match(parameters, "originalMap");
+            var mapFrom = $$"""
+                 FROM {{address.Table.Address}} AS `originalMap` WHERE
+                 {{address.Match(parameters, "originalMap")}}
+                """;
 
-            mapCount = "(SELECT COUNT(*)" + mapFrom + " LOCK IN SHARE MODE)";
-            positiveMapCount = "(SELECT COUNT(*)"
-                + mapFrom
-                + " AND "
-                + address.Table.Column(address.Table.Property("Original"), "originalMap")
-                + " > 0 LOCK IN SHARE MODE)";
+            mapCount = $$"""(SELECT COUNT(*){{mapFrom}} LOCK IN SHARE MODE)""";
+            positiveMapCount = $$"""
+                (SELECT COUNT(*){{mapFrom}} AND {{
+                    address.Table.Column(address.Table.Property("Original"), "originalMap")
+                }} > 0 LOCK IN SHARE MODE)
+                """;
         }
 
-        return "SELECT "
-            + ordinal.ToString(CultureInfo.InvariantCulture)
-            + ", "
-            + structure.Self
-            + ", "
-            + structure.Directed
-            + ", "
-            + structure.Undirected
-            + ", "
-            + arcCount
-            + ", "
-            + zeroCount
-            + ", "
-            + oneCount
-            + ", "
-            + badArcs
-            + ", "
-            + ownerCount
-            + ", "
-            + badOwners
-            + ", "
-            + mapCount
-            + ", "
-            + positiveMapCount
-            + " FROM "
-            + string.Join(" CROSS JOIN ", stored.Tables)
-            + " WHERE "
-            + string.Join(" AND ", stored.Predicates)
-            + " LOCK IN SHARE MODE";
+        return $$"""
+            SELECT {{
+                ordinal.ToString(CultureInfo.InvariantCulture)
+            }}, {{structure.Self}}, {{structure.Directed}}, {{structure.Undirected}}, {{arcCount}},
+             {{zeroCount}}, {{oneCount}}, {{badArcs}}, {{ownerCount}}, {{badOwners}}, {{mapCount}},
+             {{positiveMapCount}} FROM {{string.Join(" CROSS JOIN ", stored.Tables)}} WHERE
+             {{string.Join(" AND ", stored.Predicates)}} LOCK IN SHARE MODE
+            """;
 
         string Identity(
             MySqlGraphMutationTable table,
@@ -403,7 +377,7 @@ internal static partial class MySqlGraphAdjacencyStore
 
             return named
                 ? result
-                : result + " AND " + MatchesOriginal(table, alias);
+                : $$"""{{result}} AND {{MatchesOriginal(table, alias)}}""";
         }
 
         string MatchesOriginal(
@@ -415,15 +389,14 @@ internal static partial class MySqlGraphAdjacencyStore
             {
                 var address = MySqlGraphCompactReferences.BindCurrentOriginalAddress(scope, generation, page, row);
 
-                return "EXISTS (SELECT 1 FROM "
-                    + address.Table.Address
-                    + " AS `originalMap` WHERE "
-                    + address.Match(parameters, "originalMap")
-                    + " AND "
-                    + address.Table.Column(address.Table.Property("Original"), "originalMap")
-                    + " = "
-                    + table.Column(table.Property("Original"), alias)
-                    + " LOCK IN SHARE MODE)";
+                return $$"""
+                    EXISTS (SELECT 1 FROM {{address.Table.Address}} AS `originalMap` WHERE
+                     {{address.Match(parameters, "originalMap")}} AND {{
+                         address.Table.Column(address.Table.Property("Original"), "originalMap")
+                     }} = {{
+                         table.Column(table.Property("Original"), alias)
+                     }} LOCK IN SHARE MODE)
+                    """;
             }
 
             var decoder = table.RequireOriginalWitness(page, row);
@@ -431,11 +404,13 @@ internal static partial class MySqlGraphAdjacencyStore
 
             for (var index = 0; index < equality.Length; index++)
             {
-                equality[index] = "("
-                    + table.Column(decoder.WitnessTuple[index].Metadata, alias)
-                    + " <=> "
-                    + stored.OriginalTable.Column(decoder.ScopedPrincipalTuple[index].Metadata, "original")
-                    + ")";
+                equality[index] = $$"""
+                    ({{
+                        table.Column(decoder.WitnessTuple[index].Metadata, alias)
+                    }} <=> {{
+                        stored.OriginalTable.Column(decoder.ScopedPrincipalTuple[index].Metadata, "original")
+                    }})
+                    """;
             }
 
             return string.Join(" AND ", equality);
@@ -466,6 +441,9 @@ internal static partial class MySqlGraphAdjacencyStore
             .ReadStoredOriginalArcsAsync(source, root, row, cancellationToken)
             .ConfigureAwait(false);
 
+        // WHY: RemoveOriginalAsync walks protection.GenerationState.Generations in stored order, completing each
+        // native operation before advancing.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < protection.GenerationState.Generations.Count; index++)
         {
             var generation = protection.GenerationState.Generations[index];
@@ -514,8 +492,7 @@ internal static partial class MySqlGraphAdjacencyStore
     private static bool Has(
         GraphAdjacencyDescriptor adjacency,
         GraphAdjacencyTableRole role
-    ) =>
-        adjacency.Tables.Any(table => table.Role == role);
+    ) => adjacency.Tables.Any(table => table.Role == role);
 
     private static Dictionary<IProperty, object?> Scope(
         MySqlGraphWriteProtection protection,
@@ -619,14 +596,13 @@ internal static partial class MySqlGraphAdjacencyStore
         ulong generation,
         MySqlGraphWriteProtection.ProtectedRow node,
         CancellationToken cancellationToken
-    ) =>
-        MySqlGraphCompactReferences.ResolveNodeAsync(
-            protection,
-            generation,
-            node.Source,
-            node.Root,
-            node.Values,
-            cancellationToken);
+    ) => MySqlGraphCompactReferences.ResolveNodeAsync(
+        protection,
+        generation,
+        node.Source,
+        node.Root,
+        node.Values,
+        cancellationToken);
 
     /// <summary>Copies the selected physical witness and canonical coordinates without reinterpreting a key.</summary>
     internal static void AddEndpointValues(
@@ -682,57 +658,56 @@ internal static partial class MySqlGraphAdjacencyStore
 
         for (var index = 0; index < from.Length; index++)
         {
-            self[index] = "(" + table.Column(from[index], "arc") + " <=> " + table.Column(to[index], "arc") + ")";
-            mirror.Add(table.Column(from[index], "arc") + " <=> " + table.Column(to[index], "mirror"));
-            mirror.Add(table.Column(to[index], "arc") + " <=> " + table.Column(from[index], "mirror"));
+            self[index] = $$"""({{table.Column(from[index], "arc")}} <=> {{table.Column(to[index], "arc")}})""";
+            mirror.Add($$"""{{table.Column(from[index], "arc")}} <=> {{table.Column(to[index], "mirror")}}""");
+            mirror.Add($$"""{{table.Column(to[index], "arc")}} <=> {{table.Column(from[index], "mirror")}}""");
         }
 
         mirror.Add(
-            table.Column(table.Property("Kind"), "arc")
-            + " = "
-            + table.Column(table.Property("Kind"), "mirror"));
+            $$"""
+            {{
+                table.Column(table.Property("Kind"), "arc")
+            }} = {{
+                table.Column(table.Property("Kind"), "mirror")
+            }}
+            """);
 
         mirror.Add(
-            table.Column(table.Property("Orientation"), "mirror")
-            + " = 1 - "
-            + table.Column(table.Property("Orientation"), "arc"));
+            $$"""
+            {{
+                table.Column(table.Property("Orientation"), "mirror")
+            }} = 1 - {{
+                table.Column(table.Property("Orientation"), "arc")
+            }}
+            """);
 
         var stored = protection.BindStoredOriginalSql(source, root, row, parameters);
-        var expected = "CASE WHEN "
-            + table.Column(table.Property("Orientation"), "arc")
-            + " = 0 THEN ("
-            + MatchesEndpoint(protection, adjacency, table, stored, GraphAdjacencyEndpointSide.From, stored.From)
-            + " AND "
-            + MatchesEndpoint(protection, adjacency, table, stored, GraphAdjacencyEndpointSide.To, stored.To)
-            + ") ELSE ("
-            + MatchesEndpoint(protection, adjacency, table, stored, GraphAdjacencyEndpointSide.From, stored.To)
-            + " AND "
-            + MatchesEndpoint(protection, adjacency, table, stored, GraphAdjacencyEndpointSide.To, stored.From)
-            + ") END";
+        var expected = $$"""
+            CASE WHEN {{
+                table.Column(table.Property("Orientation"), "arc")
+            }} = 0 THEN ({{
+                MatchesEndpoint(protection, adjacency, table, stored, GraphAdjacencyEndpointSide.From, stored.From)
+            }} AND {{
+                MatchesEndpoint(protection, adjacency, table, stored, GraphAdjacencyEndpointSide.To, stored.To)
+            }}) ELSE ({{
+                MatchesEndpoint(protection, adjacency, table, stored, GraphAdjacencyEndpointSide.From, stored.To)
+            }} AND {{
+                MatchesEndpoint(protection, adjacency, table, stored, GraphAdjacencyEndpointSide.To, stored.From)
+            }}) END
+            """;
 
-        var sql = "SELECT "
-            + table.Column(table.Property("Orientation"), "arc")
-            + ", "
-            + table.Column(table.Property("Kind"), "arc")
-            + ", ("
-            + string.Join(" AND ", self)
-            + "), EXISTS (SELECT 1 FROM "
-            + table.Address
-            + " AS `mirror` WHERE "
-            + string.Join(" AND ", mirror)
-            + "), ("
-            + expected
-            + ") FROM "
-            + table.Address
-            + " AS `arc` CROSS JOIN "
-            + string.Join(" CROSS JOIN ", stored.Tables)
-            + " WHERE "
-            + current
-            + " AND "
-            + string.Join(" AND ", stored.Predicates)
-            + " ORDER BY "
-            + table.Column(table.Property("Orientation"), "arc")
-            + " LIMIT 3 LOCK IN SHARE MODE";
+        var sql = $$"""
+            SELECT {{
+                table.Column(table.Property("Orientation"), "arc")
+            }}, {{
+                table.Column(table.Property("Kind"), "arc")
+            }}, ({{string.Join(" AND ", self)}}), EXISTS (SELECT 1 FROM {{table.Address}} AS
+             `mirror` WHERE {{string.Join(" AND ", mirror)}}), ({{expected}}) FROM {{table.Address}} AS `arc`
+             CROSS JOIN {{string.Join(" CROSS JOIN ", stored.Tables)}} WHERE {{current}} AND
+             {{string.Join(" AND ", stored.Predicates)}} ORDER BY {{
+                 table.Column(table.Property("Orientation"), "arc")
+             }} LIMIT 3 LOCK IN SHARE MODE
+            """;
 
         RelationalDataReader? reader = null;
         Exception? failure = null;
@@ -817,43 +792,61 @@ internal static partial class MySqlGraphAdjacencyStore
             var map = protection.Table(GraphAdjacencyTableRole.CompactNode);
             var predicates = new List<string>();
 
+            // WHY: MatchesEndpoint appends protection.ScopeValues(map) .Keys entries directly in their existing
+            // traversal order.
+            // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
             foreach (var property in protection.ScopeValues(map)
                 .Keys)
             {
                 predicates.Add(
-                    map.Column(property, "endpoint")
-                    + " = "
-                    + table.Column(table.Property(property.Name), "arc"));
+                    $$"""
+                    {{map.Column(property, "endpoint")}} = {{
+                        table.Column(table.Property(property.Name), "arc")
+                    }}
+                    """);
             }
 
             predicates.Add(
-                map.Column(map.Property("Generation"), "endpoint")
-                + " = "
-                + table.Column(table.Property("Generation"), "arc"));
+                $$"""
+                {{
+                    map.Column(map.Property("Generation"), "endpoint")
+                }} = {{
+                    table.Column(table.Property("Generation"), "arc")
+                }}
+                """);
 
             predicates.Add(
-                map.Column(map.Property("Node"), "endpoint")
-                + " = "
-                + table.Column(
-                    table.Property(
-                        side is GraphAdjacencyEndpointSide.From
-                            ? "FromNode"
-                            : "ToNode"),
-                    "arc"));
+                $$"""
+                {{
+                    map.Column(map.Property("Node"), "endpoint")
+                }} = {{
+                    table.Column(
+                        table.Property(
+                            side is GraphAdjacencyEndpointSide.From
+                                ? "FromNode"
+                                : "ToNode"),
+                        "arc")
+                }}
+                """);
 
             var canonical = adjacency.Endpoints.First(endpoint => endpoint.Side is GraphAdjacencyEndpointSide.Node)
                 .CanonicalEqualityTuple;
 
+            // WHY: MatchesEndpoint appends canonical entries directly in their existing traversal order.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var index = 0; index < canonical.Count; index++)
             {
-                predicates.Add(map.Column(canonical[index].Metadata, "endpoint") + " <=> " + expectedParts[index]);
+                predicates.Add($$"""
+                    {{
+                        map.Column(canonical[index].Metadata, "endpoint")
+                    }} <=> {{expectedParts[index]}}
+                    """);
             }
 
-            return "EXISTS (SELECT 1 FROM "
-                + map.Address
-                + " AS `endpoint` WHERE "
-                + string.Join(" AND ", predicates)
-                + " LOCK IN SHARE MODE)";
+            return $$"""
+                EXISTS (SELECT 1 FROM {{map.Address}} AS `endpoint` WHERE {{string.Join(" AND ", predicates)}}
+                 LOCK IN SHARE MODE)
+                """;
         }
 
         var alternatives = new List<string>();
@@ -861,6 +854,7 @@ internal static partial class MySqlGraphAdjacencyStore
         // WHY: The compiler can select narrow physical anchors or several literal families.
         // Join each complete actual FK witness and compare its canonical principal coordinates;
         // independent valid endpoint/original FKs do not prove that they represent the same edge.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var endpointIndex = 0; endpointIndex < adjacency.Endpoints.Count; endpointIndex++)
         {
             var endpoint = adjacency.Endpoints[endpointIndex];
@@ -879,27 +873,35 @@ internal static partial class MySqlGraphAdjacencyStore
 
             var predicates = new List<string>(endpoint.PrincipalTuple.Count + expectedParts.Count);
 
+            // WHY: MatchesEndpoint appends endpoint.PrincipalTuple entries directly in their existing traversal
+            // order.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var index = 0; index < endpoint.PrincipalTuple.Count; index++)
             {
                 predicates.Add(
-                    principal.Column(endpoint.PrincipalTuple[index].Metadata, "endpoint")
-                    + " = "
-                    + table.Column(endpoint.WitnessTuple[index].Metadata, "arc"));
+                    $$"""
+                    {{
+                        principal.Column(endpoint.PrincipalTuple[index].Metadata, "endpoint")
+                    }} = {{
+                        table.Column(endpoint.WitnessTuple[index].Metadata, "arc")
+                    }}
+                    """);
             }
 
             var canonical = stored.PrincipalParts(endpoint.CanonicalKey, principal, "endpoint");
 
+            // WHY: MatchesEndpoint appends canonical entries directly in their existing traversal order.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var index = 0; index < canonical.Count; index++)
             {
-                predicates.Add(canonical[index] + " <=> " + expectedParts[index]);
+                predicates.Add($$"""{{canonical[index]}} <=> {{expectedParts[index]}}""");
             }
 
             alternatives.Add(
-                "EXISTS (SELECT 1 FROM "
-                + principal.Address
-                + " AS `endpoint` WHERE "
-                + string.Join(" AND ", predicates)
-                + " LOCK IN SHARE MODE)");
+                $$"""
+                EXISTS (SELECT 1 FROM {{principal.Address}} AS `endpoint` WHERE
+                 {{string.Join(" AND ", predicates)}} LOCK IN SHARE MODE)
+                """);
         }
 
         if (alternatives.Count == 0)
@@ -907,7 +909,7 @@ internal static partial class MySqlGraphAdjacencyStore
             throw Invariant("A retained orientation lost its complete native endpoint decoder.");
         }
 
-        return "(" + string.Join(" OR ", alternatives) + ")";
+        return $$"""({{string.Join(" OR ", alternatives)}})""";
     }
 
     private static async ValueTask<bool> ExistsAsync(
@@ -933,7 +935,7 @@ internal static partial class MySqlGraphAdjacencyStore
                 .ReadAsync(
                     protection.Frame.Lease,
                     protection.Frame.Execution,
-                    "SELECT 1 FROM " + table.Address + " WHERE " + predicate + " LIMIT 1 LOCK IN SHARE MODE",
+                    $$"""SELECT 1 FROM {{table.Address}} WHERE {{predicate}} LIMIT 1 LOCK IN SHARE MODE""",
                     parameters,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -978,8 +980,7 @@ internal static partial class MySqlGraphAdjacencyStore
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     /// <summary>Retains native protected-row access and decoder selection outside shared composition.</summary>
     private readonly struct NativeRowValues
@@ -1036,7 +1037,6 @@ internal static partial class MySqlGraphAdjacencyStore
         /// <inheritdoc />
         public GraphAdjacencyEndpointWitnessDescriptor Endpoint(
             GraphAdjacencyEndpointSide side
-        ) =>
-            MySqlGraphCompactReferences.EndpointDescriptor(_protection!, _source, side);
+        ) => MySqlGraphCompactReferences.EndpointDescriptor(_protection!, _source, side);
     }
 }

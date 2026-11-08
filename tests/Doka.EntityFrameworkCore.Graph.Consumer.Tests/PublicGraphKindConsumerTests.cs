@@ -20,11 +20,13 @@ public sealed class PublicGraphKindConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = database.CreateContext<KindContext>(options => new KindContext(options));
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<UndirectedGraph>()
             .InGraph(1L)
@@ -33,20 +35,25 @@ public sealed class PublicGraphKindConsumerTests
         var writer = graph.Mutations();
 
         // Act
-        var added = await writer.AddNamedEdgeAsync(11L, new EdgeInput<long>(1, 2, EdgeKind.Undirected), token);
-        var reversed = await writer.AddNamedEdgeAsync(11L, new EdgeInput<long>(2, 1, EdgeKind.Undirected), token);
+        var added = await writer.AddNamedEdgeAsync(11L,
+            new EdgeInput<long>(1, 2, EdgeKind.Undirected),
+            cancellationToken);
+
+        var reversed =
+            await writer.AddNamedEdgeAsync(11L, new EdgeInput<long>(2, 1, EdgeKind.Undirected), cancellationToken);
+
         var conflict = await Record.ExceptionAsync(() => writer.AddNamedEdgeAsync(
             11L,
             new EdgeInput<long>(1, 3, EdgeKind.Undirected),
-            token));
+            cancellationToken));
 
-        var originals = await graph.Edges.ToListAsync(token);
-        var forward = await graph.CanReachAsync(1L, 2L, token);
-        var backward = await graph.CanReachAsync(2L, 1L, token);
-        var unrelated = await graph.CanReachAsync(1L, 3L, token);
+        var originals = await graph.Edges.ToListAsync(cancellationToken);
+        var forward = await graph.CanReachAsync(1L, 2L, cancellationToken);
+        var backward = await graph.CanReachAsync(2L, 1L, cancellationToken);
+        var unrelated = await graph.CanReachAsync(1L, 3L, cancellationToken);
         var reverseSteps = await graph
             .OutgoingOrientedEdgesOf(2L)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphAddOutcome.Added, added.Outcome);
@@ -81,11 +88,13 @@ public sealed class PublicGraphKindConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = database.CreateContext<KindContext>(options => new KindContext(options));
-        await SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<MixedGraph>()
             .InGraph(1L)
@@ -103,29 +112,29 @@ public sealed class PublicGraphKindConsumerTests
                     new NamedEdgeInput<long, long>(13, new EdgeInput<long>(1, 2, EdgeKind.Undirected)),
                     new NamedEdgeInput<long, long>(14, new EdgeInput<long>(1, 2, EdgeKind.Directed)),
                 })
-            .ExecuteAsync(token);
+            .ExecuteAsync(cancellationToken);
 
-        var before = await graph.Edges.ToListAsync(token);
+        var before = await graph.Edges.ToListAsync(cancellationToken);
         var removed = await writer
             .Edge(11L)
-            .RemoveAsync(token);
+            .RemoveAsync(cancellationToken);
 
         var repeatedRemoval = await writer
             .Edge(11L)
-            .RemoveAsync(token);
+            .RemoveAsync(cancellationToken);
 
-        var after = await graph.Edges.ToListAsync(token);
+        var after = await graph.Edges.ToListAsync(cancellationToken);
         var fromFirst = await graph
             .OutgoingOrientedEdgesOf(1L)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var fromSecond = await graph
             .OutgoingOrientedEdgesOf(2L)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        var forward = await graph.CanReachAsync(1L, 2L, token);
-        var backward = await graph.CanReachAsync(2L, 1L, token);
-        var unrelated = await graph.CanReachAsync(1L, 3L, token);
+        var forward = await graph.CanReachAsync(1L, 2L, cancellationToken);
+        var backward = await graph.CanReachAsync(2L, 1L, cancellationToken);
+        var unrelated = await graph.CanReachAsync(1L, 3L, cancellationToken);
 
         // Assert
         Assert.Equal(new GraphAddBatchReceipt(4, 0), batch);
@@ -180,12 +189,12 @@ public sealed class PublicGraphKindConsumerTests
 
     private static async Task SeedAsync(
         KindContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         host.Nodes.AddRange(new KindNode { Id = 1 }, new KindNode { Id = 2 }, new KindNode { Id = 3 });
-        await host.SaveChangesAsync(token);
+        await host.SaveChangesAsync(cancellationToken);
         host.ChangeTracker.Clear();
     }
 

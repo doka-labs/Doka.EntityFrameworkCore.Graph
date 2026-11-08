@@ -9,8 +9,13 @@ public sealed partial class GraphJourneyNativeTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var scenario in new[]
                     {
                         "ties",
@@ -48,17 +53,19 @@ public sealed partial class GraphJourneyNativeTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, scenario),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, scenario, token);
+        await SeedAsync(database, scenario, cancellationToken);
         await using var host = database.CreateContext();
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var reference = new GraphJourneyDiagnostics { Observations = new GraphExecutionObservations() };
         var candidate = new GraphJourneyDiagnostics { Observations = new GraphExecutionObservations() };
         var durations = scenario is "affine" or "nonfifo" or "missing-unavailable" or "conflict-unavailable"
@@ -113,8 +120,8 @@ public sealed partial class GraphJourneyNativeTests
         using (database.Probe.Observe())
         {
             first = fastest
-                ? await baseline.FastestAsync(token)
-                : await baseline.EarliestArrivalAsync(token);
+                ? await baseline.FastestAsync(cancellationToken)
+                : await baseline.EarliestArrivalAsync(cancellationToken);
 
             referenceCommands = database.Probe.Commands.Count;
         }
@@ -122,8 +129,8 @@ public sealed partial class GraphJourneyNativeTests
         using (database.Probe.Observe())
         {
             second = fastest
-                ? await reduced.FastestAsync(token)
-                : await reduced.EarliestArrivalAsync(token);
+                ? await reduced.FastestAsync(cancellationToken)
+                : await reduced.EarliestArrivalAsync(cancellationToken);
 
             candidateCommands = database.Probe.Commands.Count;
         }

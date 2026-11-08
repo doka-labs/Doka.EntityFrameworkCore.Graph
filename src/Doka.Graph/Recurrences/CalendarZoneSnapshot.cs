@@ -40,7 +40,7 @@ internal sealed class CalendarZoneSnapshot
         _rules = ownedRules;
         _offsets = CollectOffsets(baseOffsetTicks, ownedRules, capture);
         MinimumOffsetTicks = _offsets[0];
-        MaximumOffsetTicks = _offsets[_offsets.Length - 1];
+        MaximumOffsetTicks = _offsets[^1];
     }
 
     /// <summary>Gets the privately frozen framework zone that labels exact UTC cells.</summary>
@@ -79,16 +79,12 @@ internal sealed class CalendarZoneSnapshot
             + Zone.GetUtcOffset(utc)
                 .Ticks;
 
-        if (localTicks < 0
-            || localTicks > DateTime.MaxValue.Ticks)
-        {
-            throw new GraphRecurrenceException(
+        return localTicks < 0 || localTicks > DateTime.MaxValue.Ticks
+            ? throw new GraphRecurrenceException(
                 GraphRecurrenceFailureReason.ClockRange,
                 "The actual UTC clock image is outside the representable local range.",
-                nameof(utc));
-        }
-
-        return new DateTime((long)localTicks, DateTimeKind.Unspecified);
+                nameof(utc))
+            : new DateTime((long)localTicks, DateTimeKind.Unspecified);
     }
 
     private static long[] CollectOffsets(
@@ -128,6 +124,7 @@ internal sealed class CalendarZoneSnapshot
         Array.Sort(offsets);
         var distinct = 1;
 
+        // WHY: Compare with the last distinct offset and compact only into slots already scanned.
         for (var index = 1; index < offsets.Length; index++)
         {
             capture?.Checkpoint();

@@ -15,6 +15,8 @@ internal sealed partial class SqlServerGraphReadPlatform
             var addresses = ColumnAddresses(property);
             GraphRelationalCoordinateFacts? result = null;
 
+            // WHY: Compare native facts at each stored column address in its existing index order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < addresses.Count; index++)
             {
                 var address = addresses[index];
@@ -22,12 +24,16 @@ internal sealed partial class SqlServerGraphReadPlatform
 
                 if (address.Schema is not null)
                 {
-                    qualified = Quote(address.Schema) + "." + qualified;
+                    qualified = $$"""{{Quote(address.Schema)}}.{{qualified}}""";
                 }
 
-                const string sql = "SELECT c.system_type_id, c.user_type_id, c.max_length, c.precision, c.scale, "
-                    + "c.collation_name, TYPE_ID(@type) FROM sys.columns AS c "
-                    + "WHERE c.object_id = OBJECT_ID(@table, 'U') AND c.name = @column";
+                const string sql = """
+                    SELECT c.system_type_id, c.user_type_id, c.max_length, c.precision, c.scale,
+                    c.collation_name, TYPE_ID(@type)
+                    FROM sys.columns AS c
+                    WHERE c.object_id = OBJECT_ID(@table, 'U')
+                    AND c.name = @column
+                    """;
 
                 await using var command = Lease.CreateCommand(sql, cancellationToken);
                 AddParameter(command, "type", mapping.StoreTypeNameBase);
@@ -90,6 +96,8 @@ internal sealed partial class SqlServerGraphReadPlatform
         {
             Validate(Execution, cancellationToken);
 
+            // WHY: Validate every declared native facet directly from its ordered mapped list.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < declaration.NativeFacts.Count; index++)
             {
                 if (declaration.NativeFacts[index].Collation is { } expected
@@ -108,9 +116,12 @@ internal sealed partial class SqlServerGraphReadPlatform
         )
         {
             var mapping = component.NativeMapping ?? throw DomainConflict();
-            const string sql = "SELECT system_type_id, user_type_id, "
-                + "CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')) "
-                + "FROM sys.types WHERE user_type_id = TYPE_ID(@type)";
+            const string sql = """
+                SELECT system_type_id, user_type_id, CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(),
+                'Collation'))
+                FROM sys.types
+                WHERE user_type_id = TYPE_ID(@type)
+                """;
 
             await using var command = Lease.CreateCommand(sql, cancellationToken);
             AddParameter(command, "type", mapping.StoreTypeNameBase);
@@ -151,7 +162,7 @@ internal sealed partial class SqlServerGraphReadPlatform
         {
             if (type is 165 or 167 or 173 or 175 or 231 or 239)
             {
-                var expected = mapping.Size is { } size && size > 0
+                var expected = mapping.Size is { } size and > 0
                     ? checked(size
                         * (type is 231 or 239
                             ? 2

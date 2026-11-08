@@ -27,10 +27,10 @@ public sealed class GraphEdgePrefetchTests
 
         ValueTask<IGraphPrefetchEdgeCursor<string, int>> Create(
             string node,
-            CancellationToken factoryToken
+            CancellationToken factoryCancellationToken
         )
         {
-            execution.Checkpoint(factoryToken);
+            execution.Checkpoint(factoryCancellationToken);
             var cursor = new RawCursor(execution);
             created.Add(cursor);
 
@@ -73,16 +73,16 @@ public sealed class GraphEdgePrefetchTests
 
         var cache = new GraphEdgePrefetchCache<string, int>(execution, StringComparer.Ordinal);
         var cursor = new RawCursor(execution);
-        var observedToken = default(CancellationToken);
+        var observedCancellationToken = CancellationToken.None;
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await cache.PrepareAsync(
             s_singleFutureCandidate,
             GraphTraversalDirection.Forward,
             1,
-            (_, factoryToken) =>
+            (_, factoryCancellationToken) =>
             {
-                observedToken = factoryToken;
+                observedCancellationToken = factoryCancellationToken;
                 demand.Cancel();
 
                 return ValueTask.FromResult<IGraphPrefetchEdgeCursor<string, int>>(cursor);
@@ -93,7 +93,7 @@ public sealed class GraphEdgePrefetchTests
 
         // Assert
         var cancellation = Assert.IsAssignableFrom<OperationCanceledException>(failure);
-        Assert.Equal(demand.Token, observedToken);
+        Assert.Equal(demand.Token, observedCancellationToken);
         Assert.Equal(demand.Token, cancellation.CancellationToken);
         Assert.True(cursor.Disposed);
         Assert.Equal(0, cursor.Prepared);
@@ -118,9 +118,9 @@ public sealed class GraphEdgePrefetchTests
             s_singleFutureCandidate,
             GraphTraversalDirection.Forward,
             1,
-            (_, factoryToken) =>
+            (_, factoryCancellationToken) =>
             {
-                execution.Checkpoint(factoryToken);
+                execution.Checkpoint(factoryCancellationToken);
 
                 return ValueTask.FromResult<IGraphPrefetchEdgeCursor<string, int>>(cursor);
             },
@@ -159,9 +159,9 @@ public sealed class GraphEdgePrefetchTests
             s_singleFutureCandidate,
             GraphTraversalDirection.Forward,
             1,
-            (_, factoryToken) =>
+            (_, factoryCancellationToken) =>
             {
-                execution.Checkpoint(factoryToken);
+                execution.Checkpoint(factoryCancellationToken);
 
                 return ValueTask.FromResult<IGraphPrefetchEdgeCursor<string, int>>(cursor);
             },
@@ -206,9 +206,9 @@ public sealed class GraphEdgePrefetchTests
             s_singleFutureCandidate,
             GraphTraversalDirection.Forward,
             1,
-            (_, factoryToken) =>
+            (_, factoryCancellationToken) =>
             {
-                execution.Checkpoint(factoryToken);
+                execution.Checkpoint(factoryCancellationToken);
 
                 return ValueTask.FromResult<IGraphPrefetchEdgeCursor<string, int>>(cursor);
             },
@@ -247,9 +247,9 @@ public sealed class GraphEdgePrefetchTests
             s_singleFutureCandidate,
             GraphTraversalDirection.Forward,
             1,
-            (_, factoryToken) =>
+            (_, factoryCancellationToken) =>
             {
-                execution.Checkpoint(factoryToken);
+                execution.Checkpoint(factoryCancellationToken);
 
                 return ValueTask.FromResult<IGraphPrefetchEdgeCursor<string, int>>(cursor);
             },

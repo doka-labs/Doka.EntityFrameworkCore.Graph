@@ -100,7 +100,7 @@ public class CoreWeightedBenchmarks
                             0,
                             Nodes - 1,
                             direction: GraphTraversalDirection.Forward,
-                            options: default,
+                            options: null,
                             cancellationToken: cancellationToken)
                     : await GraphCostTraversal
                         .ForLong(integers, strategy: strategy)
@@ -108,7 +108,7 @@ public class CoreWeightedBenchmarks
                             0,
                             Nodes - 1,
                             direction: GraphTraversalDirection.Forward,
-                            options: default,
+                            options: null,
                             cancellationToken: cancellationToken);
 
                 return result.Path?.Cost
@@ -122,7 +122,7 @@ public class CoreWeightedBenchmarks
                         0,
                         Nodes - 1,
                         direction: GraphTraversalDirection.Forward,
-                        options: default,
+                        options: null,
                         cancellationToken: cancellationToken)
                 : await GraphCostTraversal
                     .ForLong(integers, strategy: strategy)
@@ -130,7 +130,7 @@ public class CoreWeightedBenchmarks
                         0,
                         Nodes - 1,
                         direction: GraphTraversalDirection.Forward,
-                        options: default,
+                        options: null,
                         cancellationToken: cancellationToken);
 
             return path.Path?.Cost ?? throw new InvalidOperationException("The nonnegative benchmark path is missing.");
@@ -147,7 +147,7 @@ public class CoreWeightedBenchmarks
                         0,
                         Nodes - 1,
                         direction: GraphTraversalDirection.Forward,
-                        options: default,
+                        options: null,
                         cancellationToken: cancellationToken)
                 : await GraphCostTraversal
                     .ForDecimal(decimals, strategy: strategy)
@@ -155,7 +155,7 @@ public class CoreWeightedBenchmarks
                         0,
                         Nodes - 1,
                         direction: GraphTraversalDirection.Forward,
-                        options: default,
+                        options: null,
                         cancellationToken: cancellationToken);
 
             return result.Path?.Cost
@@ -169,7 +169,7 @@ public class CoreWeightedBenchmarks
                     0,
                     Nodes - 1,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: cancellationToken)
             : await GraphCostTraversal
                 .ForDecimal(decimals, strategy: strategy)
@@ -177,7 +177,7 @@ public class CoreWeightedBenchmarks
                     0,
                     Nodes - 1,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: cancellationToken);
 
         return fraction.Path?.Cost ?? throw new InvalidOperationException("The decimal benchmark path is missing.");
@@ -269,9 +269,8 @@ internal sealed class CoreCostSource<TCost> : IGraphCostReadSource<string, int, 
             incoming[node] = [];
         }
 
-        for (var index = 0; index < edges.Length; index++)
+        foreach (var edge in edges)
         {
-            var edge = edges[index];
             outgoing[edge.Source]
                 .Add(edge);
 
@@ -316,6 +315,8 @@ internal sealed class CoreCostSource<TCost> : IGraphCostReadSource<string, int, 
         CancellationToken cancellationToken
     )
     {
+        // WHY: Charge each transition and check cancellation before reading its indexed edge value.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _edges.Length; index++)
         {
             execution.Checkpoint(cancellationToken);

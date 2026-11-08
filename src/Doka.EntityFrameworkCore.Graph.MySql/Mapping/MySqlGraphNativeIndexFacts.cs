@@ -9,8 +9,7 @@ internal static class MySqlGraphNativeIndexFacts
         IEntityType metadata,
         Action<Row> consume,
         CancellationToken cancellationToken
-    ) =>
-        ReadCoreAsync(new MySqlGraphNativeMetadataReader(frame), metadata, consume, null, cancellationToken);
+    ) => ReadCoreAsync(new MySqlGraphNativeMetadataReader(frame), metadata, consume, null, cancellationToken);
 
     /// <summary>Applies a complete-inventory policy before the original EF reader owner is released.</summary>
     internal static ValueTask ReadAsync(
@@ -19,8 +18,7 @@ internal static class MySqlGraphNativeIndexFacts
         Action<Row> consume,
         Action complete,
         CancellationToken cancellationToken
-    ) =>
-        ReadCoreAsync(new MySqlGraphNativeMetadataReader(frame), metadata, consume, complete, cancellationToken);
+    ) => ReadCoreAsync(new MySqlGraphNativeMetadataReader(frame), metadata, consume, complete, cancellationToken);
 
     /// <summary>Uses the same genuine inventory under an existing read-session metadata owner.</summary>
     internal static ValueTask ReadAsync(
@@ -29,8 +27,7 @@ internal static class MySqlGraphNativeIndexFacts
         Action<Row> consume,
         Action complete,
         CancellationToken cancellationToken
-    ) =>
-        ReadCoreAsync(new MySqlGraphNativeMetadataReader(session), metadata, consume, complete, cancellationToken);
+    ) => ReadCoreAsync(new MySqlGraphNativeMetadataReader(session), metadata, consume, complete, cancellationToken);
 
     private static async ValueTask ReadCoreAsync(
         MySqlGraphNativeMetadataReader owner,
@@ -78,12 +75,11 @@ internal static class MySqlGraphNativeIndexFacts
         {
             var dispatched = await owner
                 .ReadAsync(
-                    "SELECT INDEX_NAME,SEQ_IN_INDEX,COLUMN_NAME,SUB_PART,NON_UNIQUE,"
-                    + "INDEX_TYPE,COLLATION,"
-                    + visibility
-                    + " FROM information_schema.STATISTICS "
-                    + "WHERE TABLE_SCHEMA=COALESCE(@schema,DATABASE()) AND TABLE_NAME=@table "
-                    + "ORDER BY INDEX_NAME,SEQ_IN_INDEX",
+                    $$"""
+                    SELECT INDEX_NAME,SEQ_IN_INDEX,COLUMN_NAME,SUB_PART,NON_UNIQUE,INDEX_TYPE,COLLATION,
+                    {{visibility}} FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=COALESCE(@schema,
+                    DATABASE()) AND TABLE_NAME=@table ORDER BY INDEX_NAME,SEQ_IN_INDEX
+                    """,
                     parameters,
                     cancellationToken)
                 .ConfigureAwait(false);
@@ -162,8 +158,7 @@ internal static class MySqlGraphNativeIndexFacts
 
     private static GraphQueryException Unqualified(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     /// <summary>Retains only observed index facets; an empty stream proves no expected index.</summary>
     internal readonly record struct Row(

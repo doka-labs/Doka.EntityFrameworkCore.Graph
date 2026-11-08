@@ -32,8 +32,13 @@ public sealed class GraphPairGuardConcurrencyTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in s_layoutNames)
                 {
                     cases.Add(target.Alias, layout);
@@ -51,8 +56,13 @@ public sealed class GraphPairGuardConcurrencyTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in s_layoutNames)
                 {
                     cases.Add(target.Alias, layout, false);
@@ -71,8 +81,13 @@ public sealed class GraphPairGuardConcurrencyTests
         {
             var cases = new TheoryData<string, string, bool, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in s_layoutNames)
                 {
                     foreach (var named in new[] { false, true })
@@ -94,8 +109,13 @@ public sealed class GraphPairGuardConcurrencyTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, "document");
                 cases.Add(target.Alias, "coverage");
             }
@@ -113,8 +133,13 @@ public sealed class GraphPairGuardConcurrencyTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -135,8 +160,13 @@ public sealed class GraphPairGuardConcurrencyTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -154,8 +184,13 @@ public sealed class GraphPairGuardConcurrencyTests
         {
             var cases = new TheoryData<string, string, bool, ulong, byte>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in s_layoutNames.Where(layout => layout is not "none"))
                 {
                     foreach (var generation in new[] { 1UL, 2UL })
@@ -178,8 +213,13 @@ public sealed class GraphPairGuardConcurrencyTests
         {
             var cases = new TheoryData<string, string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in s_layoutNames)
                 {
                     cases.Add(target.Alias, layout, false);
@@ -198,8 +238,13 @@ public sealed class GraphPairGuardConcurrencyTests
         {
             var cases = new TheoryData<string, string, ulong>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in s_layoutNames.Where(layout => layout is not "none"))
                 {
                     cases.Add(target.Alias, layout, 1UL);
@@ -218,8 +263,13 @@ public sealed class GraphPairGuardConcurrencyTests
         {
             var cases = new TheoryData<string, string, ulong>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in new[] { "originals", "both" })
                 {
                     cases.Add(target.Alias, layout, 1UL);
@@ -238,8 +288,13 @@ public sealed class GraphPairGuardConcurrencyTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var layout in s_layoutNames.Where(layout => layout is not "none"))
                 {
                     cases.Add(target.Alias, layout);
@@ -545,9 +600,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
             await ExecuteSetupAsync(
                 host,
-                "UPDATE "
-                + generation
-                + " SET `ShapeDocument` = @document WHERE `Generation` = 1",
+                $$"""UPDATE {{generation}} SET `ShapeDocument` = @document WHERE `Generation` = 1""",
                 [new MySqlGraphParameter("document", mapping, document, false)],
                 cancellationToken);
         }
@@ -555,9 +608,7 @@ public sealed class GraphPairGuardConcurrencyTests
         {
             await ExecuteSetupAsync(
                 host,
-                "UPDATE "
-                + generation
-                + " SET `CoverageValidated` = 0 WHERE `Generation` = 1",
+                $$"""UPDATE {{generation}} SET `CoverageValidated` = 0 WHERE `Generation` = 1""",
                 [],
                 cancellationToken);
         }
@@ -682,8 +733,11 @@ public sealed class GraphPairGuardConcurrencyTests
         var targetGeneration = protection.GenerationState.TargetGeneration;
         var coverage = await ScalarAsync(
             host,
-            "SELECT `CoverageValidated` FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation),
+            $$"""
+            SELECT `CoverageValidated` FROM {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation)
+            }}
+            """,
             cancellationToken);
 
         var active = protection.GenerationState.ActiveGeneration;
@@ -1117,8 +1171,10 @@ public sealed class GraphPairGuardConcurrencyTests
 
         var installed = await ScalarAsync(
             host,
-            "SELECT COUNT(*) FROM information_schema.TABLES "
-            + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE 'GuardAdj_%'",
+            """
+            SELECT COUNT(*) FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME LIKE 'GuardAdj_%'
+            """,
             cancellationToken);
 
         // Assert
@@ -1274,14 +1330,13 @@ public sealed class GraphPairGuardConcurrencyTests
         // WHY: Snapshot before compensation adds marker/session cleanup commands. The only
         // admitted call-time command is the actual session-state probe, which reads no Host source.
         var commandsBeforeCompensation = database.Probe.Commands;
-        var healthMarker = "`" + frame.Lease.NativeHealthSavepoint + "`";
+        var healthMarker = $$"""`{{frame.Lease.NativeHealthSavepoint}}`""";
         var healthSql = database.Target.IsMariaDb
             ? "SELECT @@in_transaction, DATABASE()"
-            : "SAVEPOINT "
-            + healthMarker
-            + "; RELEASE SAVEPOINT "
-            + healthMarker
-            + "; SELECT CASE WHEN @@autocommit = 1 THEN TRUE ELSE NULL END, DATABASE()";
+            : $$"""
+            SAVEPOINT {{healthMarker}}; RELEASE SAVEPOINT {{healthMarker}};
+            SELECT CASE WHEN @@autocommit = 1 THEN TRUE ELSE NULL END, DATABASE()
+            """;
 
         var sourceOrEffectCommands = commandsBeforeCompensation
             .Where(command =>
@@ -1332,15 +1387,16 @@ public sealed class GraphPairGuardConcurrencyTests
 
         var next = await ScalarAsync(
             host,
-            "SELECT `NextGeneration` FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope),
+            $$"""SELECT `NextGeneration` FROM {{Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope)}}""",
             cancellationToken);
 
         var coverage = await ScalarAsync(
             host,
-            "SELECT `CoverageValidated` FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation)
-            + " WHERE `Generation` = 3",
+            $$"""
+            SELECT `CoverageValidated` FROM {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation)
+            }} WHERE `Generation` = 3
+            """,
             cancellationToken);
 
         var generations = protection.GenerationState.Generations.ToArray();
@@ -1500,8 +1556,11 @@ public sealed class GraphPairGuardConcurrencyTests
         var active = fresh.GenerationState.ActiveGeneration;
         var coverage = await ScalarAsync(
             host,
-            "SELECT `CoverageValidated` FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation),
+            $$"""
+            SELECT `CoverageValidated` FROM {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation)
+            }}
+            """,
             cancellationToken);
 
         await secondFrame.CompleteAsync(cancellationToken);
@@ -1576,8 +1635,10 @@ public sealed class GraphPairGuardConcurrencyTests
             await MySqlGraphCommand.ExecuteAsync(
                 frame.Lease,
                 execution,
-                "INSERT INTO `GuardOriginalA` (`Graph`,`Tenant`,`StorageId`,`Name`,`From`,`To`,`Enabled`,`Deleted`,"
-                + "`Payload`) VALUES (7,1,@id,'attempt',@from,@to,1,0,'graph-attempt')",
+                """
+                INSERT INTO `GuardOriginalA` (`Graph`,`Tenant`,`StorageId`,`Name`,`From`,`To`,`Enabled`,
+                `Deleted`,`Payload`) VALUES (7,1,@id,'attempt',@from,@to,1,0,'graph-attempt')
+                """,
                 [
                     new MySqlGraphParameter("id", idMapping, s_originalId, false),
                     new MySqlGraphParameter("from", textMapping, FirstName, false),
@@ -2101,8 +2162,13 @@ public sealed class GraphPairGuardConcurrencyTests
         var parameters = new List<MySqlGraphParameter>();
         var predicates = new List<string>();
 
-        foreach (var property in metadata.FindPrimaryKey()!.Properties)
+        var keyProperties = metadata.FindPrimaryKey()!.Properties;
+
+        // WHY: Build native key predicates in the declared primary-key tuple order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var propertyIndex = 0; propertyIndex < keyProperties.Count; propertyIndex++)
         {
+            var property = keyProperties[propertyIndex];
             var name = "key" + parameters.Count.ToString(CultureInfo.InvariantCulture);
             parameters.Add(
                 new MySqlGraphParameter(
@@ -2111,17 +2177,13 @@ public sealed class GraphPairGuardConcurrencyTests
                     selected[property.Name],
                     false));
 
-            predicates.Add(helper.DelimitIdentifier(property.GetColumnName(store)!) + " = @" + name);
+            predicates.Add($$"""{{helper.DelimitIdentifier(property.GetColumnName(store)!)}} = @{{name}}""");
         }
 
-        var sql = "UPDATE "
-            + Table(writer, descriptor, role)
-            + " FORCE INDEX (`PRIMARY`) SET `"
-            + column
-            + "` = `"
-            + column
-            + "` WHERE "
-            + string.Join(" AND ", predicates);
+        var sql = $$"""
+            UPDATE {{Table(writer, descriptor, role)}} FORCE INDEX (`PRIMARY`) SET `{{column}}` = `{{column}}`
+            WHERE {{string.Join(" AND ", predicates)}}
+            """;
 
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
@@ -2230,20 +2292,24 @@ public sealed class GraphPairGuardConcurrencyTests
         var old = (ulong)selected["Node"];
         await ExecuteSetupAsync(
             host,
-            "UPDATE "
-            + Table(
-                host,
-                operation.Binding.Descriptor,
-                GraphAdjacencyTableRole.CompactNode)
-            + " SET `Node` = 0 WHERE `Node` = @old",
+            $$"""
+            UPDATE {{
+                Table(
+                    host,
+                    operation.Binding.Descriptor,
+                    GraphAdjacencyTableRole.CompactNode)
+            }} SET `Node` = 0 WHERE `Node` = @old
+            """,
             [new MySqlGraphParameter("old", metadata.FindProperty("Node")!.GetRelationalTypeMapping(), old, false)],
             cancellationToken);
 
         var actualZero = await ScalarAsync(
             host,
-            "SELECT COUNT(*) FROM "
-            + Table(host, operation.Binding.Descriptor, GraphAdjacencyTableRole.CompactNode)
-            + " WHERE `Generation` = 1 AND `Node` = 0",
+            $$"""
+            SELECT COUNT(*) FROM {{
+                Table(host, operation.Binding.Descriptor, GraphAdjacencyTableRole.CompactNode)
+            }} WHERE `Generation` = 1 AND `Node` = 0
+            """,
             cancellationToken);
 
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
@@ -2270,7 +2336,7 @@ public sealed class GraphPairGuardConcurrencyTests
             Assert.IsType<GraphMutationRejectedException>(failure)
                 .Reason);
 
-        Assert.Contains("positive", failure!.Message, StringComparison.Ordinal);
+        Assert.Contains("positive", failure.Message, StringComparison.Ordinal);
         Assert.False(facts.EffectsMayHaveDispatched);
         Assert.Same(failure, facts.PrimaryFailure);
         Assert.True(facts.MarkerRolledBack);
@@ -2306,6 +2372,8 @@ public sealed class GraphPairGuardConcurrencyTests
         };
 
         // Act
+        // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => _ = context.Model);
 
         // Assert
@@ -2314,7 +2382,7 @@ public sealed class GraphPairGuardConcurrencyTests
             Assert.IsType<GraphMappingException>(failure)
                 .Reason);
 
-        Assert.Contains("one declared node population", failure!.Message, StringComparison.Ordinal);
+        Assert.Contains("one declared node population", failure.Message, StringComparison.Ordinal);
 
         // WHY: The interceptor independently records native opening attempts. Resolving Database
         // services here would initialize the intentionally rejected model a second time outside Act.
@@ -2428,9 +2496,11 @@ public sealed class GraphPairGuardConcurrencyTests
             await InsertPhysicalRowAsync(host, nodeTable, zeroNode, cancellationToken);
             zeroCount = await ScalarAsync(
                 host,
-                "SELECT COUNT(*) FROM "
-                + Table(host, descriptor, GraphAdjacencyTableRole.CompactNode)
-                + " WHERE `Generation` = 1 AND `Node` = 0",
+                $$"""
+                SELECT COUNT(*) FROM {{
+                    Table(host, descriptor, GraphAdjacencyTableRole.CompactNode)
+                }} WHERE `Generation` = 1 AND `Node` = 0
+                """,
                 cancellationToken);
 
             // Act
@@ -2601,9 +2671,11 @@ public sealed class GraphPairGuardConcurrencyTests
             await InsertPhysicalRowAsync(host, map, zeroOriginal, cancellationToken);
             zeroCount = await ScalarAsync(
                 host,
-                "SELECT COUNT(*) FROM "
-                + Table(host, descriptor, GraphAdjacencyTableRole.CompactOriginal)
-                + " WHERE `Generation` = 1 AND `Original` = 0",
+                $$"""
+                SELECT COUNT(*) FROM {{
+                    Table(host, descriptor, GraphAdjacencyTableRole.CompactOriginal)
+                }} WHERE `Generation` = 1 AND `Original` = 0
+                """,
                 cancellationToken);
 
             // Act
@@ -2684,8 +2756,13 @@ public sealed class GraphPairGuardConcurrencyTests
             var key = descriptor.Sources.Single(source => source.Kind is GraphSourceKind.HostNode)
                 .Key!;
 
-            foreach (var component in key.Components)
+            var indexedComponents = key.Components;
+
+            // WHY: Copy endpoint coordinates in the declared canonical component order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
             {
+                var component = indexedComponents[componentIndex];
                 var suffix = component.Index.ToString(CultureInfo.InvariantCulture);
                 candidate["F" + suffix] = candidate["T" + suffix];
             }
@@ -2781,7 +2858,10 @@ public sealed class GraphPairGuardConcurrencyTests
         var descriptor = operation.Binding.Descriptor;
         var adjacency = descriptor.Adjacency!;
         var table = adjacency.Tables.Single(table => table.Role is GraphAdjacencyTableRole.MultiOwner);
-        var map = adjacency.Tables.Single(table => table.Role is GraphAdjacencyTableRole.CompactOriginal);
+        var map = adjacency
+            .Tables
+            .Single(adjacencyTable => adjacencyTable.Role is GraphAdjacencyTableRole.CompactOriginal);
+
         var source = descriptor.Sources.Single(source => source.Metadata.ClrType == typeof(GuardOriginalB));
         var original = adjacency.Originals.Single(original => original.SourcePaths.Contains(source.Path));
         var candidate = ScopeValues(descriptor);
@@ -2790,8 +2870,13 @@ public sealed class GraphPairGuardConcurrencyTests
         var parent = ScopeValues(descriptor);
         parent.Add("Generation", generation);
 
-        foreach (var component in source.Key!.Components)
+        var indexedComponents = source.Key!.Components;
+
+        // WHY: Build the native parent locator in the declared key component order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
         {
+            var component = indexedComponents[componentIndex];
             var name = "L" + component.Index.ToString(CultureInfo.InvariantCulture);
             var value = component.Path[^1] is nameof(GuardEdgeKey.Kind)
                 ? (object)(byte)9
@@ -2996,9 +3081,11 @@ public sealed class GraphPairGuardConcurrencyTests
         const ulong next = long.MaxValue + 1UL;
         await ExecuteSetupAsync(
             host,
-            "UPDATE "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope)
-            + " SET `NextGeneration` = @next",
+            $$"""
+            UPDATE {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope)
+            }} SET `NextGeneration` = @next
+            """,
             [new MySqlGraphParameter("next", mapping, next, false)],
             cancellationToken);
 
@@ -3017,8 +3104,11 @@ public sealed class GraphPairGuardConcurrencyTests
         await using (var reader = await MySqlGraphCommand.ReadAsync(
             frame.Lease,
             execution,
-            "SELECT `TargetGeneration`, `NextGeneration` FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope),
+            $$"""
+            SELECT `TargetGeneration`, `NextGeneration` FROM {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope)
+            }}
+            """,
             [],
             cancellationToken))
         {
@@ -3065,9 +3155,11 @@ public sealed class GraphPairGuardConcurrencyTests
 
         await ExecuteSetupAsync(
             host,
-            "UPDATE "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope)
-            + " SET `NextGeneration` = @next",
+            $$"""
+            UPDATE {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope)
+            }} SET `NextGeneration` = @next
+            """,
             [new MySqlGraphParameter("next", mapping, ulong.MaxValue, false)],
             cancellationToken);
 
@@ -3095,9 +3187,11 @@ public sealed class GraphPairGuardConcurrencyTests
 
         var targets = await ScalarAsync(
             host,
-            "SELECT COUNT(*) FROM "
-            + Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope)
-            + " WHERE `TargetGeneration` IS NOT NULL",
+            $$"""
+            SELECT COUNT(*) FROM {{
+                Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope)
+            }} WHERE `TargetGeneration` IS NOT NULL
+            """,
             cancellationToken);
 
         // Assert
@@ -3338,8 +3432,13 @@ public sealed class GraphPairGuardConcurrencyTests
                     var key = descriptor.Sources.Single(source => source.Kind is GraphSourceKind.HostNode)
                         .Key!;
 
-                    foreach (var component in key.Components)
+                    var indexedComponents = key.Components;
+
+                    // WHY: Populate native node coordinates in the declared canonical component order.
+                    // ReSharper disable once ForCanBeConvertedToForeach
+                    for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
                     {
+                        var component = indexedComponents[componentIndex];
                         node.Add(
                             "N" + component.Index.ToString(CultureInfo.InvariantCulture),
                             component.Path[^1] is nameof(GuardNodeKey.Kind)
@@ -3412,9 +3511,11 @@ public sealed class GraphPairGuardConcurrencyTests
         // The independent oracle does not leave tracked private rows after the native transition.
         var covered = await ExecuteSetupAsync(
             context,
-            "UPDATE "
-            + Table(context, descriptor, GraphAdjacencyTableRole.Generation)
-            + " SET `CoverageValidated` = 1 WHERE `Generation` IN (1,2)",
+            $$"""
+            UPDATE {{
+                Table(context, descriptor, GraphAdjacencyTableRole.Generation)
+            }} SET `CoverageValidated` = 1 WHERE `Generation` IN (1,2)
+            """,
             [],
             cancellationToken);
 
@@ -3437,8 +3538,13 @@ public sealed class GraphPairGuardConcurrencyTests
         var helper = context.GetService<ISqlGenerationHelper>();
         var predicates = new List<string>();
 
-        foreach (var property in headerMetadata.FindPrimaryKey()!.Properties)
+        var keyProperties = headerMetadata.FindPrimaryKey()!.Properties;
+
+        // WHY: Bind scope predicates in the declared header primary-key tuple order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var propertyIndex = 0; propertyIndex < keyProperties.Count; propertyIndex++)
         {
+            var property = keyProperties[propertyIndex];
             var name = "scope" + parameters.Count.ToString(CultureInfo.InvariantCulture);
             parameters.Add(
                 new MySqlGraphParameter(
@@ -3447,16 +3553,16 @@ public sealed class GraphPairGuardConcurrencyTests
                     header[property.Name],
                     false));
 
-            predicates.Add(helper.DelimitIdentifier(property.GetColumnName(store)!) + " = @" + name);
+            predicates.Add($$"""{{helper.DelimitIdentifier(property.GetColumnName(store)!)}} = @{{name}}""");
         }
 
         var activated = await ExecuteSetupAsync(
             context,
-            "UPDATE "
-            + Table(context, descriptor, GraphAdjacencyTableRole.Scope)
-            + " SET `ActiveGeneration` = 2, `ActiveShape` = @shape, `ActiveProof` = 1 WHERE "
-            + string.Join(" AND ", predicates)
-            + " AND `ActiveGeneration` IS NULL",
+            $$"""
+            UPDATE {{Table(context, descriptor, GraphAdjacencyTableRole.Scope)}}
+            SET `ActiveGeneration` = 2, `ActiveShape` = @shape, `ActiveProof` = 1
+            WHERE {{string.Join(" AND ", predicates)}} AND `ActiveGeneration` IS NULL
+            """,
             parameters,
             cancellationToken);
 
@@ -3598,8 +3704,13 @@ public sealed class GraphPairGuardConcurrencyTests
                 return;
             }
 
-            foreach (var component in source.Key!.Components)
+            var indexedComponents = source.Key!.Components;
+
+            // WHY: Populate native locator columns in the declared key component order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
             {
+                var component = indexedComponents[componentIndex];
                 row.Add(
                     "L" + component.Index.ToString(CultureInfo.InvariantCulture),
                     component.Path[^1] switch
@@ -3656,9 +3767,14 @@ public sealed class GraphPairGuardConcurrencyTests
             Guid principal
         )
         {
-            foreach (var component in descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.HostNode)
-                .Key!.Components)
+            var indexedComponents = descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.HostNode)
+                .Key!.Components;
+
+            // WHY: Write canonical endpoint coordinates in their declared key component order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
             {
+                var component = indexedComponents[componentIndex];
                 row.Add(
                     prefix + component.Index.ToString(CultureInfo.InvariantCulture),
                     component.Path[^1] switch
@@ -3698,8 +3814,13 @@ public sealed class GraphPairGuardConcurrencyTests
             .Select(source => source.GraphKey)
             .First(candidate => candidate is not null)!;
 
-        foreach (var component in key.Components)
+        var indexedComponents = key.Components;
+
+        // WHY: Populate native scope coordinates in the declared key component order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var componentIndex = 0; componentIndex < indexedComponents.Count; componentIndex++)
         {
+            var component = indexedComponents[componentIndex];
             values.Add(
                 "S" + component.Index.ToString(CultureInfo.InvariantCulture),
                 component.Path[^1] switch
@@ -3752,7 +3873,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
             return new PlannedOperation(
                 binding.HostBinding,
-                (frame, token) => MySqlGraphWriteProtection.LocalAsync(frame, request, token));
+                (frame, cancellationToken) => MySqlGraphWriteProtection.LocalAsync(frame, request, cancellationToken));
         }
 
         var simpleBinding = context
@@ -3769,7 +3890,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
         return new PlannedOperation(
             simpleBinding.HostBinding,
-            (frame, token) => MySqlGraphWriteProtection.LocalAsync(frame, simple, token));
+            (frame, cancellationToken) => MySqlGraphWriteProtection.LocalAsync(frame, simple, cancellationToken));
     }
 
     private static PlannedOperation Removal(
@@ -3792,7 +3913,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
             return new PlannedOperation(
                 binding.HostBinding,
-                (frame, token) => MySqlGraphWriteProtection.LocalAsync(frame, request, token));
+                (frame, cancellationToken) => MySqlGraphWriteProtection.LocalAsync(frame, request, cancellationToken));
         }
 
         var simpleBinding = context
@@ -3811,7 +3932,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
         return new PlannedOperation(
             simpleBinding.HostBinding,
-            (frame, token) => MySqlGraphWriteProtection.LocalAsync(frame, simple, token));
+            (frame, cancellationToken) => MySqlGraphWriteProtection.LocalAsync(frame, simple, cancellationToken));
     }
 
     /// <summary>Releases the real holder before draining its waiter while retaining the first failure.</summary>
@@ -3939,7 +4060,7 @@ public sealed class GraphPairGuardConcurrencyTests
             var property = metadata.FindProperty(propertyName)!;
             var parameter = "value" + parameters.Count.ToString(CultureInfo.InvariantCulture);
             columns.Add(helper.DelimitIdentifier(property.GetColumnName(table)!));
-            parameters.Add("@" + parameter);
+            parameters.Add($$"""@{{parameter}}""");
             command.Parameters.Add(
                 property
                     .GetRelationalTypeMapping()
@@ -3950,13 +4071,10 @@ public sealed class GraphPairGuardConcurrencyTests
                         false));
         }
 
-        command.CommandText = "INSERT INTO "
-            + helper.DelimitIdentifier(table.Name, table.Schema)
-            + " ("
-            + string.Join(", ", columns)
-            + ") VALUES ("
-            + string.Join(", ", parameters)
-            + ")";
+        command.CommandText = $$"""
+            INSERT INTO {{helper.DelimitIdentifier(table.Name, table.Schema)}} ({{string.Join(", ", columns)}})
+            VALUES ({{string.Join(", ", parameters)}})
+            """;
 
         return await command.ExecuteNonQueryAsync(cancellationToken);
     }
@@ -3989,18 +4107,15 @@ public sealed class GraphPairGuardConcurrencyTests
                     property.IsNullable));
 
             columns.Add(helper.DelimitIdentifier(property.GetColumnName(store)!));
-            values.Add("@" + name);
+            values.Add($$"""@{{name}}""");
         }
 
         return ExecuteSetupAsync(
             context,
-            "INSERT INTO "
-            + helper.DelimitIdentifier(table.TableName, table.Schema)
-            + " ("
-            + string.Join(", ", columns)
-            + ") VALUES ("
-            + string.Join(", ", values)
-            + ")",
+            $$"""
+            INSERT INTO {{helper.DelimitIdentifier(table.TableName, table.Schema)}}
+            ({{string.Join(", ", columns)}}) VALUES ({{string.Join(", ", values)}})
+            """,
             parameters,
             cancellationToken);
     }
@@ -4062,6 +4177,8 @@ public sealed class GraphPairGuardConcurrencyTests
             command.CommandText = sql;
             command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
 
+            // WHY: Bind setup parameters in the declared native parameter-list order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < parameters.Count; index++)
             {
                 var parameter = parameters[index];
@@ -4114,22 +4231,23 @@ public sealed class GraphPairGuardConcurrencyTests
         CancellationToken cancellationToken
     ) => ScalarAsync(
         context,
-        "SELECT COUNT(*) FROM " + Table(context, descriptor, role),
+        $$"""SELECT COUNT(*) FROM {{Table(context, descriptor, role)}}""",
         cancellationToken);
 
     private static Task<long> CountAsync(
         NativeContext context,
         string table,
         CancellationToken cancellationToken
-    ) =>
-        ScalarAsync(
-            context,
-            "SELECT COUNT(*) FROM "
-            + context
-                .GetService<ISqlGenerationHelper>()
-                .DelimitIdentifier(table)
-            + " WHERE `Graph` = 7 AND `Tenant` = 1",
-            cancellationToken);
+    ) => ScalarAsync(
+        context,
+        $$"""
+        SELECT COUNT(*) FROM {{
+                context
+                    .GetService<ISqlGenerationHelper>()
+                    .DelimitIdentifier(table)
+            }} WHERE `Graph` = 7 AND `Tenant` = 1
+        """,
+        cancellationToken);
 
     private static async Task<long> ScalarAsync(
         NativeContext context,

@@ -476,11 +476,16 @@ public sealed class GraphJourneyComparisonTests
         var windows = 0;
         var sections = 0;
 
+        // WHY: Accumulate node-window counts directly from the indexed oracle graph.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < graph.Nodes.Count; index++)
         {
             windows += graph.Nodes[index].Availability?.Count ?? 0;
         }
 
+        // WHY: Read each indexed edge once while accumulating both window and section counts.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < graph.Edges.Count; index++)
         {
             windows += graph.Edges[index].Availability.Count;

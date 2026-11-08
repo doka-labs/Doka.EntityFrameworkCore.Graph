@@ -125,6 +125,5 @@ internal static class GraphJourneyAdmission
     private static bool Contains(
         GraphTickRange coverage,
         long instant
-    )
-        => instant >= coverage.StartInclusive && instant < coverage.EndExclusive;
+    ) => instant >= coverage.StartInclusive && instant < coverage.EndExclusive;
 }

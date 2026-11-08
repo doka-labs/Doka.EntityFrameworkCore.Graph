@@ -22,8 +22,8 @@ internal sealed class MySqlGraphHostProofCommandDiagnostics
     protected override IRelationalCommandDiagnosticsLogger Inner => Original;
 
     /// <inheritdoc />
-    protected override MySqlGraphCommandExecutionObservation? ExecutionObservation =>
-        Volatile.Read(ref _executionObservation);
+    protected override MySqlGraphCommandExecutionObservation? ExecutionObservation => Volatile.Read(
+        ref _executionObservation);
 
     /// <inheritdoc />
     public IRelationalCommandDiagnosticsLogger Original => _original ??=
@@ -35,8 +35,7 @@ internal sealed class MySqlGraphHostProofCommandDiagnostics
     /// <summary>Lends the actual held producer to EF without allocating a second native authority.</summary>
     internal ExecutionLoan ObserveEfCommands(
         MySqlGraphSessionLease lease
-    ) =>
-        ObserveEfCommands(lease, lease.BeginCommandExecution());
+    ) => ObserveEfCommands(lease, lease.BeginCommandExecution());
 
     /// <summary>Aliases the same actual producer for a closed typed point projection.</summary>
     internal ExecutionLoan ObserveEfCommands(

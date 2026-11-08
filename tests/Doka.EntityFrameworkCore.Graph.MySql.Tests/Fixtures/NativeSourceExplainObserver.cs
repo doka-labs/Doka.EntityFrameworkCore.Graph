@@ -6,13 +6,12 @@ internal static class NativeSourceExplainObserver
     /// <summary>Creates one shared exact-command capture owner for the selected native source shapes.</summary>
     internal static GraphSourceExplainObserver Create(
         Func<DbCommand, string?>? shape = null
-    ) =>
-        new(
-            "EXPLAIN FORMAT=JSON ",
-            JsonValueKind.Object,
-            shape ?? Shape,
-            static parameter => (parameter as MySqlParameter)?.MySqlDbType.ToString(),
-            static failure => (failure as MySqlException)?.Number);
+    ) => new(
+        "EXPLAIN FORMAT=JSON ",
+        JsonValueKind.Object,
+        shape ?? Shape,
+        static parameter => (parameter as MySqlParameter)?.MySqlDbType.ToString(),
+        static failure => (failure as MySqlException)?.Number);
 
     private static string? Shape(
         DbCommand command
@@ -41,8 +40,7 @@ internal static class NativeSourceExplainObserver
         {
             for (var index = 0; index < command.Parameters.Count; index++)
             {
-                if (command.Parameters[index].Value is long value
-                    && value > 128)
+                if (command.Parameters[index].Value is long and > 128)
                 {
                     return "frontier-continued";
                 }

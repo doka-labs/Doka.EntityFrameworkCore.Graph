@@ -106,8 +106,7 @@ internal sealed class GraphExecutionMetrics
 
             foreach (var role in snapshot.Roles)
             {
-                if (role.Acquired == 0
-                    && role.Released == 0)
+                if (role is { Acquired: 0, Released: 0 })
                 {
                     continue;
                 }
@@ -125,8 +124,7 @@ internal sealed class GraphExecutionMetrics
         {
             foreach (var capacity in snapshot.Capacities)
             {
-                if (capacity.AddedSlots == 0
-                    && capacity.WithdrawnSlots == 0)
+                if (capacity is { AddedSlots: 0, WithdrawnSlots: 0 })
                 {
                     continue;
                 }

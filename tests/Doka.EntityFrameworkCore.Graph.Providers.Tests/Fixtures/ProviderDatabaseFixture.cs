@@ -102,11 +102,11 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
 
     internal async Task<ProviderDatabase> CreateAsync(
         string alias,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool initializeSchema = true
     )
     {
-        token.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
 
         // WHY: Discovery owns selection; fixed engine-specific controls can request a known catalog
         // target independently. Reapplying selection here breaks those controls in provider-only lanes.
@@ -121,7 +121,7 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
 
         if (target.IsSqlite)
         {
-            database = await ProviderDatabase.CreateSqliteAsync(target, name, token);
+            database = await ProviderDatabase.CreateSqliteAsync(target, name, cancellationToken);
         }
         else
         {
@@ -133,9 +133,9 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
                         () => StartAsync(target, _lifetimeToken),
                         LazyThreadSafetyMode.ExecutionAndPublication))
                 .Value
-                .WaitAsync(token);
+                .WaitAsync(cancellationToken);
 
-            database = await ProviderDatabase.CreateServerAsync(target, server, name, token);
+            database = await ProviderDatabase.CreateServerAsync(target, server, name, cancellationToken);
         }
 
         if (!_databases.TryAdd(name, database))
@@ -149,7 +149,7 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
             if (initializeSchema)
             {
                 await using var context = database.CreateContext();
-                await context.Database.EnsureCreatedAsync(token);
+                await context.Database.EnsureCreatedAsync(cancellationToken);
             }
 
             return database;
@@ -171,7 +171,7 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
 
     private static async Task<ProviderServer> StartAsync(
         ProviderTarget target,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (target.IsSqlServer
@@ -245,8 +245,14 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
                 var bindings = parameters.HostConfig?.PortBindings
                     ?? throw new InvalidOperationException("The native server port was not published.");
 
-                foreach (var binding in bindings[port])
+                var portBindings = bindings[port];
+
+                // WHY: Keep the native binding list indexed while updating only each existing binding's HostIP.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var index = 0; index < portBindings.Count; index++)
                 {
+                    var binding = portBindings[index];
+
                     binding.HostIP = "127.0.0.1";
                 }
             })
@@ -254,7 +260,7 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
 
         try
         {
-            await container.StartAsync(token);
+            await container.StartAsync(cancellationToken);
             var administration = target.IsPostgres
                 ? new NpgsqlConnectionStringBuilder
                 {

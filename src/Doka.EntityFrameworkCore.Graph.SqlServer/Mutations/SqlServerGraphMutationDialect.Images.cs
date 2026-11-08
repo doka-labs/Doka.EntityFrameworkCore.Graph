@@ -23,18 +23,10 @@ internal sealed partial class SqlServerGraphMutationDialect
     internal override string ExactImageValueSql(
         string first,
         string second
-    ) =>
-        "(("
-        + first
-        + " IS NULL AND "
-        + second
-        + " IS NULL) OR ("
-        + first
-        + " IS NOT NULL AND "
-        + second
-        + " IS NOT NULL AND CONVERT(varbinary(max), "
-        + first
-        + ") = CONVERT(varbinary(max), "
-        + second
-        + ")))";
+    ) => $$"""
+        (({{first}} IS NULL AND {{second}} IS NULL)
+        OR ({{first}} IS NOT NULL
+        AND {{second}} IS NOT NULL
+        AND CONVERT(varbinary(max), {{first}}) = CONVERT(varbinary(max), {{second}})))
+        """;
 }

@@ -28,6 +28,8 @@ public sealed class GraphScalabilityTests
             var cases = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, false);
@@ -46,6 +48,8 @@ public sealed class GraphScalabilityTests
             var cases = new TheoryData<string, bool, int>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, false, 10_000);
@@ -66,7 +70,7 @@ public sealed class GraphScalabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -86,13 +90,15 @@ public sealed class GraphScalabilityTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var interceptor = new SuppressedIndexInventory();
         await using var host = database.CreateContext(interceptor: interceptor);
-        await host.Database.OpenConnectionAsync(token);
-        await GraphScalabilityWorkload.SeedAsync(host, 2, postgres: false, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await host.Database.OpenConnectionAsync(cancellationToken);
+        await GraphScalabilityWorkload.SeedAsync(host, 2, postgres: false, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<GraphScalabilityAccess>()
             .InGraph(1L)
@@ -100,14 +106,14 @@ public sealed class GraphScalabilityTests
 
         await graph
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         interceptor.Enabled = true;
 
         // Act
         var failure = await Record.ExceptionAsync(() => graph
             .IncomingNeighborsOf(3L)
-            .LongCountAsync(token));
+            .LongCountAsync(cancellationToken));
 
         // Assert
         Assert.True(interceptor.Observed);
@@ -131,7 +137,7 @@ public sealed class GraphScalabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -151,7 +157,7 @@ public sealed class GraphScalabilityTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var capture = false;
         var explain = NativeSourceExplainObserver.Create(command =>
@@ -170,8 +176,7 @@ public sealed class GraphScalabilityTests
 
             for (var index = 0; index < command.Parameters.Count; index++)
             {
-                if (command.Parameters[index].Value is long value
-                    && value > 128)
+                if (command.Parameters[index].Value is long and > 128)
                 {
                     return "neighbor-continued";
                 }
@@ -181,9 +186,11 @@ public sealed class GraphScalabilityTests
         });
 
         await using var host = database.CreateContext(interceptor: explain);
-        await host.Database.OpenConnectionAsync(token);
-        await GraphScalabilityWorkload.SeedAsync(host, 10_000, postgres: false, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await host.Database.OpenConnectionAsync(cancellationToken);
+        await GraphScalabilityWorkload.SeedAsync(host, 10_000, postgres: false, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<GraphScalabilityAccess>()
             .InGraph(1L)
@@ -193,7 +200,7 @@ public sealed class GraphScalabilityTests
         {
             await graph
                 .Maintenance()
-                .RebuildAsync(token);
+                .RebuildAsync(cancellationToken);
         }
 
         capture = true;
@@ -205,7 +212,7 @@ public sealed class GraphScalabilityTests
         {
             count = await graph
                 .IncomingNeighborsOf(5L)
-                .LongCountAsync(token);
+                .LongCountAsync(cancellationToken);
         }
         catch
         {
@@ -282,7 +289,7 @@ public sealed class GraphScalabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -302,15 +309,17 @@ public sealed class GraphScalabilityTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await host.Database.OpenConnectionAsync(token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await host.Database.OpenConnectionAsync(cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         await GraphAdjacencyReadRegressionScenario.PrepareContinuationAsync(
             host,
             adjacency: true,
-            token);
+            cancellationToken);
 
         var graph = host
             .Graph<GraphScalabilityAccess>()
@@ -320,7 +329,7 @@ public sealed class GraphScalabilityTests
         // Act
         var pairs = await graph
             .ConnectionsFrom(node => node.Key == 1L || node.Key == 2L)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         GraphAdjacencyReadRegressionScenario.AssertContinuation(pairs);
@@ -337,21 +346,23 @@ public sealed class GraphScalabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             ConfigureOwnerWitness,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await host.Database.OpenConnectionAsync(token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
-        var before = await GraphAdjacencyReadRegressionScenario.PrepareAsync(host, token);
+        await host.Database.OpenConnectionAsync(cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        var before = await GraphAdjacencyReadRegressionScenario.PrepareAsync(host, cancellationToken);
 
         // Act
-        var result = await GraphAdjacencyReadRegressionScenario.CorruptAndReadAsync(host, token);
+        var result = await GraphAdjacencyReadRegressionScenario.CorruptAndReadAsync(host, cancellationToken);
 
         // Assert
         Assert.Equal(s_expectedLong1L, before);
@@ -374,7 +385,7 @@ public sealed class GraphScalabilityTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -394,18 +405,18 @@ public sealed class GraphScalabilityTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
 
-        await host.Database.OpenConnectionAsync(token);
-        var beforeSeed = await SnapshotAsync(host, token);
+        await host.Database.OpenConnectionAsync(cancellationToken);
+        var beforeSeed = await SnapshotAsync(host, cancellationToken);
         var stages = new List<GraphScaleStage>();
         var compilationStages = new List<CompilationStage>();
 
         // Act
-        await GraphScalabilityWorkload.SeedAsync(host, edges, postgres: false, token);
-        var afterSeed = await SnapshotAsync(host, token);
+        await GraphScalabilityWorkload.SeedAsync(host, edges, postgres: false, cancellationToken);
+        var afterSeed = await SnapshotAsync(host, cancellationToken);
         var seedNative = afterSeed.ToDictionary(
             item => item.Key,
             item => item.Value - beforeSeed[item.Key],
@@ -424,9 +435,9 @@ public sealed class GraphScalabilityTests
                 edges,
                 adjacency,
                 IsolationLevel.RepeatableRead,
-                cancellation => SnapshotAsync(host, cancellation),
+                callbackCancellationToken => SnapshotAsync(host, callbackCancellationToken),
                 stages,
-                token,
+                cancellationToken,
                 stage =>
                 {
                     var compiled = database.Probe.QueryCompilations;
@@ -531,7 +542,7 @@ public sealed class GraphScalabilityTests
 
     private static async Task<IReadOnlyDictionary<string, long>> SnapshotAsync(
         DbContext host,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var values = new Dictionary<string, long>(StringComparer.Ordinal);
@@ -541,14 +552,18 @@ public sealed class GraphScalabilityTests
             .CreateCommand();
 
         command.Transaction = host.Database.CurrentTransaction?.GetDbTransaction();
-        command.CommandText = "SHOW SESSION STATUS WHERE Variable_name IN ('Questions','Com_select',"
-            + "'Com_insert','Com_update','Com_delete','Com_stmt_execute','Com_stmt_prepare','Com_stmt_close',"
-            + "'Com_create_table','Com_drop_table','Handler_read_key','Handler_read_next','Handler_read_rnd_next',"
-            + "'Created_tmp_tables','Created_tmp_disk_tables','Bytes_sent','Bytes_received','Rows_read','Rows_sent')";
+        command.CommandText = """
+        SHOW SESSION STATUS
+        WHERE Variable_name IN
+        ('Questions','Com_select','Com_insert','Com_update','Com_delete','Com_stmt_execute',
+        'Com_stmt_prepare','Com_stmt_close','Com_create_table','Com_drop_table','Handler_read_key',
+        'Handler_read_next','Handler_read_rnd_next','Created_tmp_tables','Created_tmp_disk_tables',
+        'Bytes_sent','Bytes_received','Rows_read','Rows_sent')
+        """;
 
-        await using var reader = await command.ExecuteReaderAsync(token);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
-        while (await reader.ReadAsync(token))
+        while (await reader.ReadAsync(cancellationToken))
         {
             values.Add(reader.GetString(0), long.Parse(reader.GetString(1), CultureInfo.InvariantCulture));
         }

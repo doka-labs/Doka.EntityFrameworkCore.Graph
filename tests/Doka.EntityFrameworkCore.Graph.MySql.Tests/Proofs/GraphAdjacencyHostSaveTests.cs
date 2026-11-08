@@ -28,8 +28,13 @@ public sealed class GraphAdjacencyHostSaveTests
         {
             var cases = new TheoryData<string, int>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 cases.Add(target.Alias, 0);
                 cases.Add(target.Alias, 2);
                 cases.Add(target.Alias, 3);
@@ -54,7 +59,7 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -65,35 +70,36 @@ public sealed class GraphAdjacencyHostSaveTests
             },
             accessRuleFilter: true,
             hostFilters: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext(tenant: 7);
-        await GraphHostSaveTestModel.InitializeOwnerAsync(context, token);
+        await GraphHostSaveTestModel.InitializeOwnerAsync(context, cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeNodes` "
-            + "(`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`) VALUES (101,7,11,7,1),(102,7,12,7,1)",
-            token);
+            """
+            INSERT INTO `NativeNodes` (`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`)
+            VALUES (101,7,11,7,1),(102,7,12,7,1)
+            """,
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeAccessRules` "
-            + "(`Id`,`GraphId`,`NodeId`,`TenantId`) VALUES (1,7,11,7),(2,7,12,7)",
-            token);
+            """INSERT INTO `NativeAccessRules` (`Id`,`GraphId`,`NodeId`,`TenantId`) VALUES (1,7,11,7),(2,7,12,7)""",
+            cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         await context
             .Graph<GraphHostSaveTestModel.Graph>()
             .InGraph(7L)
             .Structural()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var owner = await context
             .Set<GraphHostSaveTestModel.Owner>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
-        await GraphHostSaveTestModel.AdvanceAsync(context, owner, token);
+        await GraphHostSaveTestModel.AdvanceAsync(context, owner, cancellationToken);
         context.Add(
             new NativeEdge
             {
@@ -105,14 +111,19 @@ public sealed class GraphAdjacencyHostSaveTests
             });
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(save => context.SaveChangesAsync(save), token);
+        var saved = await context.SaveGraphHostChangesAsync(
+            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            cancellationToken);
+
         var reaches = await context
             .Graph<GraphHostSaveTestModel.Graph>()
             .InGraph(7L)
             .Structural()
-            .CanReachAsync(11L, 12L, token);
+            .CanReachAsync(11L, 12L, cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `ProofAdj_SimpleArc`", token);
+        var arcs = await MaintenanceFixture.ScalarAsync(context,
+            "SELECT COUNT(*) FROM `ProofAdj_SimpleArc`",
+            cancellationToken);
 
         // Assert
         Assert.Equal(2, saved);
@@ -131,7 +142,7 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -142,69 +153,72 @@ public sealed class GraphAdjacencyHostSaveTests
             },
             accessRuleFilter: true,
             hostFilters: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext(tenant: 7);
-        await GraphHostSaveTestModel.InitializeOwnerAsync(context, token);
+        await GraphHostSaveTestModel.InitializeOwnerAsync(context, cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeNodes` "
-            + "(`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`) VALUES (101,7,11,7,1),(102,7,12,7,1)",
-            token);
+            """
+            INSERT INTO `NativeNodes` (`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`)
+            VALUES (101,7,11,7,1),(102,7,12,7,1)
+            """,
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeAccessRules` "
-            + "(`Id`,`GraphId`,`NodeId`,`TenantId`) VALUES (1,7,11,7),(2,7,12,7)",
-            token);
+            """INSERT INTO `NativeAccessRules` (`Id`,`GraphId`,`NodeId`,`TenantId`) VALUES (1,7,11,7),(2,7,12,7)""",
+            cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeEdges` "
-            + "(`GraphId`,`FromId`,`ToId`,`TenantId`,`Enabled`) VALUES (7,11,12,7,1)",
-            token);
+            """INSERT INTO `NativeEdges` (`GraphId`,`FromId`,`ToId`,`TenantId`,`Enabled`) VALUES (7,11,12,7,1)""",
+            cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         await context
             .Graph<GraphHostSaveTestModel.Graph>()
             .InGraph(7L)
             .Structural()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var owner = await context
             .Set<GraphHostSaveTestModel.Owner>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var rule = await context
             .Set<NativeAccessRule>()
-            .SingleAsync(row => row.NodeId == 11, token);
+            .SingleAsync(row => row.NodeId == 11, cancellationToken);
 
         context.Remove(rule);
-        await GraphHostSaveTestModel.AdvanceAsync(context, owner, token);
+        await GraphHostSaveTestModel.AdvanceAsync(context, owner, cancellationToken);
 
         var persisted = false;
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(
-            async save =>
+            async saveCancellationToken =>
             {
-                var saved = await context.SaveChangesAsync(save);
+                var saved = await context.SaveChangesAsync(saveCancellationToken);
                 persisted = true;
 
                 return saved;
             },
-            token));
+            cancellationToken));
 
         var rules = await MaintenanceFixture.ScalarAsync(
             context,
             "SELECT COUNT(*) FROM `NativeAccessRules` WHERE `GraphId` = 7 AND `NodeId` = 11",
-            token);
+            cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `ProofAdj_SimpleArc`", token);
+        var arcs = await MaintenanceFixture.ScalarAsync(context,
+            "SELECT COUNT(*) FROM `ProofAdj_SimpleArc`",
+            cancellationToken);
+
         var originalStamp = await MaintenanceFixture.ScalarAsync(
             context,
             "SELECT COUNT(*) FROM `HostSaveOwners` WHERE `Revision` = 'state-1001'",
-            token);
+            cancellationToken);
 
         // Assert
         Assert.True(persisted, failure?.ToString());
@@ -226,12 +240,14 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await MaintenanceFixture.CreateAsync(_fixture, target, layout, named, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database =
+            await MaintenanceFixture.CreateAsync(_fixture, target, layout, named, cancellationToken);
+
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         if (named)
         {
@@ -239,7 +255,7 @@ public sealed class GraphAdjacencyHostSaveTests
                 .Graph<MaintenanceFixture.NamedGraph>()
                 .InGraph(7L)
                 .Structural()
-                .RebuildAsync(token);
+                .RebuildAsync(cancellationToken);
         }
         else
         {
@@ -247,7 +263,7 @@ public sealed class GraphAdjacencyHostSaveTests
                 .Graph<MaintenanceFixture.SimpleGraph>()
                 .InGraph(7L)
                 .Structural()
-                .RebuildAsync(token);
+                .RebuildAsync(cancellationToken);
         }
 
         var id = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
@@ -255,20 +271,29 @@ public sealed class GraphAdjacencyHostSaveTests
             .Set<MaintenanceFixture.Original>()
             .SingleAsync(
                 row => row.StorageId == id,
-                token);
+                cancellationToken);
 
         original.Enabled = false;
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(save => context.SaveChangesAsync(save), token);
+        var saved = await context.SaveGraphHostChangesAsync(
+            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            cancellationToken);
+
         var table = named
             ? "Maint_MultiArc"
             : "Maint_SimpleArc";
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `" + table + "`", token);
+        var arcs = await MaintenanceFixture.ScalarAsync(context,
+            $$"""
+            SELECT COUNT(*)
+            FROM `{{table}}`
+            """,
+            cancellationToken);
+
         var rows = await context
             .Set<MaintenanceFixture.Original>()
-            .CountAsync(row => row.StorageId == id, token);
+            .CountAsync(row => row.StorageId == id, cancellationToken);
 
         // Assert
         Assert.Equal(1, saved);
@@ -287,25 +312,27 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await MaintenanceFixture.CreateAsync(_fixture, target, "native", false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database =
+            await MaintenanceFixture.CreateAsync(_fixture, target, "native", false, cancellationToken);
+
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         await context
             .Graph<MaintenanceFixture.SimpleGraph>()
             .InGraph(7L)
             .Structural()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var node = await context
             .Set<MaintenanceFixture.Node>()
             .SingleAsync(
                 row => row.GraphId == 7
                     && row.Id == "first",
-                token);
+                cancellationToken);
 
         node.Enabled = false;
 
@@ -313,21 +340,23 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(
-            async save =>
+            async saveCancellationToken =>
             {
-                var saved = await context.SaveChangesAsync(save);
+                var saved = await context.SaveChangesAsync(saveCancellationToken);
                 persisted = true;
 
                 return saved;
             },
-            token));
+            cancellationToken));
 
         var nodes = await MaintenanceFixture.ScalarAsync(
             context,
             "SELECT COUNT(*) FROM `MaintNodes` WHERE `GraphId` = 7 AND `Id` = 'first' AND `Enabled` = 1",
-            token);
+            cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `Maint_SimpleArc`", token);
+        var arcs = await MaintenanceFixture.ScalarAsync(context,
+            "SELECT COUNT(*) FROM `Maint_SimpleArc`",
+            cancellationToken);
 
         // Assert
         Assert.True(persisted, failure?.ToString());
@@ -346,12 +375,12 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var first = new NativeEdge
         {
@@ -374,14 +403,19 @@ public sealed class GraphAdjacencyHostSaveTests
         context.AddRange(first, second);
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(save => context.SaveChangesAsync(save), token);
+        var saved = await context.SaveGraphHostChangesAsync(
+            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            cancellationToken);
+
         var reaches = await context
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
             .InGraph(7L)
             .Structural()
-            .CanReachAsync(1L, 3L, token);
+            .CanReachAsync(1L, 3L, cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_SimpleArc`", token);
+        var arcs = await MaintenanceFixture.ScalarAsync(context,
+            "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
+            cancellationToken);
 
         // Assert
         Assert.Equal(2, saved);
@@ -402,29 +436,34 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token, original: true);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken, original: true);
         await using var context = database.CreateContext();
         var edge = await context
             .Set<NativeEdge>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         edge.ToId = 3;
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(save => context.SaveChangesAsync(save), token);
+        var saved = await context.SaveGraphHostChangesAsync(
+            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            cancellationToken);
+
         var graph = context
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
             .InGraph(7L)
             .Structural();
 
-        var old = await graph.CanReachAsync(1L, 2L, token);
-        var current = await graph.CanReachAsync(1L, 3L, token);
-        var arcs = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_SimpleArc`", token);
+        var old = await graph.CanReachAsync(1L, 2L, cancellationToken);
+        var current = await graph.CanReachAsync(1L, 3L, cancellationToken);
+        var arcs = await MaintenanceFixture.ScalarAsync(context,
+            "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
+            cancellationToken);
 
         // Assert
         Assert.Equal(1, saved);
@@ -443,25 +482,31 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token, original: true);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken, original: true);
         await using var context = database.CreateContext();
         var edge = await context
             .Set<NativeEdge>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         context.Remove(edge);
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(save => context.SaveChangesAsync(save), token);
-        var arcs = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_SimpleArc`", token);
+        var saved = await context.SaveGraphHostChangesAsync(
+            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            cancellationToken);
+
+        var arcs = await MaintenanceFixture.ScalarAsync(context,
+            "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
+            cancellationToken);
+
         var originals = await context
             .Set<NativeEdge>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, saved);
@@ -479,12 +524,12 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         context.AddRange(
             new NativeEdge
@@ -506,11 +551,15 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(
-            save => context.SaveChangesAsync(save),
-            token));
+            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            cancellationToken));
 
-        var originals = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `NativeEdges`", token);
-        var arcs = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_SimpleArc`", token);
+        var originals =
+            await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `NativeEdges`", cancellationToken);
+
+        var arcs = await MaintenanceFixture.ScalarAsync(context,
+            "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
+            cancellationToken);
 
         // Assert
         Assert.NotNull(failure);
@@ -529,12 +578,12 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         context.Add(
             new NativeEdge
@@ -550,16 +599,20 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(
-            async save =>
+            async saveCancellationToken =>
             {
-                await context.SaveChangesAsync(save);
+                await context.SaveChangesAsync(saveCancellationToken);
 
                 throw injected;
             },
-            token));
+            cancellationToken));
 
-        var originals = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `NativeEdges`", token);
-        var arcs = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_SimpleArc`", token);
+        var originals =
+            await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `NativeEdges`", cancellationToken);
+
+        var arcs = await MaintenanceFixture.ScalarAsync(context,
+            "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
+            cancellationToken);
 
         // Assert
         Assert.Same(injected, failure);
@@ -577,8 +630,8 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token, original: true);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken, original: true);
         await using var host = database.CreateContext();
         await using var writer = database.CreateContext();
         var options = new DbContextOptionsBuilder<WriterReadBasisContext>();
@@ -597,26 +650,26 @@ public sealed class GraphAdjacencyHostSaveTests
         };
 
         database.TrackContext(audit);
-        await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, token);
-        await host.Database.OpenConnectionAsync(token);
-        await writer.Database.OpenConnectionAsync(token);
-        var strictSnapshot = await MySqlTestSessionFacts.ReadSnapshotProfileAsync(host, token);
+        await WriterReadBasisFixture.OpenOwnedSessionAsync(audit, WriterSnapshotProfile.Default, cancellationToken);
+        await host.Database.OpenConnectionAsync(cancellationToken);
+        await writer.Database.OpenConnectionAsync(cancellationToken);
+        var strictSnapshot = await MySqlTestSessionFacts.ReadSnapshotProfileAsync(host, cancellationToken);
         await using var hostTransaction = await host.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         await using var writerTransaction = await writer.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var original = await host
             .Set<NativeEdge>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         original.ToId = 3;
         var holder = ((MySqlConnection)writer.Database.GetDbConnection()).ServerThread;
         var waiter = ((MySqlConnection)host.Database.GetDbConnection()).ServerThread;
-        using var watchdog = TestExecutionPolicy.CreateWatchdog(token);
+        using var watchdog = TestExecutionPolicy.CreateWatchdog(cancellationToken);
         Task<int>? pending = null;
         WriterLockWaitObservation? blocked = null;
         Exception? failure = null;
@@ -629,11 +682,16 @@ public sealed class GraphAdjacencyHostSaveTests
                 .InGraph(7L)
                 .Mutations()
                 .Edge(1L, 2L)
-                .RemoveAsync(token);
+                .RemoveAsync(cancellationToken);
 
-            pending = host.SaveGraphHostChangesAsync(save => host.SaveChangesAsync(save), watchdog.Token);
+            // WHY: The awaited mutation or Host-save operation finishes its callback before this context is disposed.
+            // ReSharper disable once AccessToDisposedClosure
+            pending = host.SaveGraphHostChangesAsync(
+                saveCancellationToken => host.SaveChangesAsync(saveCancellationToken),
+                watchdog.Token);
+
             blocked = await WriterReadBasisFixture.WaitForLockAsync(audit, pending, waiter, holder, watchdog.Token);
-            await writerTransaction.CommitAsync(token);
+            await writerTransaction.CommitAsync(cancellationToken);
             failure = await Record.ExceptionAsync(async () => await pending);
         }
         finally
@@ -647,11 +705,15 @@ public sealed class GraphAdjacencyHostSaveTests
         }
 
         await using var oracle = database.CreateContext();
-        await oracle.Database.OpenConnectionAsync(token);
-        var originals = await MaintenanceFixture.ScalarAsync(oracle, "SELECT COUNT(*) FROM `NativeEdges`", token);
-        var arcs = await MaintenanceFixture.ScalarAsync(oracle, "SELECT COUNT(*) FROM `HostAdj_SimpleArc`", token);
+        await oracle.Database.OpenConnectionAsync(cancellationToken);
+        var originals =
+            await MaintenanceFixture.ScalarAsync(oracle, "SELECT COUNT(*) FROM `NativeEdges`", cancellationToken);
 
-        var hostActive = await MySqlTestSessionFacts.ReadTransactionActiveAsync(host, token);
+        var arcs = await MaintenanceFixture.ScalarAsync(oracle,
+            "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
+            cancellationToken);
+
+        var hostActive = await MySqlTestSessionFacts.ReadTransactionActiveAsync(host, cancellationToken);
         TestContext.Current.TestOutputHelper?.WriteLine(
             "Native conflict profile: target={0}, strictSnapshot={1}, hostActive={2}",
             target,
@@ -672,7 +734,7 @@ public sealed class GraphAdjacencyHostSaveTests
                 Assert.IsType<MySqlException>(failure)
                     .Number);
 
-            Assert.Equal(GraphRollbackDisposition.HostAlreadyRolledBack, GraphFailures.Inspect(failure!)!.Disposition);
+            Assert.Equal(GraphRollbackDisposition.HostAlreadyRolledBack, GraphFailures.Inspect(failure)!.Disposition);
             Assert.False(hostActive);
         }
         else
@@ -682,7 +744,7 @@ public sealed class GraphAdjacencyHostSaveTests
             Assert.IsType<DbUpdateConcurrencyException>(failure);
             Assert.Equal(
                 GraphRollbackDisposition.ScopeRolledBackHostUsable,
-                GraphFailures.Inspect(failure!)!.Disposition);
+                GraphFailures.Inspect(failure)!.Disposition);
 
             Assert.True(hostActive);
         }
@@ -703,12 +765,12 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         context.Add(
             new NativeEdge
@@ -720,12 +782,16 @@ public sealed class GraphAdjacencyHostSaveTests
                 Enabled = true,
             });
 
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         using var plan = GraphHostMutationPlan.Create(context, execution);
         plan.CaptureEntries();
         var binding = GraphBinding.Create(context, typeof(GraphLocalEdgeMutationTests.LocalGraph));
         var boundary = new MySqlGraphMutationBoundary();
-        await using var frame = await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, token);
+        await using var frame =
+            await MySqlGraphMutationScope.OpenAsync(binding, execution, boundary, cancellationToken);
+
         frame.BindHostDefinitions([binding]);
         var baseline = execution.RetainedRecords!.Value;
         var filler = 4096L - baseline - capacity;
@@ -735,18 +801,19 @@ public sealed class GraphAdjacencyHostSaveTests
         // Act
         using (var transition = new MySqlGraphAdjacencyHostSave(frame, plan, _ => binding))
         {
-            failure = await Record.ExceptionAsync(async () => await transition.PrepareEnvelopesAsync(null, token));
+            failure = await Record.ExceptionAsync(async () =>
+                await transition.PrepareEnvelopesAsync(null, cancellationToken));
         }
 
         var after = execution.RetainedRecords;
         execution.Release(filler);
         if (failure is null)
         {
-            await frame.CompleteAsync(token);
+            await frame.CompleteAsync(cancellationToken);
         }
         else
         {
-            await frame.CompensateAsync(failure, token);
+            await frame.CompensateAsync(failure, cancellationToken);
         }
 
         plan.Dispose();
@@ -777,48 +844,53 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token, original: true);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken, original: true);
         await using var context = database.CreateContext();
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeGraphs` (`Id`) VALUES (8);"
-            + "INSERT INTO `NativeNodes` (`GraphId`,`Id`,`TenantId`,`Enabled`) VALUES (8,1,0,1),(8,2,0,1)",
-            token);
+            """
+            INSERT INTO `NativeGraphs` (`Id`)
+            VALUES (8);INSERT INTO `NativeNodes` (`GraphId`,`Id`,`TenantId`,`Enabled`)
+            VALUES (8,1,0,1),(8,2,0,1)
+            """,
+            cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         await context
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
             .InGraph(8L)
             .Structural()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var original = await context
             .Set<NativeEdge>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         original.GraphId = 8;
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(
-            save => context.SaveChangesAsync(save),
-            token));
+            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            cancellationToken));
 
         var previous = await context
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
             .InGraph(7L)
             .Structural()
-            .CanReachAsync(1L, 2L, token);
+            .CanReachAsync(1L, 2L, cancellationToken);
 
         var current = await context
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
             .InGraph(8L)
             .Structural()
-            .CanReachAsync(1L, 2L, token);
+            .CanReachAsync(1L, 2L, cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_SimpleArc`", token);
+        var arcs = await MaintenanceFixture.ScalarAsync(context,
+            "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
+            cancellationToken);
 
         // Assert
         Assert.IsType<InvalidOperationException>(failure);
@@ -831,7 +903,7 @@ public sealed class GraphAdjacencyHostSaveTests
             (await context
                 .Set<NativeEdge>()
                 .AsNoTracking()
-                .SingleAsync(token)).GraphId);
+                .SingleAsync(cancellationToken)).GraphId);
 
         Assert.Same(transaction, context.Database.CurrentTransaction);
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -845,19 +917,21 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token, original: true);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken, original: true);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var original = await context
             .Set<NativeEdge>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         original.GraphId = 8;
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 4096 }, cancellationToken);
+
         var coordinator = context.GetService<GraphHostSaveCoordinator>();
         var commands = database.Probe.Commands.Count;
         var calls = 0;
@@ -866,22 +940,29 @@ public sealed class GraphAdjacencyHostSaveTests
         var failure = await Record.ExceptionAsync(() => coordinator.ExecuteAsync(
             context,
             execution,
-            save =>
+            saveCancellationToken =>
             {
                 calls++;
 
-                return context.SaveChangesAsync(save);
+                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                return context.SaveChangesAsync(saveCancellationToken);
             },
-            token));
+            cancellationToken));
 
         var afterFailure = database.Probe.Commands.Count;
         original.GraphId = 7;
         context.ChangeTracker.DetectChanges();
-        var recovered = await context.SaveGraphHostChangesAsync(save => context.SaveChangesAsync(save), token);
+        var recovered =
+            await context.SaveGraphHostChangesAsync(
+                saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+                cancellationToken);
+
         var stored = await context
             .Set<NativeEdge>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.IsType<InvalidOperationException>(failure);
@@ -903,16 +984,16 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token, original: true);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken, original: true);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var original = await context
             .Set<NativeEdge>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var writer = context
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
@@ -924,25 +1005,32 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => writer.ExecuteAsync(
-            async (children, cancellation) =>
+            async (children, callbackCancellationToken) =>
             {
-                await children.AddEdgeAsync(1L, 3L, cancellation);
+                await children.AddEdgeAsync(1L, 3L, callbackCancellationToken);
                 original.GraphId = 8;
+
+                // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 captured = await Record.ExceptionAsync(() => context.SaveGraphHostChangesAsync(
-                    save =>
+                    saveCancellationToken =>
                     {
                         calls++;
 
-                        return context.SaveChangesAsync(save);
+                        // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
+                        // disposed.
+                        // ReSharper disable once AccessToDisposedClosure
+                        return context.SaveChangesAsync(saveCancellationToken);
                     },
-                    cancellation));
+                    callbackCancellationToken));
             },
-            token));
+            cancellationToken));
 
         var stored = await context
             .Set<NativeEdge>()
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         var primary = Assert.IsType<InvalidOperationException>(failure);
@@ -970,8 +1058,8 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var context = database.CreateContext();
         var descriptor = GraphBinding.Create(context, typeof(GraphLocalEdgeMutationTests.LocalGraph))
             .Descriptor;
@@ -997,17 +1085,17 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // WHY: The clone is an actually empty covered generation. Every varying identifier
         // comes from the finalized model and is quoted by EF's native SQL identifier helper.
-        var cloneSql = "INSERT INTO `HostAdj_Generation` ("
-            + targetColumns
-            + ") SELECT "
-            + sourceColumns
-            + " FROM `HostAdj_Generation` WHERE `Generation` = 1;"
-            + "UPDATE `HostAdj_Scope` SET `NextGeneration` = 3";
+        var cloneSql = $$"""
+            INSERT INTO `HostAdj_Generation` ({{targetColumns}})
+            SELECT {{sourceColumns}}
+            FROM `HostAdj_Generation`
+            WHERE `Generation` = 1;UPDATE `HostAdj_Scope` SET `NextGeneration` = 3
+            """;
 
-        await context.Database.ExecuteSqlRawAsync(cloneSql, token);
+        await context.Database.ExecuteSqlRawAsync(cloneSql, cancellationToken);
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         context.Add(
             new NativeEdge
@@ -1020,18 +1108,24 @@ public sealed class GraphAdjacencyHostSaveTests
             });
 
         // Act
-        await context.SaveGraphHostChangesAsync(save => context.SaveChangesAsync(save), token);
-        var arcs = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_SimpleArc`", token);
+        await context.SaveGraphHostChangesAsync(
+            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            cancellationToken);
+
+        var arcs = await MaintenanceFixture.ScalarAsync(context,
+            "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
+            cancellationToken);
+
         var represented = await MaintenanceFixture.ScalarAsync(
             context,
             "SELECT COUNT(DISTINCT `Generation`) FROM `HostAdj_SimpleArc`",
-            token);
+            cancellationToken);
 
         var reaches = await context
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
             .InGraph(7L)
             .Structural()
-            .CanReachAsync(1L, 2L, token);
+            .CanReachAsync(1L, 2L, cancellationToken);
 
         // Assert
         Assert.Equal(2, arcs);
@@ -1049,7 +1143,7 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -1066,24 +1160,24 @@ public sealed class GraphAdjacencyHostSaveTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
-        await GraphLocalEdgeMutationTests.SeedAsync(context, token);
-        await GraphLocalEdgeMutationTests.SeedOriginalAsync(context, token);
+        await GraphLocalEdgeMutationTests.SeedAsync(context, cancellationToken);
+        await GraphLocalEdgeMutationTests.SeedOriginalAsync(context, cancellationToken);
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         await context
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
             .InGraph(7L)
             .Structural()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var instance = await context
             .Set<NativeGraphInstance>()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         context
             .Entry(instance)
@@ -1094,21 +1188,23 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(
-            async save =>
+            async saveCancellationToken =>
             {
-                var saved = await context.SaveChangesAsync(save);
+                var saved = await context.SaveChangesAsync(saveCancellationToken);
                 persisted = true;
 
                 return saved;
             },
-            token));
+            cancellationToken));
 
         var active = await MaintenanceFixture.ScalarAsync(
             context,
             "SELECT COUNT(*) FROM `NativeGraphs` WHERE `Eligible` = 1",
-            token);
+            cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_SimpleArc`", token);
+        var arcs = await MaintenanceFixture.ScalarAsync(context,
+            "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
+            cancellationToken);
 
         // Assert
         Assert.True(persisted, failure?.ToString());
@@ -1129,7 +1225,7 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -1146,12 +1242,12 @@ public sealed class GraphAdjacencyHostSaveTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var instance = new NativeGraphInstance
         {
@@ -1163,20 +1259,27 @@ public sealed class GraphAdjacencyHostSaveTests
         context.Add(instance);
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(save => context.SaveChangesAsync(save), token);
-        var before = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_Scope`", token);
+        var saved = await context.SaveGraphHostChangesAsync(
+            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            cancellationToken);
+
+        var before =
+            await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_Scope`", cancellationToken);
+
         await context
             .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
             .InGraph(instance.Id)
             .Structural()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var after = await MaintenanceFixture.ScalarAsync(
             context,
             "SELECT COUNT(*) FROM `HostAdj_Scope` WHERE `ActiveGeneration` IS NOT NULL AND `ActiveProof` = 1",
-            token);
+            cancellationToken);
 
-        var arcs = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_SimpleArc`", token);
+        var arcs = await MaintenanceFixture.ScalarAsync(context,
+            "SELECT COUNT(*) FROM `HostAdj_SimpleArc`",
+            cancellationToken);
 
         // Assert
         Assert.Equal(1, saved);
@@ -1197,41 +1300,49 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await MaintenanceFixture.CreateAsync(_fixture, target, "native", false, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database =
+            await MaintenanceFixture.CreateAsync(_fixture, target, "native", false, cancellationToken);
+
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         await context
             .Graph<MaintenanceFixture.SimpleGraph>()
             .InGraph(7L)
             .Structural()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var node = await context
             .Set<MaintenanceFixture.Node>()
             .SingleAsync(
                 row => row.GraphId == 7
                     && row.Id == "first",
-                token);
+                cancellationToken);
 
         node.Payload = "updated";
 
         // Act
-        var saved = await context.SaveGraphHostChangesAsync(save => context.SaveChangesAsync(save), token);
-        var arcs = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `Maint_SimpleArc`", token);
+        var saved = await context.SaveGraphHostChangesAsync(
+            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            cancellationToken);
+
+        var arcs = await MaintenanceFixture.ScalarAsync(context,
+            "SELECT COUNT(*) FROM `Maint_SimpleArc`",
+            cancellationToken);
+
         var current = await MaintenanceFixture.ScalarAsync(
             context,
             "SELECT COUNT(*) FROM `MaintNodes` WHERE `Id` = 'first' AND `Payload` = 'updated'",
-            token);
+            cancellationToken);
 
         var reaches = await context
             .Graph<MaintenanceFixture.SimpleGraph>()
             .InGraph(7L)
             .Structural()
-            .CanReachAsync("first", "second", token);
+            .CanReachAsync("first", "second", cancellationToken);
 
         // Assert
         Assert.Equal(1, saved);
@@ -1250,18 +1361,18 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         context.Add(new NativeGraphInstance { Id = 31 });
         context.Add(
@@ -1276,16 +1387,19 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(
-            save =>
+            saveCancellationToken =>
             {
                 called = true;
 
-                return context.SaveChangesAsync(save);
+                return context.SaveChangesAsync(saveCancellationToken);
             },
-            token));
+            cancellationToken));
 
-        var owners = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `NativeGraphs`", token);
-        var headers = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_Scope`", token);
+        var owners =
+            await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `NativeGraphs`", cancellationToken);
+
+        var headers =
+            await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_Scope`", cancellationToken);
 
         // Assert
         Assert.IsType<GraphMutationRejectedException>(failure);
@@ -1305,7 +1419,7 @@ public sealed class GraphAdjacencyHostSaveTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -1322,12 +1436,12 @@ public sealed class GraphAdjacencyHostSaveTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         context.Add(
             new NativeGraphInstance
@@ -1341,16 +1455,19 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(
-            async save =>
+            async saveCancellationToken =>
             {
-                await context.SaveChangesAsync(save);
+                await context.SaveChangesAsync(saveCancellationToken);
 
                 throw injected;
             },
-            token));
+            cancellationToken));
 
-        var owners = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `NativeGraphs`", token);
-        var headers = await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_Scope`", token);
+        var owners =
+            await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `NativeGraphs`", cancellationToken);
+
+        var headers =
+            await MaintenanceFixture.ScalarAsync(context, "SELECT COUNT(*) FROM `HostAdj_Scope`", cancellationToken);
 
         // Assert
         Assert.Same(injected, failure);
@@ -1363,7 +1480,7 @@ public sealed class GraphAdjacencyHostSaveTests
 
     private async Task<NativeDatabase> CreateAsync(
         string target,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool original = false
     )
     {
@@ -1372,29 +1489,29 @@ public sealed class GraphAdjacencyHostSaveTests
             Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         try
         {
             await using var seed = database.CreateContext();
-            await GraphLocalEdgeMutationTests.SeedAsync(seed, token);
+            await GraphLocalEdgeMutationTests.SeedAsync(seed, cancellationToken);
 
             if (original)
             {
-                await GraphLocalEdgeMutationTests.SeedOriginalAsync(seed, token);
+                await GraphLocalEdgeMutationTests.SeedOriginalAsync(seed, cancellationToken);
             }
 
             await using var transaction = await seed.Database.BeginTransactionAsync(
                 IsolationLevel.RepeatableRead,
-                token);
+                cancellationToken);
 
             await seed
                 .Graph<GraphLocalEdgeMutationTests.LocalGraph>()
                 .InGraph(7L)
                 .Structural()
-                .RebuildAsync(token);
+                .RebuildAsync(cancellationToken);
 
-            await transaction.CommitAsync(token);
+            await transaction.CommitAsync(cancellationToken);
 
             return database;
         }

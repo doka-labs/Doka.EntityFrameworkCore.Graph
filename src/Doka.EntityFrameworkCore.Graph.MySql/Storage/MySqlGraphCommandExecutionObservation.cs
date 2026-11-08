@@ -32,8 +32,7 @@ internal sealed class MySqlGraphNativeCommandFailure
     /// </summary>
     internal bool BelongsTo(
         MySqlGraphSessionLease lease
-    ) =>
-        ReferenceEquals(_connection, lease.NativeConnection)
+    ) => ReferenceEquals(_connection, lease.NativeConnection)
         && ReferenceEquals(_transaction, lease.NativeTransaction)
         && ReferenceEquals(_transaction, lease.Connection.CurrentTransaction?.GetDbTransaction())
         && (_transaction is null || ReferenceEquals(_transaction.Connection, _connection))
@@ -373,11 +372,13 @@ internal sealed class MySqlGraphCommandExecutionObservation
     private Exception AppendTypedCleanup(
         Exception primary,
         Exception? cleanup
-    ) => cleanup is null
-        ? primary
-        : _envelope.Purpose is Purpose.TypedRead && _envelope.Dependency is { } relation
-            ? MySqlGraphMutationCleanup.Append(relation.Frame.Boundary, primary, cleanup)
-            : GraphReadCleanup.Combine(primary, cleanup);
+    ) => true switch
+    {
+        _ when cleanup is null => primary,
+        _ when _envelope.Purpose is Purpose.TypedRead && _envelope.Dependency is { } relation =>
+            MySqlGraphMutationCleanup.Append(relation.Frame.Boundary, primary, cleanup),
+        _ => GraphReadCleanup.Combine(primary, cleanup),
+    };
 
     /// <summary>Retains cleanup errors in attempt order until the same EF producer finishes all owners.</summary>
     internal void RecordTypedCleanup(
@@ -587,8 +588,12 @@ internal sealed class MySqlGraphCommandExecutionObservation
         {
             _typedCleanup = null;
 
-            foreach (var cleanup in failures)
+            // WHY: Merge the detached typed cleanup failures in order before falling back to the incoming exception.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
+            for (var cleanupIndex = 0; cleanupIndex < failures.Count; cleanupIndex++)
             {
+                var cleanup = failures[cleanupIndex];
+
                 primary = MySqlGraphMutationCleanup.Append(frame.Boundary, primary, cleanup);
             }
         }
@@ -611,8 +616,7 @@ internal sealed class MySqlGraphCommandExecutionObservation
 
     private static GraphQueryException TypedFailure(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     /// <summary>Retains the original logger's decision without resetting a bound outer callback stage.</summary>
     internal void ShouldLog(
@@ -659,16 +663,14 @@ internal sealed class MySqlGraphCommandExecutionObservation
         object decorator,
         DbCommand command,
         Guid commandId
-    ) =>
-        BeforeCallback(decorator, command, commandId, executed: false);
+    ) => BeforeCallback(decorator, command, commandId, executed: false);
 
     /// <summary>Marks native completion before calling or awaiting the original Executed callback.</summary>
     internal Callback BeforeExecuted(
         object decorator,
         DbCommand command,
         Guid commandId
-    ) =>
-        BeforeCallback(decorator, command, commandId, executed: true);
+    ) => BeforeCallback(decorator, command, commandId, executed: true);
 
     /// <summary>Retains only the actual nonsuppressed native result before Host replacement callbacks.</summary>
     internal Callback BeforeReaderExecuted(
@@ -865,6 +867,9 @@ internal sealed class MySqlGraphCommandExecutionObservation
         {
             SettlePendingError();
 
+            // WHY: A recursive pattern copies the multi-field Envelope into a local (verified Release IL);
+            // direct field-backed getters preserve the short-circuit check without that copy.
+            // ReSharper disable once MergeIntoPattern
             if (!_active
                 || (_envelope.Cleanup && _envelope.Purpose is not Purpose.MetadataRead)
                 || _ambiguous
@@ -1225,6 +1230,9 @@ internal sealed class MySqlGraphCommandExecutionObservation
     {
         lock (_gate)
         {
+            // WHY: A recursive pattern copies the multi-field Envelope into a local (verified Release IL);
+            // direct field-backed getters preserve the short-circuit check without that copy.
+            // ReSharper disable once MergeIntoPattern
             if (!_active
                 || _version != version
                 || (_envelope.Cleanup && _envelope.Purpose is not Purpose.MetadataRead)
@@ -1246,11 +1254,12 @@ internal sealed class MySqlGraphCommandExecutionObservation
             // WHY: With logging disabled EF calls ADO directly and has no interception result.
             // Logged execution retains the original native reader before Host wrapping. Only
             // closure of that actual reader can later complete the protection receipt.
-            return _logDecision is false && _stage is Stage.Unknown
-                ? reader as MySqlDataReader
-                : _readerExecuted && _stage is Stage.Completed
-                    ? _nativeReader as MySqlDataReader
-                    : null;
+            return true switch
+            {
+                _ when _logDecision is false && _stage is Stage.Unknown => reader as MySqlDataReader,
+                _ when _readerExecuted && _stage is Stage.Completed => _nativeReader as MySqlDataReader,
+                _ => null,
+            };
         }
     }
 
@@ -1496,19 +1505,17 @@ internal sealed class MySqlGraphCommandExecutionObservation
         internal MySqlDataReader? SuccessfulNativeReader(
             DbCommand command,
             DbDataReader reader
-        ) =>
-            _owner?.SuccessfulNativeReader(_version, command, reader);
+        ) => _owner?.SuccessfulNativeReader(_version, command, reader);
 
         /// <summary>Gets only this producer's original nonsuppressed native scratch completion.</summary>
         internal int? SuccessfulNativeNonQueryCount() => _owner?.SuccessfulNativeNonQueryCount(_version);
 
         /// <summary>Lends the same workspace's original ADO failure without server-outcome proof.</summary>
-        internal MySqlGraphNativeCommandFailure? OriginalWorkspaceFailure() =>
-            _owner?.OriginalWorkspaceFailure(_version);
+        internal MySqlGraphNativeCommandFailure? OriginalWorkspaceFailure() => _owner?.OriginalWorkspaceFailure(
+            _version);
 
         /// <summary>Lends only the sealed metadata producer's original actual ADO failure.</summary>
-        internal MySqlGraphNativeCommandFailure? OriginalMetadataFailure() =>
-            _owner?.OriginalMetadataFailure(_version);
+        internal MySqlGraphNativeCommandFailure? OriginalMetadataFailure() => _owner?.OriginalMetadataFailure(_version);
 
         /// <summary>Finishes only this actual typed point reader, preserving ordered cleanup failures.</summary>
         internal ValueTask<Exception?> FinishTypedAsync(

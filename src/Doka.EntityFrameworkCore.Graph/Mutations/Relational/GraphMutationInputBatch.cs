@@ -56,12 +56,9 @@ internal sealed class GraphMutationInputBatch : IDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            if (!_captured)
-            {
-                throw new InvalidOperationException("Complete the bounded input capture before applying its rows.");
-            }
-
-            return _rows;
+            return _captured
+                ? _rows
+                : throw new InvalidOperationException("Complete the bounded input capture before applying its rows.");
         }
     }
 
@@ -77,9 +74,9 @@ internal sealed class GraphMutationInputBatch : IDisposable
 
         if (!_borrowed)
         {
-            for (var index = 0; index < _rows.Length; index++)
+            foreach (var captured in _rows)
             {
-                if (_rows[index] is { } row)
+                if (captured is { } row)
                 {
                     Array.Clear(row.Values);
                 }

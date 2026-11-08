@@ -5,8 +5,7 @@ internal sealed partial class GraphRelationalDbMutationStore
     /// <inheritdoc />
     internal override ValueTask ProtectOnlinePhaseAsync(
         CancellationToken cancellationToken
-    ) =>
-        _dialect.ProtectDatabaseImagesAsync(Lease, Binding.Descriptor, GraphKey, cancellationToken, _nativeDomains);
+    ) => _dialect.ProtectDatabaseImagesAsync(Lease, Binding.Descriptor, GraphKey, cancellationToken, _nativeDomains);
 
     /// <inheritdoc />
     internal override async IAsyncEnumerable<GraphRelationalMutationRow> ReadOnlineMissingRowsAsync(
@@ -47,11 +46,13 @@ internal sealed partial class GraphRelationalDbMutationStore
         }
         else if (source.Kind is GraphSourceKind.Edge)
         {
-            role = adjacency.Tables.Any(item => item.Role is GraphAdjacencyTableRole.CompactOriginal)
-                ? GraphAdjacencyTableRole.CompactOriginal
-                : Binding.Descriptor.IsMultigraph
-                    ? GraphAdjacencyTableRole.MultiOwner
-                    : GraphAdjacencyTableRole.SimpleArc;
+            role = true switch
+            {
+                _ when adjacency.Tables.Any(item => item.Role is GraphAdjacencyTableRole.CompactOriginal) =>
+                    GraphAdjacencyTableRole.CompactOriginal,
+                _ when Binding.Descriptor.IsMultigraph => GraphAdjacencyTableRole.MultiOwner,
+                _ => GraphAdjacencyTableRole.SimpleArc,
+            };
 
             var original = adjacency.Originals.Single(item => item.SourcePaths.Contains(source.Path));
             principal = original.ScopedPrincipalTuple;
@@ -106,6 +107,11 @@ internal sealed partial class GraphRelationalDbMutationStore
                 cancellationToken,
                 chargeWork: true,
                 maximumRows: maximumRows)
+
+            // WHY: ReadRootAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             yield return current;

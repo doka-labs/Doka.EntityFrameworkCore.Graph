@@ -22,41 +22,43 @@ public sealed class ProviderCostTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2, 2, 0.1m),
             ProviderSeed.Edge(12, 2, 4, 3, 0.2m),
             ProviderSeed.Edge(13, 1, 4, 5, 0.3m));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var scope = ProviderSeed.Scope(host);
 
         // Act
         var integer = await scope
             .WithCosts(ProviderGraph.Cost)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var fraction = await scope
             .WithCosts(ProviderGraph.Fare)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var indirect = await scope
             .WhereTraversalEdges(edge => edge.Key != 13)
             .WithCosts(ProviderGraph.Fare)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var absent = await scope
             .WithCosts(ProviderGraph.Cost)
             .PathsBetween(5, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         // Assert
         Assert.Equal(5L, integer.Path!.Cost);
@@ -85,19 +87,21 @@ public sealed class ProviderCostTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2, balance: 1),
             ProviderSeed.Edge(12, 2, 3, balance: -2),
             ProviderSeed.Edge(13, 3, 2, balance: 0),
             ProviderSeed.Edge(14, 3, 4, balance: 2));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var costs = ProviderSeed
             .Scope(host)
             .WithCosts(ProviderGraph.Balance);
@@ -105,18 +109,18 @@ public sealed class ProviderCostTests
         // Act
         var cycle = await costs
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var isolated = await costs
             .PathsBetween(5, 6)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         var finite = await ProviderSeed
             .Scope(host)
             .WhereTraversalEdges(edge => edge.Key != 13)
             .WithCosts(ProviderGraph.Balance)
             .PathsBetween(1, 4)
-            .MinimumAsync(token);
+            .MinimumAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphSignedCostOutcome.NoFiniteMinimum, cycle.Outcome);
@@ -137,56 +141,56 @@ public sealed class ProviderCostTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var edge = ProviderSeed
             .Writer(host)
             .Edge(11);
 
-        var original = await edge.ReadVersionAsync(token);
+        var original = await edge.ReadVersionAsync(cancellationToken);
 
         // Act
         var noChange = await edge
             .IfVersion(original)
             .WithCosts(ProviderGraph.Cost)
-            .SetAsync(1L, token);
+            .SetAsync(1L, cancellationToken);
 
-        var unchanged = await edge.ReadVersionAsync(token);
+        var unchanged = await edge.ReadVersionAsync(cancellationToken);
         await edge
             .IfVersion(original)
             .WithCosts(ProviderGraph.Cost)
-            .SetAsync(9007199254740993L, token);
+            .SetAsync(9007199254740993L, cancellationToken);
 
         await edge
             .WithCosts(ProviderGraph.Fare)
-            .SetAsync(0.1234567890123456789m, token);
+            .SetAsync(0.1234567890123456789m, cancellationToken);
 
         await edge
             .WithCosts(ProviderGraph.Balance)
-            .SetAsync(-9L, token);
+            .SetAsync(-9L, cancellationToken);
 
         var stale = await Record.ExceptionAsync(() => edge
             .IfVersion(original)
             .WithCosts(ProviderGraph.Cost)
-            .SetAsync(9007199254740993L, token));
+            .SetAsync(9007199254740993L, cancellationToken));
 
         var changed = await host
             .Edges
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
-        await transaction.RollbackAsync(token);
+        await transaction.RollbackAsync(cancellationToken);
         await using var observer = database.CreateContext();
         var restored = await observer
             .Edges
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Unchanged, noChange.Outcome);

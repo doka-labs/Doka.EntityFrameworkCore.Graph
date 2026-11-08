@@ -163,11 +163,15 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
             .Concat(Columns("K"))
             .ToArray();
 
-        IReadOnlyList<IReadOnlyList<string>> visited = transitive
-            ? Request.Kind is GraphSetKind.Connections
-                ? [pairs]
-                : [pairs, Columns("K")]
-            : [OutputIdentity()];
+        IReadOnlyList<IReadOnlyList<string>> visited = transitive switch
+        {
+            true => true switch
+            {
+                _ when Request.Kind is GraphSetKind.Connections => [pairs],
+                _ => [pairs, Columns("K")],
+            },
+            _ => [OutputIdentity()],
+        };
 
         IReadOnlyList<IReadOnlyList<string>> current = Request.Kind is GraphSetKind.Nodes or GraphSetKind.Edges
             ? []

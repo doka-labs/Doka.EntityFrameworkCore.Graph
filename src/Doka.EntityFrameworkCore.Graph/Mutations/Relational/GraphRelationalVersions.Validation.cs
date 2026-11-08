@@ -5,23 +5,26 @@ internal static partial class GraphRelationalVersions
     /// <summary>Validates live proof owners and inverse private coverage without writing stamps.</summary>
     internal static ValueTask ValidateAsync(
         GraphRelationalMutationStore store,
-        CancellationToken token
-    ) =>
-        InspectAsync(store, message => throw Invalid(message), token);
+        CancellationToken cancellationToken
+    ) => InspectAsync(store, message => throw Invalid(message), cancellationToken);
 
     /// <summary>Reports every inspected semantic violation without hiding later selected proof owners.</summary>
     internal static async ValueTask InspectAsync(
         GraphRelationalMutationStore store,
         Action<string> issue,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (store.Binding.Descriptor.PrivateInstanceProofs is not null)
         {
-            await CheckAsync(operationToken => RequirePrivateInitializedAsync(store, null, operationToken), token)
+            await CheckAsync(operationCancellationToken =>
+                        RequirePrivateInitializedAsync(store, null, operationCancellationToken),
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
+        // WHY: Keep ordered index access to inspect frozen source bindings in their existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < store.Binding.Descriptor.Sources.Count; index++)
         {
             var source = store.Binding.Descriptor.Sources[index];
@@ -34,11 +37,18 @@ internal static partial class GraphRelationalVersions
             }
 
             await foreach (var row in store
-                .ReadScanRowsAsync(source, store.GraphKey, null, token)
+                .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+
+                // WHY: ReadScanRowsAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 using (row)
                 {
+                    // WHY: Keep ordered index access to inspect frozen source bindings in their existing order.
+                    // ReSharper disable once ForCanBeConvertedToForeach
                     for (var roleIndex = 0; roleIndex < source.Roles.Count; roleIndex++)
                     {
                         var role = source.Roles[roleIndex];
@@ -55,8 +65,9 @@ internal static partial class GraphRelationalVersions
                     if (source.PrivateProofs is not null)
                     {
                         await CheckAsync(
-                                operationToken => RequirePrivateInitializedAsync(store, row, operationToken),
-                                token)
+                                operationCancellationToken =>
+                                    RequirePrivateInitializedAsync(store, row, operationCancellationToken),
+                                cancellationToken)
                             .ConfigureAwait(false);
                     }
                 }
@@ -71,29 +82,34 @@ internal static partial class GraphRelationalVersions
 
                 var graphAddress = binding.Source.GraphKey is { } graphKey
                     ? await store
-                        .BindKeyAsync(physical, graphKey, store.GraphKey, token)
+                        .BindKeyAsync(physical, graphKey, store.GraphKey, cancellationToken)
                         .ConfigureAwait(false)
                     ?? throw Invalid("A configured private proof graph address cannot represent its owner.")
                     : null;
 
                 await foreach (var proof in store
-                    .ReadScanRowsAsync(physical, store.GraphKey, graphAddress, token)
+                    .ReadScanRowsAsync(physical, store.GraphKey, graphAddress, cancellationToken)
+
+                    // WHY: ReadScanRowsAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(cancellationToken)
                     .ConfigureAwait(false))
                 {
                     using (proof)
                     {
                         await CheckAsync(
-                                async operationToken =>
+                                async operationCancellationToken =>
                                 {
                                     RequireComponents(binding, proof);
 
-                                    if (!await HasOwnerAsync(store, source, binding, proof, operationToken)
+                                    if (!await HasOwnerAsync(store, source, binding, proof, operationCancellationToken)
                                         .ConfigureAwait(false))
                                     {
                                         issue("A private proof has no actual live owner in its configured source.");
                                     }
                                 },
-                                token)
+                                cancellationToken)
                             .ConfigureAwait(false);
                     }
                 }
@@ -104,12 +120,12 @@ internal static partial class GraphRelationalVersions
 
         async ValueTask CheckAsync(
             Func<CancellationToken, ValueTask> check,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             try
             {
-                await check(operationToken)
+                await check(operationCancellationToken)
                     .ConfigureAwait(false);
             }
             catch (GraphMutationRejectedException failure)
@@ -124,7 +140,7 @@ internal static partial class GraphRelationalVersions
         GraphSourceDescriptor source,
         GraphPrivateProofSchema.Binding binding,
         GraphRelationalMutationRow proof,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         GraphKeyDescriptor? key = null;
@@ -142,17 +158,17 @@ internal static partial class GraphRelationalVersions
         {
             key = named;
             value = await store
-                .ReadKeyAsync(proof, stored, token)
+                .ReadKeyAsync(proof, stored, cancellationToken)
                 .ConfigureAwait(false);
         }
         else if (source.Kind is GraphSourceKind.Edge)
         {
             var from = await store
-                .ReadKeyAsync(proof, binding.Source.SourceKey!, token)
+                .ReadKeyAsync(proof, binding.Source.SourceKey!, cancellationToken)
                 .ConfigureAwait(false);
 
             var to = await store
-                .ReadKeyAsync(proof, binding.Source.TargetKey!, token)
+                .ReadKeyAsync(proof, binding.Source.TargetKey!, cancellationToken)
                 .ConfigureAwait(false);
 
             var kind = store.Binding.Descriptor.Kind is GraphKind.Undirected
@@ -161,10 +177,10 @@ internal static partial class GraphRelationalVersions
 
             if (binding.Source.EdgeKind is { } property)
             {
-                var directed = await Match(EdgeKind.Directed, token)
+                var directed = await Match(EdgeKind.Directed, cancellationToken)
                     .ConfigureAwait(false);
 
-                var undirected = await Match(EdgeKind.Undirected, token)
+                var undirected = await Match(EdgeKind.Undirected, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (directed == undirected)
@@ -178,7 +194,7 @@ internal static partial class GraphRelationalVersions
 
                 ValueTask<bool> Match(
                     EdgeKind expected,
-                    CancellationToken operationToken
+                    CancellationToken operationCancellationToken
                 ) => store.MatchAsync(
                     proof,
                     new Dictionary<IProperty, object?>
@@ -186,7 +202,7 @@ internal static partial class GraphRelationalVersions
                         [property.Metadata] = GraphRelationalOriginalIdentity.KindConstant(source, expected)
                             .Value,
                     },
-                    operationToken);
+                    operationCancellationToken);
             }
 
             predicates = await GraphRelationalMutationRows
@@ -198,7 +214,7 @@ internal static partial class GraphRelationalVersions
                     from,
                     to,
                     kind,
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             if (predicates is null)
@@ -214,8 +230,13 @@ internal static partial class GraphRelationalVersions
                 key,
                 value,
                 predicates,
-                token,
+                cancellationToken,
                 maximumRows: 1)
+
+            // WHY: ReadRowsAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             owner.Dispose();

@@ -66,6 +66,8 @@ internal static class MySqlGraphWriterSourceQuery
         var inner = Expression.Parameter(addresses.ElementType, "ordinaryAddress");
         Expression equal = Expression.Constant(true);
 
+        // WHY: After folds locator operands into the native expression tree in their current order.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < locator.Count; index++)
         {
             equal = Expression.AndAlso(
@@ -93,15 +95,14 @@ internal static class MySqlGraphWriterSourceQuery
         string? delimitedIndex = null,
         bool distinct = false,
         bool forceIndex = true
-    ) =>
-        SelectSqlCore(
-            table,
-            properties,
-            null,
-            null,
-            delimitedIndex,
-            distinct,
-            forceIndex);
+    ) => SelectSqlCore(
+        table,
+        properties,
+        null,
+        null,
+        delimitedIndex,
+        distinct,
+        forceIndex);
 
     /// <summary>Adds only declared mapped native comparisons to the same scalar projection.</summary>
     internal static StringBuilder SelectSql(
@@ -112,15 +113,14 @@ internal static class MySqlGraphWriterSourceQuery
         string? delimitedIndex = null,
         bool distinct = false,
         bool forceIndex = true
-    ) =>
-        SelectSqlCore(
-            table,
-            properties,
-            comparisons,
-            parameters,
-            delimitedIndex,
-            distinct,
-            forceIndex);
+    ) => SelectSqlCore(
+        table,
+        properties,
+        comparisons,
+        parameters,
+        delimitedIndex,
+        distinct,
+        forceIndex);
 
     /// <summary>Projects a native match mask and reuses complete PK predicates for bounded reads.</summary>
     internal static (StringBuilder Sql, string Predicate) SelectPointSql(
@@ -150,13 +150,13 @@ internal static class MySqlGraphWriterSourceQuery
             var forward = Address(point.Forward);
             predicates[group] = point.Reverse is null
                 ? forward
-                : "(" + forward + " OR " + Address(point.Reverse) + ")";
+                : $$"""({{forward}} OR {{Address(point.Reverse)}})""";
 
-            masks[group] = "(CASE WHEN "
-                + predicates[group]
-                + " THEN "
-                + (1UL << group).ToString(CultureInfo.InvariantCulture)
-                + " ELSE 0 END)";
+            masks[group] = $$"""
+                (CASE WHEN {{predicates[group]}} THEN {{
+                    (1UL << group).ToString(CultureInfo.InvariantCulture)
+                }} ELSE 0 END)
+                """;
         }
 
         // WHY: Aliased inputs can select the same physical row. Native bits preserve every
@@ -168,7 +168,9 @@ internal static class MySqlGraphWriterSourceQuery
 
         AppendProviderColumnsSql(sql, table, properties);
 
-        return (AppendFromSql(sql, table, delimitedIndex, forceIndex), "(" + string.Join(" OR ", predicates) + ")");
+        return (AppendFromSql(sql, table, delimitedIndex, forceIndex), $$"""
+            ({{string.Join(" OR ", predicates)}})
+            """);
 
         string Address(
             IReadOnlyList<object?> values
@@ -202,10 +204,10 @@ internal static class MySqlGraphWriterSourceQuery
                             false),
                     });
 
-                components[index] = "(" + table.Column(property, "p") + " <=> @" + name + ")";
+                components[index] = $$"""({{table.Column(property, "p")}} <=> @{{name}})""";
             }
 
-            return "(" + string.Join(" AND ", components) + ")";
+            return $$"""({{string.Join(" AND ", components)}})""";
         }
     }
 
@@ -225,6 +227,8 @@ internal static class MySqlGraphWriterSourceQuery
         {
             ArgumentNullException.ThrowIfNull(parameters);
 
+            // WHY: Append comparisons SQL fragments in their current coordinate order within SelectSqlCore.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < comparisons.Count; index++)
             {
                 var comparison = comparisons[index];
@@ -293,7 +297,7 @@ internal static class MySqlGraphWriterSourceQuery
                 && MySqlGraphIdentityFacts.ScalarTypeNameBase(property.GetRelationalTypeMapping()) is "tinyint";
 
             var raw = numeric
-                ? "CAST(" + column + " AS SIGNED)"
+                ? $$"""CAST({{column}} AS SIGNED)"""
                 : column;
 
             sql
@@ -327,11 +331,13 @@ internal static class MySqlGraphWriterSourceQuery
         bool forceIndex
     ) => delimitedIndex is null
         ? string.Empty
-        : (forceIndex
-            ? " FORCE INDEX ("
-            : " USE INDEX (")
-        + delimitedIndex
-        + ")";
+        : $$"""
+        {{
+            (forceIndex
+                ? " FORCE INDEX ("
+                : " USE INDEX (")
+        }}{{delimitedIndex}})
+        """;
 
     /// <summary>
     /// Formats one complete native lexicographic position and independent mapped parameter snapshots.
@@ -341,8 +347,7 @@ internal static class MySqlGraphWriterSourceQuery
         IReadOnlyList<object?> values,
         Func<IProperty, string> column,
         List<MySqlGraphParameter> parameters
-    ) =>
-        AfterSqlCore(properties, values, column, parameters, indexed: false);
+    ) => AfterSqlCore(properties, values, column, parameters, indexed: false);
 
     /// <summary>Formats the same complete native position with EF-composed indexed argument slots.</summary>
     internal static string AfterSqlRoot(
@@ -350,8 +355,7 @@ internal static class MySqlGraphWriterSourceQuery
         IReadOnlyList<object?> values,
         Func<IProperty, string> column,
         List<MySqlGraphParameter> parameters
-    ) =>
-        AfterSqlCore(properties, values, column, parameters, indexed: true);
+    ) => AfterSqlCore(properties, values, column, parameters, indexed: true);
 
     private static string AfterSqlCore(
         IReadOnlyList<IProperty> properties,
@@ -377,20 +381,23 @@ internal static class MySqlGraphWriterSourceQuery
             var ordinal = parameters.Count.ToString(CultureInfo.InvariantCulture);
             var name = "after" + ordinal;
             names[index] = indexed
-                ? "{" + ordinal + "}"
-                : "@" + name;
+                ? $$"""{{{ordinal}}}"""
+                : $$"""@{{name}}""";
 
             parameters.Add(
-                provider is not null
-                    ? provider.Parameter(index, name)
-                    : values[index] is MySqlGraphPhysicalSource.ProviderOperand observed
-                        ? observed.Parameter(properties[index], name)
-                        : new MySqlGraphParameter(
-                            name,
-                            properties[index]
-                                .GetRelationalTypeMapping(),
-                            MySqlGraphProjection.Snapshot(properties[index], values[index]),
-                            false));
+                true switch
+                {
+                    _ when provider is not null => provider.Parameter(index, name),
+                    _ when values[index] is MySqlGraphPhysicalSource.ProviderOperand observed => observed.Parameter(
+                        properties[index],
+                        name),
+                    _ => new MySqlGraphParameter(
+                        name,
+                        properties[index]
+                            .GetRelationalTypeMapping(),
+                        MySqlGraphProjection.Snapshot(properties[index], values[index]),
+                        false),
+                });
 
             if (index != 0)
             {
@@ -434,8 +441,7 @@ internal static class MySqlGraphWriterSourceQuery
         MySqlGraphNativeReadDependency dependency = default,
         MySqlGraphNativeReadDependency.RowInputs? inputs = null,
         IReadOnlyList<(int Input, IProperty Property)>? uses = null
-    ) =>
-        BoundRoot.CreateCanonicalPrincipal(purpose, selected, participation, dependency, inputs, uses);
+    ) => BoundRoot.CreateCanonicalPrincipal(purpose, selected, participation, dependency, inputs, uses);
 
     /// <summary>Binds a complete physical or declared logical address without starting native IO.</summary>
     internal static BoundRoot BindAddress(
@@ -521,8 +527,7 @@ internal static class MySqlGraphWriterSourceQuery
     /// <summary>Borrows only an actual Host impact range, leaving complete point admission unchanged.</summary>
     internal static BoundRoot BindHostRange(
         MySqlGraphWriteProtection.HostRangeRead purpose
-    ) =>
-        BoundRoot.CreateHostRange(purpose);
+    ) => BoundRoot.CreateHostRange(purpose);
 
     /// <summary>Borrows the actual operation owner instead of interpreting its frame as a source certificate.</summary>
     internal static BoundRoot BindScope(
@@ -618,16 +623,15 @@ internal static class MySqlGraphWriterSourceQuery
         MySqlGraphNativeReadDependency dependency = default,
         MySqlGraphNativeReadDependency.RowInputs? inputs = null,
         IReadOnlyList<(int Input, IProperty Property)>? uses = null
-    ) =>
-        BoundRoot.CreateMaintenance(
-            scope,
-            source,
-            selected,
-            participation,
-            read,
-            dependency,
-            inputs,
-            uses);
+    ) => BoundRoot.CreateMaintenance(
+        scope,
+        source,
+        selected,
+        participation,
+        read,
+        dependency,
+        inputs,
+        uses);
 
     /// <summary>Binds one complete point under the actual protected source and captured graph operand.</summary>
     internal static BoundRoot BindAddress(
@@ -721,8 +725,7 @@ internal static class MySqlGraphWriterSourceQuery
     internal static GraphSupport InspectShape(
         GraphBinding binding,
         GraphSourceDescriptor source
-    ) =>
-        InspectShape(binding, source, InspectPredicates(source));
+    ) => InspectShape(binding, source, InspectPredicates(source));
 
     /// <summary>Inspects the unchanged Host-filter footprint for a separately issued canonical purpose.</summary>
     internal static GraphSupport InspectCanonicalShape(
@@ -733,6 +736,8 @@ internal static class MySqlGraphWriterSourceQuery
         var dependencies = MySqlGraphSourceDependencies.CollectHostSource(source);
         var predicates = new PredicateShape(source.Metadata) { Dependencies = dependencies };
 
+        // WHY: Visit dependencies in captured order while collecting the actual query dependencies.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < dependencies.Count; index++)
         {
             for (var entity = dependencies[index]; entity is not null; entity = entity.BaseType)
@@ -792,6 +797,8 @@ internal static class MySqlGraphWriterSourceQuery
 
         var entities = predicates.Dependencies;
 
+        // WHY: InspectShape checks entities in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < entities.Count; index++)
         {
             var entity = entities[index];
@@ -833,6 +840,8 @@ internal static class MySqlGraphWriterSourceQuery
             }
         }
 
+        // WHY: Visit source.Roles in captured order while collecting the actual query dependencies.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < source.Roles.Count; index++)
         {
             var role = source.Roles[index];
@@ -850,6 +859,7 @@ internal static class MySqlGraphWriterSourceQuery
             var dependencies = MySqlGraphSourceDependencies.CollectSource(source);
             predicates.Dependencies = dependencies;
 
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < dependencies.Count; index++)
             {
                 if (ReferenceEquals(dependencies[index], source.Metadata))
@@ -910,6 +920,8 @@ internal static class MySqlGraphWriterSourceQuery
         IReadOnlyList<IProperty> locator
     )
     {
+        // WHY: ValidatePhysicalLocator checks locator in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < locator.Count; index++)
         {
             var property = locator[index];
@@ -927,6 +939,8 @@ internal static class MySqlGraphWriterSourceQuery
         IReadOnlyList<IProperty> locator
     )
     {
+        // WHY: ValidateRawPhysicalLocator checks locator in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < locator.Count; index++)
         {
             var property = locator[index];
@@ -943,13 +957,11 @@ internal static class MySqlGraphWriterSourceQuery
 
     private static GraphMutationRejectedException Invariant(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 
     private static GraphQueryException Unsupported(
         string message
-    ) =>
-        new(GraphQueryFailureReason.UnsupportedCombination, message);
+    ) => new(GraphQueryFailureReason.UnsupportedCombination, message);
 
     /// <summary>Owns query/position state and scalar batches while borrowing the existing frame.</summary>
     internal sealed class BoundRoot : IDisposable
@@ -1135,6 +1147,9 @@ internal static class MySqlGraphWriterSourceQuery
                 _inputs = inputs;
                 _inputUses = uses.ToArray();
 
+                // WHY: Validate each frozen input-use ordinal and mapped property before native query composition can
+                // consume it.
+                // ReSharper disable once LoopCanBeConvertedToQuery
                 foreach (var use in _inputUses)
                 {
                     if (use.Input < 0
@@ -1414,23 +1429,22 @@ internal static class MySqlGraphWriterSourceQuery
             MySqlGraphNativeReadDependency.RowInputs? inputs = null,
             IReadOnlyList<(int Input, IProperty Property)>? uses = null,
             MySqlGraphNativeProtectionRead.Prefix? nativeAddress = null
-        ) =>
-            new(
-                owner.Frame,
-                source,
-                owner.GraphKey,
-                [],
-                [],
-                MySqlGraphWriterLock.Share,
-                selected,
-                read,
-                physical,
-                owner: owner,
-                participation: participation,
-                dependency: dependency,
-                inputs: inputs,
-                uses: uses,
-                nativeAddress: nativeAddress);
+        ) => new(
+            owner.Frame,
+            source,
+            owner.GraphKey,
+            [],
+            [],
+            MySqlGraphWriterLock.Share,
+            selected,
+            read,
+            physical,
+            owner: owner,
+            participation: participation,
+            dependency: dependency,
+            inputs: inputs,
+            uses: uses,
+            nativeAddress: nativeAddress);
 
         /// <summary>Reuses actual complete structural maintenance barriers and selected source admission.</summary>
         internal static BoundRoot CreateMaintenance(
@@ -1623,8 +1637,7 @@ internal static class MySqlGraphWriterSourceQuery
 
                 if (!_positionReserved)
                 {
-                    if (execution.RemainingRetainedRecords is { } remaining
-                        && remaining < 3)
+                    if (execution.RemainingRetainedRecords is < 3)
                     {
                         // WHY: An empty native proof needs no fabricated cursor. A nonempty
                         // page still uses exactly cursor + joint container + one logical row.
@@ -1855,6 +1868,9 @@ internal static class MySqlGraphWriterSourceQuery
             {
                 var parts = MySqlGraphProjection.Split(graph, _graphKey);
 
+                // WHY: Bind physical graph components in canonical component order before creating the native point
+                // range.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < graph.Components.Count; index++)
                 {
                     var component = graph.Components[index];
@@ -2054,9 +2070,11 @@ internal static class MySqlGraphWriterSourceQuery
         {
             var helper = _frame.Lease.Context.GetService<ISqlGenerationHelper>();
             var columns = fields
-                .Select(field => _table.Column(field.Origin, "p")
-                    + " AS "
-                    + helper.DelimitIdentifier(field.Carrier.Name))
+                .Select(field => $$"""
+                    {{_table.Column(field.Origin, "p")}} AS {{
+                        helper.DelimitIdentifier(field.Carrier.Name)
+                    }}
+                    """)
                 .Distinct(StringComparer.Ordinal);
 
             return AppendFromSql(new StringBuilder("SELECT ").AppendJoin(", ", columns), _table, null);
@@ -2089,11 +2107,12 @@ internal static class MySqlGraphWriterSourceQuery
                     ? MySqlGraphSourceQuery.SqlRootLiteral(selected.ToString())
                     : selected.ToString()).Append(" WHERE (");
 
-            var scope = actual is null
-                ? "1 = 1"
-                : indexed
-                    ? actual.MatchSqlRoot(_frame, _table, parameters, "p")
-                    : actual.Match(_frame, _table, parameters, "p");
+            var scope = true switch
+            {
+                _ when actual is null => "1 = 1",
+                _ when indexed => actual.MatchSqlRoot(_frame, _table, parameters, "p"),
+                _ => actual.Match(_frame, _table, parameters, "p"),
+            };
 
             sql
                 .Append(scope)
@@ -2131,8 +2150,8 @@ internal static class MySqlGraphWriterSourceQuery
                             .Append(" = ")
                             .Append(
                                 indexed
-                                    ? "{" + ordinal + "}"
-                                    : "@" + name)
+                                    ? $$"""{{{ordinal}}}"""
+                                    : $$"""@{{name}}""")
                             .Append(')');
                     }
                 }

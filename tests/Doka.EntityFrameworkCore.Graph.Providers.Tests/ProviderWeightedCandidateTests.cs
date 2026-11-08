@@ -25,9 +25,9 @@ public sealed class ProviderWeightedCandidateTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
-        await using var native = await ProviderNativeCommandProbe.OpenAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
+        await using var native = await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken);
         var commands = new ProviderStructuralComparisonTests.CandidateCommands();
         await using var host = database.CreateContext<ProviderContext>(
             options =>
@@ -40,7 +40,7 @@ public sealed class ProviderWeightedCandidateTests
         await ProviderSeed.InitializeAsync(
             database,
             host,
-            token,
+            cancellationToken,
             ProviderSeed.Edge(11, 1, 2, 9, 9m, balance: 5),
             ProviderSeed.Edge(12, 2, 4, 3, 0.2m, balance: 0),
             ProviderSeed.Edge(13, 1, 4, 5, 0.3m, balance: 5),
@@ -48,7 +48,9 @@ public sealed class ProviderWeightedCandidateTests
             ProviderSeed.Edge(15, 3, 3, balance: -1),
             ProviderSeed.Edge(16, 3, 2, 1, 0.05m, balance: 0));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var results = new List<(GraphCostPathResult<long, long, long, long> Integer,
             GraphCostPathResult<long, long, long, decimal> Fraction,
             GraphSignedCostResult<long, long, long, long> Finite,
@@ -100,7 +102,7 @@ public sealed class ProviderWeightedCandidateTests
             var integer = await observed
                 .WithCosts(ProviderGraph.Cost)
                 .PathsBetween(1, 4)
-                .MinimumAsync(token);
+                .MinimumAsync(cancellationToken);
 
             var ownerReport = owners.Capture();
             ownerReports.Add(ownerReport);
@@ -113,18 +115,18 @@ public sealed class ProviderWeightedCandidateTests
             var fraction = await scope
                 .WithCosts(ProviderGraph.Fare)
                 .PathsBetween(1, 4)
-                .MinimumAsync(token);
+                .MinimumAsync(cancellationToken);
 
             var finite = await scope
                 .WhereTraversalEdges(edge => edge.Key != 16)
                 .WithCosts(ProviderGraph.Balance)
                 .PathsBetween(1, 4)
-                .MinimumAsync(token);
+                .MinimumAsync(cancellationToken);
 
             var cycle = await scope
                 .WithCosts(ProviderGraph.Balance)
                 .PathsBetween(1, 3)
-                .MinimumAsync(token);
+                .MinimumAsync(cancellationToken);
 
             var nativeReport = native
                 .Capture()
@@ -156,6 +158,8 @@ public sealed class ProviderWeightedCandidateTests
         commands.Enabled = false;
 
         // Assert
+        // WHY: Check each indexed result as a complete integer and decimal contract pair.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < results.Count; index++)
         {
             var result = results[index];
@@ -182,6 +186,8 @@ public sealed class ProviderWeightedCandidateTests
             Assert.Null(result.Cycle.Path);
         }
 
+        // WHY: Check each indexed ownership report after the corresponding candidate operation finishes.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < ownerReports.Count; index++)
         {
             var report = ownerReports[index];

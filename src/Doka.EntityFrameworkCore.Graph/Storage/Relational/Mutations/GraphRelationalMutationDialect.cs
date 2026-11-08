@@ -64,7 +64,7 @@ internal abstract class GraphRelationalMutationDialect
         GraphSourceDescriptor source,
         IReadOnlyDictionary<IProperty, object?> locator,
         bool expectedPresent,
-        CancellationToken cleanupToken
+        CancellationToken cleanupCancellationToken
     ) => ValueTask.FromResult(true);
 
     /// <summary>Escalates the graph lifecycle boundary before capturing broad native before-images.</summary>

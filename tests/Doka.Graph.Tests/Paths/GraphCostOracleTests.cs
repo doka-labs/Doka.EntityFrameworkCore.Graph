@@ -662,6 +662,8 @@ public sealed class GraphCostOracleTests
             reachable[node, node] = true;
         }
 
+        // WHY: Read indexed arcs directly while initializing the independent reachability matrix.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < arcs.Count; index++)
         {
             reachable[arcs[index].From, arcs[index].To] = true;
@@ -714,6 +716,8 @@ public sealed class GraphCostOracleTests
     {
         var arcs = new List<OracleArc>();
 
+        // WHY: Expand indexed original edges in order into the independent directed arc model.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < edges.Count; index++)
         {
             var edge = edges[index];
@@ -749,6 +753,8 @@ public sealed class GraphCostOracleTests
         BigInteger cost
     )
     {
+        // WHY: Scan indexed arcs with the current path mask while searching for a simple negative cycle.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < arcs.Count; index++)
         {
             var arc = arcs[index];
@@ -802,6 +808,8 @@ public sealed class GraphCostOracleTests
             return;
         }
 
+        // WHY: Scan indexed arcs with branch-local visit state while enumerating independent simple paths.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < arcs.Count; index++)
         {
             var arc = arcs[index];
@@ -838,12 +846,16 @@ public sealed class GraphCostOracleTests
         var coefficient = BigInteger.Zero;
         var arcs = Expand(originals, direction);
 
+        // WHY: Check indexed witness steps in order while carrying the previous endpoint and cumulative cost.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < path.Count; index++)
         {
             var step = path[index];
             Assert.Equal(current, step.From.Key);
             var found = false;
 
+            // WHY: Search indexed oracle arcs directly for a matching original identity and endpoint pair.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var arcIndex = 0; arcIndex < arcs.Count; arcIndex++)
             {
                 var arc = arcs[arcIndex];
@@ -863,10 +875,8 @@ public sealed class GraphCostOracleTests
             Assert.True(found, "The returned step must be an allowed orientation of its original edge.");
             var originalFound = false;
 
-            for (var originalIndex = 0; originalIndex < originals.Length; originalIndex++)
+            foreach (var original in originals)
             {
-                var original = originals[originalIndex];
-
                 if (original.Key != step.Edge.Key)
                 {
                     continue;

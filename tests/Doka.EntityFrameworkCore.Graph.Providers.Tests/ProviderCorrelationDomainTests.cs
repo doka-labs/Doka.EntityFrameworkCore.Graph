@@ -22,8 +22,15 @@ public sealed class ProviderCorrelationDomainTests
         {
             var cases = new TheoryData<string, bool>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 cases.Add(target.Alias, false);
                 cases.Add(target.Alias, true);
             }
@@ -80,13 +87,13 @@ public sealed class ProviderCorrelationDomainTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token);
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         const decimal tiny = 0.0000000000000000000000000001m;
         decimal[] values =
@@ -128,29 +135,29 @@ public sealed class ProviderCorrelationDomainTests
             {
                 foreach (var value in new[] { decimal.MaxValue, tiny })
                 {
-                    controls.Add(await ReadNativeControlAsync(host, domain, value, token));
+                    controls.Add(await ReadNativeControlAsync(host, domain, value, cancellationToken));
                 }
             }
         }
 
         // Act
         var failure = await Record.ExceptionAsync(() => operation.ExecuteWithReferencesAsync(
-            async (references, cancellation) =>
+            async (references, callbackCancellationToken) =>
             {
                 captured = await references
                     .Select(row => row.Correlation)
-                    .ToListAsync(cancellation);
+                    .ToListAsync(callbackCancellationToken);
 
                 selected = await references
                     .Where(row => row.Correlation == tiny)
-                    .LongCountAsync(cancellation);
+                    .LongCountAsync(callbackCancellationToken);
             },
-            token));
+            cancellationToken));
 
         var stored = await host
             .Edges
             .AsNoTracking()
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         // Assert
         if (database.Target.IsSqlServer)
@@ -187,7 +194,7 @@ public sealed class ProviderCorrelationDomainTests
             var fixedExtreme = Assert.Single(
                 controls,
                 control =>
-                    control.Domain == "numeric(57,28)" && control.Input == decimal.MaxValue);
+                    control is { Domain: "numeric(57,28)", Input: decimal.MaxValue });
 
             // WHY: The fixed-domain control diagnoses provider decoding; improved decoding must
             // remain welcome. Graph correctness requires the uncoerced native domain to be exact.
@@ -213,7 +220,7 @@ public sealed class ProviderCorrelationDomainTests
         DbContext host,
         string domain,
         decimal value,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = host
@@ -224,7 +231,7 @@ public sealed class ProviderCorrelationDomainTests
         command.Transaction = host.Database.CurrentTransaction!.GetDbTransaction();
         command.CommandText = domain == "parameter"
             ? "SELECT @value"
-            : "SELECT CAST(@value AS " + domain + ")";
+            : $$"""SELECT CAST(@value AS {{domain}})""";
 
         var parameter = command.CreateParameter();
         parameter.ParameterName = "value";
@@ -234,9 +241,9 @@ public sealed class ProviderCorrelationDomainTests
 
         try
         {
-            await using var reader = await command.ExecuteReaderAsync(token);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
-            if (!await reader.ReadAsync(token))
+            if (!await reader.ReadAsync(cancellationToken))
             {
                 throw new InvalidOperationException("The independent native decimal control returned no row.");
             }

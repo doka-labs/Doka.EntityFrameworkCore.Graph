@@ -46,6 +46,8 @@ public sealed class GraphCostReadOwnershipTests
         comparer.Arm(3);
 
         // Act
+        // WHY: Record.Exception completes this callback before state is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => state.Improve(source, in replacement, ExactInteger.From(1), true));
         var retained = execution.RetainedRecords;
         var current = state.Current["B"];
@@ -195,6 +197,8 @@ public sealed class GraphCostReadOwnershipTests
         var batch = new GraphCostEdgeBatch<string, int, long>(execution, 1);
 
         // Act
+        // WHY: Record.Exception completes this callback before batch is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => batch.Append(null!, 1, EdgeKind.Directed, 1));
         batch.Dispose();
 
@@ -216,6 +220,8 @@ public sealed class GraphCostReadOwnershipTests
         var batch = new GraphCostEdgeBatch<string, int, long>(execution, 1);
 
         // Act
+        // WHY: Record.Exception completes this callback before batch is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => batch.Append(null!, 1, EdgeKind.Directed, 1));
         var afterFailure = execution.RetainedRecords;
         batch.Dispose();
@@ -503,11 +509,11 @@ public sealed class GraphCostReadOwnershipTests
             TestContext.Current.CancellationToken);
 
         async ValueTask Pause(
-            CancellationToken token
+            CancellationToken cancellationToken
         )
         {
             entered.TrySetResult();
-            await neverReleased.Task.WaitAsync(token);
+            await neverReleased.Task.WaitAsync(cancellationToken);
         }
 
         var source = new GraphCostReadSourceFixture<int, long>(

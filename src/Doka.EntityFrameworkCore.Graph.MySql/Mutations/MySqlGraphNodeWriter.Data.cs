@@ -108,6 +108,8 @@ internal static partial class MySqlGraphNodeWriter
             await MergeAsync(originals, incident, cancellationToken)
                 .ConfigureAwait(false);
 
+            // WHY: ExecuteAsync walks sources in stored order, completing each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < sources.Count; index++)
             {
                 var rows = await protection
@@ -123,6 +125,8 @@ internal static partial class MySqlGraphNodeWriter
 
             var initial = originals.ToDictionary(protection.LifecycleStoredIdentity);
 
+            // WHY: ExecuteAsync walks originals in stored order, completing each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < originals.Count; index++)
             {
                 var original = originals[index];
@@ -153,6 +157,9 @@ internal static partial class MySqlGraphNodeWriter
 
             if (Binding.Descriptor.Adjacency is not null)
             {
+                // WHY: ExecuteAsync walks originals in stored order, completing each native operation before
+                // advancing.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < originals.Count; index++)
                 {
                     var original = originals[index];
@@ -171,7 +178,7 @@ internal static partial class MySqlGraphNodeWriter
                 .WithPrivateChangeAsync(
                     protection,
                     node,
-                    async operationToken =>
+                    async operationCancellationToken =>
                     {
                         var table = new MySqlGraphMutationTable(
                             node.Source.Metadata,
@@ -182,7 +189,7 @@ internal static partial class MySqlGraphNodeWriter
                                 protection,
                                 protection.LifecycleAddress(node),
                                 Claims.Values,
-                                operationToken)
+                                operationCancellationToken)
                             .ConfigureAwait(false);
 
                         if (affected != 1)
@@ -191,14 +198,14 @@ internal static partial class MySqlGraphNodeWriter
                         }
 
                         if (!await Claims
-                            .MatchesAsync(protection, node, operationToken)
+                            .MatchesAsync(protection, node, operationCancellationToken)
                             .ConfigureAwait(false))
                         {
                             throw Invalid("The actual stored node does not satisfy its updated mapped data.");
                         }
 
                         var after = await protection
-                            .LifecycleNodeAsync(_request.Operation.Key, false, operationToken)
+                            .LifecycleNodeAsync(_request.Operation.Key, false, operationCancellationToken)
                             .ConfigureAwait(false);
 
                         if (after is null
@@ -222,6 +229,8 @@ internal static partial class MySqlGraphNodeWriter
             await MergeAsync(final, currentIncident, cancellationToken)
                 .ConfigureAwait(false);
 
+            // WHY: ExecuteAsync walks sources in stored order, completing each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < sources.Count; index++)
             {
                 var rows = await protection
@@ -232,6 +241,8 @@ internal static partial class MySqlGraphNodeWriter
                     .ConfigureAwait(false);
             }
 
+            // WHY: ExecuteAsync walks final in stored order, completing each native operation before advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < final.Count; index++)
             {
                 var original = final[index];
@@ -271,6 +282,9 @@ internal static partial class MySqlGraphNodeWriter
 
             var finalRows = final.ToDictionary(protection.LifecycleStoredIdentity);
 
+            // WHY: ExecuteAsync walks privateChanges in stored order, completing each native operation before
+            // advancing.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < privateChanges.Count; index++)
             {
                 var prepared = privateChanges[index];
@@ -303,6 +317,9 @@ internal static partial class MySqlGraphNodeWriter
         {
             var result = new List<GraphSourceDescriptor>();
 
+            // WHY: DependencySources appends Binding.Descriptor.HostReadProofs entries directly in their existing
+            // traversal order.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < Binding.Descriptor.HostReadProofs.Count; index++)
             {
                 var proof = Binding.Descriptor.HostReadProofs[index];
@@ -312,6 +329,9 @@ internal static partial class MySqlGraphNodeWriter
                     continue;
                 }
 
+                // WHY: DependencySources appends Binding.Descriptor.Sources entries directly in their existing
+                // traversal order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var sourceIndex = 0; sourceIndex < Binding.Descriptor.Sources.Count; sourceIndex++)
                 {
                     var source = Binding.Descriptor.Sources[sourceIndex];
@@ -339,6 +359,8 @@ internal static partial class MySqlGraphNodeWriter
             cancellationToken.ThrowIfCancellationRequested();
             var stored = new HashSet<MySqlGraphStoredRowIdentity>(target.Select(Protection!.LifecycleStoredIdentity));
 
+            // WHY: MergeAsync appends rows entries directly in their existing traversal order.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var index = 0; index < rows.Count; index++)
             {
                 if (stored.Add(Protection!.LifecycleStoredIdentity(rows[index])))

@@ -219,6 +219,8 @@ public sealed class GraphReferenceRegistrationTests
         using var context = new MappingContext(builder.Options) { Configuration = MappingDefinitions.ConfigureBasic };
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => context
             .Graph<BasicGraph>()
             .InGraph(Guid.Empty)

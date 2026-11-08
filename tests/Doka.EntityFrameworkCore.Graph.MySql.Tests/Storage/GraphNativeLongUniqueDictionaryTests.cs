@@ -44,12 +44,14 @@ public sealed class GraphNativeLongUniqueDictionaryTests
         await ExecuteAsync(
             connection,
             null,
-            "CREATE TABLE `DictionaryChildren` (`Scope` BIGINT NOT NULL,"
-            + "`Id` BIGINT NOT NULL,`Owner` VARCHAR(96) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,"
-            + "`PadOwner` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,"
-            + "`NoPadOwner` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_nopad_ci NULL,"
-            + "`BinaryOwner` VARBINARY(32) NULL,PRIMARY KEY (`Scope`,`Id`),KEY `OwnerLookup` (`Owner`))"
-            + " ENGINE=InnoDB",
+            """
+            CREATE TABLE `DictionaryChildren` (`Scope` BIGINT NOT NULL,`Id` BIGINT NOT NULL,`Owner`
+            VARCHAR(96) CHARACTER
+            SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,`PadOwner` VARCHAR(32) CHARACTER
+            SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,`NoPadOwner` VARCHAR(32) CHARACTER
+            SET utf8mb4 COLLATE utf8mb4_unicode_nopad_ci NULL,`BinaryOwner` VARBINARY(32) NULL,PRIMARY KEY
+            (`Scope`,`Id`),KEY `OwnerLookup` (`Owner`)) ENGINE=InnoDB
+            """,
             [],
             cancellationToken);
 
@@ -72,9 +74,10 @@ public sealed class GraphNativeLongUniqueDictionaryTests
             await ExecuteAsync(
                 connection,
                 null,
-                "INSERT INTO `DictionaryChildren` "
-                + "(`Scope`,`Id`,`Owner`,`PadOwner`,`NoPadOwner`,`BinaryOwner`) "
-                + "VALUES (7,@id,@owner,'pad','pad',@bytes)",
+                """
+                INSERT INTO `DictionaryChildren` (`Scope`,`Id`,`Owner`,`PadOwner`,`NoPadOwner`,
+                `BinaryOwner`) VALUES (7,@id,@owner,'pad','pad',@bytes)
+                """,
                 [
                     Parameter("id", index + 1L), Parameter("owner", childValues[index]),
                     Parameter("bytes", new byte[] { 65, 0, 66 }),
@@ -145,19 +148,21 @@ public sealed class GraphNativeLongUniqueDictionaryTests
             {
                 var type = table == "BinaryDictionary"
                     ? "LONGBLOB"
-                    : "LONGTEXT CHARACTER SET utf8mb4 COLLATE "
-                    + (table == "NoPadDictionary"
-                        ? "utf8mb4_unicode_nopad_ci"
-                        : "utf8mb4_unicode_ci");
+                    : $$"""
+                    LONGTEXT CHARACTER SET utf8mb4 COLLATE {{
+                        (table == "NoPadDictionary"
+                            ? "utf8mb4_unicode_nopad_ci"
+                            : "utf8mb4_unicode_ci")
+                    }}
+                    """;
 
                 await ExecuteAsync(
                     connection,
                     transaction,
-                    "CREATE TEMPORARY TABLE `"
-                    + table
-                    + "` (`Sequence` BIGINT NOT NULL PRIMARY KEY,`Input` "
-                    + type
-                    + " NULL,UNIQUE KEY `InputIdentity` (`Input`)) ENGINE=InnoDB",
+                    $$"""
+                    CREATE TEMPORARY TABLE `{{table}}` (`Sequence` BIGINT NOT NULL PRIMARY KEY,`Input`
+                    {{type}} NULL,UNIQUE KEY `InputIdentity` (`Input`)) ENGINE=InnoDB
+                    """,
                     [],
                     cancellationToken);
 
@@ -340,8 +345,10 @@ public sealed class GraphNativeLongUniqueDictionaryTests
             var preserved = await RowsAsync(
                 connection,
                 transaction,
-                "SELECT `Sequence`,LENGTH(`Input`),RIGHT(`Input`,1) FROM `LongDictionary` "
-                + "WHERE `Sequence` IN (1,2) ORDER BY `Sequence`",
+                """
+                SELECT `Sequence`,LENGTH(`Input`),RIGHT(`Input`,1) FROM `LongDictionary`
+                WHERE `Sequence` IN (1,2) ORDER BY `Sequence`
+                """,
                 [],
                 cancellationToken);
 
@@ -358,8 +365,11 @@ public sealed class GraphNativeLongUniqueDictionaryTests
                 await RowsAsync(
                     connection,
                     transaction,
-                    "SELECT c.`Scope`,c.`Id` FROM `LongDictionary` d STRAIGHT_JOIN `DictionaryChildren` c "
-                    + "FORCE INDEX (`OwnerLookup`) ON c.`Owner`=d.`Input` WHERE d.`Input` IS NOT NULL",
+                    """
+                    SELECT c.`Scope`,c.`Id`
+                    FROM `LongDictionary` d STRAIGHT_JOIN `DictionaryChildren` c FORCE INDEX (`OwnerLookup`)
+                    ON c.`Owner`=d.`Input` WHERE d.`Input` IS NOT NULL
+                    """,
                     [],
                     cancellationToken));
 
@@ -387,12 +397,23 @@ public sealed class GraphNativeLongUniqueDictionaryTests
             var work = new List<object>();
             foreach (var size in new[] { (Children: 4, LastInput: 4L), (Children: 10, LastInput: 8L) })
             {
-                var sql = "SELECT c.`Scope`,c.`Id` FROM `CaseDictionary` d STRAIGHT_JOIN `DictionaryChildren` c "
-                    + "FORCE INDEX (`OwnerLookup`) ON c.`Owner`=d.`Input` WHERE d.`Input` IS NOT NULL "
-                    + "AND d.`Sequence`<=@last AND c.`Id`<=@children ORDER BY c.`Scope`,c.`Id`";
+                var sql = """
+                    SELECT c.`Scope`,c.`Id`
+                    FROM `CaseDictionary` d STRAIGHT_JOIN `DictionaryChildren` c FORCE INDEX (`OwnerLookup`) ON
+                    c.`Owner`=d.`Input`
+                    WHERE d.`Input` IS NOT NULL AND d.`Sequence`<=@last AND c.`Id`<=@children
+                    ORDER BY c.`Scope`,c.`Id`
+                    """;
 
                 var parameters = new[] { Parameter("last", size.LastInput), Parameter("children", size.Children) };
-                var plan = await RowsAsync(connection, transaction, "EXPLAIN " + sql, parameters, cancellationToken);
+                var plan = await RowsAsync(connection,
+                    transaction,
+                    $$"""
+                    EXPLAIN {{sql}}
+                    """,
+                    parameters,
+                    cancellationToken);
+
                 _output.WriteLine(
                     JsonSerializer.Serialize(
                         new
@@ -447,39 +468,46 @@ public sealed class GraphNativeLongUniqueDictionaryTests
             await ExecuteAsync(
                 connection,
                 transaction,
-                "CREATE TEMPORARY TABLE `DictionaryAssociations` "
-                + "(`Parent` BIGINT NOT NULL,`Orientation` BIGINT NOT NULL,`Occurrence` BIGINT NOT NULL,"
-                + "`Sequence` BIGINT NOT NULL,PRIMARY KEY (`Parent`,`Orientation`,`Occurrence`)) ENGINE=InnoDB",
+                """
+                CREATE TEMPORARY TABLE `DictionaryAssociations` (`Parent` BIGINT NOT NULL,`Orientation`
+                BIGINT NOT NULL,`Occurrence` BIGINT NOT NULL,`Sequence` BIGINT NOT NULL,PRIMARY KEY
+                (`Parent`,`Orientation`,`Occurrence`)) ENGINE=InnoDB
+                """,
                 [],
                 cancellationToken);
 
             await ExecuteAsync(
                 connection,
                 transaction,
-                "INSERT INTO `DictionaryAssociations` "
-                + "(`Parent`,`Orientation`,`Occurrence`,`Sequence`) VALUES (101,1,0,1),(102,2,1,1),(103,1,0,3),"
-                + "(104,1,0,5)",
+                """
+                INSERT INTO `DictionaryAssociations` (`Parent`,`Orientation`,`Occurrence`,`Sequence`)
+                VALUES (101,1,0,1),(102,2,1,1),(103,1,0,3),(104,1,0,5)
+                """,
                 [],
                 cancellationToken);
 
             var associated = await RowsAsync(
                 connection,
                 transaction,
-                "SELECT a.`Parent`,a.`Orientation`,a.`Occurrence`,c.`Scope`,c.`Id` FROM `DictionaryAssociations` a "
-                + "JOIN `CaseDictionary` d ON d.`Sequence`=a.`Sequence` JOIN `DictionaryChildren` c "
-                + "FORCE INDEX (`OwnerLookup`) ON c.`Owner`=d.`Input` "
-                + "ORDER BY a.`Parent`,a.`Orientation`,a.`Occurrence`,c.`Scope`,c.`Id`",
+                """
+                SELECT a.`Parent`,a.`Orientation`,a.`Occurrence`,c.`Scope`,c.`Id`
+                FROM `DictionaryAssociations` a JOIN `CaseDictionary` d ON d.`Sequence`=a.`Sequence`
+                JOIN `DictionaryChildren` c FORCE INDEX (`OwnerLookup`) ON c.`Owner`=d.`Input`
+                ORDER BY a.`Parent`,a.`Orientation`,a.`Occurrence`,c.`Scope`,c.`Id`
+                """,
                 [],
                 cancellationToken);
 
             var directAssociated = await RowsAsync(
                 connection,
                 transaction,
-                "SELECT 101 AS p,1 AS o,0 AS n,c.`Scope`,c.`Id` FROM `DictionaryChildren` c WHERE c.`Owner`=@alpha "
-                + "UNION ALL SELECT 102,2,1,c.`Scope`,c.`Id` FROM `DictionaryChildren` c WHERE c.`Owner`=@alpha "
-                + "UNION ALL SELECT 103,1,0,c.`Scope`,c.`Id` FROM `DictionaryChildren` c WHERE c.`Owner`=@expansion "
-                + "UNION ALL SELECT 104,1,0,c.`Scope`,c.`Id` FROM `DictionaryChildren` c WHERE c.`Owner`=@left "
-                + "ORDER BY 1,2,3,4,5",
+                """
+                SELECT 101 AS p,1 AS o,0 AS n,c.`Scope`,c.`Id` FROM `DictionaryChildren` c
+                WHERE c.`Owner`=@alpha UNION ALL SELECT 102,2,1,c.`Scope`,c.`Id` FROM `DictionaryChildren` c
+                WHERE c.`Owner`=@alpha UNION ALL SELECT 103,1,0,c.`Scope`,c.`Id` FROM `DictionaryChildren` c
+                WHERE c.`Owner`=@expansion UNION ALL SELECT 104,1,0,c.`Scope`,c.`Id`
+                FROM `DictionaryChildren` c WHERE c.`Owner`=@left ORDER BY 1,2,3,4,5
+                """,
                 [
                     Parameter("alpha", "Alpha"), Parameter("expansion", "\u00df"),
                     Parameter("left", "left"),
@@ -528,7 +556,7 @@ public sealed class GraphNativeLongUniqueDictionaryTests
                     await CountAsync(
                         connection,
                         null,
-                        "SELECT COUNT(*) FROM `" + table + "`",
+                        $$"""SELECT COUNT(*) FROM `{{table}}`""",
                         cancellationToken));
             }
 
@@ -560,7 +588,7 @@ public sealed class GraphNativeLongUniqueDictionaryTests
                 var failure = await Record.ExceptionAsync(async () => await ExecuteAsync(
                     connection,
                     transaction,
-                    "DROP TEMPORARY TABLE IF EXISTS `" + table + "`",
+                    $$"""DROP TEMPORARY TABLE IF EXISTS `{{table}}`""",
                     [],
                     cleanup.Token));
 
@@ -587,19 +615,21 @@ public sealed class GraphNativeLongUniqueDictionaryTests
     private async Task AssertMySqlCandidateRejectionAsync(
         NativeContext context,
         MySqlConnection connection,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await using var host = await context.Database.BeginTransactionAsync(token);
+        await using var host = await context.Database.BeginTransactionAsync(cancellationToken);
         var transaction = Assert.IsType<MySqlTransaction>(host.GetDbTransaction());
         await ExecuteAsync(
             connection,
             transaction,
-            "CREATE TEMPORARY TABLE `MySqlDictionaryReference` "
-            + "(`Id` BIGINT NOT NULL PRIMARY KEY,`Owner` VARCHAR(96) CHARACTER SET utf8mb4 "
-            + "COLLATE utf8mb4_unicode_ci NULL,KEY `OwnerLookup` (`Owner`)) ENGINE=InnoDB",
+            """
+            CREATE TEMPORARY TABLE `MySqlDictionaryReference` (`Id` BIGINT NOT NULL PRIMARY KEY,`Owner`
+            VARCHAR(96) CHARACTER
+            SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL,KEY `OwnerLookup` (`Owner`)) ENGINE=InnoDB
+            """,
             [],
-            token);
+            cancellationToken);
 
         try
         {
@@ -610,10 +640,9 @@ public sealed class GraphNativeLongUniqueDictionaryTests
                 await ExecuteAsync(
                     connection,
                     transaction,
-                    "INSERT INTO `MySqlDictionaryReference` "
-                    + "(`Id`,`Owner`) VALUES (@id,@owner)",
+                    """INSERT INTO `MySqlDictionaryReference` (`Id`,`Owner`) VALUES (@id,@owner)""",
                     [Parameter("id", index + 1L), Parameter("owner", owners[index])],
-                    token);
+                    cancellationToken);
             }
 
             // WHY: This research form needs unprefixed, lossless LONGTEXT uniqueness. MySQL's
@@ -621,28 +650,34 @@ public sealed class GraphNativeLongUniqueDictionaryTests
             var rejected = await Record.ExceptionAsync(() => ExecuteAsync(
                 connection,
                 transaction,
-                "CREATE TEMPORARY TABLE `MySqlLongDictionaryCandidate` (`Input` LONGTEXT NULL,"
-                + "UNIQUE KEY `InputIdentity` (`Input`)) ENGINE=InnoDB",
+                """
+                CREATE TEMPORARY TABLE `MySqlLongDictionaryCandidate` (`Input` LONGTEXT NULL,UNIQUE KEY
+                `InputIdentity` (`Input`)) ENGINE=InnoDB
+                """,
                 [],
-                token));
+                cancellationToken));
 
             var caseRows = await RowsAsync(
                 connection,
                 transaction,
-                "SELECT `Id` FROM `MySqlDictionaryReference` "
-                + "FORCE INDEX (`OwnerLookup`) WHERE `Owner`=@value ORDER BY `Id`",
+                """
+                SELECT `Id` FROM `MySqlDictionaryReference` FORCE INDEX (`OwnerLookup`) WHERE `Owner`=@value
+                ORDER BY `Id`
+                """,
                 [Parameter("value", "ALPHA")],
-                token);
+                cancellationToken);
 
             var expansionRows = await RowsAsync(
                 connection,
                 transaction,
-                "SELECT `Id` FROM `MySqlDictionaryReference` FORCE INDEX (`OwnerLookup`) "
-                + "WHERE `Owner`=@value ORDER BY `Id`",
+                """
+                SELECT `Id` FROM `MySqlDictionaryReference` FORCE INDEX (`OwnerLookup`) WHERE `Owner`=@value
+                ORDER BY `Id`
+                """,
                 [Parameter("value", "\u00df")],
-                token);
+                cancellationToken);
 
-            var active = await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, token);
+            var active = await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken);
             Assert.Equal(
                 1170,
                 Assert.IsType<MySqlException>(rejected)
@@ -693,14 +728,14 @@ public sealed class GraphNativeLongUniqueDictionaryTests
     private static MySqlParameter Parameter(
         string name,
         object? value
-    ) =>
-        new(
-            "@" + name,
-            value is byte[]
-                ? MySqlDbType.Blob
-                : value is string || value is null
-                    ? MySqlDbType.LongText
-                    : MySqlDbType.Int64) { Value = value ?? DBNull.Value };
+    ) => new(
+        $$"""@{{name}}""",
+        true switch
+        {
+            _ when value is byte[] => MySqlDbType.Blob,
+            _ when value is string || value is null => MySqlDbType.LongText,
+            _ => MySqlDbType.Int64,
+        }) { Value = value ?? DBNull.Value };
 
     private static async Task<Admission> AdmitAsync(
         MySqlConnection connection,
@@ -715,15 +750,15 @@ public sealed class GraphNativeLongUniqueDictionaryTests
                 new[] { Parameter("s" + index, input.Sequence), Parameter("v" + index, input.Value) })
             .ToArray();
 
-        var sql = "INSERT IGNORE INTO `"
-            + table
-            + "` (`Sequence`,`Input`) VALUES "
-            + string.Join(
-                ',',
-                Enumerable
-                    .Range(0, inputs.Count)
-                    .Select(index => "(@s" + index + ",@v" + index + ")"))
-            + " RETURNING `Sequence`";
+        var sql = $$"""
+            INSERT IGNORE INTO `{{table}}` (`Sequence`,`Input`) VALUES {{
+                string.Join(
+                    ',',
+                    Enumerable
+                        .Range(0, inputs.Count)
+                        .Select(index => $$"""(@s{{index}},@v{{index}})"""))
+            }} RETURNING `Sequence`
+            """;
 
         var sequences = new List<long>();
         int affected;
@@ -748,7 +783,7 @@ public sealed class GraphNativeLongUniqueDictionaryTests
         var count = await CountAsync(
             connection,
             transaction,
-            "SELECT COUNT(*) FROM `" + table + "`",
+            $$"""SELECT COUNT(*) FROM `{{table}}`""",
             cancellationToken);
 
         Assert.Equal(sequences.Count, count);
@@ -782,7 +817,7 @@ public sealed class GraphNativeLongUniqueDictionaryTests
         var create = await RowsAsync(
             connection,
             transaction,
-            "SHOW CREATE TABLE `" + table + "`",
+            $$"""SHOW CREATE TABLE `{{table}}`""",
             [],
             cancellationToken);
 
@@ -795,7 +830,7 @@ public sealed class GraphNativeLongUniqueDictionaryTests
         var columns = await RowsAsync(
             connection,
             transaction,
-            "SHOW FULL COLUMNS FROM `" + table + "`",
+            $$"""SHOW FULL COLUMNS FROM `{{table}}`""",
             [],
             cancellationToken);
 
@@ -804,7 +839,7 @@ public sealed class GraphNativeLongUniqueDictionaryTests
         var indexes = await RowsAsync(
             connection,
             transaction,
-            "SHOW INDEX FROM `" + table + "`",
+            $$"""SHOW INDEX FROM `{{table}}`""",
             [],
             cancellationToken);
 
@@ -833,11 +868,10 @@ public sealed class GraphNativeLongUniqueDictionaryTests
         long child = 1
     )
     {
-        var sql = "SELECT c.`"
-            + column
-            + "` <=> @first,c.`"
-            + column
-            + "` <=> @second FROM `DictionaryChildren` c WHERE c.`Scope`=7 AND c.`Id`=@child";
+        var sql = $$"""
+            SELECT c.`{{column}}` <=> @first,c.`{{column}}` <=> @second FROM `DictionaryChildren` c
+            WHERE c.`Scope`=7 AND c.`Id`=@child
+            """;
 
         var values = Assert.Single(
             await RowsAsync(
@@ -881,13 +915,16 @@ public sealed class GraphNativeLongUniqueDictionaryTests
             .Append(Parameter("children", children))
             .ToArray();
 
-        var sql = "SELECT c.`Scope`,c.`Id` FROM `DictionaryChildren` c WHERE c.`Id`<=@children AND ("
-            + string.Join(
-                " OR ",
-                Enumerable
-                    .Range(0, lastInput)
-                    .Select(index => "c.`Owner`=@v" + index))
-            + ") ORDER BY c.`Scope`,c.`Id`";
+        var sql = $$"""
+            SELECT c.`Scope`,c.`Id` FROM `DictionaryChildren` c WHERE c.`Id`<=@children AND ({{
+                string.Join(
+                    " OR ",
+                    Enumerable
+                        .Range(0, lastInput)
+                        .Select(index => $$"""c.`Owner`=@v{{index}}"""))
+            }})
+            ORDER BY c.`Scope`,c.`Id`
+            """;
 
         return RowsAsync(connection, transaction, sql, parameters, cancellationToken);
     }

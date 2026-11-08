@@ -96,7 +96,7 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
     internal static async ValueTask<GraphQueryPageBasis<TResult>?> TryOpenAsync(
         GraphQueryRelation<TResult> relation,
         GraphQueryReadContext context,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var platform = context.PageBasisPlatform;
@@ -135,8 +135,7 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
             .TagWith(GraphRelationalInputProjection.Tag);
 
         if (copyDirect
-            && context.Execution.RemainingRetainedRecords is { } remaining
-            && remaining is >= 0 and < int.MaxValue)
+            && context.Execution.RemainingRetainedRecords is { } remaining and >= 0 and < int.MaxValue)
         {
             query = query.Take((int)remaining + 1);
         }
@@ -163,7 +162,7 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
                 unqualified = rejected;
             }
 
-            platform.Validate(token);
+            platform.Validate(cancellationToken);
 
             if (layout is not null
                 && GraphResultBasisQualification.Inspect(
@@ -173,13 +172,13 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
                     copyDirect)
                 && (copyDirect
                     || (platform.CanRepeatHostRows is { } qualify
-                        && await qualify(relation.Raw, token)
+                        && await qualify(relation.Raw, cancellationToken)
                             .ConfigureAwait(false))))
             {
                 basis = new GraphQueryPageBasis<TResult>(platform, layout, relation.RawOrder, copyDirect);
 
                 if (await basis
-                    .PopulateAsync(prepared!, token)
+                    .PopulateAsync(prepared!, cancellationToken)
                     .ConfigureAwait(false))
                 {
                     result = basis;
@@ -229,21 +228,22 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
 
     private ValueTask<bool> PopulateAsync(
         DbCommand prepared,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        _platform.Validate(token);
+        _platform.Validate(cancellationToken);
 
         return GraphResultBasisCommand.RunAsync(
             _platform.Command(string.Empty),
-            (command, operationToken) => PopulateCommandAsync(command, prepared, operationToken),
-            token);
+            (command, operationCancellationToken) =>
+                PopulateCommandAsync(command, prepared, operationCancellationToken),
+            cancellationToken);
     }
 
     private async ValueTask<bool> PopulateCommandAsync(
         DbCommand command,
         DbCommand prepared,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         if (prepared.CommandType is not CommandType.Text
@@ -272,24 +272,22 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
         }
 
         var alias = _platform.Sql.DelimitIdentifier("basisSource");
-        var fields = _layout.PhysicalAliases.Select((name, index) => alias
-            + "."
-            + _platform.Sql.DelimitIdentifier(name)
-            + " AS "
-            + Column(index));
+        var fields = _layout.PhysicalAliases.Select((name, index) => $$"""
+            {{alias}}.{{_platform.Sql.DelimitIdentifier(name)}} AS {{Column(index)}}
+            """);
 
-        var empty = "SELECT "
-            + string.Join(", ", fields)
-            + " FROM (\n"
-            + prepared.CommandText
-            + "\n) AS "
-            + alias
-            + " WHERE 1 = 0";
+        var empty = $$"""
+            SELECT {{string.Join(", ", fields)}}
+            FROM (
+            {{prepared.CommandText}}
+            ) AS {{alias}}
+            WHERE 1 = 0
+            """;
 
         command.CommandTimeout = prepared.CommandTimeout;
         command.CommandText = empty;
         var sourceSchema = await GraphResultBasisCommand
-            .EmptySchemaAsync(command, token)
+            .EmptySchemaAsync(command, cancellationToken)
             .ConfigureAwait(false);
 
         if (!_copyDirect
@@ -298,7 +296,7 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
             return false;
         }
 
-        _platform.Validate(token);
+        _platform.Validate(cancellationToken);
         var indexFields = _platform.RequestIndex
             ? GraphResultBasisOrderIndex.Qualify(_layout, _order, sourceSchema, _platform.CanIndex, Column)
             : [];
@@ -308,26 +306,24 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
             : _platform.Create(_address, empty);
 
         _uncertain = true;
-        await CompleteAsync(command, token)
+        await CompleteAsync(command, cancellationToken)
             .ConfigureAwait(false);
 
         _created = true;
         _uncertain = false;
-        _platform.Validate(token);
+        _platform.Validate(cancellationToken);
         var copiedSchema = await GraphResultBasisCommand
             .RunAsync(
                 _platform.Command(
-                    "SELECT "
-                    + string.Join(
-                        ", ",
-                        Enumerable
-                            .Range(0, _layout.StoreTypes.Length)
-                            .Select(Column))
-                    + " FROM "
-                    + _address
-                    + " WHERE 1 = 0"),
-                (inspect, operationToken) => GraphResultBasisCommand.EmptySchemaAsync(inspect, operationToken),
-                token)
+                    $$"""
+                    SELECT
+                    {{string.Join(", ", Enumerable.Range(0, _layout.StoreTypes.Length).Select(Column))}}
+                    FROM {{_address}}
+                    WHERE 1 = 0
+                    """),
+                (inspect, operationCancellationToken) =>
+                    GraphResultBasisCommand.EmptySchemaAsync(inspect, operationCancellationToken),
+                cancellationToken)
             .ConfigureAwait(false);
 
         // WHY: CTAS can change physical scalar facets. Decline before copying any source value.
@@ -344,21 +340,21 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
                 _ = await GraphResultBasisCommand
                     .RunAsync(
                         _platform.Command(createIndex(_address, indexFields)),
-                        async (index, operationToken) =>
+                        async (index, operationCancellationToken) =>
                         {
-                            await CompleteAsync(index, operationToken)
+                            await CompleteAsync(index, operationCancellationToken)
                                 .ConfigureAwait(false);
 
                             return true;
                         },
-                        token)
+                        cancellationToken)
                     .ConfigureAwait(false);
             }
 
             HasOrderIndex = _platform.CreateIndexed is not null || _platform.CreateOrderIndex is not null;
         }
 
-        _platform.Validate(token);
+        _platform.Validate(cancellationToken);
 
         long? copiedRows = null;
 
@@ -366,34 +362,29 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
         {
             // WHY: The original finalized projections are inserted physically once. Repeating them
             // in a derived SELECT could let an optimizer evaluate volatile native functions again.
-            command.CommandText = "INSERT INTO "
-                + _address
-                + " ("
-                + string.Join(
-                    ", ",
-                    Enumerable
-                        .Range(0, _layout.StoreTypes.Length)
-                        .Select(Column))
-                + ")\n"
-                + prepared.CommandText;
+            command.CommandText = $$"""
+                INSERT INTO {{_address}}
+                ({{string.Join(", ", Enumerable.Range(0, _layout.StoreTypes.Length).Select(Column))}})
+                {{prepared.CommandText}}
+                """;
 
-            await CompleteAsync(command, token)
+            await CompleteAsync(command, cancellationToken)
                 .ConfigureAwait(false);
         }
         else
         {
-            copiedRows = await CopySnapshotRowsAsync(command, prepared.CommandText, token)
+            copiedRows = await CopySnapshotRowsAsync(command, prepared.CommandText, cancellationToken)
                 .ConfigureAwait(false);
         }
 
-        _platform.Validate(token);
+        _platform.Validate(cancellationToken);
         var actual = await GraphResultBasisCommand
             .RunAsync(
                 _platform.Command(_platform.Count(_address)),
-                async (count, operationToken) => await count
-                    .ExecuteScalarAsync(operationToken)
+                async (count, operationCancellationToken) => await count
+                    .ExecuteScalarAsync(operationCancellationToken)
                     .ConfigureAwait(false),
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
 
         Count = actual is not null and not DBNull
@@ -416,7 +407,7 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
             _retained = checked(_retained + Count);
         }
 
-        _platform.Validate(token);
+        _platform.Validate(cancellationToken);
 
         return true;
     }
@@ -425,7 +416,7 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
     internal IAsyncEnumerable<GraphQueryPageRow<TResult>> ReadAsync(
         GraphPageRequest request,
         GraphPagePosition? position,
-        CancellationToken token
+        CancellationToken cancellationToken
     ) => GraphResultBasisCommand.StreamAsync(
         () => _platform.Command(string.Empty),
         command => ConfigurePageCommand(command, request, position),
@@ -433,9 +424,9 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
         () =>
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            _platform.Validate(token);
+            _platform.Validate(cancellationToken);
         },
-        token);
+        cancellationToken);
 
     private GraphQueryPageRow<TResult> ReadRow(
         DbDataReader reader
@@ -479,10 +470,10 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
                 if (value is null)
                 {
                     comparison = greater == term.AscendingNullsFirst
-                        ? column + " IS NOT NULL"
+                        ? $$"""{{column}} IS NOT NULL"""
                         : "1 = 0";
 
-                    equal = column + " IS NULL";
+                    equal = $$"""{{column}} IS NULL""";
                 }
                 else
                 {
@@ -495,29 +486,26 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
                             model,
                             true).Create(command));
 
-                    comparison = column
-                        + (greater
-                            ? " > @"
-                            : " < @")
-                        + name;
+                    comparison = $$"""
+                        {{column}}{{(greater ? " > @" : " < @")}}{{name}}
+                        """;
 
                     if (greater != term.AscendingNullsFirst)
                     {
-                        comparison = "(" + column + " IS NULL OR " + comparison + ")";
+                        comparison = $$"""({{column}} IS NULL OR {{comparison}})""";
                     }
 
-                    equal = column + " = @" + name;
+                    equal = $$"""{{column}} = @{{name}}""";
                 }
 
-                conditions.Add("(" + prefix + " AND " + comparison + ")");
-                prefix += " AND " + equal;
+                conditions.Add($$"""({{prefix}} AND {{comparison}})""");
+                prefix += $$""" AND {{equal}}""";
             }
         }
 
-        var order = _order.Select((term, index) => Column(_layout.Ordinals[index + 1])
-            + (term.Descending != backward
-                ? " DESC"
-                : " ASC"));
+        var order = _order.Select((term, index) => $$"""
+            {{Column(_layout.Ordinals[index + 1])}}{{(term.Descending != backward ? " DESC" : " ASC")}}
+            """);
 
         var mapping = _platform
             .Context
@@ -533,32 +521,33 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
             : 0;
 
         command.Parameters.Add(new GraphRelationalWorkspaceParameter("skip", mapping, skip, false).Create(command));
-        command.CommandText = "SELECT "
-            + string.Join(", ", _layout.Ordinals.Select(Column))
-            + " FROM "
-            + _address
-            + (conditions.Count == 0
-                ? ""
-                : " WHERE " + string.Join(" OR ", conditions))
-            + " ORDER BY "
-            + string.Join(", ", order)
-            + " LIMIT @take OFFSET @skip";
+        command.CommandText = $$"""
+            SELECT {{string.Join(", ", _layout.Ordinals.Select(Column))}}
+            FROM {{_address}}{{
+                (conditions.Count == 0
+                    ? ""
+                    : $$""" WHERE {{string.Join(" OR ", conditions)}}""")
+            }}
+            ORDER BY {{string.Join(", ", order)}}
+            LIMIT @take
+            OFFSET @skip
+            """;
     }
 
     private static async ValueTask CompleteAsync(
         DbCommand command,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         _ = await GraphResultBasisCommand
             .ReadAsync(
                 command,
-                async (reader, operationToken) =>
+                async (reader, operationCancellationToken) =>
                 {
                     do
                     {
                         if (await reader
-                            .ReadAsync(operationToken)
+                            .ReadAsync(operationCancellationToken)
                             .ConfigureAwait(false))
                         {
                             throw new GraphQueryException(
@@ -566,12 +555,12 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
                                 "Native result-basis creation or copying returned an unexpected row.");
                         }
                     } while (await reader
-                        .NextResultAsync(operationToken)
+                        .NextResultAsync(operationCancellationToken)
                         .ConfigureAwait(false));
 
                     return true;
                 },
-                token)
+                cancellationToken)
             .ConfigureAwait(false);
     }
 }

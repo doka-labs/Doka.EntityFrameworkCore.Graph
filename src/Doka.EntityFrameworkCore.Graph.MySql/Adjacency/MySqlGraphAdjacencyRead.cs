@@ -35,6 +35,8 @@ internal sealed class MySqlGraphAdjacencyRead
             ? [(byte)1]
             : MySqlGraphProjection.Split(scopeKey, graphKey);
 
+        // WHY: Bind each indexed adjacency table to the required model entity before constructing the native reader.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _layout.Tables.Count; index++)
         {
             var role = _layout.Tables[index];
@@ -272,11 +274,7 @@ internal sealed class MySqlGraphAdjacencyRead
                         == primary
                             .Properties[ordinal]
                             .GetColumnName(store)
-                        && row.Unique
-                        && row.Prefix is null
-                        && row.Type == "BTREE"
-                        && row.Direction == "A"
-                        && row.Ignored == "NO";
+                        && row is { Unique: true, Prefix: null, Type: "BTREE", Direction: "A", Ignored: "NO" };
                 },
                 () =>
                 {
@@ -336,6 +334,8 @@ internal sealed class MySqlGraphAdjacencyRead
 
         Expression present = Expression.Constant(false);
 
+        // WHY: NativeAnchor folds _layout.Endpoints operands into the native expression tree in their current order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _layout.Endpoints.Count; index++)
         {
             var endpoint = _layout.Endpoints[index];
@@ -550,7 +550,7 @@ internal sealed class MySqlGraphAdjacencyRead
                         _scope[index],
                         false));
 
-                predicates.Add(helper.DelimitIdentifier(property.GetColumnName(store)!) + " = @" + name);
+                predicates.Add($$"""{{helper.DelimitIdentifier(property.GetColumnName(store)!)}} = @{{name}}""");
             }
 
             if (includeGeneration)
@@ -563,7 +563,11 @@ internal sealed class MySqlGraphAdjacencyRead
                         _generation,
                         false));
 
-                predicates.Add(helper.DelimitIdentifier(property.GetColumnName(store)!) + " = @generation");
+                predicates.Add($$"""
+                    {{
+                        helper.DelimitIdentifier(property.GetColumnName(store)!)
+                    }} = @generation
+                    """);
             }
 
             var columns = metadata
@@ -571,20 +575,23 @@ internal sealed class MySqlGraphAdjacencyRead
                 .Select(property =>
                     helper.DelimitIdentifier(property.GetColumnName(store)!));
 
-            var sql = "SELECT "
-                + string.Join(", ", columns)
-                + " FROM "
-                + helper.DelimitIdentifier(store.Name, store.Schema)
-                + MySqlGraphWriterSourceQuery.IndexHintSql(
-                    originalIndex is null
-                        ? null
-                        : helper.DelimitIdentifier(originalIndex),
-                    forceIndex: true)
-                + " WHERE "
-                + string.Join(" AND ", predicates)
-                + (frame is null
-                    ? string.Empty
-                    : " LOCK IN SHARE MODE");
+            var columnSql = string.Join(", ", columns);
+            var identifierSql = helper.DelimitIdentifier(store.Name, store.Schema);
+            var indexHintSql = MySqlGraphWriterSourceQuery.IndexHintSql(
+                originalIndex is null
+                    ? null
+                    : helper.DelimitIdentifier(originalIndex),
+                forceIndex: true);
+
+            var predicateSql = string.Join(" AND ", predicates);
+            var conditionSql = frame is null
+                ? string.Empty
+                : " LOCK IN SHARE MODE";
+
+            var sql = $$"""
+                SELECT {{columnSql}} FROM {{identifierSql}}{{indexHintSql}} WHERE
+                 {{predicateSql}}{{conditionSql}}
+                """;
 
             root = MySqlGraphSourceQuery.SqlRoot(
                 _session.Context,
@@ -608,16 +615,14 @@ internal sealed class MySqlGraphAdjacencyRead
         IEntityType metadata,
         Expression row,
         string name
-    ) =>
-        MySqlGraphProjection.Property(
-            row,
-            metadata.FindProperty(name)
-            ?? throw Invalid("A selected adjacency decoder column is absent from its actual model."));
+    ) => MySqlGraphProjection.Property(
+        row,
+        metadata.FindProperty(name)
+        ?? throw Invalid("A selected adjacency decoder column is absent from its actual model."));
 
     private static GraphQueryException Invalid(
         string message
-    ) =>
-        new(GraphQueryFailureReason.QualificationUndetermined, message);
+    ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
 
     private sealed record ActiveGeneration(
         ulong? Generation,

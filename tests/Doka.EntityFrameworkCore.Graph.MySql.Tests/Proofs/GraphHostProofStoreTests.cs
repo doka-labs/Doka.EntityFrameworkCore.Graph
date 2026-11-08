@@ -348,13 +348,23 @@ public sealed class GraphHostProofStoreTests
         var protectedProofs = read.Observations.Count;
         var sameOperand = ReferenceEquals(protection.GraphKey, read.GraphOperand);
         var edgeSource = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+        // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var wrongSource = Record.Exception(() => read.ValidateCurrent(scope, edgeSource));
         using var otherGuard = new MySqlGraphNativeProofGuard(scope);
-        var wrongGuard = Record.Exception(() => protection.ValidateSourceGuard(scope, otherGuard));
+        // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
+        var wrongGuard = Record.Exception(() => protection.ValidateSourceGuard(
+            // ReSharper disable once AccessToDisposedClosure
+            scope,
+            // ReSharper disable once AccessToDisposedClosure
+            otherGuard));
         otherGuard.Dispose();
         var heldPage = Record.Exception(guard.SealSourceBefore);
         page.Dispose();
         guard.SealSourceBefore();
+        // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var currentRead = Record.Exception(() => read.ValidateCurrent(scope, source));
         var lateBefore = await Record.ExceptionAsync(async () =>
         {
@@ -366,6 +376,8 @@ public sealed class GraphHostProofStoreTests
         guard.Complete(scope);
         protection.Dispose();
         guard.Dispose();
+        // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var expired = Record.Exception(() => read.ValidateCurrent(scope, source));
         await scope.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
@@ -406,8 +418,7 @@ public sealed class GraphHostProofStoreTests
         await using var context = database.CreateContext(tenant: 7);
         await context.Database.ExecuteSqlRawAsync("INSERT INTO `NativeGraphs` (`Id`) VALUES (8)", cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `HostSaveOwners` (`Id`,`Revision`,`Incarnation`) "
-            + "VALUES (8,'other-owner',2001)",
+            """INSERT INTO `HostSaveOwners` (`Id`,`Revision`,`Incarnation`) VALUES (8,'other-owner',2001)""",
             cancellationToken);
 
         var access = context.Graph<GraphHostSaveTestModel.Graph>();

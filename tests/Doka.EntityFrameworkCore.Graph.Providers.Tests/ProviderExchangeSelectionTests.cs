@@ -19,8 +19,15 @@ public sealed class ProviderExchangeSelectionTests
         {
             var data = new TheoryData<string, int>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
+                var target = targets[index];
+
                 for (var variant = 0; variant < 3; variant++)
                 {
                     data.Add(target.Alias, variant);
@@ -40,18 +47,23 @@ public sealed class ProviderExchangeSelectionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token);
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = ProviderSeed.Writer(host);
         var typed = writer.WithData(ProviderGraph.EdgeData);
-        var previous = await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2), new ProviderEdgeData("old"), token);
-        var parallel = await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2), new ProviderEdgeData("parallel"), token);
+        var previous =
+            await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2), new ProviderEdgeData("old"), cancellationToken);
+
+        var parallel = await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2),
+            new ProviderEdgeData("parallel"),
+            cancellationToken);
+
         const long named = 301;
         var operation = writer
             .Edge(previous)
@@ -59,27 +71,32 @@ public sealed class ProviderExchangeSelectionTests
 
         if (variant == 2)
         {
-            await typed.AddNamedEdgeAsync(named, new EdgeInput<long>(2, 3), new ProviderEdgeData("new"), token);
+            await typed.AddNamedEdgeAsync(named,
+                new EdgeInput<long>(2, 3),
+                new ProviderEdgeData("new"),
+                cancellationToken);
         }
 
         // Act
         var receipt = variant == 1
-            ? await operation.ReplaceWithNewAsync(new EdgeInput<long>(2, 3), new ProviderEdgeData("new"), token)
+            ? await operation.ReplaceWithNewAsync(new EdgeInput<long>(2, 3),
+                new ProviderEdgeData("new"),
+                cancellationToken)
             : await operation.ReplaceWithNamedAsync(
                 named,
                 new EdgeInput<long>(2, 3),
                 new ProviderEdgeData("new"),
-                token);
+                cancellationToken);
 
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var report = await ProviderSeed
             .Scope(host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, receipt.Outcome);
@@ -97,16 +114,12 @@ public sealed class ProviderExchangeSelectionTests
         Assert.Contains(
             stored,
             row => row.Id == parallel.Key
-                && row.Source == 1
-                && row.Target == 2
-                && row.Label == "parallel");
+                && row is { Source: 1, Target: 2, Label: "parallel" });
 
         Assert.Contains(
             stored,
             row => row.Id == receipt.Current.Key
-                && row.Source == 2
-                && row.Target == 3
-                && row.Label == "new");
+                && row is { Source: 2, Target: 3, Label: "new" });
 
         Assert.DoesNotContain(stored, row => row.Id == previous.Key);
         Assert.True(report.IsValid);
@@ -127,41 +140,50 @@ public sealed class ProviderExchangeSelectionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token);
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = ProviderSeed.Writer(host);
         var typed = writer.WithData(ProviderGraph.EdgeData);
-        var previous = await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2), new ProviderEdgeData("old"), token);
-        await typed.AddNamedEdgeAsync(301L, new EdgeInput<long>(2, 3), new ProviderEdgeData("existing"), token);
+        var previous =
+            await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2), new ProviderEdgeData("old"), cancellationToken);
+
+        await typed.AddNamedEdgeAsync(301L,
+            new EdgeInput<long>(2, 3),
+            new ProviderEdgeData("existing"),
+            cancellationToken);
+
         var before = await writer
             .Edge(previous)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => writer
             .Edge(previous)
             .WithData(ProviderGraph.EdgeData)
-            .ReplaceWithNamedAsync(301L, new EdgeInput<long>(2, 3), new ProviderEdgeData("conflicting"), token));
+            .ReplaceWithNamedAsync(301L,
+                new EdgeInput<long>(2, 3),
+                new ProviderEdgeData("conflicting"),
+                cancellationToken));
 
         var after = await writer
             .Edge(previous)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var report = await ProviderSeed
             .Scope(host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -174,11 +196,9 @@ public sealed class ProviderExchangeSelectionTests
         Assert.Contains(
             stored,
             row => row.Id == previous.Key
-                && row.Source == 1
-                && row.Target == 2
-                && row.Label == "old");
+                && row is { Source: 1, Target: 2, Label: "old" });
 
-        Assert.Contains(stored, row => row.Id == 301 && row.Source == 2 && row.Target == 3 && row.Label == "existing");
+        Assert.Contains(stored, row => row is { Id: 301, Source: 2, Target: 3, Label: "existing" });
         Assert.True(report.IsValid);
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
@@ -193,46 +213,52 @@ public sealed class ProviderExchangeSelectionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token);
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = ProviderSeed.Writer(host);
         var typed = writer.WithData(ProviderGraph.EdgeData);
-        var removed = await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2), new ProviderEdgeData("remove"), token);
-        var retained = await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2), new ProviderEdgeData("retain"), token);
+        var removed = await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2),
+            new ProviderEdgeData("remove"),
+            cancellationToken);
+
+        var retained = await typed.CreateEdgeAsync(new EdgeInput<long>(1, 2),
+            new ProviderEdgeData("retain"),
+            cancellationToken);
+
         var outsideReference = await typed.CreateEdgeAsync(
             new EdgeInput<long>(3, 4),
             new ProviderEdgeData("remove"),
-            token);
+            cancellationToken);
 
         var selection = writer
             .EdgesWhere(edge => edge.Source == 1)
             .WhereData<ProviderEdge>(edge => edge.Label == "remove");
 
         // Act
-        var receipt = await selection.RemoveAsync(token);
-        var repeated = await selection.RemoveAsync(token);
+        var receipt = await selection.RemoveAsync(cancellationToken);
+        var repeated = await selection.RemoveAsync(cancellationToken);
         var stored = await host
             .Edges
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var report = await ProviderSeed
             .Scope(host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Equal(new GraphRemoveBatchReceipt(1), receipt);
         Assert.Equal(new GraphRemoveBatchReceipt(0), repeated);
         Assert.Equal(2, stored.Count);
         Assert.Contains(stored, row => row.Id == retained.Key && row.Label == "retain");
-        Assert.Contains(stored, row => row.Id == outsideReference.Key && row.Source == 3 && row.Label == "remove");
+        Assert.Contains(stored, row => row.Id == outsideReference.Key && row is { Source: 3, Label: "remove" });
         Assert.DoesNotContain(stored, row => row.Id == removed.Key);
         Assert.True(report.IsValid);
         Assert.Empty(host.ChangeTracker.Entries());

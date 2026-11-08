@@ -29,7 +29,7 @@ internal sealed class StudyReachabilityIndex
         _strategy = strategy;
         _targets = targetedSources is null
             ? []
-            : new HashSet<long>(targetedSources);
+            : [.. targetedSources];
 
         SelectSupports();
     }
@@ -120,6 +120,8 @@ internal sealed class StudyReachabilityIndex
     {
         var result = new List<long>();
 
+        // WHY: Accumulate answers in the owned result list before its final numeric ordering.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         foreach (var node in _graph.Nodes)
         {
             if (reverse
@@ -189,6 +191,8 @@ internal sealed class StudyReachabilityIndex
 
         if (_strategy is StudyReachabilityStrategy.TargetedClosure)
         {
+            // WHY: Keep support creation adjacent to each missing target in this existing set traversal.
+            // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
             foreach (var source in _targets)
             {
                 if (!_supports.ContainsKey(source)
@@ -227,6 +231,8 @@ internal sealed class StudyReachabilityIndex
 
         if (_strategy is StudyReachabilityStrategy.TargetedClosure)
         {
+            // WHY: Test membership and create each target support directly during this set traversal.
+            // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
             foreach (var source in _targets)
             {
                 if (_graph.Nodes.Contains(source))
@@ -278,6 +284,8 @@ internal sealed class StudyReachabilityIndex
                 {
                     var representative = node;
 
+                    // WHY: Stop at the first existing support in this component before adding another owner.
+                    // ReSharper disable once ForeachCanBePartlyConvertedToQueryUsingAnotherGetEnumerator
                     foreach (var existing in _supports.Keys)
                     {
                         if (component.Contains(existing))

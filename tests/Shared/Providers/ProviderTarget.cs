@@ -87,11 +87,12 @@ internal sealed record ProviderTarget(
     internal bool IsPostgres => Alias.StartsWith("postgres", StringComparison.Ordinal);
     internal bool IsSqlServer => Alias.StartsWith("sqlserver", StringComparison.Ordinal);
 
-    internal IsolationLevel ReadIsolation => IsSqlServer
-        ? IsolationLevel.Snapshot
-        : IsSqlite
-            ? IsolationLevel.Serializable
-            : IsolationLevel.RepeatableRead;
+    internal IsolationLevel ReadIsolation => true switch
+    {
+        _ when IsSqlServer => IsolationLevel.Snapshot,
+        _ when IsSqlite => IsolationLevel.Serializable,
+        _ => IsolationLevel.RepeatableRead,
+    };
 
     // WHY: Native write qualification needs predicate/range protection as well as a consistent read snapshot.
     internal static IsolationLevel MutationIsolation => IsolationLevel.Serializable;

@@ -17,6 +17,8 @@ internal static class GraphDurationPreparation
         var prepared = new GraphPreparedDurationSection[sections.Length];
         var count = 0;
 
+        // WHY: Validate each raw section before omitting empty domains and appending executable sections.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < sections.Length; index++)
         {
             var raw = sections[index]
@@ -54,6 +56,7 @@ internal static class GraphDurationPreparation
         Array.Sort(prepared, 0, count, SectionComparer.Instance);
         var canonicalCount = 0;
 
+        // WHY: Only the populated prefix is input; canonicalization rewrites slots already read.
         for (var index = 0; index < count; index++)
         {
             Append(prepared, ref canonicalCount, in prepared[index]);

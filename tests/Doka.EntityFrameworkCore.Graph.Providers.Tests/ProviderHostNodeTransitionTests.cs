@@ -23,10 +23,16 @@ public sealed class ProviderHostNodeTransitionTests
         {
             var cases = new TheoryData<string, string>();
 
-            foreach (var target in ProviderTarget.Selected())
+            var targets = ProviderTarget.Selected();
+
+            // WHY: Keep the selected IReadOnlyList indexed while expanding its targets into theory cases in selection
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
             {
-                if (!target.IsSqlite
-                    && !target.IsPostgres)
+                var target = targets[index];
+
+                if (target is { IsSqlite: false, IsPostgres: false })
                 {
                     continue;
                 }
@@ -49,20 +55,20 @@ public sealed class ProviderHostNodeTransitionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var state = await ArrangeAsync(target, 3, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var state = await ArrangeAsync(target, 3, cancellationToken);
         await using var transaction = await state.Host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         await Scope(state.Host)
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var node = await state
             .Host
             .Set<Writer>()
-            .SingleAsync(row => row.StorageId == 1, token);
+            .SingleAsync(row => row.StorageId == 1, cancellationToken);
 
         node.CanonicalId = 2001;
 
@@ -71,12 +77,12 @@ public sealed class ProviderHostNodeTransitionTests
             (await state
                 .Host
                 .Set<Edge>()
-                .SingleAsync(row => row.Id == 11, token)).Label = "first-owner";
+                .SingleAsync(row => row.Id == 11, cancellationToken)).Label = "first-owner";
 
             (await state
                 .Host
                 .Set<Edge>()
-                .SingleAsync(row => row.Id == 12, token)).Label = "second-owner";
+                .SingleAsync(row => row.Id == 12, cancellationToken)).Label = "second-owner";
         }
 
         var marker = new InvalidOperationException("Failure after canonical node movement was persisted.");
@@ -84,10 +90,13 @@ public sealed class ProviderHostNodeTransitionTests
 
         // Act
         var failure = await Record.ExceptionAsync(() => state.Host.SaveGraphHostChangesAsync(
-            async cancellation =>
+            async callbackCancellationToken =>
             {
                 callbacks++;
-                var saved = await state.Host.SaveChangesAsync(cancellation);
+
+                // WHY: SaveGraphHostChangesAsync awaits this save callback before the captured Host scope is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                var saved = await state.Host.SaveChangesAsync(callbackCancellationToken);
 
                 if (scenario == "callback-failure")
                 {
@@ -96,14 +105,14 @@ public sealed class ProviderHostNodeTransitionTests
 
                 return saved;
             },
-            token));
+            cancellationToken));
 
         state.Host.ChangeTracker.Clear();
         var oldPresent = await Scope(state.Host)
-            .ContainsNodeAsync(1001L, token);
+            .ContainsNodeAsync(1001L, cancellationToken);
 
         var newPresent = await Scope(state.Host)
-            .ContainsNodeAsync(2001L, token);
+            .ContainsNodeAsync(2001L, cancellationToken);
 
         var source = scenario == "callback-failure"
             ? 1001L
@@ -112,7 +121,7 @@ public sealed class ProviderHostNodeTransitionTests
         var neighbors = await Scope(state.Host)
             .OutgoingNeighborsOf(source)
             .Select(row => row.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var labels = await state
             .Host
@@ -120,11 +129,11 @@ public sealed class ProviderHostNodeTransitionTests
             .AsNoTracking()
             .OrderBy(row => row.Id)
             .Select(row => row.Label)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var report = await Scope(state.Host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, callbacks);
@@ -158,38 +167,38 @@ public sealed class ProviderHostNodeTransitionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var small = await ArrangeAsync(target, 12, token);
-        await using var large = await ArrangeAsync(target, 96, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var small = await ArrangeAsync(target, 12, cancellationToken);
+        await using var large = await ArrangeAsync(target, 96, cancellationToken);
         await using var smallTransaction = await small.Host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         await using var largeTransaction = await large.Host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         (await small
             .Host
             .Set<Writer>()
-            .SingleAsync(row => row.StorageId == 1, token)).CanonicalId = 2001;
+            .SingleAsync(row => row.StorageId == 1, cancellationToken)).CanonicalId = 2001;
 
         (await large
             .Host
             .Set<Writer>()
-            .SingleAsync(row => row.StorageId == 1, token)).CanonicalId = 2001;
+            .SingleAsync(row => row.StorageId == 1, cancellationToken)).CanonicalId = 2001;
 
         var smallBefore = small.Probe.Capture();
         var largeBefore = large.Probe.Capture();
 
         // Act
-        var smallSaved = await small.Host.SaveGraphHostChangesAsync(small.Host.SaveChangesAsync, token);
+        var smallSaved = await small.Host.SaveGraphHostChangesAsync(small.Host.SaveChangesAsync, cancellationToken);
         var smallWork = small
             .Probe
             .Capture()
             .Since(smallBefore);
 
-        var largeSaved = await large.Host.SaveGraphHostChangesAsync(large.Host.SaveChangesAsync, token);
+        var largeSaved = await large.Host.SaveGraphHostChangesAsync(large.Host.SaveChangesAsync, cancellationToken);
         var largeWork = large
             .Probe
             .Capture()
@@ -197,11 +206,11 @@ public sealed class ProviderHostNodeTransitionTests
 
         var smallCount = await Scope(small.Host)
             .OutgoingNeighborsOf(2001L)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var largeCount = await Scope(large.Host)
             .OutgoingNeighborsOf(2001L)
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, smallSaved);
@@ -225,23 +234,23 @@ public sealed class ProviderHostNodeTransitionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var state = await ArrangeAsync(target, 3, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var state = await ArrangeAsync(target, 3, cancellationToken);
         var moved = false;
 
         // Act
         var receipt = await Scope(state.Host)
             .Maintenance()
             .RebuildOnlineAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
                     await using (var host = Context(state.Database))
                     await using (var transaction = await host.Database.BeginTransactionAsync(
                         phase.RequiredIsolation,
-                        cancellation))
+                        callbackCancellationToken))
                     {
-                        await phase.ExecuteAsync(Scope(host), cancellation);
-                        await transaction.CommitAsync(cancellation);
+                        await phase.ExecuteAsync(Scope(host), callbackCancellationToken);
+                        await transaction.CommitAsync(callbackCancellationToken);
                     }
 
                     if (phase.Kind is GraphRebuildPhaseKind.PrepareCapture)
@@ -249,36 +258,36 @@ public sealed class ProviderHostNodeTransitionTests
                         await using var host = Context(state.Database);
                         await using var transaction = await host.Database.BeginTransactionAsync(
                             ProviderTarget.MutationIsolation,
-                            cancellation);
+                            callbackCancellationToken);
 
                         (await host
                             .Set<Writer>()
-                            .SingleAsync(row => row.StorageId == 1, cancellation)).CanonicalId = 2001;
+                            .SingleAsync(row => row.StorageId == 1, callbackCancellationToken)).CanonicalId = 2001;
 
-                        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellation);
-                        await transaction.CommitAsync(cancellation);
+                        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken);
+                        await transaction.CommitAsync(callbackCancellationToken);
                         moved = true;
                     }
                 },
-                token);
+                cancellationToken);
 
         // WHY: Maintenance validation uses the protected maintenance boundary even though
         // it does not alter authoritative data; ordinary query isolation is weaker on PostgreSQL.
         await using var inspection = await state.Host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var report = await Scope(state.Host)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         var oldPresent = await Scope(state.Host)
-            .ContainsNodeAsync(1001L, token);
+            .ContainsNodeAsync(1001L, cancellationToken);
 
         var neighbors = await Scope(state.Host)
             .OutgoingNeighborsOf(2001L)
             .Select(row => row.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.True(moved);
@@ -291,51 +300,55 @@ public sealed class ProviderHostNodeTransitionTests
     private async Task<State> ArrangeAsync(
         string target,
         int degree,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         ProviderNativeCommandProbe? probe = null;
         MoveContext? host = null;
 
         try
         {
-            probe = await ProviderNativeCommandProbe.OpenAsync(database, token);
+            probe = await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken);
             host = database.CreateContext<MoveContext>(
                 options => new MoveContext(options),
                 sharedConnection: probe.Connection);
 
-            await host.Database.EnsureCreatedAsync(token);
+            await host.Database.EnsureCreatedAsync(cancellationToken);
 
             // WHY: This arrangement represents existing Host data behind a separate mutable
             // table-sharing alias. The functional Act always uses coordinated public Host saves.
             for (var index = 1; index <= degree + 1; index++)
             {
                 await host.Database.ExecuteSqlRawAsync(
-                    "INSERT INTO \"MoveNodes\" (\"StorageId\", \"CanonicalId\", \"Enabled\", \"Label\") "
-                    + "VALUES ({0}, {1}, {2}, {3})",
+                    """
+                    INSERT INTO "MoveNodes" ("StorageId", "CanonicalId", "Enabled", "Label")
+                    VALUES ({0}, {1}, {2}, {3})
+                    """,
                     [index, 1000L + index, true, "node"],
-                    token);
+                    cancellationToken);
             }
 
             for (var index = 1; index <= degree; index++)
             {
                 await host.Database.ExecuteSqlRawAsync(
-                    "INSERT INTO \"MoveEdges\" (\"Id\", \"SourceId\", \"TargetId\", \"Label\") "
-                    + "VALUES ({0}, {1}, {2}, {3})",
+                    """
+                    INSERT INTO "MoveEdges" ("Id", "SourceId", "TargetId", "Label")
+                    VALUES ({0}, {1}, {2}, {3})
+                    """,
                     [10L + index, 1L, index + 1L, "edge"],
-                    token);
+                    cancellationToken);
             }
 
             await using (var transaction = await host.Database.BeginTransactionAsync(
                 ProviderTarget.MutationIsolation,
-                token))
+                cancellationToken))
             {
                 await Scope(host)
                     .Maintenance()
-                    .RebuildAsync(token);
+                    .RebuildAsync(cancellationToken);
 
-                await transaction.CommitAsync(token);
+                await transaction.CommitAsync(cancellationToken);
             }
 
             return new State(database, probe, host);
@@ -360,8 +373,7 @@ public sealed class ProviderHostNodeTransitionTests
 
     private static MoveContext Context(
         ProviderDatabase database
-    ) =>
-        database.CreateContext<MoveContext>(options => new MoveContext(options));
+    ) => database.CreateContext<MoveContext>(options => new MoveContext(options));
 
     private static GraphScope<long, long, long> Scope(
         MoveContext host

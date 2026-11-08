@@ -37,10 +37,9 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
         GraphTraversalDirection direction,
         GraphExecutionScope execution,
         CancellationToken cancellationToken
-    ) =>
-        _source is IGraphEdgePrefetchSource<TNodeKey> prefetch
-            ? prefetch.PrefetchEdgesAsync(nodes, direction, execution, cancellationToken)
-            : ValueTask.CompletedTask;
+    ) => _source is IGraphEdgePrefetchSource<TNodeKey> prefetch
+        ? prefetch.PrefetchEdgesAsync(nodes, direction, execution, cancellationToken)
+        : ValueTask.CompletedTask;
 
     public GraphReference<TGraphKey> Graph => _source.Graph;
     public GraphRules Rules => _source.Rules;
@@ -58,8 +57,7 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
         GraphTraversalDirection direction,
         GraphExecutionScope execution,
         CancellationToken cancellationToken
-    ) =>
-        _source.OpenEdgesAsync(node, direction, execution, cancellationToken);
+    ) => _source.OpenEdgesAsync(node, direction, execution, cancellationToken);
 
     public async ValueTask<IGraphCostEdgeCursor<TNodeKey, TEdgeKey, TCost>> OpenCostEdgesAsync(
         TNodeKey node,
@@ -86,6 +84,8 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
     {
         var features = _source.Features(execution, cancellationToken);
 
+        // WHY: Keep ordered index access to validate cost contracts in their stored edge-source order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < _source.EdgeSources.Count; sourceIndex++)
         {
             var edge = _source.EdgeSources[sourceIndex];
@@ -133,9 +133,7 @@ internal sealed class GraphRelationalCostReadSource<TGraphKey, TNodeKey, TEdgeKe
                                 "A stored endpoint resolves to multiple original graph node claims.");
                         }
 
-                        if (facts.EdgeAdmitted
-                            && facts.SourceAdmitted
-                            && facts.TargetAdmitted)
+                        if (facts is { EdgeAdmitted: true, SourceAdmitted: true, TargetAdmitted: true })
                         {
                             var hasCost = TryCost(
                                 row.Values.Length == 0

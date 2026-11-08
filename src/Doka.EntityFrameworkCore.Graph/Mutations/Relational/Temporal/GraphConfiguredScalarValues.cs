@@ -40,16 +40,14 @@ internal static class GraphConfiguredScalarValues
                 _ = GraphDurationArithmetic.ConstantTicks(
                     value is null
                         ? throw new GraphDurationException(GraphDurationFailureReason.MissingDuration)
-                        : (TimeSpan)value!);
+                        : (TimeSpan)value);
 
                 break;
             case GraphRoleKind.MinimumTransfer or GraphRoleKind.MaximumWait:
                 GraphJourneyValueRules.ValidateOptionalNonnegative((TimeSpan?)value, "value");
                 break;
-            case GraphRoleKind.JourneyAvailabilityRule when value is { } selected:
-                GraphJourneyValueRules.ValidateAvailabilityRule(
-                    (GraphEdgeAvailabilityRule)selected,
-                    "value");
+            case GraphRoleKind.JourneyAvailabilityRule when value is not null:
+                GraphJourneyValueRules.ValidateAvailabilityRule((GraphEdgeAvailabilityRule)value, "value");
 
                 break;
         }

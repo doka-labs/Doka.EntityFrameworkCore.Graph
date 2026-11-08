@@ -178,11 +178,11 @@ public sealed class GraphJourneyValueRulesTests
         string[] parameters = ["minimumTransfer", "maximumStay", "maximumWaitPerVisit", "maximumTotalWait"];
         long?[] values = [null, 0, 1, long.MaxValue];
 
-        for (var parameter = 0; parameter < parameters.Length; parameter++)
+        foreach (var parameter in parameters)
         {
-            for (var value = 0; value < values.Length; value++)
+            foreach (var value in values)
             {
-                data.Add(parameters[parameter], values[value]);
+                data.Add(parameter, value);
             }
         }
 
@@ -207,15 +207,14 @@ public sealed class GraphJourneyValueRulesTests
         TimeSpan? maximumWaitPerVisit = null,
         TimeSpan? maximumTotalWait = null,
         GraphEdgeAvailabilityRule edgeAvailabilityRule = GraphEdgeAvailabilityRule.AtDeparture
-    ) =>
-        new(
-            new DateTime(0, DateTimeKind.Utc),
-            GraphJourneyStartMode.Exact,
-            GraphJourneyWaitMode.Allowed,
-            GraphJourneyObjective.Any,
-            maximumWaitPerVisit,
-            maximumTotalWait,
-            edgeAvailabilityRule: edgeAvailabilityRule);
+    ) => new(
+        new DateTime(0, DateTimeKind.Utc),
+        GraphJourneyStartMode.Exact,
+        GraphJourneyWaitMode.Allowed,
+        GraphJourneyObjective.Any,
+        maximumWaitPerVisit,
+        maximumTotalWait,
+        edgeAvailabilityRule: edgeAvailabilityRule);
 
     private static void ConstructAvailabilityConsumer(
         bool request,

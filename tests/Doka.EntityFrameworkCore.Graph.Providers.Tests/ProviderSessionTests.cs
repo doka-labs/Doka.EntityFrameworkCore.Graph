@@ -20,16 +20,16 @@ public sealed class ProviderSessionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         var graph = ProviderSeed.Scope(host);
 
         // Act
         var failure = await Record.ExceptionAsync(() => graph
             .PathsBetween(1, 4)
-            .ShortestAsync(token));
+            .ShortestAsync(cancellationToken));
 
         var state = host.Database.GetDbConnection()
             .State;
@@ -53,26 +53,26 @@ public sealed class ProviderSessionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 4));
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
         var isolation = database.Target.IsSqlite
             ? IsolationLevel.Serializable
             : IsolationLevel.ReadCommitted;
 
-        await using var transaction = await host.Database.BeginTransactionAsync(isolation, token);
+        await using var transaction = await host.Database.BeginTransactionAsync(isolation, cancellationToken);
 
         if (database.Target.IsSqlite)
         {
-            await host.Database.ExecuteSqlRawAsync("PRAGMA read_uncommitted = 1", token);
+            await host.Database.ExecuteSqlRawAsync("PRAGMA read_uncommitted = 1", cancellationToken);
         }
 
         // Act
         var failure = await Record.ExceptionAsync(() => ProviderSeed
             .Scope(host)
             .PathsBetween(1, 4)
-            .ShortestAsync(token));
+            .ShortestAsync(cancellationToken));
 
         // Assert
         Assert.Equal(
@@ -94,18 +94,20 @@ public sealed class ProviderSessionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 4));
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         await using var borrowed = database.CreateContext(sharedConnection: host.Database.GetDbConnection());
-        await borrowed.Database.UseTransactionAsync(transaction.GetDbTransaction(), token);
+        await borrowed.Database.UseTransactionAsync(transaction.GetDbTransaction(), cancellationToken);
         await using var iterator = ProviderSeed
             .Scope(host)
             .Nodes
-            .AsAsyncEnumerable(token)
-            .GetAsyncEnumerator(token);
+            .AsAsyncEnumerable(cancellationToken)
+            .GetAsyncEnumerator(cancellationToken);
 
         var firstMoved = await iterator.MoveNextAsync();
 
@@ -113,13 +115,13 @@ public sealed class ProviderSessionTests
         var failure = await Record.ExceptionAsync(() => ProviderSeed
             .Scope(borrowed)
             .Nodes
-            .LongCountAsync(token));
+            .LongCountAsync(cancellationToken));
 
         await iterator.DisposeAsync();
         var recovered = await ProviderSeed
             .Scope(host)
             .Nodes
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         // Assert
         Assert.True(firstMoved);
@@ -142,16 +144,18 @@ public sealed class ProviderSessionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
-        await ProviderSeed.InitializeAsync(database, host, token, ProviderSeed.Edge(11, 1, 4));
-        await using var transaction = await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, token);
+        await ProviderSeed.InitializeAsync(database, host, cancellationToken, ProviderSeed.Edge(11, 1, 4));
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken);
+
         var iterator = ProviderSeed
             .Scope(host)
             .Nodes
-            .AsAsyncEnumerable(token)
-            .GetAsyncEnumerator(token);
+            .AsAsyncEnumerable(cancellationToken)
+            .GetAsyncEnumerator(cancellationToken);
 
         var firstMoved = await iterator.MoveNextAsync();
 
@@ -164,7 +168,7 @@ public sealed class ProviderSessionTests
         await host
             .Database
             .GetDbConnection()
-            .OpenAsync(token);
+            .OpenAsync(cancellationToken);
 
         var failure = await Record.ExceptionAsync(async () => _ = await iterator.MoveNextAsync());
         var cleanup = await Record.ExceptionAsync(async () => await iterator.DisposeAsync());

@@ -78,19 +78,19 @@ internal abstract partial class GraphRelationalMutationExecutor
             CancellationToken cancellationToken
         ) => RunAsync(
         request.Binding,
-        async (store, token) =>
+        async (store, callbackCancellationToken) =>
         {
             var layout = new GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation>(
                 request,
                 consume is not null);
 
             await store
-                .PrepareDatabaseBeforeImagesAsync(token)
+                .PrepareDatabaseBeforeImagesAsync(callbackCancellationToken)
                 .ConfigureAwait(false);
 
             var stage = await OwnAsync(
                     await store
-                        .CreateInputStageAsync(layout.Fields, token)
+                        .CreateInputStageAsync(layout.Fields, callbackCancellationToken)
                         .ConfigureAwait(false))
                 .ConfigureAwait(false);
 
@@ -100,11 +100,11 @@ internal abstract partial class GraphRelationalMutationExecutor
                 // WHY: The reference must really use native input storage; merely choosing the
                 // existing lazy stage owner would still execute its small-input direct candidate.
                 await stage
-                    .ForceDatabaseAsync(token, seal: false)
+                    .ForceDatabaseAsync(callbackCancellationToken, seal: false)
                     .ConfigureAwait(false);
             }
 
-            await FillAsync(store, stage, layout, request, token)
+            await FillAsync(store, stage, layout, request, callbackCancellationToken)
                 .ConfigureAwait(false);
 
             GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey>? outputs = null;
@@ -115,12 +115,15 @@ internal abstract partial class GraphRelationalMutationExecutor
                 // WHY: Native generated ordinals can have gaps. Publish the input relation before
                 // application so every output records the actual staged ordinal, including small inputs.
                 correlations = await stage
-                    .CorrelationsAsync<TCorrelation>(layout.CorrelationOrdinal, token)
+                    .CorrelationsAsync<TCorrelation>(layout.CorrelationOrdinal, callbackCancellationToken)
                     .ConfigureAwait(false);
 
                 outputs = await OwnAsync(
                         await GraphRelationalEffectRelation<TGraphKey, TNodeKey, TEdgeKey>
-                            .OpenAsync(request.Binding, store.ReadSession, store.ReadPlatform, token)
+                            .OpenAsync(request.Binding,
+                                store.ReadSession,
+                                store.ReadPlatform,
+                                callbackCancellationToken)
                             .ConfigureAwait(false))
                     .ConfigureAwait(false);
             }
@@ -128,22 +131,27 @@ internal abstract partial class GraphRelationalMutationExecutor
             long added = 0;
             long present = 0;
             await store
-                .PrepareDatabaseBeforeImagesAsync(token)
+                .PrepareDatabaseBeforeImagesAsync(callbackCancellationToken)
                 .ConfigureAwait(false);
 
             if (!request.Named
                 && CanBundleGenerated(request.Binding, store))
             {
-                added = await CreateBundledAsync(store, stage, layout, request, outputs, token)
+                added = await CreateBundledAsync(store, stage, layout, request, outputs, callbackCancellationToken)
                     .ConfigureAwait(false);
             }
             else
             {
                 await foreach (var row in stage
-                    .ReadAsync(token)
+                    .ReadAsync(callbackCancellationToken)
+
+                    // WHY: ReadAsync already receives the same token;
+                    // keep the enumeration cancellation contract explicit.
+                    // ReSharper disable once RedundantWithCancellation
+                    .WithCancellation(callbackCancellationToken)
                     .ConfigureAwait(false))
                 {
-                    store.Execution.Checkpoint(token);
+                    store.Execution.Checkpoint(callbackCancellationToken);
                     var normalized = layout.Restore(row.Values, default!);
                     var input = layout.Input(row.Values);
                     GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey> result;
@@ -158,7 +166,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                                     normalized.Structure,
                                     default),
                                 input,
-                                token)
+                                callbackCancellationToken)
                             .ConfigureAwait(false);
                     }
                     else
@@ -171,7 +179,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                                         request.Binding,
                                         normalized.Structure),
                                     input,
-                                    token)
+                                    callbackCancellationToken)
                                 .ConfigureAwait(false));
                     }
 
@@ -192,7 +200,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                                     row.Ordinal,
                                     GraphDirectEdgeChangeKind.Added,
                                     result.Edge),
-                                token)
+                                callbackCancellationToken)
                             .ConfigureAwait(false);
                     }
                 }
@@ -202,7 +210,7 @@ internal abstract partial class GraphRelationalMutationExecutor
                 && outputs is not null)
             {
                 var relation = await outputs
-                    .PublishDirectRelationAsync(token)
+                    .PublishDirectRelationAsync(callbackCancellationToken)
                     .ConfigureAwait(false);
 
                 var correlated = relation.Join(
@@ -223,9 +231,9 @@ internal abstract partial class GraphRelationalMutationExecutor
                     await consume(
                             new GraphEffectSet<GraphCreatedEdge<TGraphKey, TNodeKey, TEdgeKey, TCorrelation>>(
                                 correlated,
-                                current => ValidateEffects(frame, current),
+                                currentCancellationToken => ValidateEffects(frame, currentCancellationToken),
                                 lifetime),
-                            token)
+                            callbackCancellationToken)
                         .ConfigureAwait(false);
                 }
                 finally
@@ -243,7 +251,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         GraphRelationalMutationInputStage stage,
         GraphMutationInputLayout<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> layout,
         GraphBulkRequest<TGraphKey, TNodeKey, TEdgeKey, TInput, TData, TCorrelation> request,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
@@ -253,7 +261,7 @@ internal abstract partial class GraphRelationalMutationExecutor
         if (request.Query is { } query)
         {
             _ = await stage
-                .FillQueryAsync(layout.Project(query, preserveNativeOrdinals: true), token)
+                .FillQueryAsync(layout.Project(query, preserveNativeOrdinals: true), cancellationToken)
                 .ConfigureAwait(false);
 
             return;
@@ -271,19 +279,19 @@ internal abstract partial class GraphRelationalMutationExecutor
 
                 while (synchronous.MoveNext())
                 {
-                    await AppendAsync(synchronous.Current, token)
+                    await AppendAsync(synchronous.Current, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
             else if (request.AsyncSource is { } asyncSource)
             {
-                asynchronous = asyncSource.GetAsyncEnumerator(token);
+                asynchronous = asyncSource.GetAsyncEnumerator(cancellationToken);
 
                 while (await asynchronous
                     .MoveNextAsync()
                     .ConfigureAwait(false))
                 {
-                    await AppendAsync(asynchronous.Current, token)
+                    await AppendAsync(asynchronous.Current, cancellationToken)
                         .ConfigureAwait(false);
                 }
             }
@@ -328,10 +336,10 @@ internal abstract partial class GraphRelationalMutationExecutor
 
         async ValueTask AppendAsync(
             TInput input,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
-            store.Execution.Checkpoint(operationToken);
+            store.Execution.Checkpoint(operationCancellationToken);
             store.Execution.AcquireTransition();
             var values = layout.Read(input, store.Execution);
             store.Execution.Retain(values.Length);
@@ -339,7 +347,7 @@ internal abstract partial class GraphRelationalMutationExecutor
             try
             {
                 await stage
-                    .AppendAsync(values, operationToken)
+                    .AppendAsync(values, operationCancellationToken)
                     .ConfigureAwait(false);
             }
             finally
@@ -366,12 +374,12 @@ internal abstract partial class GraphRelationalMutationExecutor
 
     private static void ValidateEffects(
         Frame frame,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         ObjectDisposedException.ThrowIf(!frame.Handing || frame.Closed, frame);
 
-        frame.Store.Execution.Checkpoint(token);
-        frame.Store.ReadSession.Validate(frame.Store.Execution, token);
+        frame.Store.Execution.Checkpoint(cancellationToken);
+        frame.Store.ReadSession.Validate(frame.Store.Execution, cancellationToken);
     }
 }

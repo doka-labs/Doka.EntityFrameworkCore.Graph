@@ -99,7 +99,7 @@ internal sealed class GraphTargetRelevance<TGraphKey, TNodeKey, TEdgeKey> : IGra
             {
                 var node = search.Current.NodeKey;
                 _execution.Retain(1);
-                var added = false;
+                bool added;
 
                 try
                 {

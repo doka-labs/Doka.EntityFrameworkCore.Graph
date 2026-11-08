@@ -19,8 +19,13 @@ public sealed class GraphCleanupHostTimeoutTests
         {
             var cases = new TheoryData<string, bool, int?>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var installed in new[] { false, true })
                 {
                     cases.Add(target.Alias, installed, null);
@@ -43,7 +48,7 @@ public sealed class GraphCleanupHostTimeoutTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model =>
@@ -57,16 +62,16 @@ public sealed class GraphCleanupHostTimeoutTests
             },
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         var capture = new CleanupCapture();
         await using var context = database.CreateContext(interceptor: capture);
         context.Database.SetCommandTimeout(configuredTimeout);
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
-        using var forward = CancellationTokenSource.CreateLinkedTokenSource(token);
+        using var forward = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 
         // WHY: Unlimited executions omit retained-state accounting; this check explicitly
         // enables that account so successful cleanup must prove a balanced zero.

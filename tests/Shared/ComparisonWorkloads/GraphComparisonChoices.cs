@@ -7,16 +7,15 @@ internal static class GraphComparisonChoices
     internal static GraphAlgorithmOptions Structural(
         string strategy,
         GraphExecutionObservations? observations = null
-    ) =>
-        new()
-        {
-            DiscoveryRoundWorkset = strategy == "discovery",
-            BidirectionalPairs = strategy == "bidirectional",
-            PrefetchSourceCount = strategy == "prefetch"
-                ? 2
-                : 0,
-            StructuralObservations = observations,
-        };
+    ) => new()
+    {
+        DiscoveryRoundWorkset = strategy == "discovery",
+        BidirectionalPairs = strategy == "bidirectional",
+        PrefetchSourceCount = strategy == "prefetch"
+            ? 2
+            : 0,
+        StructuralObservations = observations,
+    };
 
     /// <summary>Retains independently composable weighted choices on the real query.</summary>
     internal static GraphAlgorithmOptions Costs(
@@ -54,11 +53,12 @@ internal static class GraphComparisonChoices
         ExistentialStrategy = reverseExistential
             ? GraphExistentialStrategy.CommonReverse
             : GraphExistentialStrategy.PairRelation,
-        ResultBasisStrategy = indexed
-            ? GraphResultBasisStrategy.SharedIndexed
-            : sharedBasis
-                ? GraphResultBasisStrategy.Shared
-                : GraphResultBasisStrategy.Direct,
+        ResultBasisStrategy = indexed switch
+        {
+            true => GraphResultBasisStrategy.SharedIndexed,
+            _ when sharedBasis => GraphResultBasisStrategy.Shared,
+            _ => GraphResultBasisStrategy.Direct,
+        },
     };
 
     /// <summary>Compares the same journey engine with conservative or qualified state reductions.</summary>

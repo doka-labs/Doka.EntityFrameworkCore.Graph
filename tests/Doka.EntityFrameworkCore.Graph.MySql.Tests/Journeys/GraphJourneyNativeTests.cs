@@ -33,8 +33,13 @@ public sealed partial class GraphJourneyNativeTests
         {
             var result = new TheoryData<string, string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 foreach (var scenario in new[]
                     {
                         "ties",
@@ -73,8 +78,13 @@ public sealed partial class GraphJourneyNativeTests
         {
             var result = new TheoryData<string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias);
             }
 
@@ -93,19 +103,19 @@ public sealed partial class GraphJourneyNativeTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, scenario),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, scenario, token);
+        await SeedAsync(database, scenario, cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<JourneyGraph>()
@@ -149,7 +159,8 @@ public sealed partial class GraphJourneyNativeTests
             or "heterogeneous-applicable"
             or "conflict-available")
         {
-            var error = await Assert.ThrowsAsync<GraphDurationException>(() => query.EarliestArrivalAsync(token));
+            var error = await Assert.ThrowsAsync<GraphDurationException>(() =>
+                query.EarliestArrivalAsync(cancellationToken));
 
             // Assert
             Assert.Equal(
@@ -167,11 +178,11 @@ public sealed partial class GraphJourneyNativeTests
             or "maximum-stay"
             or "conflict-unavailable")
         {
-            Assert.False(await query.ExistsAsync(token));
+            Assert.False(await query.ExistsAsync(cancellationToken));
         }
         else
         {
-            var result = await query.EarliestArrivalAsync(token);
+            var result = await query.EarliestArrivalAsync(cancellationToken);
             var journey = Assert.IsType<GraphJourney<long, int, int>>(result.Journey);
             (long Arrival, long Departure, int[] Edges) expected = scenario switch
             {
@@ -192,16 +203,17 @@ public sealed partial class GraphJourneyNativeTests
             Assert.Equal(At(expected.Departure), journey.FirstDepartureUtc);
             Assert.Equal(expected.Edges, journey.Select(step => step.Edge.Key));
             Assert.Equal(
-                scenario is "waiting"
-                    ? 20
-                    : scenario is "transfer"
-                        ? 10
-                        : 0,
+                scenario switch
+                {
+                    "waiting" => 20,
+                    "transfer" => 10,
+                    _ => 0,
+                },
                 journey.TotalWaiting.Ticks);
 
-            Assert.True(await query.ExistsAsync(token));
-            Assert.True((await query.FindAsync(token)).Exists);
-            var fastest = await query.FastestAsync(token);
+            Assert.True(await query.ExistsAsync(cancellationToken));
+            Assert.True((await query.FindAsync(cancellationToken)).Exists);
+            var fastest = await query.FastestAsync(cancellationToken);
             Assert.True(fastest.IsOptimal);
             Assert.Equal(
                 scenario is "nonfifo"
@@ -209,10 +221,10 @@ public sealed partial class GraphJourneyNativeTests
                     : expected.Arrival - expected.Departure,
                 fastest.Journey!.Duration.Ticks);
 
-            Assert.True((await query.ExploreExistsAsync(token)).IsComplete);
-            Assert.True((await query.ExploreFindAsync(token)).IsComplete);
-            Assert.True((await query.ExploreEarliestArrivalAsync(token)).IsComplete);
-            Assert.True((await query.ExploreFastestAsync(token)).IsComplete);
+            Assert.True((await query.ExploreExistsAsync(cancellationToken)).IsComplete);
+            Assert.True((await query.ExploreFindAsync(cancellationToken)).IsComplete);
+            Assert.True((await query.ExploreEarliestArrivalAsync(cancellationToken)).IsComplete);
+            Assert.True((await query.ExploreFastestAsync(cancellationToken)).IsComplete);
 
             if (scenario is "waiting")
             {
@@ -228,12 +240,12 @@ public sealed partial class GraphJourneyNativeTests
                 Assert.True(
                     await bounded
                         .ArrivalNoLaterThan(At(20))
-                        .ExistsAsync(token));
+                        .ExistsAsync(cancellationToken));
 
                 Assert.False(
                     await bounded
                         .ArrivalNoLaterThan(At(19))
-                        .ExistsAsync(token));
+                        .ExistsAsync(cancellationToken));
 
                 Assert.False(
                     await scope
@@ -244,7 +256,7 @@ public sealed partial class GraphJourneyNativeTests
                             GraphEdgeAvailabilityRule.AtDeparture,
                             JourneyWaiting.Allow(TimeSpan.FromTicks(19), null))
                         .DepartAt(s_epoch)
-                        .ExistsAsync(token));
+                        .ExistsAsync(cancellationToken));
 
                 Assert.False(
                     await scope
@@ -255,7 +267,7 @@ public sealed partial class GraphJourneyNativeTests
                             GraphEdgeAvailabilityRule.AtDeparture,
                             JourneyWaiting.Allow(null, TimeSpan.FromTicks(19)))
                         .DepartAt(s_epoch)
-                        .ExistsAsync(token));
+                        .ExistsAsync(cancellationToken));
 
                 Assert.False(
                     await scope
@@ -266,7 +278,7 @@ public sealed partial class GraphJourneyNativeTests
                             GraphEdgeAvailabilityRule.AtDeparture,
                             JourneyWaiting.Forbidden)
                         .DepartAt(s_epoch)
-                        .ExistsAsync(token));
+                        .ExistsAsync(cancellationToken));
             }
 
             if (scenario is "affine")
@@ -274,17 +286,17 @@ public sealed partial class GraphJourneyNativeTests
                 Assert.False(
                     await query
                         .DepartAt(s_epoch)
-                        .ExistsAsync(token));
+                        .ExistsAsync(cancellationToken));
 
                 Assert.False(
                     await query
                         .FirstDepartureNoLaterThan(At(9))
-                        .ExistsAsync(token));
+                        .ExistsAsync(cancellationToken));
 
                 Assert.True(
                     await query
                         .FirstDepartureNoLaterThan(At(10))
-                        .ExistsAsync(token));
+                        .ExistsAsync(cancellationToken));
             }
 
             if (scenario is "ties")
@@ -297,7 +309,7 @@ public sealed partial class GraphJourneyNativeTests
                         GraphEdgeAvailabilityRule.AtDeparture,
                         JourneyWaiting.Forbidden)
                     .DepartAt(s_epoch)
-                    .EarliestArrivalAsync(token);
+                    .EarliestArrivalAsync(cancellationToken);
 
                 Assert.NotNull(shared.Journey);
                 Assert.Single(shared.Journey);
@@ -308,7 +320,7 @@ public sealed partial class GraphJourneyNativeTests
             {
                 var exactFirst = await query
                     .FirstDepartureNoLaterThan(s_epoch)
-                    .EarliestArrivalAsync(token);
+                    .EarliestArrivalAsync(cancellationToken);
 
                 Assert.Equal(At(100), exactFirst.Journey!.ArrivalUtc);
             }
@@ -318,7 +330,7 @@ public sealed partial class GraphJourneyNativeTests
                 Assert.True(
                     await query
                         .EdgeAvailability(GraphEdgeAvailabilityRule.Throughout)
-                        .ExistsAsync(token));
+                        .ExistsAsync(cancellationToken));
             }
 
             if (scenario is "throughout")
@@ -326,7 +338,7 @@ public sealed partial class GraphJourneyNativeTests
                 Assert.False(
                     await query
                         .EdgeAvailability(GraphEdgeAvailabilityRule.Throughout)
-                        .ExistsAsync(token));
+                        .ExistsAsync(cancellationToken));
             }
 
             var zero = await scope
@@ -338,7 +350,7 @@ public sealed partial class GraphJourneyNativeTests
                     JourneyWaiting.Forbidden)
                 .DepartAt(s_epoch)
                 .FirstDepartureNoLaterThan(At(-10))
-                .FindAsync(token);
+                .FindAsync(cancellationToken);
 
             Assert.NotNull(zero.Journey);
             Assert.Empty(zero.Journey);
@@ -364,19 +376,19 @@ public sealed partial class GraphJourneyNativeTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, "ties"),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, "ties", token);
+        await SeedAsync(database, "ties", cancellationToken);
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var scope = context
             .Graph<JourneyGraph>()
@@ -393,8 +405,10 @@ public sealed partial class GraphJourneyNativeTests
             .DepartAt(s_epoch);
 
         // Act
-        var exploration = await query.ExploreEarliestArrivalAsync(token);
-        var exact = await Assert.ThrowsAsync<GraphBudgetExceededException>(() => query.EarliestArrivalAsync(token));
+        var exploration = await query.ExploreEarliestArrivalAsync(cancellationToken);
+        var exact = await Assert.ThrowsAsync<GraphBudgetExceededException>(() =>
+            query.EarliestArrivalAsync(cancellationToken));
+
         var transitionScope = context
             .Graph<JourneyGraph>()
             .InGraph(7)
@@ -408,7 +422,7 @@ public sealed partial class GraphJourneyNativeTests
                 GraphEdgeAvailabilityRule.AtDeparture,
                 JourneyWaiting.Forbidden)
             .DepartAt(s_epoch)
-            .FindAsync(token);
+            .FindAsync(cancellationToken);
 
         var transition = await transitionScope
             .JourneysBetween(
@@ -418,7 +432,7 @@ public sealed partial class GraphJourneyNativeTests
                 GraphEdgeAvailabilityRule.AtDeparture,
                 JourneyWaiting.Forbidden)
             .DepartAt(s_epoch)
-            .ExploreFastestAsync(token);
+            .ExploreFastestAsync(cancellationToken);
 
         using var canceled = new CancellationTokenSource();
         canceled.Cancel();
@@ -450,21 +464,21 @@ public sealed partial class GraphJourneyNativeTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => Configure(model, "affine"),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
-        await SeedAsync(database, "affine", token);
-        using var operation = CancellationTokenSource.CreateLinkedTokenSource(token);
+        await SeedAsync(database, "affine", cancellationToken);
+        using var operation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var interceptor = new ProfileCancellation(operation);
         await using var context = database.CreateContext(interceptor: interceptor);
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = context
             .Graph<JourneyGraph>()
@@ -481,7 +495,7 @@ public sealed partial class GraphJourneyNativeTests
 
         var count = await context
             .Set<JourneyNode>()
-            .CountAsync(token);
+            .CountAsync(cancellationToken);
 
         // Assert
         Assert.NotNull(interceptor.Reader);
@@ -633,11 +647,12 @@ public sealed partial class GraphJourneyNativeTests
     private static async Task SeedAsync(
         NativeDatabase database,
         string scenario,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var context = database.CreateContext();
-        await context.Database.ExecuteSqlRawAsync("INSERT INTO `JourneyInstances` (`Id`) VALUES (7)", token);
+        await context.Database.ExecuteSqlRawAsync("INSERT INTO `JourneyInstances` (`Id`) VALUES (7)",
+            cancellationToken);
 
         for (var id = 1; id <= 4; id++)
         {
@@ -651,10 +666,10 @@ public sealed partial class GraphJourneyNativeTests
 
             await context.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO `JourneyNodes` (`GraphId`, `Id`, `Start`, `End`, `TransferTicks`, `MaximumTicks`)
-                 VALUES (7, {id}, {s_epoch}, {At(200)}, {transfer}, {maximum})
-                 """,
-                token);
+                INSERT INTO `JourneyNodes` (`GraphId`, `Id`, `Start`, `End`, `TransferTicks`, `MaximumTicks`)
+                VALUES (7, {id}, {s_epoch}, {At(200)}, {transfer}, {maximum})
+                """,
+                cancellationToken);
         }
 
         var edges = scenario switch
@@ -681,11 +696,11 @@ public sealed partial class GraphJourneyNativeTests
         {
             await context.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO `JourneyEdges` (`GraphId`, `Id`, `From`, `To`, `Start`, `End`, `DurationTicks`, `Rule`)
-                 VALUES ({edge.GraphId}, {edge.Id}, {edge.From}, {edge.To}, {edge.Start}, {edge.End},
-                     {edge.DurationTicks}, {(int)edge.Rule})
-                 """,
-                token);
+                INSERT INTO `JourneyEdges` (`GraphId`, `Id`, `From`, `To`, `Start`, `End`, `DurationTicks`, `Rule`)
+                VALUES ({edge.GraphId}, {edge.Id}, {edge.From}, {edge.To}, {edge.Start}, {edge.End},
+                    {edge.DurationTicks}, {(int)edge.Rule})
+                """,
+                cancellationToken);
         }
 
         if (scenario.StartsWith("heterogeneous-", StringComparison.Ordinal))
@@ -701,10 +716,10 @@ public sealed partial class GraphJourneyNativeTests
             var enabled = scenario is not "heterogeneous-filtered";
             await context.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO `JourneyOtherEdges` (`GraphId`, `Id`, `From`, `To`, `Start`, `End`, `Enabled`)
-                 VALUES (7, 2, {from}, 3, {start}, {At(200)}, {enabled})
-                 """,
-                token);
+                INSERT INTO `JourneyOtherEdges` (`GraphId`, `Id`, `From`, `To`, `Start`, `End`, `Enabled`)
+                VALUES (7, 2, {from}, 3, {start}, {At(200)}, {enabled})
+                """,
+                cancellationToken);
         }
 
         var sections = new List<JourneySection>();
@@ -724,16 +739,19 @@ public sealed partial class GraphJourneyNativeTests
             sections.AddRange([Section(1, 1, 0, 20, 10), Section(2, 1, 0, 20, 20)]);
         }
 
-        foreach (var section in sections)
+        // WHY: Persist the prepared section list in fixture order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var sectionIndex = 0; sectionIndex < sections.Count; sectionIndex++)
         {
+            var section = sections[sectionIndex];
             await context.Database.ExecuteSqlInterpolatedAsync(
                 $"""
-                 INSERT INTO `JourneySections` (`Id`, `GraphId`, `Edge`, `Start`, `End`, `Kind`, `Base`,
-                     `Origin`, `Change`, `Elapsed`)
-                 VALUES ({section.Id}, {section.GraphId}, {section.Edge}, {section.Start}, {section.End},
-                     {(int)section.Kind}, {section.Base.Ticks}, {section.Origin}, {section.Change}, {section.Elapsed})
-                 """,
-                token);
+                INSERT INTO `JourneySections` (`Id`, `GraphId`, `Edge`, `Start`, `End`, `Kind`, `Base`,
+                    `Origin`, `Change`, `Elapsed`)
+                VALUES ({section.Id}, {section.GraphId}, {section.Edge}, {section.Start}, {section.End},
+                    {(int)section.Kind}, {section.Base.Ticks}, {section.Origin}, {section.Change}, {section.Elapsed})
+                """,
+                cancellationToken);
         }
     }
 
@@ -748,18 +766,17 @@ public sealed partial class GraphJourneyNativeTests
         long ticks,
         long start = 0,
         long end = 200
-    ) =>
-        new()
-        {
-            GraphId = 7,
-            Id = id,
-            From = from,
-            To = to,
-            DurationTicks = ticks,
-            Start = At(start),
-            End = At(end),
-            Rule = GraphEdgeAvailabilityRule.AtDeparture,
-        };
+    ) => new()
+    {
+        GraphId = 7,
+        Id = id,
+        From = from,
+        To = to,
+        DurationTicks = ticks,
+        Start = At(start),
+        End = At(end),
+        Rule = GraphEdgeAvailabilityRule.AtDeparture,
+    };
 
     private static JourneySection Section(
         int id,
@@ -768,24 +785,23 @@ public sealed partial class GraphJourneyNativeTests
         long end,
         long ticks,
         bool linear = false
-    ) =>
-        new()
-        {
-            Id = id,
-            GraphId = 7,
-            Edge = edge,
-            Start = At(start),
-            End = At(end),
-            Base = TimeSpan.FromTicks(ticks),
-            Kind = linear
-                ? GraphDurationSectionKind.Linear
-                : GraphDurationSectionKind.Constant,
-            Origin = s_epoch,
-            Change = linear
-                ? 1
-                : 0,
-            Elapsed = 1,
-        };
+    ) => new()
+    {
+        Id = id,
+        GraphId = 7,
+        Edge = edge,
+        Start = At(start),
+        End = At(end),
+        Base = TimeSpan.FromTicks(ticks),
+        Kind = linear
+            ? GraphDurationSectionKind.Linear
+            : GraphDurationSectionKind.Constant,
+        Origin = s_epoch,
+        Change = linear
+            ? 1
+            : 0,
+        Elapsed = 1,
+    };
 
     private sealed class ProfileCancellation : DbCommandInterceptor
     {

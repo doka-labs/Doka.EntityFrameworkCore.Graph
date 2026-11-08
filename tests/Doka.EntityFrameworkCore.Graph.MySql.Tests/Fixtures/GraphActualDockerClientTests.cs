@@ -23,8 +23,8 @@ public sealed class GraphActualDockerClientTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
 
         // Act
         var timeout = GraphDockerClientObservation.ReadSingleClientTimeout();

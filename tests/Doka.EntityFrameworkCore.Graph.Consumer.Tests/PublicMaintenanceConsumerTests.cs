@@ -20,13 +20,15 @@ public sealed class PublicMaintenanceConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
-        await InitializeAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
+        await InitializeAsync(database, cancellationToken);
         await using var host = database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = Scope(host);
-        var marker = await host.Markers.SingleAsync(token);
+        var marker = await host.Markers.SingleAsync(cancellationToken);
         marker.Value = 99;
 
         // WHY: A real uncommitted Host write makes an implicit commit observable after rollback;
@@ -34,52 +36,52 @@ public sealed class PublicMaintenanceConsumerTests
         await host
             .Markers
             .Where(row => row.Id == 1)
-            .ExecuteUpdateAsync(update => update.SetProperty(row => row.Value, 7), token);
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.Value, 7), cancellationToken);
 
         var before = await graph
             .ReachableFrom(1L)
             .Select(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Act
         var validation = await graph
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         var preview = await graph
             .Maintenance()
-            .PlanRebuildAsync(token);
+            .PlanRebuildAsync(cancellationToken);
 
         var afterPreview = await graph
             .ReachableFrom(1L)
             .Select(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var receipt = await graph
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         var afterRebuild = await graph
             .ReachableFrom(1L)
             .Select(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var persistedMarker = await host
             .Markers
             .AsNoTracking()
             .Select(row => row.Value)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var transactionRetained = ReferenceEquals(transaction, host.Database.CurrentTransaction)
             && transaction.GetDbTransaction()
                 .Connection is not null;
 
-        await transaction.RollbackAsync(token);
+        await transaction.RollbackAsync(cancellationToken);
         await using var fresh = database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
         var committedMarker = await fresh
             .Markers
             .Select(row => row.Value)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.True(validation.IsValid);
@@ -125,34 +127,36 @@ public sealed class PublicMaintenanceConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
-        await InitializeAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
+        await InitializeAsync(database, cancellationToken);
         await using var caller = database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
         var phases = new List<GraphRebuildPhaseKind>();
         var retainedTransactions = new List<bool>();
-        var before = await ReadReachabilityAsync(database, token);
+        var before = await ReadReachabilityAsync(database, cancellationToken);
 
         // Act
         var receipt = await Scope(caller)
             .Maintenance()
             .RebuildOnlineAsync(
-                (phase, cancellation) =>
-                    RunHostPhaseAsync(database, phase, phases, retainedTransactions, cancellation),
-                token);
+                (phase, callbackCancellationToken) =>
+                    RunHostPhaseAsync(database, phase, phases, retainedTransactions, callbackCancellationToken),
+                cancellationToken);
 
         var status = await Scope(caller)
             .Maintenance()
-            .InspectOnlineRebuildAsync(token);
+            .InspectOnlineRebuildAsync(cancellationToken);
 
-        var after = await ReadReachabilityAsync(database, token);
+        var after = await ReadReachabilityAsync(database, cancellationToken);
         await using var inspection =
             database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
 
-        await using var read = await inspection.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var read =
+            await inspection.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var validation = await Scope(inspection)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphRebuildMode.Online, receipt.Mode);
@@ -182,30 +186,37 @@ public sealed class PublicMaintenanceConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
-        await InitializeAsync(database, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
+        await InitializeAsync(database, cancellationToken);
         await using var caller = database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
         var expected = new InvalidOperationException("The consumer cannot run its cleanup callback.");
         var committed = new List<GraphRebuildPhaseKind>();
         var retainedTransactions = new List<bool>();
         var recoveryPhases = new List<GraphRebuildPhaseKind>();
-        var before = await ReadReachabilityAsync(database, token);
+        var before = await ReadReachabilityAsync(database, cancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(() => Scope(caller)
             .Maintenance()
             .RebuildOnlineAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
                     if (phase.Kind is GraphRebuildPhaseKind.Cleanup)
                     {
                         throw expected;
                     }
 
-                    await RunHostPhaseAsync(database, phase, committed, retainedTransactions, cancellation);
+                    // WHY: The awaited rebuild completes its phase callbacks and failure cleanup before the database is
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
+                    await RunHostPhaseAsync(database,
+                        phase,
+                        committed,
+                        retainedTransactions,
+                        callbackCancellationToken);
                 },
-                token));
+                cancellationToken));
 
         var boundary = failure is null
             ? null
@@ -217,24 +228,26 @@ public sealed class PublicMaintenanceConsumerTests
 
         var pending = await Scope(recovery)
             .Maintenance()
-            .InspectOnlineRebuildAsync(token);
+            .InspectOnlineRebuildAsync(cancellationToken);
 
-        var activeRelation = await ReadReachabilityAsync(database, token);
+        var activeRelation = await ReadReachabilityAsync(database, cancellationToken);
         var recovered = await Scope(recovery)
             .Maintenance()
             .RecoverOnlineRebuildAsync(
-                (phase, cancellation) =>
-                    RunHostPhaseAsync(database, phase, recoveryPhases, retainedTransactions, cancellation),
-                token);
+                (phase, callbackCancellationToken) =>
+                    RunHostPhaseAsync(database, phase, recoveryPhases, retainedTransactions, callbackCancellationToken),
+                cancellationToken);
 
-        var after = await ReadReachabilityAsync(database, token);
+        var after = await ReadReachabilityAsync(database, cancellationToken);
         await using var inspection =
             database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
 
-        await using var read = await inspection.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var read =
+            await inspection.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var validation = await Scope(inspection)
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Same(expected, failure);
@@ -262,26 +275,26 @@ public sealed class PublicMaintenanceConsumerTests
 
     private static GraphScope<long, long, long> Scope(
         MaintenanceContext host
-    ) =>
-        host
-            .Graph<MaintenanceGraph>()
-            .InGraph(1L)
-            .Structural();
+    ) => host
+        .Graph<MaintenanceGraph>()
+        .InGraph(1L)
+        .Structural();
 
     private static async Task InitializeAsync(
         ConsumerDatabase database,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var host = database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
-        await host.Database.EnsureCreatedAsync(token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
         // WHY: Establish complete empty adjacency before its protected Host save. Seeding then
         // uses the same public coordinator and transaction required by later Host mutations.
         await Scope(host)
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         host.Nodes.AddRange(
             new MaintenanceNode { Id = 1 },
@@ -303,8 +316,8 @@ public sealed class PublicMaintenanceConsumerTests
             });
 
         host.Markers.Add(new MaintenanceMarker { Id = 1 });
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
-        await transaction.CommitAsync(token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         host.ChangeTracker.Clear();
     }
 
@@ -313,12 +326,14 @@ public sealed class PublicMaintenanceConsumerTests
         GraphRebuildPhase<long, long, long> phase,
         List<GraphRebuildPhaseKind> phases,
         List<bool> retainedTransactions,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var host = database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
-        await using var transaction = await host.Database.BeginTransactionAsync(phase.RequiredIsolation, token);
-        await phase.ExecuteAsync(Scope(host), token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(phase.RequiredIsolation, cancellationToken);
+
+        await phase.ExecuteAsync(Scope(host), cancellationToken);
         retainedTransactions.Add(
             ReferenceEquals(transaction, host.Database.CurrentTransaction)
             && transaction.GetDbTransaction()
@@ -326,21 +341,23 @@ public sealed class PublicMaintenanceConsumerTests
 
         // WHY: Successful native phase execution does not own the Host commit. The consumer
         // explicitly completes it before the outer operation verifies the committed transition.
-        await transaction.CommitAsync(token);
+        await transaction.CommitAsync(cancellationToken);
         phases.Add(phase.Kind);
     }
 
     private static async Task<long[]> ReadReachabilityAsync(
         ConsumerDatabase database,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var host = database.CreateContext<MaintenanceContext>(options => new MaintenanceContext(options));
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var nodes = await Scope(host)
             .ReachableFrom(1L)
             .Select(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         return nodes
             .Order()

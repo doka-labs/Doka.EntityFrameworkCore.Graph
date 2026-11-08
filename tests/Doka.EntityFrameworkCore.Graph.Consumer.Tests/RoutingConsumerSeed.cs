@@ -13,16 +13,14 @@ internal static class RoutingConsumerSeed
 
     internal static RoutingGraphContext Context(
         ConsumerDatabase database
-    ) =>
-        database.CreateContext<RoutingGraphContext>(options => new RoutingGraphContext(options));
+    ) => database.CreateContext<RoutingGraphContext>(options => new RoutingGraphContext(options));
 
     internal static GraphScope<long, long, long> Scope(
         RoutingGraphContext host
-    ) =>
-        host
-            .Graph<RoutingGraph>()
-            .InGraph(1L)
-            .Structural();
+    ) => host
+        .Graph<RoutingGraph>()
+        .InGraph(1L)
+        .Structural();
 
     internal static GraphMutationWriter<long, long, long> Writer(
         RoutingGraphContext host
@@ -58,20 +56,21 @@ internal static class RoutingConsumerSeed
     internal static GraphWindowSet Windows(
         DateTime? start,
         DateTime? end
-    ) =>
-        GraphWindowSet.Create([new GraphTimeWindow(start, end)]);
+    ) => GraphWindowSet.Create([new GraphTimeWindow(start, end)]);
 
     internal static async Task SeedAsync(
         RoutingGraphContext host,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         params RoutingLink[] links
     )
     {
-        await host.Database.EnsureCreatedAsync(token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         await Scope(host)
             .Maintenance()
-            .RebuildAsync(token);
+            .RebuildAsync(cancellationToken);
 
         host.Stops.AddRange(
             Enumerable
@@ -99,12 +98,12 @@ internal static class RoutingConsumerSeed
                 ElapsedTicks = 1,
             }));
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         await Scope(host)
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
-        await transaction.CommitAsync(token);
+        await transaction.CommitAsync(cancellationToken);
         host.ChangeTracker.Clear();
     }
 
@@ -114,12 +113,11 @@ internal static class RoutingConsumerSeed
         long target = 4,
         JourneyWaiting? waiting = null,
         GraphDurations? durations = null
-    ) =>
-        Scope(host)
-            .JourneysBetween(
-                source,
-                target,
-                durations ?? RoutingGraph.Fixed,
-                GraphEdgeAvailabilityRule.AtDeparture,
-                waiting ?? JourneyWaiting.Forbidden);
+    ) => Scope(host)
+        .JourneysBetween(
+            source,
+            target,
+            durations ?? RoutingGraph.Fixed,
+            GraphEdgeAvailabilityRule.AtDeparture,
+            waiting ?? JourneyWaiting.Forbidden);
 }

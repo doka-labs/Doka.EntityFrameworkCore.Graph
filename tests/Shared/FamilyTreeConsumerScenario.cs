@@ -16,11 +16,11 @@ internal static class FamilyTreeConsumerScenario
     internal static async Task SeedAsync(
         FamilyTreeContext host,
         IsolationLevel isolation,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await host.Database.EnsureCreatedAsync(token);
-        await using var transaction = await host.Database.BeginTransactionAsync(isolation, token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await using var transaction = await host.Database.BeginTransactionAsync(isolation, cancellationToken);
         host.Families.AddRange(
             new Family
             {
@@ -49,8 +49,8 @@ internal static class FamilyTreeConsumerScenario
             Relation(SecondParent, Child),
             Relation(FirstParent, Child, OtherFamilyId));
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
-        await transaction.CommitAsync(token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         // WHY: Tracking is Host-owned. Tests begin with a clean tracker rather than attributing
         // their own seed entities to the later explicit no-tracking Graph projection.
@@ -61,23 +61,21 @@ internal static class FamilyTreeConsumerScenario
         Guid id,
         string name,
         Guid? family = null
-    ) =>
-        new()
-        {
-            FamilyId = family ?? FamilyId,
-            Id = id,
-            DisplayName = name,
-        };
+    ) => new()
+    {
+        FamilyId = family ?? FamilyId,
+        Id = id,
+        DisplayName = name,
+    };
 
     private static Parentage Relation(
         Guid parent,
         Guid child,
         Guid? family = null
-    ) =>
-        new()
-        {
-            FamilyId = family ?? FamilyId,
-            ParentId = parent,
-            ChildId = child,
-        };
+    ) => new()
+    {
+        FamilyId = family ?? FamilyId,
+        ParentId = parent,
+        ChildId = child,
+    };
 }

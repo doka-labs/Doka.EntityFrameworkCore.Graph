@@ -20,13 +20,13 @@ public sealed class ProviderHostDependencyTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<DependencyContext>(options => new DependencyContext(options));
-        await InitializeAsync(host, database.Target, token);
+        await InitializeAsync(host, database.Target, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var scope = host
             .Graph<DependencyGraph>()
@@ -36,9 +36,9 @@ public sealed class ProviderHostDependencyTests
         var writer = scope.Mutations();
         var before = await writer
             .Edge(11)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
-        var principal = await host.Principals.SingleAsync(row => row.StorageId == 2, token);
+        var principal = await host.Principals.SingleAsync(row => row.StorageId == 2, cancellationToken);
         var mutablePayloadIsKey = host.Model.FindEntityType(typeof(DependencyPrincipal))!
             .FindProperty(nameof(DependencyPrincipal.CanonicalId))!.IsKey();
 
@@ -50,20 +50,20 @@ public sealed class ProviderHostDependencyTests
         var receipt = await writer
             .WithDirectChanges()
             .ExecuteAsync(
-                async (_, current) =>
+                async (_, currentCancellationToken) =>
                 {
-                    saved = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, current);
+                    saved = await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, currentCancellationToken);
                 },
-                async (effects, current) =>
+                async (effects, currentCancellationToken) =>
                 {
                     changes = await effects.DirectEdges!
                         .Select(change => new EndpointChange(
                             change.Kind,
                             change.Edge.Source,
                             change.Edge.Target))
-                        .ToListAsync(current);
+                        .ToListAsync(currentCancellationToken);
                 },
-                token);
+                cancellationToken);
 
         var trackedOriginals = host
             .ChangeTracker
@@ -74,26 +74,26 @@ public sealed class ProviderHostDependencyTests
         var reached = await scope
             .OutgoingNeighborsOf(101L)
             .Select(node => node.Key)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         var after = await writer
             .Edge(11)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         var stale = await Record.ExceptionAsync(() => writer
             .Edge(11)
             .IfVersion(before)
             .WithData(DependencyGraph.EdgeData)
-            .ReplaceAsync(new Label("stale"), token));
+            .ReplaceAsync(new Label("stale"), cancellationToken));
 
         var stored = await host
             .Edges
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var report = await scope
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.Equal(1, saved);
@@ -126,13 +126,13 @@ public sealed class ProviderHostDependencyTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<DependencyContext>(options => new DependencyContext(options));
-        await InitializeAsync(host, database.Target, token);
+        await InitializeAsync(host, database.Target, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var scope = host
             .Graph<DependencyGraph>()
@@ -142,45 +142,45 @@ public sealed class ProviderHostDependencyTests
         var writer = scope.Mutations();
         var before = await writer
             .Node(303)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
-        var rule = await host.Rules.SingleAsync(row => row.Id == 33, token);
+        var rule = await host.Rules.SingleAsync(row => row.Id == 33, cancellationToken);
 
         // Act
         rule.Enabled = false;
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
-        var absent = !await scope.ContainsNodeAsync(303L, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
+        var absent = !await scope.ContainsNodeAsync(303L, cancellationToken);
         var retainedPhysical = await host
             .Nodes
             .AsNoTracking()
-            .CountAsync(row => row.StorageId == 3, token);
+            .CountAsync(row => row.StorageId == 3, cancellationToken);
 
         var withdrawn = await scope
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         rule.Enabled = true;
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         var trackedNodes = host
             .ChangeTracker
             .Entries<DependencyNode>()
             .Count();
 
         host.ChangeTracker.Clear();
-        var present = await scope.ContainsNodeAsync(303L, token);
+        var present = await scope.ContainsNodeAsync(303L, cancellationToken);
         var after = await writer
             .Node(303)
-            .ReadVersionAsync(token);
+            .ReadVersionAsync(cancellationToken);
 
         var stale = await Record.ExceptionAsync(() => writer
             .Node(303)
             .IfVersion(before)
             .WithData(DependencyGraph.NodeData)
-            .ReplaceAsync(new Label("stale"), token));
+            .ReplaceAsync(new Label("stale"), cancellationToken));
 
         var report = await scope
             .Maintenance()
-            .ValidateAsync(token);
+            .ValidateAsync(cancellationToken);
 
         // Assert
         Assert.True(absent);
@@ -201,12 +201,12 @@ public sealed class ProviderHostDependencyTests
     private static async Task InitializeAsync(
         DependencyContext host,
         ProviderTarget target,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction =
-            await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, token);
+            await host.Database.BeginTransactionAsync(ProviderTarget.MutationIsolation, cancellationToken);
 
         var maintenance = host
             .Graph<DependencyGraph>()
@@ -223,7 +223,7 @@ public sealed class ProviderHostDependencyTests
                 StorageId = 1,
                 CanonicalId = 101,
             },
-            token);
+            cancellationToken);
 
         await InsertAsync(
             host,
@@ -232,7 +232,7 @@ public sealed class ProviderHostDependencyTests
                 StorageId = 2,
                 CanonicalId = 202,
             },
-            token);
+            cancellationToken);
 
         await InsertAsync(
             host,
@@ -241,7 +241,7 @@ public sealed class ProviderHostDependencyTests
                 StorageId = 3,
                 CanonicalId = 303,
             },
-            token);
+            cancellationToken);
 
         await InsertAsync(
             host,
@@ -250,7 +250,7 @@ public sealed class ProviderHostDependencyTests
                 Id = 11,
                 NodeStorageId = 1,
             },
-            token);
+            cancellationToken);
 
         await InsertAsync(
             host,
@@ -259,7 +259,7 @@ public sealed class ProviderHostDependencyTests
                 Id = 22,
                 NodeStorageId = 2,
             },
-            token);
+            cancellationToken);
 
         await InsertAsync(
             host,
@@ -268,7 +268,7 @@ public sealed class ProviderHostDependencyTests
                 Id = 33,
                 NodeStorageId = 3,
             },
-            token);
+            cancellationToken);
 
         await InsertAsync(
             host,
@@ -278,18 +278,18 @@ public sealed class ProviderHostDependencyTests
                 FromStorageId = 1,
                 ToStorageId = 2,
             },
-            token);
+            cancellationToken);
 
-        await maintenance.RebuildAsync(token);
-        await maintenance.InitializePrivateProofsAsync(token);
-        await transaction.CommitAsync(token);
+        await maintenance.RebuildAsync(cancellationToken);
+        await maintenance.InitializePrivateProofsAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         host.ChangeTracker.Clear();
     }
 
     private static async Task InsertAsync<TEntity>(
         DependencyContext host,
         TEntity row,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TEntity : class
     {
@@ -326,15 +326,12 @@ public sealed class ProviderHostDependencyTests
                         property.IsNullable));
         }
 
-        command.CommandText = "INSERT INTO "
-            + sql.DelimitIdentifier(table.Name, table.Schema)
-            + " ("
-            + string.Join(", ", columns)
-            + ") VALUES ("
-            + string.Join(", ", parameters)
-            + ")";
+        command.CommandText = $$"""
+            INSERT INTO {{sql.DelimitIdentifier(table.Name, table.Schema)}} ({{string.Join(", ", columns)}})
+            VALUES ({{string.Join(", ", parameters)}})
+            """;
 
-        await command.ExecuteNonQueryAsync(token);
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private sealed class DependencyContext : DbContext

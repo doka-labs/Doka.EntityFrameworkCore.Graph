@@ -10,22 +10,22 @@ public sealed partial class ProviderOnlineRebuildTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = Context(database);
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         // Act
         var online = await Scope(host)
             .Maintenance()
-            .PlanRebuildAsync(GraphRebuildMode.Online, token);
+            .PlanRebuildAsync(GraphRebuildMode.Online, cancellationToken);
 
         var paused = await Scope(host)
             .Maintenance()
-            .PlanRebuildAsync(GraphRebuildMode.WritePaused, token);
+            .PlanRebuildAsync(GraphRebuildMode.WritePaused, cancellationToken);
 
         // Assert
         Assert.Equal(GraphRebuildReadiness.Blocked, online.Readiness);
@@ -41,31 +41,34 @@ public sealed partial class ProviderOnlineRebuildTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
         _ = await Record.ExceptionAsync(() => Scope(host)
             .Maintenance()
             .RebuildOnlineAsync(
-                async (phase, cancellation) =>
+                async (phase, callbackCancellationToken) =>
                 {
                     if (phase.Kind is GraphRebuildPhaseKind.Cleanup)
                     {
                         throw new InvalidOperationException("Leave actual committed activation awaiting cleanup.");
                     }
 
-                    await ExecuteAsync(database, phase, cancellation);
+                    // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer resource
+                    // is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
+                    await ExecuteAsync(database, phase, callbackCancellationToken);
                 },
-                token));
+                cancellationToken));
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         // Act
         var online = await Scope(host)
             .Maintenance()
-            .PlanRebuildAsync(GraphRebuildMode.Online, token);
+            .PlanRebuildAsync(GraphRebuildMode.Online, cancellationToken);
 
         // Assert
         Assert.Equal(GraphRebuildReadiness.Blocked, online.Readiness);
@@ -80,17 +83,17 @@ public sealed partial class ProviderOnlineRebuildTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await CreateAsync(target, token);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, cancellationToken);
         await using var host = Context(database);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         // Act
         var online = await Scope(host)
             .Maintenance()
-            .PlanRebuildAsync(GraphRebuildMode.Online, token);
+            .PlanRebuildAsync(GraphRebuildMode.Online, cancellationToken);
 
         // Assert
         Assert.Equal(GraphRebuildReadiness.Ready, online.Readiness);

@@ -25,6 +25,8 @@ public sealed class GraphNativeFaultOriginTests
             var cases = new TheoryData<string, bool, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, false, false);
@@ -50,6 +52,8 @@ public sealed class GraphNativeFaultOriginTests
                 "async-executing", "async-executed", "pending-executing", "pending-executed",
             ];
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 foreach (var profile in profiles)
@@ -70,6 +74,8 @@ public sealed class GraphNativeFaultOriginTests
             var cases = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, false);
@@ -88,6 +94,8 @@ public sealed class GraphNativeFaultOriginTests
             var cases = new TheoryData<string, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 cases.Add(targets[index].Alias, "initialized");
@@ -157,11 +165,14 @@ public sealed class GraphNativeFaultOriginTests
         var firstEvidence = boundary.NativeCommandFailure;
 
         async Task DispatchAsync(
-            CancellationToken token
+            CancellationToken operationCancellationToken
         )
         {
             if (efRows)
             {
+                // WHY: The awaited native dispatch finishes before the captured context and mutation scope are
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 var query = context
                     .Set<OriginRow>()
                     .FromSqlRaw(
@@ -172,19 +183,27 @@ public sealed class GraphNativeFaultOriginTests
                     query,
                     execution,
                     1,
+
+                    // WHY: The awaited native dispatch finishes before the captured context and mutation scope are
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     lease: scope.Lease,
-                    cancellationToken: token);
+                    cancellationToken: operationCancellationToken);
             }
             else
             {
                 await using var reader = await MySqlGraphCommand.ReadAsync(
+
+                    // WHY: The awaited native dispatch finishes before the captured context and mutation scope are
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     scope.Lease,
                     execution,
                     "SELECT `Id`,`Value` FROM `OriginRows` WHERE `Id` = 1 FOR UPDATE",
                     null,
-                    token);
+                    operationCancellationToken);
 
-                await reader.DbDataReader.ReadAsync(token);
+                await reader.DbDataReader.ReadAsync(operationCancellationToken);
             }
         }
 
@@ -249,13 +268,13 @@ public sealed class GraphNativeFaultOriginTests
         Assert.Equal(0, sentinel);
         Assert.Collection(
             boundary.CleanupFailures,
-            failure => Assert.Equal(
+            cleanupFailure => Assert.Equal(
                 1305,
-                Assert.IsType<MySqlException>(failure)
+                Assert.IsType<MySqlException>(cleanupFailure)
                     .Number),
-            failure => Assert.Equal(
+            cleanupFailure => Assert.Equal(
                 1305,
-                Assert.IsType<MySqlException>(failure)
+                Assert.IsType<MySqlException>(cleanupFailure)
                     .Number));
 
         Assert.True(boundary.GatesReleased);
@@ -845,6 +864,9 @@ public sealed class GraphNativeFaultOriginTests
             original.LogExecution = false;
             _ = diagnostics.ShouldLogCommandExecute(DateTimeOffset.UtcNow);
             command.CommandText = DuplicateSql;
+
+            // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             failure = Record.Exception(() => command.ExecuteNonQuery());
             var observed = failure ?? throw new InvalidOperationException("The duplicate command did not fail.");
             diagnostics.CommandError(
@@ -928,6 +950,8 @@ public sealed class GraphNativeFaultOriginTests
 
             if (trackedRollback)
             {
+                // WHY: The awaited command invokes this handler before it is unsubscribed and the context leaves scope.
+                // ReSharper disable once AccessToDisposedClosure
                 context.Database.RollbackTransaction();
             }
 
@@ -1140,7 +1164,7 @@ public sealed class GraphNativeFaultOriginTests
             : await MySqlTestDeadlock.AbortHostAsync(
                 context,
                 writer,
-                (sql, token) => ExecuteAsync(context, sql, token),
+                (sql, callbackCancellationToken) => ExecuteAsync(context, sql, callbackCancellationToken),
                 cancellationToken);
 
         return failure is MySqlException abort
@@ -1158,8 +1182,7 @@ public sealed class GraphNativeFaultOriginTests
         NativeContext context,
         string sql,
         CancellationToken cancellationToken
-    ) =>
-        _ = await context.Database.ExecuteSqlRawAsync(sql, cancellationToken);
+    ) => _ = await context.Database.ExecuteSqlRawAsync(sql, cancellationToken);
 
     private static async Task<long> ScalarAsync(
         NativeContext context,
@@ -1320,7 +1343,7 @@ public sealed class GraphNativeFaultOriginTests
             CancellationToken cancellationToken
         )
         {
-            await FailAsync("async-executing", "pending-executing", operationToken: cancellationToken);
+            await FailAsync("async-executing", "pending-executing", operationCancellationToken: cancellationToken);
 
             return result;
         }
@@ -1332,7 +1355,7 @@ public sealed class GraphNativeFaultOriginTests
             CancellationToken cancellationToken
         )
         {
-            await FailAsync("async-executed", "pending-executed", operationToken: cancellationToken);
+            await FailAsync("async-executed", "pending-executed", operationCancellationToken: cancellationToken);
 
             return result;
         }
@@ -1354,7 +1377,7 @@ public sealed class GraphNativeFaultOriginTests
         private async ValueTask FailAsync(
             string immediate,
             string pending,
-            CancellationToken operationToken
+            CancellationToken operationCancellationToken
         )
         {
             // WHY: The arranged callback fault must retain precedence, including after suspension; request cancellation
@@ -1516,8 +1539,7 @@ public sealed class GraphNativeFaultOriginTests
             CommandEventData eventData,
             InterceptionResult<int> result,
             CancellationToken cancellationToken
-        ) =>
-            ValueTask.FromResult(NonQueryExecuting(command, eventData, result));
+        ) => ValueTask.FromResult(NonQueryExecuting(command, eventData, result));
 
         public override int NonQueryExecuted(
             DbCommand command,
@@ -1540,8 +1562,7 @@ public sealed class GraphNativeFaultOriginTests
             CommandExecutedEventData eventData,
             int result,
             CancellationToken cancellationToken
-        ) =>
-            ValueTask.FromResult(NonQueryExecuted(command, eventData, result));
+        ) => ValueTask.FromResult(NonQueryExecuted(command, eventData, result));
     }
 
     private sealed class ErrorReplacement : DbCommandInterceptor

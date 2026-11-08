@@ -20,6 +20,8 @@ public sealed class GraphFrontierSeekRegressionTests
             var data = new TheoryData<string, long>();
             var selected = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < selected.Count; index++)
             {
                 data.Add(selected[index].Alias, 260);
@@ -38,13 +40,13 @@ public sealed class GraphFrontierSeekRegressionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using (var seed = database.CreateContext())
         {
@@ -140,13 +142,13 @@ public sealed class GraphFrontierSeekRegressionTests
                     });
             }
 
-            await seed.SaveChangesAsync(token);
+            await seed.SaveChangesAsync(cancellationToken);
         }
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
         var query = context
             .Graph<NativeDirectedGraph>()
@@ -158,7 +160,7 @@ public sealed class GraphFrontierSeekRegressionTests
         using var observation = database.Probe.Observe();
 
         // Act
-        var result = await query.ExploreAsync(token);
+        var result = await query.ExploreAsync(cancellationToken);
 
         // Assert
         Assert.Equal(limit == 260, result.IsComplete);

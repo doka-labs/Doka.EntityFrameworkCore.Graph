@@ -306,6 +306,8 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
 
             var fingerprint = new StringBuilder(GraphQueryFingerprint.CreateKeyBinding(graphValues));
 
+            // WHY: Append indexed anchor bindings in request order to preserve the description fingerprint.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < request.Anchors.Count; index++)
             {
                 fingerprint.Append(
@@ -327,23 +329,23 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
                 .Binding
                 .ResolveExecutor()
                 .QualifySet(request, operation),
-            (context, token) => request
+            (context, cancellationToken) => request
                 .Binding
                 .ResolveExecutor()
-                .OpenSetAsync<TGraphKey, TNodeKey, TEdgeKey, T>(request, context, token),
+                .OpenSetAsync<TGraphKey, TNodeKey, TEdgeKey, T>(request, context, cancellationToken),
             mappingFingerprint,
             source => request
                 .Binding
                 .ResolveExecutor()
                 .QualifyHost(request, source),
-            (source, context, token) => request
+            (source, context, cancellationToken) => request
                 .Binding
                 .ResolveExecutor()
-                .PrepareHostAsync(request, source, context, token),
-            (query, context, token) => request
+                .PrepareHostAsync(request, source, context, cancellationToken),
+            (query, context, cancellationToken) => request
                 .Binding
                 .ResolveExecutor()
-                .PrepareResultQueryAsync(request, query, context, token),
+                .PrepareResultQueryAsync(request, query, context, cancellationToken),
             () => request
                 .Binding
                 .ResolveExecutor()

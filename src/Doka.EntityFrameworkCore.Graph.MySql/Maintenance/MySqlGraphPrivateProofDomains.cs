@@ -90,8 +90,13 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
                 }
             }
 
-            foreach (var source in protection.Descriptor.Sources)
+            // WHY: Acquire source locators and native column facts in declaration order before retaining domain
+            // relations.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var sourceIndex = 0; sourceIndex < protection.Descriptor.Sources.Count; sourceIndex++)
             {
+                var source = protection.Descriptor.Sources[sourceIndex];
+
                 if (!requests.TryGetValue(source, out var properties))
                 {
                     continue;
@@ -268,12 +273,17 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
     )
     {
         var owner = _binding.Owner ?? throw Invalid("An instance private prefix has no source row occurrence.");
-        var principal = projection.Origin is GraphPrivateProofSchema.ForeignKeyOrigin && projection.Reversed
-            ? projection.Key
-            : projection.Origin is GraphPrivateProofSchema.EndpointOrigin
-            && projection.Key?.BindingKind is GraphEndpointBindingKind.PrincipalJoin
-                ? projection.Key
-                : null;
+        var principal = true switch
+        {
+            _ when projection is { Origin: GraphPrivateProofSchema.ForeignKeyOrigin, Reversed: true } => projection
+                .Key,
+            _ when projection is
+            {
+                Origin: GraphPrivateProofSchema.EndpointOrigin,
+                Key.BindingKind: GraphEndpointBindingKind.PrincipalJoin,
+            } => projection.Key,
+            _ => null,
+        };
 
         var source = principal is null
             ? owner
@@ -350,6 +360,5 @@ internal sealed class MySqlGraphPrivateProofDomains : IDisposable
 
     private static GraphMutationRejectedException Invalid(
         string message
-    ) =>
-        new(GraphMutationRejectionReason.StateInvariantViolation, message);
+    ) => new(GraphMutationRejectionReason.StateInvariantViolation, message);
 }

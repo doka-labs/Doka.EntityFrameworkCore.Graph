@@ -21,8 +21,13 @@ public sealed class GraphHostProofSaveTests
         {
             var result = new TheoryData<string, bool>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias, false);
                 result.Add(target.Alias, true);
             }
@@ -38,8 +43,13 @@ public sealed class GraphHostProofSaveTests
         {
             var result = new TheoryData<string>();
 
-            foreach (var target in MariaDbTarget.Selected())
+            var selectedTargets = MariaDbTarget.Selected();
+
+            // WHY: Preserve catalog order when generating each selected native target's test cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
             {
+                var target = selectedTargets[targetIndex];
                 result.Add(target.Alias);
             }
 
@@ -59,31 +69,31 @@ public sealed class GraphHostProofSaveTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await GraphHostSaveTestModel.CreateAsync(_fixture, target, false, cancellationToken);
         await using var context = database.CreateContext(tenant: 7);
-        var suppliedToken = canceled
+        var suppliedCancellationToken = canceled
             ? new CancellationToken(canceled: true)
             : cancellationToken;
 
         var hostTask = canceled
-            ? Task.FromCanceled<int>(suppliedToken)
+            ? Task.FromCanceled<int>(suppliedCancellationToken)
             : Task.FromResult(17);
 
-        var observedToken = CancellationToken.None;
+        var observedCancellationToken = CancellationToken.None;
         var calls = 0;
 
         // Act
         var returned = context.SaveGraphHostChangesAsync(
-            token =>
+            callbackCancellationToken =>
             {
-                observedToken = token;
+                observedCancellationToken = callbackCancellationToken;
                 calls++;
 
                 return hostTask;
             },
-            suppliedToken);
+            suppliedCancellationToken);
 
         // Assert
         Assert.Same(hostTask, returned);
-        Assert.Equal(suppliedToken, observedToken);
+        Assert.Equal(suppliedCancellationToken, observedCancellationToken);
         Assert.Equal(1, calls);
         Assert.Null(context.Database.CurrentTransaction);
     }
@@ -103,7 +113,7 @@ public sealed class GraphHostProofSaveTests
 
         // Act
         var result = await context.SaveGraphHostChangesAsync(
-            token => context.SaveChangesAsync(token),
+            callbackCancellationToken => context.SaveChangesAsync(callbackCancellationToken),
             cancellationToken);
 
         var rows = await GraphHostSaveTestModel.ScalarAsync(
@@ -153,11 +163,11 @@ public sealed class GraphHostProofSaveTests
 
         // Act
         var result = await context.SaveGraphHostChangesAsync(
-            token =>
+            callbackCancellationToken =>
             {
                 calls++;
 
-                return context.SaveChangesAsync(token);
+                return context.SaveChangesAsync(callbackCancellationToken);
             },
             cancellationToken);
 
@@ -202,11 +212,11 @@ public sealed class GraphHostProofSaveTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(
-            token =>
+            callbackCancellationToken =>
             {
                 calls++;
 
-                return context.SaveChangesAsync(token);
+                return context.SaveChangesAsync(callbackCancellationToken);
             },
             cancellationToken));
 
@@ -297,7 +307,7 @@ public sealed class GraphHostProofSaveTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(
-            token => context.SaveChangesAsync(token),
+            callbackCancellationToken => context.SaveChangesAsync(callbackCancellationToken),
             cancellationToken));
 
         var remaining = await GraphHostSaveTestModel.ScalarAsync(
@@ -322,7 +332,7 @@ public sealed class GraphHostProofSaveTests
         Assert.Equal(1, owner);
         Assert.Equal(
             GraphRollbackDisposition.ScopeRolledBackHostUsable,
-            GraphFailures.Inspect(failure!)
+            GraphFailures.Inspect(failure)
                 ?.Disposition);
 
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -357,14 +367,15 @@ public sealed class GraphHostProofSaveTests
 
         context.Remove(rule);
         await GraphHostSaveTestModel.AdvanceAsync(context, owner, cancellationToken);
-        var token = new CancellationToken(canceled: true);
-        var primary = new OperationCanceledException("The Host callback failed after its actual save.", token);
+        var localCancellationToken = new CancellationToken(canceled: true);
+        var primary =
+            new OperationCanceledException("The Host callback failed after its actual save.", localCancellationToken);
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(
-            async signal =>
+            async signalCancellationToken =>
             {
-                await context.SaveChangesAsync(signal);
+                await context.SaveChangesAsync(signalCancellationToken);
 
                 throw primary;
             },
@@ -384,7 +395,7 @@ public sealed class GraphHostProofSaveTests
 
         // Assert
         Assert.Same(primary, failure);
-        Assert.Equal(token, primary.CancellationToken);
+        Assert.Equal(localCancellationToken, primary.CancellationToken);
         Assert.Equal(1, prefix);
         Assert.Equal(1, restored);
         Assert.Equal(
@@ -423,9 +434,9 @@ public sealed class GraphHostProofSaveTests
 
         // Act
         var result = await context.SaveGraphHostChangesAsync(
-            async token =>
+            async callbackCancellationToken =>
             {
-                var saved = await context.SaveChangesAsync(token);
+                var saved = await context.SaveChangesAsync(callbackCancellationToken);
                 owner.Revision = "later-tracker-value";
 
                 return saved;
@@ -478,10 +489,10 @@ public sealed class GraphHostProofSaveTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(
-            async token =>
+            async callbackCancellationToken =>
             {
                 calls++;
-                saved = await context.SaveChangesAsync(token);
+                saved = await context.SaveChangesAsync(callbackCancellationToken);
 
                 return saved;
             },
@@ -512,7 +523,7 @@ public sealed class GraphHostProofSaveTests
         Assert.Equal(1, restoredRule);
         Assert.Equal(
             GraphRollbackDisposition.ScopeRolledBackHostUsable,
-            GraphFailures.Inspect(failure!)
+            GraphFailures.Inspect(failure)
                 ?.Disposition);
 
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -579,13 +590,14 @@ public sealed class GraphHostProofSaveTests
         // Act
         var failure = database.Target.IsMariaDb
             ? await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(
-                token => context.SaveChangesAsync(token),
+                callbackCancellationToken => context.SaveChangesAsync(callbackCancellationToken),
                 cancellationToken))
             : await MySqlTestDeadlock.AbortHostAsync(
                 context,
                 contender,
                 "SELECT `Id` FROM `HostSaveSentinels` WHERE `Id`=9 FOR UPDATE",
-                async token => _ = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, token),
+                async callbackCancellationToken =>
+                    _ = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, callbackCancellationToken),
                 cancellationToken);
 
         var active = await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken);
@@ -676,13 +688,13 @@ public sealed class GraphHostProofSaveTests
 
         // Act
         var first = await context.SaveGraphHostChangesAsync(
-            token => context.SaveChangesAsync(token),
+            callbackCancellationToken => context.SaveChangesAsync(callbackCancellationToken),
             cancellationToken);
 
         secondRule.Value = 1;
         await GraphHostSaveTestModel.AdvanceAsync(context, owner, cancellationToken);
         var second = await context.SaveGraphHostChangesAsync(
-            token => context.SaveChangesAsync(token),
+            callbackCancellationToken => context.SaveChangesAsync(callbackCancellationToken),
             cancellationToken);
 
         var persisted = await GraphHostSaveTestModel.ScalarAsync(
@@ -737,7 +749,7 @@ public sealed class GraphHostProofSaveTests
         context.Remove(rule);
         await GraphHostSaveTestModel.AdvanceAsync(context, owner, cancellationToken);
         var first = await context.SaveGraphHostChangesAsync(
-            token => context.SaveChangesAsync(token),
+            callbackCancellationToken => context.SaveChangesAsync(callbackCancellationToken),
             cancellationToken);
 
         context.Add(
@@ -750,7 +762,7 @@ public sealed class GraphHostProofSaveTests
 
         await GraphHostSaveTestModel.AdvanceAsync(context, owner, cancellationToken);
         var second = await context.SaveGraphHostChangesAsync(
-            token => context.SaveChangesAsync(token),
+            callbackCancellationToken => context.SaveChangesAsync(callbackCancellationToken),
             cancellationToken);
 
         var participates = await context
@@ -844,13 +856,11 @@ internal static class GraphHostSaveTestModel
         await using var context = database.CreateContext(tenant: 7);
         await InitializeOwnerAsync(context, cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeNodes` "
-            + "(`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`) VALUES (101,7,11,7,1)",
+            """INSERT INTO `NativeNodes` (`StorageId`,`GraphId`,`Id`,`TenantId`,`Enabled`) VALUES (101,7,11,7,1)""",
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `NativeAccessRules` "
-            + "(`Id`,`GraphId`,`NodeId`,`TenantId`) VALUES (1,7,11,7)",
+            """INSERT INTO `NativeAccessRules` (`Id`,`GraphId`,`NodeId`,`TenantId`) VALUES (1,7,11,7)""",
             cancellationToken);
 
         return database;
@@ -869,8 +879,7 @@ internal static class GraphHostSaveTestModel
         _ = await GraphHostLifetimeFixture.CreateAsync(context, "HostSaveLifetimes", cancellationToken);
         var lifetime = await GraphHostLifetimeFixture.NextAsync(context, "HostSaveLifetimes", cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `HostSaveOwners` (`Id`,`Revision`,`Incarnation`) "
-            + "VALUES (7,{0},{1})",
+            """INSERT INTO `HostSaveOwners` (`Id`,`Revision`,`Incarnation`) VALUES (7,{0},{1})""",
             new object[] { "state-" + lifetime.ToString(CultureInfo.InvariantCulture), lifetime },
             cancellationToken);
     }

@@ -20,6 +20,8 @@ public sealed class GraphNativeMetadataOriginTests
             var result = new TheoryData<string, string>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 result.Add(targets[index].Alias, "table");
@@ -52,15 +54,13 @@ public sealed class GraphNativeMetadataOriginTests
         await using var context = database.CreateContext(interceptor: substitution);
         await context.Database.OpenConnectionAsync(cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "CREATE TABLE `MetadataHostState` "
-            + "(`Id` bigint NOT NULL PRIMARY KEY) ENGINE=InnoDB",
+            """CREATE TABLE `MetadataHostState` (`Id` bigint NOT NULL PRIMARY KEY) ENGINE=InnoDB""",
             cancellationToken);
 
         // WHY: The controlled declaration creates the actual same-name shadow before the
         // Graph scope, without an ALTER, a transient namespace change or implicit Host commit.
         await context.Database.ExecuteSqlRawAsync(
-            "CREATE TEMPORARY TABLE `NativeGraphs` "
-            + "(`Id` bigint NOT NULL PRIMARY KEY) ENGINE=InnoDB",
+            """CREATE TEMPORARY TABLE `NativeGraphs` (`Id` bigint NOT NULL PRIMARY KEY) ENGINE=InnoDB""",
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
@@ -208,8 +208,7 @@ public sealed class GraphNativeMetadataOriginTests
         await using var context = database.CreateContext(interceptor: redirect);
         await context.Database.OpenConnectionAsync(cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "CREATE TEMPORARY TABLE `NativeGraphs` "
-            + "(`Id` bigint NOT NULL PRIMARY KEY) ENGINE=InnoDB",
+            """CREATE TEMPORARY TABLE `NativeGraphs` (`Id` bigint NOT NULL PRIMARY KEY) ENGINE=InnoDB""",
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
@@ -341,8 +340,7 @@ public sealed class GraphNativeMetadataOriginTests
         await using var context = database.CreateContext(interceptor: substitution);
         await context.Database.OpenConnectionAsync(cancellationToken);
         await context.Database.ExecuteSqlRawAsync(
-            "CREATE TEMPORARY TABLE `NativeGraphs` "
-            + "(`Id` bigint NOT NULL PRIMARY KEY) ENGINE=InnoDB",
+            """CREATE TEMPORARY TABLE `NativeGraphs` (`Id` bigint NOT NULL PRIMARY KEY) ENGINE=InnoDB""",
             cancellationToken);
 
         await using var host = await context.Database.BeginTransactionAsync(
@@ -418,12 +416,15 @@ public sealed class GraphNativeMetadataOriginTests
     // Preserve that actual lack of evidence rather than manufacturing a permanent-table result.
     private static long? ExpectedTemporaryRows(
         MySqlGraphRuntimeFacts nativeFacts
-    ) =>
-        !nativeFacts.IsMariaDb
-            ? null
-            : nativeFacts.VersionText.StartsWith("10.11.", StringComparison.Ordinal)
-                ? 0L
-                : 1L;
+    ) => true switch
+    {
+        _ when !nativeFacts.IsMariaDb => null,
+        _ => (long?)(true switch
+        {
+            _ when nativeFacts.VersionText.StartsWith("10.11.", StringComparison.Ordinal) => 0L,
+            _ => 1L,
+        }),
+    };
 
     /// <summary>Observes the real shadow while preserving an engine's absent catalog status.</summary>
     private static async Task<long?> ObserveTemporaryAsync(
@@ -435,15 +436,19 @@ public sealed class GraphNativeMetadataOriginTests
         {
             return await ScalarAsync(
                 context,
-                "SELECT COUNT(*) FROM information_schema.TABLES "
-                + "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'NativeGraphs' AND TEMPORARY = 'Y'",
+                """
+                SELECT COUNT(*) FROM information_schema.TABLES
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'NativeGraphs' AND TEMPORARY = 'Y'
+                """,
                 cancellationToken);
         }
 
         var temporaryColumns = await ScalarAsync(
             context,
-            "SELECT COUNT(*) FROM information_schema.COLUMNS "
-            + "WHERE TABLE_SCHEMA='information_schema' AND TABLE_NAME='TABLES' AND COLUMN_NAME='TEMPORARY'",
+            """
+            SELECT COUNT(*) FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA='information_schema' AND TABLE_NAME='TABLES' AND COLUMN_NAME='TEMPORARY'
+            """,
             cancellationToken);
 
         Assert.Equal(0L, temporaryColumns);
@@ -473,11 +478,15 @@ public sealed class GraphNativeMetadataOriginTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction?.GetDbTransaction();
-        command.CommandText = "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() "
-            + "AND TABLE_NAME = 'NativeNodes' AND TABLE_TYPE = 'BASE TABLE' AND ENGINE = 'InnoDB'"
-            + (MySqlTestSessionFacts.IsMariaDb(context)
-                ? " AND TEMPORARY = 'N'"
-                : "");
+        command.CommandText = $$"""
+            SELECT TABLE_NAME FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'NativeNodes' AND TABLE_TYPE = 'BASE TABLE' AND
+            ENGINE = 'InnoDB'{{
+                (MySqlTestSessionFacts.IsMariaDb(context)
+                    ? " AND TEMPORARY = 'N'"
+                    : "")
+            }}
+            """;
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 

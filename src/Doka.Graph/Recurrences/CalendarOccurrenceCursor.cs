@@ -38,7 +38,7 @@ internal class CalendarOccurrenceCursor : IDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
 
-            return EnsureReady(default);
+            return EnsureReady(CancellationToken.None);
         }
     }
 
@@ -95,15 +95,16 @@ internal class CalendarOccurrenceCursor : IDisposable
 
         var future = (Int128)date.Ticks + _rule.LocalStartTicks - _rule.Zone.MaximumOffsetTicks;
 
-        if (future >= _coverage.EndExclusive
-            || (_rule.Bounds.LastWindowStartUtc is { } last && future > last.Ticks))
+        return true switch
         {
-            return pending;
-        }
-
-        return pending is { } earlier
-            ? Int128.Min(earlier, future)
-            : future;
+            _ when future >= _coverage.EndExclusive
+                || (_rule.Bounds.LastWindowStartUtc is { } last && future > last.Ticks) => pending,
+            _ => (Int128?)(true switch
+            {
+                _ when pending is { } earlier => Int128.Min(earlier, future),
+                _ => future,
+            }),
+        };
     }
 
     /// <summary>Observes this demand inside the complete prefix and native clock-map proof.</summary>
@@ -129,18 +130,16 @@ internal class CalendarOccurrenceCursor : IDisposable
         }
 
         var pending = _pending.Dequeue();
-        var result = pending;
-        pending = default;
         var failure = GraphReadCleanup.Release(_execution, 1, null, GraphRetainedRole.CalendarOccurrence);
         GraphReadCleanup.Throw(failure);
 
-        return result;
+        return pending;
     }
 
     /// <summary>Drops proved excluded pending windows while preserving the rule-global Count position.</summary>
     internal void SkipOccurrencesBefore(
         long endExclusive
-    ) => SkipOccurrencesBeforeFor(endExclusive, default);
+    ) => SkipOccurrencesBeforeFor(endExclusive, CancellationToken.None);
 
     /// <summary>Observes the current demand during pending-prefix cleanup without changing Count.</summary>
     internal void SkipOccurrencesBeforeFor(
@@ -157,7 +156,6 @@ internal class CalendarOccurrenceCursor : IDisposable
         {
             _execution.Checkpoint(cancellationToken);
             _pending.Dequeue();
-            next = default;
             _execution.Observations?.RecordWork(GraphObservationMetric.AvailabilityPrefixDrops);
             var failure = GraphReadCleanup.Release(_execution, 1, null, GraphRetainedRole.CalendarOccurrence);
             GraphReadCleanup.Throw(failure);

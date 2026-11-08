@@ -88,6 +88,8 @@ internal sealed class GraphRelationalCanonicalComparer<TKey> : IEqualityComparer
         GraphKeyComparisonDescriptor?[]? declarations = null;
         var physicalTextKnown = true;
 
+        // WHY: Check candidate graph keys directly from the indexed source description.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < definition.Sources.Count; sourceIndex++)
         {
             if (definition.Sources[sourceIndex].GraphKey is not { } candidate)
@@ -198,6 +200,8 @@ internal sealed class GraphRelationalCanonicalComparer<TKey> : IEqualityComparer
             Expression left = first;
             Expression right = second;
 
+            // WHY: Advance both expression paths together through the indexed member names.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var part = 0; part < component.Path.Count; part++)
             {
                 left = Expression.PropertyOrField(left, component.Path[part]);

@@ -58,17 +58,15 @@ internal static class GraphRelationalPagingServices
 
     internal static Assembly NativeAssembly(
         IServiceProvider services
-    ) =>
-        services.GetRequiredService<OriginalCompilationDescriptor>()
-            .NativeAssembly;
+    ) => services.GetRequiredService<OriginalCompilationDescriptor>()
+        .NativeAssembly;
 
     internal static IQueryTranslationPostprocessorFactory Postprocessor(
         IServiceProvider services,
         IQueryTranslationPostprocessorFactory inner
-    ) =>
-        services
-            .GetRequiredService<OriginalCompilationDescriptor>()
-            .Decorate(services, inner);
+    ) => services
+        .GetRequiredService<OriginalCompilationDescriptor>()
+        .Decorate(services, inner);
 
     private sealed class OffsetEvaluationFilter : IEvaluatableExpressionFilterPlugin
     {

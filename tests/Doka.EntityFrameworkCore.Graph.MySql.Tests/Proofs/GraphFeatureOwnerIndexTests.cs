@@ -20,6 +20,8 @@ public sealed class GraphFeatureOwnerIndexTests
             var result = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 result.Add(targets[index].Alias, false);
@@ -212,9 +214,9 @@ public sealed class GraphFeatureOwnerIndexTests
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            for (var index = 0; index < definitions.Length; index++)
+            foreach (var definitionValue in definitions)
             {
-                var (type, names) = definitions[index];
+                var (type, names) = definitionValue;
                 var entity = context.Model.FindEntityType(type)!;
                 var table = new MySqlGraphMutationTable(entity, context.GetService<ISqlGenerationHelper>());
                 var prefix = names
@@ -257,6 +259,6 @@ public sealed class GraphFeatureOwnerIndexTests
         Assert.DoesNotContain(
             context.Model.FindEntityType(typeof(FeatureRule))!.GetIndexes(),
             index =>
-                index.IsUnique && index.Properties.Count == 1 && index.Properties[0].Name == "Id");
+                index is { IsUnique: true, Properties: [{ Name: "Id" }] });
     }
 }

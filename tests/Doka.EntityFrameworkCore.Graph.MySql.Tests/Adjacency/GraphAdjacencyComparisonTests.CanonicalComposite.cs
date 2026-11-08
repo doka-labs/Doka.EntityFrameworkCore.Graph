@@ -27,8 +27,10 @@ public sealed partial class GraphAdjacencyComparisonTests
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync(
-            "INSERT INTO `SignatureFamilyNodes` (`GraphId`,`Kind`,`Name`) "
-            + "VALUES (7,1,'r\u00e9sum\u00e9 '),(7,2,'RESUME'),(7,1,'target')",
+            $$"""
+            INSERT INTO `SignatureFamilyNodes` (`GraphId`,`Kind`,`Name`)
+            VALUES (7,1,'r{{"\u00e9"}}sum{{"\u00e9"}} '),(7,2,'RESUME'),(7,1,'target')
+            """,
             cancellationToken);
 
         await using var transaction = await context.Database.BeginTransactionAsync(
@@ -125,9 +127,12 @@ public sealed partial class GraphAdjacencyComparisonTests
 
         Assert.Equal(
             layout is "canonical-original",
-            indexes.Any(index => index.Unique
-                && index.Table is "SignatureFamilyOriginals"
-                && index.Index is "UX_CompositeSignature"));
+            indexes.Any(index => index is
+            {
+                Unique: true,
+                Table: "SignatureFamilyOriginals",
+                Index: "UX_CompositeSignature",
+            }));
 
         Assert.All(indexes, index => Assert.Null(index.PrefixLength));
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -145,9 +150,10 @@ public sealed partial class GraphAdjacencyComparisonTests
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = "SELECT COUNT(*) FROM `"
-            + table.TableName.Replace("`", "``", StringComparison.Ordinal)
-            + "`";
+        command.CommandText = $$"""
+            SELECT COUNT(*)
+            FROM `{{table.TableName.Replace("`", "``", StringComparison.Ordinal)}}`
+            """;
 
         return Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
     }
@@ -203,34 +209,39 @@ public sealed partial class GraphAdjacencyComparisonTests
 
         if (layout is "canonical-original")
         {
-            const string forward = "(`FromKind` < `ToKind` OR (`FromKind` = `ToKind` "
-                + "AND `FromName` <= `ToName`))";
+            const string forward = """(`FromKind` < `ToKind` OR (`FromKind` = `ToKind` AND `FromName` <= `ToName`))""";
 
             // WHY: Order the complete native tuple. Independently sorting each component would merge
             // unrelated pairs whose family/name associations differ.
             original
                 .Property<byte>("LowKind")
                 .HasComputedColumnSql(
-                    "CASE WHEN " + forward + " THEN `FromKind` ELSE `ToKind` END",
+                    $$"""CASE WHEN {{forward}} THEN `FromKind` ELSE `ToKind` END""",
                     stored: true);
 
             original
                 .Property<string>("LowName")
                 .HasMaxLength(160)
                 .UseCollation("utf8mb4_unicode_ci")
-                .HasComputedColumnSql("CASE WHEN " + forward + " THEN `FromName` ELSE `ToName` END", stored: true);
+                .HasComputedColumnSql($$"""
+                    CASE WHEN {{forward}} THEN `FromName` ELSE `ToName` END
+                    """,
+                    stored: true);
 
             original
                 .Property<byte>("HighKind")
                 .HasComputedColumnSql(
-                    "CASE WHEN " + forward + " THEN `ToKind` ELSE `FromKind` END",
+                    $$"""CASE WHEN {{forward}} THEN `ToKind` ELSE `FromKind` END""",
                     stored: true);
 
             original
                 .Property<string>("HighName")
                 .HasMaxLength(160)
                 .UseCollation("utf8mb4_unicode_ci")
-                .HasComputedColumnSql("CASE WHEN " + forward + " THEN `ToName` ELSE `FromName` END", stored: true);
+                .HasComputedColumnSql($$"""
+                    CASE WHEN {{forward}} THEN `ToName` ELSE `FromName` END
+                    """,
+                    stored: true);
 
             original
                 .HasIndex("GraphId", "LowKind", "LowName", "HighKind", "HighName")

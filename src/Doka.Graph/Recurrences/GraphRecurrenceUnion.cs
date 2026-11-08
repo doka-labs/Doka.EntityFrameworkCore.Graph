@@ -268,11 +268,17 @@ internal struct GraphRecurrenceUnion
     private static int CompareStarts(
         Int128? left,
         Int128? right
-    ) => left is { } first
-        ? right is { } second
-            ? first.CompareTo(second)
-            : 1
-        : right is null
-            ? 0
-            : -1;
+    ) => left switch
+    {
+        { } first => right switch
+        {
+            { } second => first.CompareTo(second),
+            _ => 1,
+        },
+        _ => right switch
+        {
+            null => 0,
+            _ => -1,
+        },
+    };
 }

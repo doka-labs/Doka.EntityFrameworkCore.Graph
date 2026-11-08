@@ -194,6 +194,8 @@ internal sealed class GraphObservedRelationLayout
             throw Invalid("An observed layout lost its exact locator, carrier or operational inventory.");
         }
 
+        // WHY: Reject the first indexed field whose original metadata or exact carrier alias changed.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < Fields.Count; index++)
         {
             var field = Fields[index];
@@ -206,6 +208,8 @@ internal sealed class GraphObservedRelationLayout
             }
         }
 
+        // WHY: Compare each indexed primary-key ordinal with the physical locator property at the same position.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < PrimaryKey.Count; index++)
         {
             if (!ReferenceEquals(Fields[PrimaryKey[index]].Origin, primary.Properties[index]))
@@ -307,6 +311,5 @@ internal sealed class GraphObservedRelationLayout
 
     private static GraphMappingException Invalid(
         string message
-    ) =>
-        new(GraphMappingFailureReason.InvalidManifest, message);
+    ) => new(GraphMappingFailureReason.InvalidManifest, message);
 }

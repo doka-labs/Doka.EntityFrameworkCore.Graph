@@ -21,10 +21,9 @@ public readonly struct GraphValue<T>
 
     /// <summary>Gets the explicitly supplied value, preserving an explicitly supplied null.</summary>
     /// <exception cref="InvalidOperationException">This input is omitted.</exception>
-    public T Value =>
-        IsSpecified
-            ? _value
-            : throw new InvalidOperationException("An omitted graph input has no supplied value.");
+    public T Value => IsSpecified
+        ? _value
+        : throw new InvalidOperationException("An omitted graph input has no supplied value.");
 }
 
 /// <summary>Creates typed mutation inputs with explicit presence semantics.</summary>

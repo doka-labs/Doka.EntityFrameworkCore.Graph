@@ -45,7 +45,7 @@ internal sealed partial class GraphRelationalDbMutationStore
 
         if (properties.Length == 0)
         {
-            declarations[0] = sql.DelimitIdentifier("present") + " int NOT NULL";
+            declarations[0] = $$"""{{sql.DelimitIdentifier("present")}} int NOT NULL""";
         }
         else
         {
@@ -58,11 +58,11 @@ internal sealed partial class GraphRelationalDbMutationStore
                         cancellationToken)
                     .ConfigureAwait(false);
 
-                declarations[index] = OwnerColumn(index)
-                    + " "
-                    + _dialect.ImageColumnType(facts.Value)
-                    + ReadPlatform.WorkspaceDialect.CollationSql(facts.Value, sql)
-                    + " NULL";
+                declarations[index] = $$"""
+                    {{OwnerColumn(index)}} {{_dialect.ImageColumnType(facts.Value)}}{{
+                        ReadPlatform.WorkspaceDialect.CollationSql(facts.Value, sql)
+                    }} NULL
+                    """;
             }
         }
 
@@ -77,21 +77,12 @@ internal sealed partial class GraphRelationalDbMutationStore
         if (properties.Length != 0)
         {
             await CommandAsync(
-                    "CREATE INDEX "
-                    + sql.DelimitIdentifier(
-                        "dg_owner_pk_"
-                        + Guid
-                            .NewGuid()
-                            .ToString("N"))
-                    + " ON "
-                    + image.OwnerTable
-                    + " ("
-                    + string.Join(
-                        ", ",
-                        Enumerable
-                            .Range(0, properties.Length)
-                            .Select(OwnerColumn))
-                    + ")",
+                    $$"""
+                    CREATE INDEX
+                    {{sql.DelimitIdentifier("dg_owner_pk_" + Guid.NewGuid().ToString("N"))}}
+                    ON {{image.OwnerTable}}
+                    ({{string.Join(", ", Enumerable.Range(0, properties.Length).Select(OwnerColumn))}})
+                    """,
                     cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -102,9 +93,17 @@ internal sealed partial class GraphRelationalDbMutationStore
         // WHY: Opaque owner codecs have no SQL inverse. Freeze their actual dependent coordinates
         // in native storage before effects; cleanup then needs no client graph or expired search budget.
         await foreach (var root in DatabaseImageRootsAsync(new DatabaseImageScope(parent, null), cancellationToken)
+            // WHY: DatabaseImageRootsAsync already receives the same token;
+            // keep the enumeration cancellation contract explicit.
+            // ReSharper disable once RedundantWithCancellation
+            .WithCancellation(cancellationToken)
             .ConfigureAwait(false))
         {
             await foreach (var row in ReadRootAsync(parent, root, cancellationToken)
+                // WHY: ReadRootAsync already receives the same token;
+                // keep the enumeration cancellation contract explicit.
+                // ReSharper disable once RedundantWithCancellation
+                .WithCancellation(cancellationToken)
                 .ConfigureAwait(false))
             {
                 using var owner = row;
@@ -162,19 +161,21 @@ internal sealed partial class GraphRelationalDbMutationStore
             slots[index] = table.Bind(command, properties[index], claims[properties[index]]);
         }
 
-        command.CommandText = "INSERT INTO "
-            + image.OwnerTable
-            + (properties.Count == 0
-                ? " VALUES (1)"
-                : " ("
-                + string.Join(
-                    ", ",
-                    Enumerable
-                        .Range(0, properties.Count)
-                        .Select(OwnerColumn))
-                + ") VALUES ("
-                + string.Join(", ", slots)
-                + ")");
+        command.CommandText = $$"""
+            INSERT INTO {{image.OwnerTable}}{{
+                (properties.Count == 0
+                    ? " VALUES (1)"
+                    : $$"""
+                     ({{
+                         string.Join(
+                             ", ",
+                             Enumerable
+                                 .Range(0, properties.Count)
+                                 .Select(OwnerColumn))
+                     }}) VALUES ({{string.Join(", ", slots)}})
+                    """)
+            }}
+            """;
 
         await command
             .ExecuteNonQueryAsync(cancellationToken)
@@ -200,24 +201,22 @@ internal sealed partial class GraphRelationalDbMutationStore
         {
             // WHY: The physical source column supplies native equality; the frozen scalar is never
             // interpreted by a CLR alias comparer or decoded from an opaque owner string.
-            matches[index] = table.Column(properties[index]) + " = owner_image." + OwnerColumn(index);
+            matches[index] = $$"""
+                {{table.Column(properties[index])}} = owner_image.{{OwnerColumn(index)}}
+                """;
         }
 
-        var sql = "INSERT INTO "
-            + destination
-            + " ("
-            + string.Join(", ", image.Columns)
-            + ") SELECT "
-            + string.Join(", ", image.Properties.Select(property => table.Column(property)))
-            + " FROM "
-            + table.Address
-            + " WHERE EXISTS (SELECT 1 FROM "
-            + image.OwnerTable
-            + " owner_image"
-            + (matches.Length == 0
-                ? string.Empty
-                : " WHERE " + string.Join(" AND ", matches))
-            + ")";
+        var sql = $$"""
+            INSERT INTO {{destination}} ({{string.Join(", ", image.Columns)}}) SELECT
+            {{string.Join(", ", image.Properties.Select(property => table.Column(property)))}}
+            FROM {{table.Address}}
+            WHERE EXISTS (SELECT 1
+            FROM {{image.OwnerTable}} owner_image{{
+                (matches.Length == 0
+                    ? string.Empty
+                    : $$""" WHERE {{string.Join(" AND ", matches)}}""")
+            }})
+            """;
 
         if (cleanup)
         {

@@ -89,24 +89,25 @@ internal sealed class MySqlGraphTemporaryWorkset<TNodeKey> : MySqlGraphWorkset<T
 
     protected override ValueTask CleanupAsync(
         CancellationToken cancellationToken
-    ) =>
-        _workspace.CleanupAsync(cancellationToken);
+    ) => _workspace.CleanupAsync(cancellationToken);
 
     private string CreateColumns()
     {
         var model = Session.Descriptor.Workset.Model.FindEntityType(Session.Descriptor.Workset.NodeEntityName)!;
         var columns = new List<string>
         {
-            Quote("OperationId")
-            + " "
-            + model.FindProperty("OperationId")!.GetRelationalTypeMapping()
-                .StoreType
-            + " NOT NULL",
-            Quote("Sequence")
-            + " "
-            + model.FindProperty("Sequence")!.GetRelationalTypeMapping()
-                .StoreType
-            + " NOT NULL",
+            $$"""
+            {{Quote("OperationId")}} {{
+                model.FindProperty("OperationId")!.GetRelationalTypeMapping()
+                    .StoreType
+            }} NOT NULL
+            """,
+            $$"""
+            {{Quote("Sequence")}} {{
+                model.FindProperty("Sequence")!.GetRelationalTypeMapping()
+                    .StoreType
+            }} NOT NULL
+            """,
         };
 
         AppendColumns(columns, "G", MySqlGraphWorksetModelPolicy.GraphKey(Session.Descriptor));
@@ -120,20 +121,20 @@ internal sealed class MySqlGraphTemporaryWorkset<TNodeKey> : MySqlGraphWorkset<T
                 .Where(name => name != "Sequence")
             : scope.Append("Sequence");
 
-        columns.Add("PRIMARY KEY (" + string.Join(", ", identity.Select(Quote)) + ")");
+        columns.Add($$"""PRIMARY KEY ({{string.Join(", ", identity.Select(Quote))}})""");
 
         if (IdentityKeyed)
         {
             columns.Add(
-                "UNIQUE KEY "
-                + Quote("Sequence")
-                + " ("
-                + string.Join(
-                    ", ",
-                    scope
-                        .Append("Sequence")
-                        .Select(Quote))
-                + ")");
+                $$"""
+                UNIQUE KEY {{Quote("Sequence")}} ({{
+                    string.Join(
+                        ", ",
+                        scope
+                            .Append("Sequence")
+                            .Select(Quote))
+                }})
+                """);
         }
 
         return string.Join(", ", columns);
@@ -153,19 +154,23 @@ internal sealed class MySqlGraphTemporaryWorkset<TNodeKey> : MySqlGraphWorkset<T
         for (var index = 0; index < key.Components.Count; index++)
         {
             var facts = MySqlGraphWorksetModelPolicy.Native(key.Components[index]);
-            var column = Quote(prefix + index.ToString(CultureInfo.InvariantCulture)) + " " + facts.ColumnType;
+            var column = $$"""
+                {{
+                    Quote(prefix + index.ToString(CultureInfo.InvariantCulture))
+                }} {{facts.ColumnType}}
+                """;
 
             if (facts.Collation is { } collation)
             {
-                column += " COLLATE " + Quote(collation);
+                column += $$""" COLLATE {{Quote(collation)}}""";
             }
             else if (facts.CharacterSet is { } charset)
             {
                 // WHY: A configured collation selects its charset; this fact is only an inherited default.
-                column += " CHARACTER SET " + Quote(charset.Value);
+                column += $$""" CHARACTER SET {{Quote(charset.Value)}}""";
             }
 
-            columns.Add(column + " NOT NULL");
+            columns.Add($$"""{{column}} NOT NULL""");
         }
     }
 

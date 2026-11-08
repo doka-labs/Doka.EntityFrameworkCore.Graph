@@ -257,6 +257,9 @@ internal static class GraphRelationalReachability
                 throw new InvalidOperationException("A frontier cursor returned an uncharged native transition.");
             }
 
+            // WHY: A recursive pattern copies the complete generic arc (verified Release IL ldobj);
+            // direct readonly getters keep this hot-path check on the borrowed arc.
+            // ReSharper disable once MergeIntoPattern
             if (arc.IsNodeAdmitted
                 && arc.IsEdgeAdmitted
                 && comparer.Equals(arc.Neighbor, target))
@@ -302,6 +305,9 @@ internal static class GraphRelationalReachability
             {
                 ref readonly var arc = ref batch[index];
 
+                // WHY: A recursive pattern copies the complete generic arc (verified Release IL ldobj);
+                // direct readonly getters keep this hot-path check on the borrowed arc.
+                // ReSharper disable once MergeIntoPattern
                 if (arc.IsNodeAdmitted
                     && arc.IsEdgeAdmitted)
                 {

@@ -20,9 +20,9 @@ internal static partial class MySqlGraphVersions
             await UsePrivateAsync(
                     protection,
                     before,
-                    (binding, table, _, current, operationToken) =>
+                    (binding, table, _, current, operationCancellationToken) =>
                     {
-                        protection.Frame.Execution.Checkpoint(operationToken);
+                        protection.Frame.Execution.Checkpoint(operationCancellationToken);
 
                         if (current is null)
                         {

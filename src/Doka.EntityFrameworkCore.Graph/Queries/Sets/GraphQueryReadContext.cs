@@ -56,6 +56,8 @@ internal sealed class GraphQueryReadContext : IAsyncDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         Execution.Checkpoint(cancellationToken);
 
+        // WHY: Validate indexed participants sequentially under the shared execution and cancellation context.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < _disposalOrder.Count; index++)
         {
             if (_disposalOrder[index] is IGraphQueryReadParticipant participant)

@@ -63,9 +63,7 @@ public sealed class GraphPrivateProofInputStageYearTests
 
         await ExecuteAsync(
             context,
-            "INSERT INTO "
-            + table.Address
-            + " (`Id`,`Owner`) VALUES (1,2024),(2,0),(3,2069),(4,1970)",
+            $$"""INSERT INTO {{table.Address}} (`Id`,`Owner`) VALUES (1,2024),(2,0),(3,2069),(4,1970)""",
             null,
             cancellationToken);
 
@@ -75,9 +73,10 @@ public sealed class GraphPrivateProofInputStageYearTests
         {
             await ExecuteAsync(
                 context,
-                "CREATE TEMPORARY TABLE "
-                + stage
-                + " (`Sequence` INT NOT NULL PRIMARY KEY,`Input` BIGINT NOT NULL) ENGINE=InnoDB",
+                $$"""
+                CREATE TEMPORARY TABLE {{stage}} (`Sequence` INT NOT NULL PRIMARY KEY,`Input` BIGINT NOT
+                NULL) ENGINE=InnoDB
+                """,
                 null,
                 cancellationToken);
 
@@ -104,21 +103,20 @@ public sealed class GraphPrivateProofInputStageYearTests
                 var parameter = new MySqlGraphParameter("input", mapping, recipe, false);
                 var direct = await CountAsync(
                     context,
-                    "SELECT COUNT(*),CAST(@input AS CHAR) FROM "
-                    + table.Address
-                    + " WHERE "
-                    + table.Column(property)
-                    + "=@input",
+                    $$"""
+                    SELECT COUNT(*),CAST(@input AS CHAR)
+                    FROM {{table.Address}}
+                    WHERE {{table.Column(property)}}=@input
+                    """,
                     parameter,
                     cancellationToken);
 
                 await ExecuteAsync(
                     context,
-                    "INSERT INTO "
-                    + stage
-                    + " (`Sequence`,`Input`) VALUES ("
-                    + ordinal.ToString(CultureInfo.InvariantCulture)
-                    + ",@input)",
+                    $$"""
+                    INSERT INTO {{stage}} (`Sequence`,`Input`)
+                    VALUES ({{ordinal.ToString(CultureInfo.InvariantCulture)}},@input)
+                    """,
                     [parameter],
                     cancellationToken);
 
@@ -128,16 +126,13 @@ public sealed class GraphPrivateProofInputStageYearTests
             var locator = Assert.Single(child.Metadata.FindPrimaryKey()!.Properties);
             var staged = await ReadStagedAsync(
                 context,
-                "SELECT i.`Sequence`,COUNT("
-                + table.Column(locator, "c")
-                + ") FROM "
-                + stage
-                + " AS i LEFT JOIN "
-                + table.Address
-                + " AS c ON "
-                + table.Column(property, "c")
-                + "=i.`Input` GROUP BY i.`Sequence`"
-                + " ORDER BY i.`Sequence`",
+                $$"""
+                SELECT i.`Sequence`,COUNT({{table.Column(locator, "c")}})
+                FROM {{stage}} AS i
+                LEFT JOIN {{table.Address}} AS c ON {{table.Column(property, "c")}}=i.`Input`
+                GROUP BY i.`Sequence`
+                ORDER BY i.`Sequence`
+                """,
                 cancellationToken);
 
             Assert.Equal(inputs.Length, staged.Count);
@@ -174,7 +169,12 @@ public sealed class GraphPrivateProofInputStageYearTests
         {
             if (created)
             {
-                await ExecuteAsync(context, "DROP TEMPORARY TABLE " + stage, null, CancellationToken.None);
+                await ExecuteAsync(context,
+                    $$"""
+                    DROP TEMPORARY TABLE {{stage}}
+                    """,
+                    null,
+                    CancellationToken.None);
             }
         }
     }
@@ -195,8 +195,11 @@ public sealed class GraphPrivateProofInputStageYearTests
 
         if (parameters is not null)
         {
-            foreach (var parameter in parameters)
+            // WHY: Bind each supplied year-input parameter in its original order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var parameterIndex = 0; parameterIndex < parameters.Count; parameterIndex++)
             {
+                var parameter = parameters[parameterIndex];
                 command.Parameters.Add(MySqlGraphCommand.BindNativeParameter(command, parameter));
             }
         }

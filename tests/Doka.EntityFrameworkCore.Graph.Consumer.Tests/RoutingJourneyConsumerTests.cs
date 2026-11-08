@@ -22,32 +22,34 @@ public sealed partial class RoutingJourneyConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2, seconds: 2),
             RoutingConsumerSeed.Link(12, 2, 4, seconds: 2),
             RoutingConsumerSeed.Link(13, 1, 4, seconds: 1));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = RoutingConsumerSeed.Writer(host);
         await writer
             .Edge(12)
             .Availability
             .ReplaceAsync(
                 RoutingConsumerSeed.Windows(epoch.AddSeconds(5), epoch.AddSeconds(100)),
-                token);
+                cancellationToken);
 
         await writer
             .Edge(13)
             .Availability
             .ReplaceAsync(
                 RoutingConsumerSeed.Windows(epoch.AddSeconds(10), epoch.AddSeconds(100)),
-                token);
+                cancellationToken);
 
         var query = RoutingConsumerSeed
             .Journey(host, waiting: JourneyWaiting.Allow(null, null))
@@ -57,9 +59,9 @@ public sealed partial class RoutingJourneyConsumerTests
 
         // Act
         var support = query.InspectSupport(GraphJourneyObjective.EarliestArrival);
-        var exists = await query.ExistsAsync(token);
-        var any = await query.FindAsync(token);
-        var earliest = await query.EarliestArrivalAsync(token);
+        var exists = await query.ExistsAsync(cancellationToken);
+        var any = await query.FindAsync(cancellationToken);
+        var earliest = await query.EarliestArrivalAsync(cancellationToken);
         var viaService = await new RoutingService(host).EarliestAsync(
             1,
             4,
@@ -68,16 +70,16 @@ public sealed partial class RoutingJourneyConsumerTests
             epoch.AddSeconds(11),
             null,
             null,
-            token);
+            cancellationToken);
 
-        var fastest = await query.FastestAsync(token);
-        var existenceExploration = await query.ExploreExistsAsync(token);
-        var anyExploration = await query.ExploreFindAsync(token);
-        var earliestExploration = await query.ExploreEarliestArrivalAsync(token);
-        var fastestExploration = await query.ExploreFastestAsync(token);
+        var fastest = await query.FastestAsync(cancellationToken);
+        var existenceExploration = await query.ExploreExistsAsync(cancellationToken);
+        var anyExploration = await query.ExploreFindAsync(cancellationToken);
+        var earliestExploration = await query.ExploreEarliestArrivalAsync(cancellationToken);
+        var fastestExploration = await query.ExploreFastestAsync(cancellationToken);
         var exactDeparture = await query
             .DepartAt(epoch)
-            .FastestAsync(token);
+            .FastestAsync(cancellationToken);
 
         // Assert
         var existenceExplorationResult =
@@ -134,24 +136,26 @@ public sealed partial class RoutingJourneyConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2, seconds: 0),
             RoutingConsumerSeed.Link(12, 2, 4, seconds: 0));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         await RoutingConsumerSeed
             .Writer(host)
             .Edge(12)
             .Availability
             .ReplaceAsync(
                 RoutingConsumerSeed.Windows(epoch.AddSeconds(20), epoch.AddSeconds(30)),
-                token);
+                cancellationToken);
 
         var bounded = RoutingConsumerSeed
             .Journey(
@@ -162,32 +166,32 @@ public sealed partial class RoutingJourneyConsumerTests
             .ArrivalNoLaterThan(epoch.AddSeconds(20));
 
         // Act
-        var inclusive = await bounded.EarliestArrivalAsync(token);
+        var inclusive = await bounded.EarliestArrivalAsync(cancellationToken);
         var earlierArrival = await bounded
             .ArrivalNoLaterThan(
                 epoch
                     .AddSeconds(20)
                     .AddTicks(-1))
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         var perVisit = await RoutingConsumerSeed
             .Journey(
                 host,
                 waiting: JourneyWaiting.Allow(TimeSpan.FromSeconds(19), null))
             .DepartAt(epoch)
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         var total = await RoutingConsumerSeed
             .Journey(
                 host,
                 waiting: JourneyWaiting.Allow(null, TimeSpan.FromSeconds(19)))
             .DepartAt(epoch)
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         var forbidden = await RoutingConsumerSeed
             .Journey(host)
             .DepartAt(epoch)
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         var initialDelay = await RoutingConsumerSeed
             .Journey(
@@ -197,7 +201,7 @@ public sealed partial class RoutingJourneyConsumerTests
             .DepartNoEarlierThan(epoch)
             .FirstDepartureNoLaterThan(epoch.AddSeconds(20))
             .ArrivalNoLaterThan(epoch.AddSeconds(20))
-            .EarliestArrivalAsync(token);
+            .EarliestArrivalAsync(cancellationToken);
 
         var earlierDeparture = await RoutingConsumerSeed
             .Journey(host, source: 2)
@@ -206,7 +210,7 @@ public sealed partial class RoutingJourneyConsumerTests
                 epoch
                     .AddSeconds(20)
                     .AddTicks(-1))
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         // Assert
         var inclusiveJourney = Assert.IsType<GraphJourney<long, long, long>>(inclusive.Journey);
@@ -230,30 +234,32 @@ public sealed partial class RoutingJourneyConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2, seconds: 10),
             RoutingConsumerSeed.Link(12, 2, 4, seconds: 10));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
-        var stop = await host.Stops.SingleAsync(row => row.Id == 2, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
+        var stop = await host.Stops.SingleAsync(row => row.Id == 2, cancellationToken);
         stop.MinimumTransfer = TimeSpan.FromSeconds(10);
         stop.MaximumWait = TimeSpan.FromSeconds(10);
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         var query = RoutingConsumerSeed
             .Journey(host, waiting: JourneyWaiting.Allow(null, null))
             .DepartAt(epoch);
 
         // Act
-        var accepted = await query.EarliestArrivalAsync(token);
+        var accepted = await query.EarliestArrivalAsync(cancellationToken);
         stop.MaximumWait = TimeSpan.FromSeconds(9);
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
-        var rejected = await query.ExistsAsync(token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
+        var rejected = await query.ExistsAsync(cancellationToken);
 
         // Assert
         var acceptedJourney = Assert.IsType<GraphJourney<long, long, long>>(accepted.Journey);
@@ -270,31 +276,33 @@ public sealed partial class RoutingJourneyConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2, seconds: 0),
             RoutingConsumerSeed.Link(12, 2, 4, seconds: 0));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = RoutingConsumerSeed.Writer(host);
         await writer
             .Edge(11)
             .Availability
             .ReplaceAsync(
                 RoutingConsumerSeed.Windows(epoch, epoch.AddSeconds(30)),
-                token);
+                cancellationToken);
 
         await writer
             .Edge(12)
             .Availability
             .ReplaceAsync(
                 RoutingConsumerSeed.Windows(epoch.AddSeconds(30), epoch.AddSeconds(40)),
-                token);
+                cancellationToken);
 
         await writer
             .Edge(11)
@@ -309,7 +317,7 @@ public sealed partial class RoutingJourneyConsumerTests
                         1,
                         1),
                 ]),
-                token);
+                cancellationToken);
 
         await writer
             .Edge(12)
@@ -321,7 +329,7 @@ public sealed partial class RoutingJourneyConsumerTests
                         new GraphTimeWindow(epoch.AddSeconds(30), epoch.AddSeconds(40)),
                         TimeSpan.Zero),
                 ]),
-                token);
+                cancellationToken);
 
         var query = RoutingConsumerSeed
             .Journey(host, durations: RoutingGraph.Profile)
@@ -330,13 +338,13 @@ public sealed partial class RoutingJourneyConsumerTests
             .ArrivalNoLaterThan(epoch.AddSeconds(30));
 
         // Act
-        var result = await query.EarliestArrivalAsync(token);
+        var result = await query.EarliestArrivalAsync(cancellationToken);
         var excluded = await query
             .FirstDepartureNoLaterThan(
                 epoch
                     .AddSeconds(10)
                     .AddTicks(-1))
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         // Assert
         var resultJourney = Assert.IsType<GraphJourney<long, long, long>>(result.Journey);
@@ -355,17 +363,21 @@ public sealed partial class RoutingJourneyConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
-        await RoutingConsumerSeed.SeedAsync(host, token, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var edge = RoutingConsumerSeed
             .Writer(host)
             .Edge(11);
 
-        await edge.Availability.ReplaceAsync(RoutingConsumerSeed.Windows(epoch, epoch.AddSeconds(20)), token);
+        await edge.Availability.ReplaceAsync(RoutingConsumerSeed.Windows(epoch, epoch.AddSeconds(20)),
+            cancellationToken);
+
         await edge
             .WithDurations(RoutingGraph.Profile)
             .ReplaceProfileAsync(
@@ -378,7 +390,7 @@ public sealed partial class RoutingJourneyConsumerTests
                         new GraphTimeWindow(epoch.AddSeconds(10), epoch.AddSeconds(20)),
                         TimeSpan.Zero),
                 ]),
-                token);
+                cancellationToken);
 
         var query = RoutingConsumerSeed
             .Journey(host, durations: RoutingGraph.Profile)
@@ -386,12 +398,12 @@ public sealed partial class RoutingJourneyConsumerTests
             .FirstDepartureNoLaterThan(epoch.AddSeconds(20));
 
         // Act
-        var earliest = await query.EarliestArrivalAsync(token);
+        var earliest = await query.EarliestArrivalAsync(cancellationToken);
         var exact = await query
             .DepartAt(epoch)
-            .EarliestArrivalAsync(token);
+            .EarliestArrivalAsync(cancellationToken);
 
-        var fastest = await query.FastestAsync(token);
+        var fastest = await query.FastestAsync(cancellationToken);
 
         // Assert
         var earliestJourney = Assert.IsType<GraphJourney<long, long, long>>(earliest.Journey);
@@ -413,26 +425,28 @@ public sealed partial class RoutingJourneyConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2, seconds: 10),
             RoutingConsumerSeed.Link(12, 2, 1, seconds: 10),
             RoutingConsumerSeed.Link(13, 1, 4, seconds: 0),
             RoutingConsumerSeed.Link(14, 2, 2, seconds: 0));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         await RoutingConsumerSeed
             .Writer(host)
             .Edge(13)
             .Availability
             .ReplaceAsync(
                 RoutingConsumerSeed.Windows(epoch.AddSeconds(20), epoch.AddSeconds(30)),
-                token);
+                cancellationToken);
 
         var query = RoutingConsumerSeed
             .Journey(host)
@@ -440,16 +454,16 @@ public sealed partial class RoutingJourneyConsumerTests
             .ArrivalNoLaterThan(epoch.AddSeconds(20));
 
         // Act
-        var revisit = await query.EarliestArrivalAsync(token);
+        var revisit = await query.EarliestArrivalAsync(cancellationToken);
         var zero = await RoutingConsumerSeed
             .Journey(host, target: 1)
             .DepartAt(epoch)
             .FirstDepartureNoLaterThan(epoch.AddSeconds(-10))
-            .FindAsync(token);
+            .FindAsync(cancellationToken);
 
         var delayed = await query
             .DepartNoEarlierThan(epoch)
-            .EarliestArrivalAsync(token);
+            .EarliestArrivalAsync(cancellationToken);
 
         // Assert
         var revisitJourney = Assert.IsType<GraphJourney<long, long, long>>(revisit.Journey);
@@ -478,60 +492,62 @@ public sealed partial class RoutingJourneyConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2, seconds: 20),
             RoutingConsumerSeed.Link(12, 1, 4, seconds: 20, rule: GraphEdgeAvailabilityRule.Throughout));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var writer = RoutingConsumerSeed.Writer(host);
         await writer
             .Edge(11)
             .Availability
             .ReplaceAsync(
                 RoutingConsumerSeed.Windows(epoch, epoch.AddSeconds(10)),
-                token);
+                cancellationToken);
 
         await writer
             .Edge(12)
             .Availability
             .ReplaceAsync(
                 RoutingConsumerSeed.Windows(epoch, epoch.AddSeconds(10)),
-                token);
+                cancellationToken);
 
         // Act
         var departure = await RoutingConsumerSeed
             .Journey(host, target: 2)
             .DepartAt(epoch)
             .EdgeAvailability(GraphEdgeAvailabilityRule.Throughout)
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         var throughout = await RoutingConsumerSeed
             .Journey(host)
             .DepartAt(epoch)
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         await writer
             .Edge(12)
             .Availability
             .ExtendAsync(
                 RoutingConsumerSeed.Windows(epoch.AddSeconds(10), epoch.AddSeconds(20)),
-                token);
+                cancellationToken);
 
         var inclusiveArrival = await RoutingConsumerSeed
             .Journey(host)
             .DepartAt(epoch)
-            .EarliestArrivalAsync(token);
+            .EarliestArrivalAsync(cancellationToken);
 
         var excludedDeparture = await RoutingConsumerSeed
             .Journey(host)
             .DepartAt(epoch.AddSeconds(20))
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         // Assert
         var inclusiveArrivalJourney = Assert.IsType<GraphJourney<long, long, long>>(inclusiveArrival.Journey);
@@ -551,26 +567,28 @@ public sealed partial class RoutingJourneyConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
-        await RoutingConsumerSeed.SeedAsync(host, token, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var edge = RoutingConsumerSeed
             .Writer(host)
             .Edge(11);
 
-        var version = await edge.ReadVersionAsync(token);
+        var version = await edge.ReadVersionAsync(cancellationToken);
         using var canceled = new CancellationTokenSource();
         await canceled.CancelAsync();
 
         // Act
         var noop = await edge
             .WithDurations(RoutingGraph.Fixed)
-            .ReplaceAsync(TimeSpan.FromSeconds(1), token);
+            .ReplaceAsync(TimeSpan.FromSeconds(1), cancellationToken);
 
-        var same = await edge.ReadVersionAsync(token);
+        var same = await edge.ReadVersionAsync(cancellationToken);
         var failure = await Record.ExceptionAsync(() => edge
             .WithDurations(RoutingGraph.Profile)
             .ReplaceProfileAsync(
@@ -580,7 +598,7 @@ public sealed partial class RoutingJourneyConsumerTests
                         new GraphTimeWindow(epoch, epoch.AddHours(1)),
                         TimeSpan.FromSeconds(2)),
                 ]),
-                token));
+                cancellationToken));
 
         var cancellation = await Record.ExceptionAsync(() => edge.Availability
             .ReplaceAsync(GraphWindowSet.Empty, canceled.Token));
@@ -588,12 +606,12 @@ public sealed partial class RoutingJourneyConsumerTests
         var result = await RoutingConsumerSeed
             .Journey(host, durations: RoutingGraph.Profile)
             .DepartAt(epoch)
-            .EarliestArrivalAsync(token);
+            .EarliestArrivalAsync(cancellationToken);
 
         var rows = await host
             .Sections
             .AsNoTracking()
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         var resultJourney = Assert.IsType<GraphJourney<long, long, long>>(result.Journey);
@@ -634,11 +652,13 @@ public sealed partial class RoutingJourneyConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         var host = RoutingConsumerSeed.Context(database);
-        await RoutingConsumerSeed.SeedAsync(host, token, RoutingConsumerSeed.Link(11, 1, 4));
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await RoutingConsumerSeed.SeedAsync(host, cancellationToken, RoutingConsumerSeed.Link(11, 1, 4));
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var query = RoutingConsumerSeed
             .Scope(host)
             .WithQueryOptions(new GraphQueryOptions { MaxRetainedSearchStates = 0 })
@@ -654,13 +674,13 @@ public sealed partial class RoutingJourneyConsumerTests
         await canceled.CancelAsync();
 
         // Act
-        var explored = await query.ExploreEarliestArrivalAsync(token);
-        var exact = await Record.ExceptionAsync(() => query.EarliestArrivalAsync(token));
+        var explored = await query.ExploreEarliestArrivalAsync(cancellationToken);
+        var exact = await Record.ExceptionAsync(() => query.EarliestArrivalAsync(cancellationToken));
         var cancellation = await Record.ExceptionAsync(() => query.ExistsAsync(canceled.Token));
         var recovered = await RoutingConsumerSeed
             .Journey(host)
             .DepartAt(RoutingConsumerSeed.Epoch)
-            .ExistsAsync(token);
+            .ExistsAsync(cancellationToken);
 
         await host.DisposeAsync();
         var disposed = Record.Exception(() => query.InspectSupport(GraphJourneyObjective.Any));
@@ -688,29 +708,35 @@ public sealed partial class RoutingJourneyConsumerTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         var epoch = RoutingConsumerSeed.Epoch;
-        await using var database = await _fixture.CreateAsync(target, token, initializeScim: false);
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeScim: false);
         await using var host = RoutingConsumerSeed.Context(database);
         await RoutingConsumerSeed.SeedAsync(
             host,
-            token,
+            cancellationToken,
             RoutingConsumerSeed.Link(11, 1, 2, seconds: 5),
             RoutingConsumerSeed.Link(12, 2, 1, seconds: 5),
             RoutingConsumerSeed.Link(13, 1, 4, seconds: 0));
 
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var stops = await host
             .Stops
             .Where(row => row.Id == 1 || row.Id == 2)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
-        foreach (var stop in stops)
+        // WHY: Only tracked stop properties change; traverse the local list by index before saving those changes.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < stops.Count; index++)
         {
+            var stop = stops[index];
+
             stop.MinimumTransfer = TimeSpan.FromSeconds(5);
         }
 
-        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, token);
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync, cancellationToken);
         host.ChangeTracker.Clear();
         await RoutingConsumerSeed
             .Writer(host)
@@ -718,7 +744,7 @@ public sealed partial class RoutingJourneyConsumerTests
             .Availability
             .ReplaceAsync(
                 RoutingConsumerSeed.Windows(epoch.AddSeconds(20), epoch.AddSeconds(21)),
-                token);
+                cancellationToken);
 
         var acceptedQuery = RoutingConsumerSeed
             .Journey(
@@ -735,8 +761,8 @@ public sealed partial class RoutingJourneyConsumerTests
             .ArrivalNoLaterThan(epoch.AddSeconds(20));
 
         // Act
-        var accepted = await acceptedQuery.EarliestArrivalAsync(token);
-        var rejected = await rejectedQuery.ExistsAsync(token);
+        var accepted = await acceptedQuery.EarliestArrivalAsync(cancellationToken);
+        var rejected = await rejectedQuery.ExistsAsync(cancellationToken);
 
         // Assert
         var acceptedJourney = Assert.IsType<GraphJourney<long, long, long>>(accepted.Journey);

@@ -21,17 +21,19 @@ public sealed class GraphExtendedEdgeVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             GraphPublicVersionTests.Configure,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphPublicVersionTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await GraphPublicVersionTests.SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<GraphPublicVersionTests.VersionGraph>()
             .InGraph(7L)
@@ -39,28 +41,28 @@ public sealed class GraphExtendedEdgeVersionTests
 
         await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var edge = graph
             .Mutations()
             .Edge(new SimpleEdgeKey<string>("Alpha", "Beta", EdgeKind.Directed));
 
-        var before = await edge.ReadVersionAsync(token);
+        var before = await edge.ReadVersionAsync(cancellationToken);
         var callbackCalls = 0;
 
         // Act
         var unchanged = await edge
             .IfVersion(before)
             .WithData(s_payload)
-            .ReplaceAsync("before", token);
+            .ReplaceAsync("before", cancellationToken);
 
-        var noopVersion = await edge.ReadVersionAsync(token);
+        var noopVersion = await edge.ReadVersionAsync(cancellationToken);
         var changed = await edge
             .IfVersion(before)
             .WithData(s_payload)
-            .UpdateAsync(changes => changes.Set(value => value, "after"), token);
+            .UpdateAsync(changes => changes.Set(value => value, "after"), cancellationToken);
 
-        var after = await edge.ReadVersionAsync(token);
+        var after = await edge.ReadVersionAsync(cancellationToken);
         var stale = await Record.ExceptionAsync(() => edge
             .IfVersion(before)
             .WithData(s_payload)
@@ -71,12 +73,12 @@ public sealed class GraphExtendedEdgeVersionTests
 
                     return changes.Set(value => value, "after");
                 },
-                token));
+                cancellationToken));
 
         var actual = await host
             .Set<GraphPublicVersionTests.VersionEdge>()
             .Select(row => row.Payload)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Unchanged, unchanged.Outcome);
@@ -98,17 +100,19 @@ public sealed class GraphExtendedEdgeVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             model => GraphPublicVersionTests.Configure(model, mapped: false, splitInstance: false, filtered: true),
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var host = database.CreateContext();
-        await GraphPublicVersionTests.SeedAsync(host, token);
-        await using var transaction = await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, token);
+        await GraphPublicVersionTests.SeedAsync(host, cancellationToken);
+        await using var transaction =
+            await host.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
+
         var graph = host
             .Graph<GraphPublicVersionTests.VersionGraph>()
             .InGraph(7L)
@@ -116,31 +120,31 @@ public sealed class GraphExtendedEdgeVersionTests
 
         await graph
             .Maintenance()
-            .InitializePrivateProofsAsync(token);
+            .InitializePrivateProofsAsync(cancellationToken);
 
         var edge = graph
             .Mutations()
             .Edge(new SimpleEdgeKey<string>("Alpha", "Beta", EdgeKind.Directed));
 
-        var before = await edge.ReadVersionAsync(token);
+        var before = await edge.ReadVersionAsync(cancellationToken);
 
         // Act
         var withdrawn = await edge
             .IfVersion(before)
             .WithData(s_payload)
-            .ReplaceAsync("withdrawn", token);
+            .ReplaceAsync("withdrawn", cancellationToken);
 
-        var missing = await Record.ExceptionAsync(() => edge.ReadVersionAsync(token));
-        var recreated = await edge.EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), token);
-        var after = await edge.ReadVersionAsync(token);
+        var missing = await Record.ExceptionAsync(() => edge.ReadVersionAsync(cancellationToken));
+        var recreated = await edge.EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), cancellationToken);
+        var after = await edge.ReadVersionAsync(cancellationToken);
         var stale = await Record.ExceptionAsync(() => edge
             .IfVersion(before)
-            .EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), token));
+            .EnsureAsync(new EdgeInput<string>("Alpha", "Beta"), cancellationToken));
 
         var physical = await host
             .Set<GraphPublicVersionTests.VersionEdge>()
             .Select(row => row.Payload)
-            .ToListAsync(token);
+            .ToListAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, withdrawn.Outcome);

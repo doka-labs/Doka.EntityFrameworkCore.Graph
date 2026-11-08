@@ -6,7 +6,7 @@ internal sealed partial class GraphQueryPageBasis<TResult>
     private ValueTask<long> CopySnapshotRowsAsync(
         DbCommand source,
         string original,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var mapping = _platform
@@ -24,52 +24,46 @@ internal sealed partial class GraphQueryPageBasis<TResult>
         source.Parameters.Add(offset);
         source.Parameters.Add(take);
         var alias = _platform.Sql.DelimitIdentifier("snapshotSource");
-        var fields = _layout.PhysicalAliases.Select(name => alias + "." + _platform.Sql.DelimitIdentifier(name));
-        var order = _order.Select((term, index) => alias
-            + "."
-            + _platform.Sql.DelimitIdentifier(
-                _layout.PhysicalAliases[_layout.Ordinals[index + 1]])
-            + (term.Descending
-                ? " DESC"
-                : " ASC"));
+        var fields = _layout.PhysicalAliases.Select(name => $$"""
+            {{alias}}.{{_platform.Sql.DelimitIdentifier(name)}}
+            """);
 
-        source.CommandText = "SELECT "
-            + string.Join(", ", fields)
-            + " FROM (\n"
-            + original
-            + "\n) AS "
-            + alias
-            + " ORDER BY "
-            + string.Join(", ", order)
-            + " LIMIT @"
-            + prefix
-            + "take OFFSET @"
-            + prefix
-            + "skip";
+        var order = _order.Select((term, index) => $$"""
+            {{alias}}.{{_platform.Sql.DelimitIdentifier(_layout.PhysicalAliases[_layout.Ordinals[index + 1]])}}{{
+                (term.Descending
+                    ? " DESC"
+                    : " ASC")
+            }}
+            """);
+
+        source.CommandText = $$"""
+            SELECT {{string.Join(", ", fields)}}
+            FROM (
+            {{original}}
+            ) AS {{alias}}
+            ORDER BY {{string.Join(", ", order)}}
+            LIMIT @{{prefix}}take
+            OFFSET @{{prefix}}skip
+            """;
 
         var valuesSql = string.Join(
             ", ",
             Enumerable
                 .Range(0, _layout.Mappings.Length)
-                .Select(index => "@v" + index.ToString(CultureInfo.InvariantCulture)));
+                .Select(index => $$"""@v{{index.ToString(CultureInfo.InvariantCulture)}}"""));
 
         var insert = _platform.Command(
-            "INSERT INTO "
-            + _address
-            + " ("
-            + string.Join(
-                ", ",
-                Enumerable
-                    .Range(0, _layout.Mappings.Length)
-                    .Select(Column))
-            + ") VALUES ("
-            + valuesSql
-            + ")");
+            $$"""
+            INSERT INTO {{_address}}
+            ({{string.Join(", ", Enumerable.Range(0, _layout.Mappings.Length).Select(Column))}})
+            VALUES ({{valuesSql}})
+            """);
 
         return GraphResultBasisCommand.RunAsync(
             insert,
-            (command, operationToken) => CopySnapshotRowsCoreAsync(command, source, offset, take, operationToken),
-            token);
+            (command, operationCancellationToken) =>
+                CopySnapshotRowsCoreAsync(command, source, offset, take, operationCancellationToken),
+            cancellationToken);
     }
 
     private async ValueTask<long> CopySnapshotRowsCoreAsync(
@@ -77,7 +71,7 @@ internal sealed partial class GraphQueryPageBasis<TResult>
         DbCommand source,
         DbParameter offset,
         DbParameter take,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         long copied = 0;
@@ -85,7 +79,7 @@ internal sealed partial class GraphQueryPageBasis<TResult>
 
         while (true)
         {
-            _platform.Validate(token);
+            _platform.Validate(cancellationToken);
             var capacity = 128;
 
             if (_platform.Execution.RemainingRetainedRecords is { } remaining)
@@ -96,7 +90,7 @@ internal sealed partial class GraphQueryPageBasis<TResult>
 
             offset.Value = copied;
             take.Value = (long)Math.Max(1, capacity);
-            var rows = await ReadSnapshotBatchAsync(source, capacity, token)
+            var rows = await ReadSnapshotBatchAsync(source, capacity, cancellationToken)
                 .ConfigureAwait(false);
 
             if (rows.Count == 0)
@@ -136,13 +130,13 @@ internal sealed partial class GraphQueryPageBasis<TResult>
                         if (!prepared)
                         {
                             await insert
-                                .PrepareAsync(token)
+                                .PrepareAsync(cancellationToken)
                                 .ConfigureAwait(false);
 
                             prepared = true;
                         }
 
-                        await CompleteAsync(insert, token)
+                        await CompleteAsync(insert, cancellationToken)
                             .ConfigureAwait(false);
                     }
                     catch (Exception primary)
@@ -165,7 +159,7 @@ internal sealed partial class GraphQueryPageBasis<TResult>
                     rows[index] = null;
                     _platform.Execution.Release(1);
                     buffered--;
-                    _platform.Validate(token);
+                    _platform.Validate(cancellationToken);
                 }
             }
             catch (Exception primary)
@@ -182,7 +176,7 @@ internal sealed partial class GraphQueryPageBasis<TResult>
     private async ValueTask<List<object?[]?>> ReadSnapshotBatchAsync(
         DbCommand source,
         int capacity,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var rows = new List<object?[]?>(Math.Max(1, capacity));
@@ -194,13 +188,13 @@ internal sealed partial class GraphQueryPageBasis<TResult>
             _ = await GraphResultBasisCommand
                 .ReadAsync(
                     source,
-                    async (reader, operationToken) =>
+                    async (reader, operationCancellationToken) =>
                     {
                         while (await reader
-                            .ReadAsync(operationToken)
+                            .ReadAsync(operationCancellationToken)
                             .ConfigureAwait(false))
                         {
-                            _platform.Validate(operationToken);
+                            _platform.Validate(operationCancellationToken);
 
                             if (capacity == 0)
                             {
@@ -223,7 +217,7 @@ internal sealed partial class GraphQueryPageBasis<TResult>
 
                         return true;
                     },
-                    token)
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (Exception primary)

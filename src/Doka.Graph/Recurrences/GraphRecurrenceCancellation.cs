@@ -9,22 +9,22 @@ internal static class GraphRecurrenceCancellation
         ref CancellationToken cancellationToken
     )
     {
-        var operation = execution.CancellationToken;
+        var operationCancellationToken = execution.CancellationToken;
 
         if (!cancellationToken.CanBeCanceled)
         {
-            cancellationToken = operation;
+            cancellationToken = operationCancellationToken;
 
             return null;
         }
 
-        if (!operation.CanBeCanceled
-            || operation == cancellationToken)
+        if (!operationCancellationToken.CanBeCanceled
+            || operationCancellationToken == cancellationToken)
         {
             return null;
         }
 
-        var linked = CancellationTokenSource.CreateLinkedTokenSource(operation, cancellationToken);
+        var linked = CancellationTokenSource.CreateLinkedTokenSource(operationCancellationToken, cancellationToken);
         cancellationToken = linked.Token;
 
         return linked;

@@ -33,24 +33,26 @@ public sealed class GraphNativeInstalledStageOracleTests
         var administrator = Assert.IsType<MySqlConnection>(context.Database.GetDbConnection());
         await ExecuteAsync(
             administrator,
-            "CREATE TABLE `OriginalSource` (`Id` BIGINT NOT NULL PRIMARY KEY,"
-            + "`Value` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL) ENGINE=InnoDB",
+            """
+            CREATE TABLE `OriginalSource` (`Id` BIGINT NOT NULL PRIMARY KEY,`Value` VARCHAR(32) CHARACTER
+            SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL) ENGINE=InnoDB
+            """,
             cancellationToken);
 
         await ExecuteAsync(
             administrator,
-            "CREATE TABLE `ObservedOwner` (`OperationId` BINARY(16) NOT NULL PRIMARY KEY)"
-            + " ENGINE=InnoDB",
+            """CREATE TABLE `ObservedOwner` (`OperationId` BINARY(16) NOT NULL PRIMARY KEY) ENGINE=InnoDB""",
             cancellationToken);
 
         await ExecuteAsync(
             administrator,
-            "CREATE TABLE `ObservedStage` (`OperationId` BINARY(16) NOT NULL,"
-            + "`Sequence` BIGINT NOT NULL,`SourceId` BIGINT NOT NULL,"
-            + "`Value` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,"
-            + "PRIMARY KEY (`OperationId`,`Sequence`),KEY `Source` (`SourceId`),KEY `Canonical` (`Value`),"
-            + "CONSTRAINT `OwnerFK` FOREIGN KEY (`OperationId`) REFERENCES `ObservedOwner` (`OperationId`)"
-            + " ON DELETE CASCADE) ENGINE=InnoDB ROW_FORMAT=DYNAMIC",
+            """
+            CREATE TABLE `ObservedStage` (`OperationId` BINARY(16) NOT NULL,`Sequence` BIGINT NOT NULL,
+            `SourceId` BIGINT NOT NULL,`Value` VARCHAR(32) CHARACTER
+            SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,PRIMARY KEY (`OperationId`,`Sequence`),KEY
+            `Source` (`SourceId`),KEY `Canonical` (`Value`),CONSTRAINT `OwnerFK` FOREIGN KEY (`OperationId`)
+            REFERENCES `ObservedOwner` (`OperationId`) ON DELETE CASCADE) ENGINE=InnoDB ROW_FORMAT=DYNAMIC
+            """,
             cancellationToken);
 
         await ExecuteAsync(
@@ -61,8 +63,10 @@ public sealed class GraphNativeInstalledStageOracleTests
         var before = await SnapshotAsync(administrator, database.Target.IsMariaDb, cancellationToken);
         await ExecuteAsync(
             administrator,
-            "CREATE TRIGGER `RewriteObservedValue` BEFORE INSERT ON `ObservedStage` "
-            + "FOR EACH ROW SET NEW.`Value`=LOWER(NEW.`Value`)",
+            """
+            CREATE TRIGGER `RewriteObservedValue` BEFORE INSERT ON `ObservedStage` FOR EACH ROW
+            SET NEW.`Value`=LOWER(NEW.`Value`)
+            """,
             cancellationToken);
 
         var after = await SnapshotAsync(administrator, database.Target.IsMariaDb, cancellationToken);
@@ -75,15 +79,16 @@ public sealed class GraphNativeInstalledStageOracleTests
 
         await ExecuteAsync(
             connection,
-            "INSERT INTO `ObservedOwner` (`OperationId`) VALUES "
-            + "(X'00112233445566778899AABBCCDDEEFF')",
+            """INSERT INTO `ObservedOwner` (`OperationId`) VALUES (X'00112233445566778899AABBCCDDEEFF')""",
             cancellationToken,
             transaction);
 
         var visibility = await ScalarAsync(
             connection,
-            "SELECT COUNT(*) FROM information_schema.TRIGGERS "
-            + "WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE='ObservedStage'",
+            """
+            SELECT COUNT(*) FROM information_schema.TRIGGERS
+            WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE='ObservedStage'
+            """,
             cancellationToken,
             transaction);
 
@@ -93,9 +98,10 @@ public sealed class GraphNativeInstalledStageOracleTests
         await using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = "INSERT INTO `ObservedStage` (`OperationId`,`Sequence`,`SourceId`,`Value`) "
-                + "SELECT X'00112233445566778899AABBCCDDEEFF',1,s.`Id`,s.`Value` FROM `OriginalSource` AS s "
-                + "WHERE s.`Id`=1";
+            command.CommandText = """
+            INSERT INTO `ObservedStage` (`OperationId`,`Sequence`,`SourceId`,`Value`) SELECT
+            X'00112233445566778899AABBCCDDEEFF',1,s.`Id`,s.`Value` FROM `OriginalSource` AS s WHERE s.`Id`=1
+            """;
 
             inserted = await command.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -103,10 +109,12 @@ public sealed class GraphNativeInstalledStageOracleTests
         await using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = "SELECT s.`Value` <=> t.`Value`,BINARY s.`Value` <=> BINARY t.`Value`,"
-                + "HEX(s.`Value`),HEX(t.`Value`),t.`Sequence`,CONNECTION_ID() "
-                + "FROM `OriginalSource` AS s INNER JOIN `ObservedStage` AS t ON t.`SourceId`=s.`Id` "
-                + "WHERE t.`OperationId`=X'00112233445566778899AABBCCDDEEFF'";
+            command.CommandText = """
+            SELECT s.`Value` <=> t.`Value`,BINARY s.`Value` <=> BINARY t.`Value`,HEX(s.`Value`),
+            HEX(t.`Value`),t.`Sequence`,CONNECTION_ID() FROM `OriginalSource` AS s INNER
+            JOIN `ObservedStage` AS t ON t.`SourceId`=s.`Id`
+            WHERE t.`OperationId`=X'00112233445566778899AABBCCDDEEFF'
+            """;
 
             await using var native = Assert.IsType<MySqlDataReader>(
                 await command.ExecuteReaderAsync(cancellationToken));
@@ -143,9 +151,7 @@ public sealed class GraphNativeInstalledStageOracleTests
         Assert.DoesNotContain(grants, grant => grant.Privilege == "TRIGGER");
         Assert.Contains(
             grants,
-            grant => grant.Table == "OriginalSource"
-                && grant.Column == "Value"
-                && grant.Privilege == "SELECT");
+            grant => grant is { Table: "OriginalSource", Column: "Value", Privilege: "SELECT" });
 
         Assert.Equal(1, inserted);
         Assert.Same(connection, transaction.Connection);
@@ -172,19 +178,18 @@ public sealed class GraphNativeInstalledStageOracleTests
         var administrator = Assert.IsType<MySqlConnection>(context.Database.GetDbConnection());
         await ExecuteAsync(
             administrator,
-            "CREATE TABLE `GapOwner` (`OperationId` BINARY(16) NOT NULL PRIMARY KEY)"
-            + " ENGINE=InnoDB",
+            """CREATE TABLE `GapOwner` (`OperationId` BINARY(16) NOT NULL PRIMARY KEY) ENGINE=InnoDB""",
             cancellationToken);
 
         foreach (var rows in new[] { "GapRowsA", "GapRowsB" })
         {
             await ExecuteAsync(
                 administrator,
-                "CREATE TABLE `"
-                + rows
-                + "` (`OperationId` BINARY(16) NOT NULL,"
-                + "`Sequence` BIGINT NOT NULL,PRIMARY KEY (`OperationId`,`Sequence`),FOREIGN KEY (`OperationId`) "
-                + "REFERENCES `GapOwner` (`OperationId`) ON DELETE CASCADE) ENGINE=InnoDB",
+                $$"""
+                CREATE TABLE `{{rows}}` (`OperationId` BINARY(16) NOT NULL,`Sequence` BIGINT NOT NULL,
+                PRIMARY KEY (`OperationId`,`Sequence`),FOREIGN KEY (`OperationId`) REFERENCES `GapOwner`
+                (`OperationId`) ON DELETE CASCADE) ENGINE=InnoDB
+                """,
                 cancellationToken);
         }
 
@@ -224,7 +229,7 @@ public sealed class GraphNativeInstalledStageOracleTests
         var count = await ScalarAsync(administrator, "SELECT COUNT(*) FROM `GapOwner`", cancellationToken);
 
         // Assert
-        Assert.Single(claims, claim => claim.Inserted == 1 && claim.Primary is null);
+        Assert.Single(claims, claim => claim is { Inserted: 1, Primary: null });
         var rejected = Assert.Single(claims, claim => claim.Primary is not null);
         Assert.Equal(
             1213,
@@ -258,12 +263,10 @@ public sealed class GraphNativeInstalledStageOracleTests
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = "SELECT `OperationId` FROM `"
-                + table
-                + "` FORCE INDEX (`PRIMARY`) "
-                + "WHERE `OperationId`=X'"
-                + key
-                + "' ORDER BY `OperationId` FOR UPDATE";
+            command.CommandText = $$"""
+                SELECT `OperationId` FROM `{{table}}` FORCE INDEX (`PRIMARY`) WHERE `OperationId`=X'{{key}}'
+                ORDER BY `OperationId` FOR UPDATE
+                """;
 
             await using var native = Assert.IsType<MySqlDataReader>(
                 await command.ExecuteReaderAsync(cancellationToken));
@@ -289,7 +292,7 @@ public sealed class GraphNativeInstalledStageOracleTests
         {
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = "INSERT INTO `GapOwner` (`OperationId`) VALUES (X'" + key + "')";
+            command.CommandText = $$"""INSERT INTO `GapOwner` (`OperationId`) VALUES (X'{{key}}')""";
             inserted = await command.ExecuteNonQueryAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
@@ -312,23 +315,28 @@ public sealed class GraphNativeInstalledStageOracleTests
         var snapshots = new List<object?[]>();
         foreach (var sql in new[]
             {
-                "SELECT COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,CHARACTER_SET_NAME,COLLATION_NAME,"
-                + "CHARACTER_MAXIMUM_LENGTH,NUMERIC_PRECISION,NUMERIC_SCALE,DATETIME_PRECISION,"
-                + "COLUMN_DEFAULT,EXTRA,GENERATION_EXPRESSION FROM information_schema.COLUMNS "
-                + "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ObservedStage' ORDER BY ORDINAL_POSITION",
-                "SELECT INDEX_NAME,SEQ_IN_INDEX,COLUMN_NAME,SUB_PART,NON_UNIQUE,INDEX_TYPE,COLLATION,"
-                + (maria
-                    ? "IGNORED "
-                    : "IS_VISIBLE,EXPRESSION ")
-                + "FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ObservedStage' "
-                + "ORDER BY INDEX_NAME,SEQ_IN_INDEX",
-                "SELECT k.CONSTRAINT_NAME,k.ORDINAL_POSITION,k.COLUMN_NAME,k.REFERENCED_TABLE_SCHEMA,"
-                + "k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,r.UPDATE_RULE,r.DELETE_RULE,r.MATCH_OPTION "
-                + "FROM information_schema.KEY_COLUMN_USAGE AS k JOIN information_schema.REFERENTIAL_CONSTRAINTS AS r "
-                + "ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.TABLE_NAME=k.TABLE_NAME "
-                + "AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME WHERE k.TABLE_SCHEMA=DATABASE() "
-                + "AND k.TABLE_NAME='ObservedStage' AND k.REFERENCED_TABLE_NAME IS NOT NULL "
-                + "ORDER BY k.CONSTRAINT_NAME,k.ORDINAL_POSITION",
+                """
+                SELECT COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,CHARACTER_SET_NAME,COLLATION_NAME,
+                CHARACTER_MAXIMUM_LENGTH,NUMERIC_PRECISION,NUMERIC_SCALE,DATETIME_PRECISION,COLUMN_DEFAULT,
+                EXTRA,GENERATION_EXPRESSION FROM information_schema.COLUMNS
+                WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ObservedStage' ORDER BY ORDINAL_POSITION
+                """,
+                $$"""
+                SELECT INDEX_NAME,SEQ_IN_INDEX,COLUMN_NAME,SUB_PART,NON_UNIQUE,INDEX_TYPE,COLLATION,
+                {{(maria ? "IGNORED " : "IS_VISIBLE,EXPRESSION ")}}FROM information_schema.STATISTICS
+                WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='ObservedStage'
+                ORDER BY INDEX_NAME,SEQ_IN_INDEX
+                """,
+                """
+                SELECT k.CONSTRAINT_NAME,k.ORDINAL_POSITION,k.COLUMN_NAME,k.REFERENCED_TABLE_SCHEMA,
+                k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,r.UPDATE_RULE,r.DELETE_RULE,r.MATCH_OPTION
+                FROM information_schema.KEY_COLUMN_USAGE AS k
+                JOIN information_schema.REFERENTIAL_CONSTRAINTS AS r ON
+                r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.TABLE_NAME=k.TABLE_NAME AND
+                r.CONSTRAINT_NAME=k.CONSTRAINT_NAME
+                WHERE k.TABLE_SCHEMA=DATABASE() AND k.TABLE_NAME='ObservedStage' AND k.REFERENCED_TABLE_NAME
+                IS NOT NULL ORDER BY k.CONSTRAINT_NAME,k.ORDINAL_POSITION
+                """,
             })
         {
             await using var command = connection.CreateCommand();
@@ -363,11 +371,12 @@ public sealed class GraphNativeInstalledStageOracleTests
     {
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "SELECT TABLE_NAME,'' AS COLUMN_NAME,PRIVILEGE_TYPE "
-            + "FROM information_schema.TABLE_PRIVILEGES WHERE TABLE_SCHEMA=DATABASE() UNION ALL "
-            + "SELECT TABLE_NAME,COLUMN_NAME,PRIVILEGE_TYPE FROM information_schema.COLUMN_PRIVILEGES "
-            + "WHERE TABLE_SCHEMA=DATABASE() UNION ALL SELECT '<global>','',PRIVILEGE_TYPE "
-            + "FROM information_schema.USER_PRIVILEGES ORDER BY 1,2,3";
+        command.CommandText = """
+        SELECT TABLE_NAME,'' AS COLUMN_NAME,PRIVILEGE_TYPE FROM information_schema.TABLE_PRIVILEGES
+        WHERE TABLE_SCHEMA=DATABASE() UNION ALL SELECT TABLE_NAME,COLUMN_NAME,PRIVILEGE_TYPE
+        FROM information_schema.COLUMN_PRIVILEGES WHERE TABLE_SCHEMA=DATABASE()
+        UNION ALL SELECT '<global>','',PRIVILEGE_TYPE FROM information_schema.USER_PRIVILEGES ORDER BY 1,2,3
+        """;
 
         var grants = new List<Grant>();
         await using var native = Assert.IsType<MySqlDataReader>(await command.ExecuteReaderAsync(cancellationToken));
@@ -442,7 +451,7 @@ public sealed class GraphNativeInstalledStageOracleTests
         public async ValueTask DisposeAsync()
         {
             await using var command = _administrator.CreateCommand();
-            command.CommandText = "DROP USER " + _account;
+            command.CommandText = $$"""DROP USER {{_account}}""";
             await command.ExecuteNonQueryAsync(CancellationToken.None);
         }
 
@@ -457,28 +466,24 @@ public sealed class GraphNativeInstalledStageOracleTests
                 .NewGuid()
                 .ToString("N");
 
-            var account = "'" + name + "'@'%'";
+            var account = $$"""'{{name}}'@'%'""";
             await using var command = administrator.CreateCommand();
-            command.CommandText = "CREATE USER " + account + " IDENTIFIED BY @password";
+            command.CommandText = $$"""CREATE USER {{account}} IDENTIFIED BY @password""";
             command.Parameters.Add(new MySqlParameter("@password", password));
             await command.ExecuteNonQueryAsync(cancellationToken);
             try
             {
                 command.Parameters.Clear();
-                command.CommandText = "GRANT SELECT (`Id`,`Value`) ON `"
-                    + database
-                    + "`.`OriginalSource` TO "
-                    + account;
+                command.CommandText = $$"""
+                    GRANT SELECT (`Id`,`Value`) ON `{{database}}`.`OriginalSource` TO {{account}}
+                    """;
 
                 await command.ExecuteNonQueryAsync(cancellationToken);
                 foreach (var table in new[] { "ObservedOwner", "ObservedStage" })
                 {
-                    command.CommandText = "GRANT SELECT,INSERT,DELETE ON `"
-                        + database
-                        + "`.`"
-                        + table
-                        + "` TO "
-                        + account;
+                    command.CommandText = $$"""
+                        GRANT SELECT,INSERT,DELETE ON `{{database}}`.`{{table}}` TO {{account}}
+                        """;
 
                     await command.ExecuteNonQueryAsync(cancellationToken);
                 }
@@ -495,7 +500,7 @@ public sealed class GraphNativeInstalledStageOracleTests
             catch (Exception primary)
             {
                 command.Parameters.Clear();
-                command.CommandText = "DROP USER " + account;
+                command.CommandText = $$"""DROP USER {{account}}""";
                 var cleanup = await Record.ExceptionAsync(async () =>
                     await command.ExecuteNonQueryAsync(CancellationToken.None));
 

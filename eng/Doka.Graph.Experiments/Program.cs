@@ -38,8 +38,10 @@ internal static class Program
             await using var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandTimeout = GraphTestExecutionPolicy.CommandTimeoutSeconds;
-            command.CommandText = "INSERT INTO NativeEdges (GraphId, FromId, ToId, TenantId, Enabled) "
-                + "VALUES (7, 1, 2, 0, 1)";
+            command.CommandText = """
+            INSERT INTO NativeEdges (GraphId, FromId, ToId, TenantId, Enabled)
+            VALUES (7, 1, 2, 0, 1)
+            """;
 
             var rows = await command.ExecuteNonQueryAsync(deadline.Token);
 

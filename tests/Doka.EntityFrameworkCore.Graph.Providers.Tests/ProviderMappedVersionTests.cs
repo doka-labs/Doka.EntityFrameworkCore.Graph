@@ -22,15 +22,15 @@ public sealed class ProviderMappedVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<MappedVersionContext<InstanceGraph>>(options =>
             new MappedVersionContext<InstanceGraph>(options));
 
-        await InitializeAsync(host, database.Target, token);
+        await InitializeAsync(host, database.Target, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = host
             .Graph<InstanceGraph>()
@@ -38,25 +38,25 @@ public sealed class ProviderMappedVersionTests
             .Structural()
             .Mutations();
 
-        var original = await writer.ReadVersionAsync(token);
+        var original = await writer.ReadVersionAsync(cancellationToken);
 
         // Act
         var error = await Record.ExceptionAsync(() => writer
             .Edge(11L)
             .WithData(LabelData)
-            .ReplaceAsync(new Label("changed"), token));
+            .ReplaceAsync(new Label("changed"), cancellationToken));
 
         var label = await host
             .Set<VersionEdge>()
             .AsNoTracking()
             .Select(row => row.Label)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var revision = await host
             .Set<VersionInstance>()
             .AsNoTracking()
             .Select(row => row.Revision)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         var rejection = Assert.IsType<GraphMutationRejectedException>(error);
@@ -76,16 +76,21 @@ public sealed class ProviderMappedVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<MappedVersionContext<InstanceGraph>>(options =>
             new MappedVersionContext<InstanceGraph>(options));
 
-        await InitializeAsync(host, database.Target, token);
-        await InstallTriggerAsync(host, database.Target, advanceOwner: false, changeIncarnation: false, token);
+        await InitializeAsync(host, database.Target, cancellationToken);
+        await InstallTriggerAsync(host,
+            database.Target,
+            advanceOwner: false,
+            changeIncarnation: false,
+            cancellationToken);
+
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = host
             .Graph<InstanceGraph>()
@@ -93,35 +98,35 @@ public sealed class ProviderMappedVersionTests
             .Structural()
             .Mutations();
 
-        var original = await writer.ReadVersionAsync(token);
+        var original = await writer.ReadVersionAsync(cancellationToken);
         var before = await host
             .Set<VersionInstance>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Act
         var receipt = await writer
             .Edge(11L)
             .WithData(LabelData)
-            .ReplaceAsync(new Label("changed"), token);
+            .ReplaceAsync(new Label("changed"), cancellationToken);
 
-        var current = await writer.ReadVersionAsync(token);
+        var current = await writer.ReadVersionAsync(cancellationToken);
         var stale = await Record.ExceptionAsync(() => writer
             .IfVersion(original)
             .Edge(11L)
             .WithData(LabelData)
-            .ReplaceAsync(new Label("stale"), token));
+            .ReplaceAsync(new Label("stale"), cancellationToken));
 
         var stored = await host
             .Set<VersionInstance>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var label = await host
             .Set<VersionEdge>()
             .AsNoTracking()
             .Select(row => row.Label)
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, receipt.Outcome);
@@ -150,15 +155,15 @@ public sealed class ProviderMappedVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<MappedVersionContext<OwnerGraph>>(options =>
             new MappedVersionContext<OwnerGraph>(options));
 
-        await InitializeAsync(host, database.Target, token);
+        await InitializeAsync(host, database.Target, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var edge = host
             .Graph<OwnerGraph>()
@@ -167,17 +172,17 @@ public sealed class ProviderMappedVersionTests
             .Mutations()
             .Edge(11L);
 
-        var original = await edge.ReadVersionAsync(token);
+        var original = await edge.ReadVersionAsync(cancellationToken);
 
         // Act
         var error = await Record.ExceptionAsync(() => edge
             .WithData(LabelData)
-            .ReplaceAsync(new Label("changed"), token));
+            .ReplaceAsync(new Label("changed"), cancellationToken));
 
         var stored = await host
             .Set<VersionEdge>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -199,16 +204,21 @@ public sealed class ProviderMappedVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<MappedVersionContext<OwnerGraph>>(options =>
             new MappedVersionContext<OwnerGraph>(options));
 
-        await InitializeAsync(host, database.Target, token);
-        await InstallTriggerAsync(host, database.Target, advanceOwner: true, changeIncarnation: false, token);
+        await InitializeAsync(host, database.Target, cancellationToken);
+        await InstallTriggerAsync(host,
+            database.Target,
+            advanceOwner: true,
+            changeIncarnation: false,
+            cancellationToken);
+
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var edge = host
             .Graph<OwnerGraph>()
@@ -217,27 +227,27 @@ public sealed class ProviderMappedVersionTests
             .Mutations()
             .Edge(11L);
 
-        var original = await edge.ReadVersionAsync(token);
+        var original = await edge.ReadVersionAsync(cancellationToken);
         var before = await host
             .Set<VersionEdge>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Act
         var changed = await edge
             .WithData(LabelData)
-            .ReplaceAsync(new Label("changed"), token);
+            .ReplaceAsync(new Label("changed"), cancellationToken);
 
-        var current = await edge.ReadVersionAsync(token);
+        var current = await edge.ReadVersionAsync(cancellationToken);
         var stale = await Record.ExceptionAsync(() => edge
             .IfVersion(original)
             .WithData(LabelData)
-            .ReplaceAsync(new Label("stale"), token));
+            .ReplaceAsync(new Label("stale"), cancellationToken));
 
         var stored = await host
             .Set<VersionEdge>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, changed.Outcome);
@@ -265,16 +275,21 @@ public sealed class ProviderMappedVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<MappedVersionContext<InstanceGraph>>(options =>
             new MappedVersionContext<InstanceGraph>(options));
 
-        await InitializeAsync(host, database.Target, token);
-        await InstallTriggerAsync(host, database.Target, advanceOwner: false, changeIncarnation: true, token);
+        await InitializeAsync(host, database.Target, cancellationToken);
+        await InstallTriggerAsync(host,
+            database.Target,
+            advanceOwner: false,
+            changeIncarnation: true,
+            cancellationToken);
+
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var writer = host
             .Graph<InstanceGraph>()
@@ -285,23 +300,23 @@ public sealed class ProviderMappedVersionTests
         var before = await host
             .Set<VersionInstance>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Act
         var error = await Record.ExceptionAsync(() => writer
             .Edge(11L)
             .WithData(LabelData)
-            .ReplaceAsync(new Label("changed"), token));
+            .ReplaceAsync(new Label("changed"), cancellationToken));
 
         var after = await host
             .Set<VersionInstance>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         var stored = await host
             .Set<VersionEdge>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -322,15 +337,15 @@ public sealed class ProviderMappedVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<MappedVersionContext<OwnerGraph>>(options =>
             new MappedVersionContext<OwnerGraph>(options));
 
-        await InitializeAsync(host, database.Target, token);
+        await InitializeAsync(host, database.Target, cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var edge = host
             .Graph<OwnerGraph>()
@@ -339,18 +354,18 @@ public sealed class ProviderMappedVersionTests
             .Mutations()
             .Edge(11L);
 
-        var original = await edge.ReadVersionAsync(token);
+        var original = await edge.ReadVersionAsync(cancellationToken);
 
         // Act
         var receipt = await edge
             .WithData(LabelData)
-            .ReplaceAsync(new Label("original"), token);
+            .ReplaceAsync(new Label("original"), cancellationToken);
 
-        var current = await edge.ReadVersionAsync(token);
+        var current = await edge.ReadVersionAsync(cancellationToken);
         var stored = await host
             .Set<VersionEdge>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(GraphChangeOutcome.Unchanged, receipt.Outcome);
@@ -366,23 +381,23 @@ public sealed class ProviderMappedVersionTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
         await using var host = database.CreateContext<MappedVersionContext<OwnerGraph>>(options =>
             new MappedVersionContext<OwnerGraph>(options));
 
-        await InitializeAsync(host, database.Target, token);
+        await InitializeAsync(host, database.Target, cancellationToken);
         await InstallTriggerAsync(
             host,
             database.Target,
             advanceOwner: true,
             changeIncarnation: false,
-            token,
+            cancellationToken,
             changeOwnerIncarnation: true);
 
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var edge = host
             .Graph<OwnerGraph>()
@@ -394,17 +409,17 @@ public sealed class ProviderMappedVersionTests
         var before = await host
             .Set<VersionEdge>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Act
         var error = await Record.ExceptionAsync(() => edge
             .WithData(LabelData)
-            .ReplaceAsync(new Label("changed"), token));
+            .ReplaceAsync(new Label("changed"), cancellationToken));
 
         var after = await host
             .Set<VersionEdge>()
             .AsNoTracking()
-            .SingleAsync(token);
+            .SingleAsync(cancellationToken);
 
         // Assert
         Assert.Equal(
@@ -420,11 +435,11 @@ public sealed class ProviderMappedVersionTests
     private static async Task InitializeAsync<TGraph>(
         MappedVersionContext<TGraph> host,
         ProviderTarget target,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
         where TGraph : GraphAccess<long, long, long>, new()
     {
-        await host.Database.EnsureCreatedAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
         var instances = Quote(target, "VersionInstances");
         var nodes = Quote(target, "VersionNodes");
         var edges = Quote(target, "VersionEdges");
@@ -440,57 +455,38 @@ public sealed class ProviderMappedVersionTests
             .GetService<ISqlGenerationHelper>()
             .GenerateParameterName("epoch");
 
-        await host.Database.OpenConnectionAsync(token);
+        await host.Database.OpenConnectionAsync(cancellationToken);
 
         try
         {
             await ExecuteAsync(
-                "INSERT INTO "
-                + instances
-                + " ("
-                + id
-                + ", "
-                + revision
-                + ", "
-                + epoch
-                + ") VALUES (1, 10, "
-                + parameterName
-                + ")",
+                $$"""
+                INSERT INTO {{instances}} ({{id}}, {{revision}},
+                {{epoch}})
+                VALUES (1, 10, {{parameterName}})
+                """,
                 instanceEpoch,
                 Guid.Parse("aaaaaaaa-1111-2222-3333-444444444444"),
-                token
+                cancellationToken
             );
 
             await ExecuteAsync(
-                "INSERT INTO " + nodes + " (" + id + ", " + graph + ") VALUES (1, 1), (2, 1)",
+                $$"""INSERT INTO {{nodes}} ({{id}}, {{graph}}) VALUES (1, 1), (2, 1)""",
                 null,
                 null,
-                token
+                cancellationToken
             );
 
             await ExecuteAsync(
-                "INSERT INTO "
-                + edges
-                + " ("
-                + id
-                + ", "
-                + graph
-                + ", "
-                + Quote(target, "Source")
-                + ", "
-                + Quote(target, "Target")
-                + ", "
-                + Quote(target, "Label")
-                + ", "
-                + revision
-                + ", "
-                + epoch
-                + ") VALUES (11, 1, 1, 2, 'original', 7, "
-                + parameterName
-                + ")",
+                $$"""
+                INSERT INTO {{edges}} ({{id}}, {{graph}},
+                {{Quote(target, "Source")}}, {{Quote(target, "Target")}}, {{Quote(target, "Label")}}, {{revision}},
+                {{epoch}})
+                VALUES (11, 1, 1, 2, 'original', 7, {{parameterName}})
+                """,
                 edgeEpoch,
                 Guid.Parse("bbbbbbbb-1111-2222-3333-444444444444"),
-                token
+                cancellationToken
             );
         }
         finally
@@ -504,7 +500,7 @@ public sealed class ProviderMappedVersionTests
             string sql,
             IProperty? guidProperty,
             Guid? value,
-            CancellationToken localToken
+            CancellationToken localCancellationToken
         )
         {
             // WHY: Seed identifiers are trusted native fixture names; GUID values use the actual EF wire mapping.
@@ -527,7 +523,7 @@ public sealed class ProviderMappedVersionTests
                             false));
             }
 
-            await command.ExecuteNonQueryAsync(localToken);
+            await command.ExecuteNonQueryAsync(localCancellationToken);
         }
     }
 
@@ -536,7 +532,7 @@ public sealed class ProviderMappedVersionTests
         ProviderTarget target,
         bool advanceOwner,
         bool changeIncarnation,
-        CancellationToken token,
+        CancellationToken cancellationToken,
         bool changeOwnerIncarnation = false
     )
     {
@@ -546,68 +542,95 @@ public sealed class ProviderMappedVersionTests
         if (target.IsSqlite)
         {
             var owner = advanceOwner
-                ? "UPDATE \"VersionEdges\" SET \"Revision\" = OLD.\"Revision\" + 1"
-                + (changeOwnerIncarnation
-                    ? ", \"Epoch\" = '" + replacement.ToString("D") + "'"
-                    : "")
-                + " WHERE \"Id\" = NEW.\"Id\"; "
+                ? $$"""
+                UPDATE "VersionEdges"
+                SET "Revision" = OLD."Revision" + 1{{
+                    (changeOwnerIncarnation
+                        ? $$""", "Epoch" = '{{replacement.ToString("D")}}'"""
+                        : "")
+                }}
+                WHERE "Id" = NEW."Id";
+
+                """
                 : string.Empty;
 
-            sql = "CREATE TRIGGER \"AdvanceGraphStamp\" AFTER UPDATE OF \"Label\" ON \"VersionEdges\" BEGIN "
-                + owner
-                + "UPDATE \"VersionInstances\" SET \"Revision\" = \"Revision\" + 1"
-                + (changeIncarnation
-                    ? ", \"Epoch\" = '"
-                    + replacement
-                        .ToString("D")
-                        .ToUpperInvariant()
-                    + "'"
-                    : "")
-                + " WHERE \"Id\" = NEW.\"GraphId\"; END";
+            sql = $$"""
+                CREATE TRIGGER "AdvanceGraphStamp" AFTER UPDATE OF "Label" ON "VersionEdges" BEGIN
+                {{owner}}UPDATE "VersionInstances"
+                SET "Revision" = "Revision" + 1{{
+                    (changeIncarnation
+                        ? $$"""
+                        , "Epoch" = '{{
+                            replacement
+                                .ToString("D")
+                                .ToUpperInvariant()
+                        }}'
+                        """
+                        : "")
+                }}
+                WHERE "Id" = NEW."GraphId"; END
+                """;
         }
         else if (target.IsPostgres)
         {
             var owner = advanceOwner
-                ? "UPDATE \"VersionEdges\" SET \"Revision\" = OLD.\"Revision\" + 1"
-                + (changeOwnerIncarnation
-                    ? ", \"Epoch\" = '" + replacement.ToString("D") + "'"
-                    : "")
-                + " WHERE \"Id\" = NEW.\"Id\"; "
+                ? $$"""
+                UPDATE "VersionEdges"
+                SET "Revision" = OLD."Revision" + 1{{
+                    (changeOwnerIncarnation
+                        ? $$""", "Epoch" = '{{replacement.ToString("D")}}'"""
+                        : "")
+                }}
+                WHERE "Id" = NEW."Id";
+
+                """
                 : string.Empty;
 
-            sql = "CREATE FUNCTION \"AdvanceGraphStamp\"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN "
-                + owner
-                + "UPDATE \"VersionInstances\" SET \"Revision\" = \"Revision\" + 1"
-                + (changeIncarnation
-                    ? ", \"Epoch\" = '" + replacement.ToString("D") + "'::uuid"
-                    : "")
-                + " WHERE \"Id\" = NEW.\"GraphId\"; RETURN NULL; END $$; "
-                + "CREATE TRIGGER \"AdvanceGraphStamp\" AFTER UPDATE OF \"Label\" ON \"VersionEdges\" "
-                + "FOR EACH ROW EXECUTE FUNCTION \"AdvanceGraphStamp\"()";
+            sql = $$"""
+                CREATE FUNCTION "AdvanceGraphStamp"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+                {{owner}}UPDATE "VersionInstances"
+                SET "Revision" = "Revision" + 1{{
+                    (changeIncarnation
+                        ? $$""", "Epoch" = '{{replacement.ToString("D")}}'::uuid"""
+                        : "")
+                }}
+                WHERE "Id" = NEW."GraphId"; RETURN NULL; END $$; CREATE TRIGGER "AdvanceGraphStamp"
+                AFTER UPDATE OF "Label" ON "VersionEdges" FOR EACH ROW EXECUTE FUNCTION
+                "AdvanceGraphStamp"()
+                """;
         }
         else
         {
             var owner = advanceOwner
-                ? "UPDATE e SET [Revision] = d.[Revision] + 1"
-                + (changeOwnerIncarnation
-                    ? ", [Epoch] = '" + replacement.ToString("D") + "'"
-                    : "")
-                + " FROM [VersionEdges] e JOIN inserted i ON i.[Id] = e.[Id] "
-                + "JOIN deleted d ON d.[Id] = e.[Id]; "
+                ? $$"""
+                UPDATE e
+                SET [Revision] = d.[Revision] + 1{{
+                    (changeOwnerIncarnation
+                        ? $$""", [Epoch] = '{{replacement.ToString("D")}}'"""
+                        : "")
+                }}
+                FROM [VersionEdges] e
+                JOIN inserted i ON i.[Id] = e.[Id]
+                JOIN deleted d ON d.[Id] = e.[Id];
+
+                """
                 : string.Empty;
 
-            sql = "CREATE TRIGGER [AdvanceGraphStamp] ON [VersionEdges] AFTER UPDATE AS BEGIN SET NOCOUNT ON; "
-                + "IF UPDATE([Label]) BEGIN "
-                + owner
-                + "UPDATE g SET [Revision] = g.[Revision] + 1"
-                + (changeIncarnation
-                    ? ", [Epoch] = '" + replacement.ToString("D") + "'"
-                    : "")
-                + " FROM [VersionInstances] g JOIN inserted i ON i.[GraphId] = g.[Id]; END END";
+            sql = $$"""
+                CREATE TRIGGER [AdvanceGraphStamp] ON [VersionEdges] AFTER UPDATE AS BEGIN
+                SET NOCOUNT ON; IF UPDATE([Label]) BEGIN {{owner}}UPDATE g
+                SET [Revision] = g.[Revision] + 1{{
+                    (changeIncarnation
+                        ? $$""", [Epoch] = '{{replacement.ToString("D")}}'"""
+                        : "")
+                }}
+                FROM [VersionInstances] g
+                JOIN inserted i ON i.[GraphId] = g.[Id]; END END
+                """;
         }
 
         // WHY: Trigger bodies are trusted fixture DDL with native identifiers and literals, not interpolated data.
-        await host.Database.OpenConnectionAsync(token);
+        await host.Database.OpenConnectionAsync(cancellationToken);
 
         try
         {
@@ -617,7 +640,7 @@ public sealed class ProviderMappedVersionTests
                 .CreateCommand();
 
             command.CommandText = sql;
-            await command.ExecuteNonQueryAsync(token);
+            await command.ExecuteNonQueryAsync(cancellationToken);
         }
         finally
         {
@@ -628,10 +651,11 @@ public sealed class ProviderMappedVersionTests
     private static string Quote(
         ProviderTarget target,
         string name
-    ) =>
-        target.IsSqlServer
-            ? "[" + name + "]"
-            : "\"" + name + "\"";
+    ) => target.IsSqlServer
+        ? $$"""[{{name}}]"""
+        : $$"""
+        "{{name}}"
+        """;
 
     private sealed record Label(string Value);
 

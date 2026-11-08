@@ -20,6 +20,8 @@ public sealed class GraphNativeProducerRetirementTests
             var result = new TheoryData<string, bool>();
             var targets = MariaDbTarget.Selected();
 
+            // WHY: Preserve the selected native target list order when generating the fixture cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var index = 0; index < targets.Count; index++)
             {
                 result.Add(targets[index].Alias, false);
@@ -39,20 +41,22 @@ public sealed class GraphNativeProducerRetirementTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
             configure: null,
             hostFilters: false,
             accessRuleFilter: false,
-            cancellationToken: token);
+            cancellationToken: cancellationToken);
 
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
-            token);
+            cancellationToken);
 
-        var execution = new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 128 }, token);
+        var execution =
+            new GraphExecutionScope(new GraphQueryOptions { MaxRetainedSearchStates = 128 }, cancellationToken);
+
         var boundary = new MySqlGraphMutationBoundary();
         await using var frame = await MySqlGraphMutationScope.OpenAsync(
             context
@@ -61,7 +65,7 @@ public sealed class GraphNativeProducerRetirementTests
                 .Binding,
             execution,
             boundary,
-            token);
+            cancellationToken);
 
         var observation = new MySqlGraphCommandExecutionObservation(frame.Lease, boundary);
         var first = observation.Begin(
@@ -92,7 +96,7 @@ public sealed class GraphNativeProducerRetirementTests
         var currentRemainsOwned = observation.IsActive;
         current.Dispose();
         var completed = !observation.IsActive;
-        await frame.CompleteAsync(token);
+        await frame.CompleteAsync(cancellationToken);
         await frame.DisposeAsync();
 
         // Assert

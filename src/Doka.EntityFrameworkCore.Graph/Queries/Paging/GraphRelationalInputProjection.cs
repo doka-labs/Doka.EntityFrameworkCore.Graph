@@ -34,8 +34,7 @@ internal static class GraphRelationalInputProjection
             var scalar = Scalar(cells[index]);
 
             if (scalar is ProjectionBindingExpression binding
-                && select.GetProjection(binding) is ConstantExpression { Value: int ordinal }
-                && ordinal >= 0
+                && select.GetProjection(binding) is ConstantExpression { Value: int ordinal and >= 0 }
                 && ordinal < originalProjectionCount)
             {
                 ordinals[index] = ordinal;
@@ -130,6 +129,8 @@ internal static class GraphRelationalInputProjection
     {
         var missing = false;
 
+        // WHY: Scan indexed projection aliases and stop as soon as an unnamed native column is found.
+        // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
         for (var index = 0; index < select.Projection.Count; index++)
         {
             if (string.IsNullOrEmpty(select.Projection[index].Alias))
@@ -147,6 +148,8 @@ internal static class GraphRelationalInputProjection
 
         var aliases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        // WHY: Collect existing aliases from the indexed projection before assigning any missing names.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < select.Projection.Count; index++)
         {
             if (!string.IsNullOrEmpty(select.Projection[index].Alias))
@@ -269,6 +272,8 @@ internal static class GraphRelationalInputProjection
         if (carrier is NewArrayExpression { NodeType: ExpressionType.NewArrayInit } array
             && array.Type == typeof(object[]))
         {
+            // WHY: Append indexed array-expression cells in their declared projection order.
+            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
             for (var index = 0; index < array.Expressions.Count; index++)
             {
                 cells.Add(array.Expressions[index]);
@@ -317,10 +322,9 @@ internal static class GraphRelationalInputProjection
         if (expression is MethodCallExpression
             {
                 Object: null,
-                Method.Name: "GetParameterValue",
+                Method: { Name: "GetParameterValue", DeclaringType: { } owner },
                 Arguments.Count: 2,
             } call
-            && call.Method.DeclaringType is { } owner
             && owner.Assembly == typeof(SelectExpression).Assembly
             && owner.FullName
             == "Microsoft.EntityFrameworkCore.Query.Internal.RelationalProjectionBindingExpressionVisitor"

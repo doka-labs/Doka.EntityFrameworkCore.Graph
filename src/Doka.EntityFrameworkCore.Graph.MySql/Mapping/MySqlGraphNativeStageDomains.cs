@@ -35,7 +35,7 @@ internal static partial class MySqlGraphNativeColumnFacts
         try
         {
             var dispatched = await owner
-                .ReadAsync("SHOW FULL COLUMNS FROM " + table.Address, [], cancellationToken)
+                .ReadAsync($$"""SHOW FULL COLUMNS FROM {{table.Address}}""", [], cancellationToken)
                 .ConfigureAwait(false);
 
             reader = dispatched.Reader;
@@ -145,22 +145,22 @@ internal static partial class MySqlGraphNativeColumnFacts
         }
 
         var countText = count.ToString(CultureInfo.InvariantCulture);
-        var sql = "BEGIN NOT ATOMIC DECLARE c CURSOR FOR SELECT "
-            + helper.DelimitIdentifier(name)
-            + " AS x FROM "
-            + table.Address
-            + "; BEGIN DECLARE v ROW TYPE OF c;"
-            + " DECLARE n INT UNSIGNED DEFAULT 1; WHILE n <= "
-            + countText
-            + " DO SET v.x="
-            + (set
-                ? "CAST(1 AS UNSIGNED) << (n-1)"
-                : "n")
-            + "; SELECT n,CAST(v.x ^ 0 AS UNSIGNED),HEX(CONVERT(v.x USING utf8mb4)),"
-            + "CHARSET(v.x),COLLATION(v.x),HEX(v.x);"
-            + " SET n=n+1; END WHILE; END; SELECT "
-            + countText
-            + ",@@in_transaction,DATABASE(),CONNECTION_ID(); END";
+
+        var identifierSql = helper.DelimitIdentifier(name);
+        var addressSql = table.Address;
+        var countTextSql = countText;
+        var conditionSql = set
+            ? "CAST(1 AS UNSIGNED) << (n-1)"
+            : "n";
+
+        var countTextSql2 = countText;
+        var sql = $$"""
+            BEGIN NOT ATOMIC DECLARE c CURSOR FOR SELECT {{identifierSql}} AS x
+             FROM {{addressSql}}; BEGIN DECLARE v ROW TYPE OF c; DECLARE n INT UNSIGNED DEFAULT 1; WHILE n
+             <= {{countTextSql}} DO SET v.x={{conditionSql}}; SELECT n,CAST(v.x ^ 0 AS UNSIGNED),HEX(CONVERT(v.x USING
+             utf8mb4)),CHARSET(v.x),COLLATION(v.x),HEX(v.x); SET n=n+1; END WHILE; END; SELECT {{countTextSql2}},
+            @@in_transaction,DATABASE(),CONNECTION_ID(); END
+            """;
 
         return await ReadFiniteCoreAsync(
                 owner,
@@ -191,7 +191,7 @@ internal static partial class MySqlGraphNativeColumnFacts
         try
         {
             var dispatched = await owner
-                .ReadAsync("SHOW INDEX FROM " + table.Address, [], cancellationToken)
+                .ReadAsync($$"""SHOW INDEX FROM {{table.Address}}""", [], cancellationToken)
                 .ConfigureAwait(false);
 
             reader = dispatched.Reader;
@@ -305,6 +305,8 @@ internal static partial class MySqlGraphNativeColumnFacts
             throw Unsupported("The original staging metadata has an unexpected native field count.");
         }
 
+        // WHY: RequireHeader checks names in stored order and stops at the first invalid coordinate.
+        // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < names.Count; index++)
         {
             if (reader.GetName(index) != names[index])
@@ -845,16 +847,22 @@ internal static partial class MySqlGraphNativeColumnFacts
                 plan.AddIndex("Source", true, layout.PrimaryKey);
                 plan.AddIndex("Principal", false, layout.PrincipalKey);
                 plan.AddIndex("Canonical", false, layout.CanonicalKey);
-                foreach (var index in plan.Indexes)
+
+                // WHY: Emit native staging indexes in planned sequence while retaining each declared column tuple.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var indexPosition = 0; indexPosition < plan.Indexes.Count; indexPosition++)
                 {
+                    var index = plan.Indexes[indexPosition];
+
                     sql
                         .Append(',')
                         .Append(
-                            index.Name == "PRIMARY"
-                                ? "PRIMARY KEY"
-                                : index.Unique
-                                    ? "UNIQUE KEY " + helper.DelimitIdentifier(index.Name)
-                                    : "KEY " + helper.DelimitIdentifier(index.Name))
+                            true switch
+                            {
+                                _ when index.Name == "PRIMARY" => "PRIMARY KEY",
+                                _ when index.Unique => $$"""UNIQUE KEY {{helper.DelimitIdentifier(index.Name)}}""",
+                                _ => $$"""KEY {{helper.DelimitIdentifier(index.Name)}}""",
+                            })
                         .Append(" (")
                         .Append(string.Join(',', index.Columns.Select(helper.DelimitIdentifier)))
                         .Append(')');
@@ -924,8 +932,13 @@ internal static partial class MySqlGraphNativeColumnFacts
 
             layout.RequireDefinition(binding.Descriptor);
             source.RequireCurrent(frame);
-            foreach (var field in layout.Fields)
+
+            // WHY: Require every copied field against the same current source-column owner before staging use.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var fieldIndex = 0; fieldIndex < layout.Fields.Count; fieldIndex++)
             {
+                var field = layout.Fields[fieldIndex];
+
                 _ = source.RequireSource(frame, binding.Descriptor, layout.Source, field.Origin);
             }
         }

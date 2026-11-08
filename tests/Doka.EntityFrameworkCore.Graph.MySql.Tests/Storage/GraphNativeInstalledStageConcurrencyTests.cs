@@ -47,7 +47,7 @@ public sealed class GraphNativeInstalledStageConcurrencyTests
         foreach (var address in new[] { ownerAddress, rowsAddress })
         {
             await using var command = connection.CreateCommand();
-            command.CommandText = "SELECT COUNT(*) FROM " + address;
+            command.CommandText = $$"""SELECT COUNT(*) FROM {{address}}""";
             Assert.Equal(
                 0L,
                 Convert.ToInt64(
@@ -79,7 +79,7 @@ public sealed class GraphNativeInstalledStageConcurrencyTests
         foreach (var address in new[] { ownerAddress, rowsAddress })
         {
             await using var command = connection.CreateCommand();
-            command.CommandText = "SELECT COUNT(*) FROM " + address;
+            command.CommandText = $$"""SELECT COUNT(*) FROM {{address}}""";
             counts.Add(
                 Convert.ToInt64(
                     await command.ExecuteScalarAsync(cancellationToken),
@@ -321,7 +321,7 @@ public sealed class GraphNativeInstalledStageConcurrencyTests
             CancellationToken cancellationToken
         )
         {
-            if (command.CommandText.StartsWith("INSERT INTO " + _ownerAddress + " ", StringComparison.Ordinal))
+            if (command.CommandText.StartsWith($$"""INSERT INTO {{_ownerAddress}} """, StringComparison.Ordinal))
             {
                 if (Interlocked.Increment(ref _entered) == 2)
                 {

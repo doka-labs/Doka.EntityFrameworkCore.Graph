@@ -9,16 +9,16 @@ internal static class NativeOperationComparison
         NativeDatabase database,
         List<NativeOperationMeasurement> measurements,
         Func<CancellationToken, Task<T>> operation,
-        CancellationToken operationToken
+        CancellationToken operationCancellationToken
     )
     {
-        var statusBefore = await StatusAsync(context, operationToken);
+        var statusBefore = await StatusAsync(context, operationCancellationToken);
         var commandsBefore = database.Probe.Commands.Count;
         var constructions = database.Probe.HostConstructions;
         var materializations = database.Probe.HostMaterializations;
         var compilations = database.Probe.QueryCompilations;
-        var result = await operation(operationToken);
-        var statusAfter = await StatusAsync(context, operationToken);
+        var result = await operation(operationCancellationToken);
+        var statusAfter = await StatusAsync(context, operationCancellationToken);
         var delta = new Dictionary<string, long>(StringComparer.Ordinal);
 
         foreach (var pair in statusAfter)
@@ -86,11 +86,13 @@ internal static class NativeOperationComparison
             .CreateCommand();
 
         command.Transaction = context.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = "SHOW SESSION STATUS WHERE Variable_name IN ('Questions', 'Com_select', "
-            + "'Com_insert', 'Com_update', 'Com_delete', 'Com_stmt_execute', 'Com_stmt_prepare', 'Com_stmt_close', "
-            + "'Com_create_table', 'Com_drop_table', 'Handler_read_key', 'Handler_read_next', "
-            + "'Handler_read_rnd_next', 'Created_tmp_tables', 'Created_tmp_disk_tables', "
-            + "'Bytes_sent', 'Bytes_received', 'Rows_read', 'Rows_sent')";
+        command.CommandText = """
+        SHOW SESSION STATUS
+        WHERE Variable_name IN ('Questions', 'Com_select', 'Com_insert', 'Com_update', 'Com_delete',
+        'Com_stmt_execute', 'Com_stmt_prepare', 'Com_stmt_close', 'Com_create_table', 'Com_drop_table',
+        'Handler_read_key', 'Handler_read_next', 'Handler_read_rnd_next', 'Created_tmp_tables',
+        'Created_tmp_disk_tables', 'Bytes_sent', 'Bytes_received', 'Rows_read', 'Rows_sent')
+        """;
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 

@@ -434,11 +434,13 @@ public sealed class CalendarZonePartitionTests
             GraphReadCleanup.Throw(cell.Fault);
             long[] witnesses = [cell.Start, cell.Start + (cell.End - cell.Start) / 2, cell.End - 1];
 
-            for (var point = 0; point < witnesses.Length; point++)
+            // WHY: Observe each literal witness directly before releasing its partition owner.
+            // ReSharper disable once LoopCanBeConvertedToQuery
+            foreach (var witness in witnesses)
             {
                 observations.Add(
                     (cell.OffsetTicks,
-                        zone.GetUtcOffset(new DateTime(witnesses[point], DateTimeKind.Utc))
+                        zone.GetUtcOffset(new DateTime(witness, DateTimeKind.Utc))
                             .Ticks));
             }
         }
@@ -851,19 +853,20 @@ public sealed class CalendarZonePartitionTests
         var result = new List<(long Expected, long Actual)>();
 
         // WHY: Witnesses come only from the independent expected intervals, never production cells.
-        for (var index = 0; index < literal.Length; index++)
+        foreach (var interval in literal)
         {
-            var interval = literal[index];
             long[] points =
             [
                 interval.Start, interval.End - 1,
                 interval.Start + (interval.End - interval.Start) / 2,
             ];
 
-            for (var point = 0; point < points.Length; point++)
+            // WHY: Observe the literal endpoint and midpoint witnesses directly, retaining their explicit order.
+            // ReSharper disable once LoopCanBeConvertedToQuery
+            foreach (var point in points)
             {
                 result.Add(
-                    (interval.Offset, zone.GetUtcOffset(new DateTime(points[point], DateTimeKind.Utc))
+                    (interval.Offset, zone.GetUtcOffset(new DateTime(point, DateTimeKind.Utc))
                         .Ticks));
             }
         }

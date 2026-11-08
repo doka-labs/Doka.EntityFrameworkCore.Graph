@@ -45,15 +45,14 @@ internal sealed class GraphHostProofModelIndex
     /// <summary>Extends this actual model's finite source admission only for requested direct capture.</summary>
     internal GraphHostProofModelIndex WithDirectCapture(
         GraphModelDescriptor definition
-    ) =>
-        Create(
-            Definitions
-                .Append(definition)
-                .Distinct()
-                .ToArray(),
-            definition,
-            _modelIndex ?? this,
-            _captureModel is not null);
+    ) => Create(
+        Definitions
+            .Append(definition)
+            .Distinct()
+            .ToArray(),
+        definition,
+        _modelIndex ?? this,
+        _captureModel is not null);
 
     /// <summary>Adds feature owners only for an explicitly controlled save on this actual model.</summary>
     internal GraphHostProofModelIndex WithFeatureCapture(
@@ -73,8 +72,7 @@ internal sealed class GraphHostProofModelIndex
     /// <summary>Builds metadata only; existence, generated values and proof synchronization remain unproved.</summary>
     internal static GraphHostProofModelIndex Create(
         IReadOnlyList<GraphModelDescriptor> descriptors
-    ) =>
-        Create(descriptors, null, null);
+    ) => Create(descriptors, null, null);
 
     private static bool HasFeatures(
         GraphSourceDescriptor source
@@ -100,6 +98,8 @@ internal sealed class GraphHostProofModelIndex
     {
         List<GraphModelDescriptor>? selected = null;
 
+        // WHY: Keep ordered index access to build the Host proof index in its existing descriptor order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < descriptors.Count; index++)
         {
             var descriptor = descriptors[index];
@@ -125,23 +125,40 @@ internal sealed class GraphHostProofModelIndex
 
         var entities = new Dictionary<IEntityType, EntityBuilder>();
 
+        // WHY: Keep ordered index access to build the Host proof index in its existing descriptor order.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < selected.Count; index++)
         {
             var descriptor = selected[index];
             var capture = ReferenceEquals(descriptor, directCapture);
             var outputs = OutputCandidates(descriptor, capture);
 
-            foreach (var proof in descriptor.HostReadProofs)
+            // WHY: Use indexed traversal of the proof list to build the Host proof index in its existing descriptor
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var proofIndex = 0; proofIndex < descriptor.HostReadProofs.Count; proofIndex++)
             {
-                foreach (var dependency in proof.Dependencies)
+                var proof = descriptor.HostReadProofs[proofIndex];
+
+                // WHY: Use indexed traversal of the dependency list to build the Host proof index in its existing
+                // descriptor order.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var dependencyIndex = 0; dependencyIndex < proof.Dependencies.Count; dependencyIndex++)
                 {
+                    var dependency = proof.Dependencies[dependencyIndex];
+
                     AddDomainBinding(descriptor, proof, dependency, null);
                 }
 
                 var sources = new HashSet<GraphSourceDescriptor>();
 
-                foreach (var path in proof.SourcePaths)
+                // WHY: Use indexed traversal of the path list to build the Host proof index in its existing descriptor
+                // order.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var pathIndex = 0; pathIndex < proof.SourcePaths.Count; pathIndex++)
                 {
+                    var path = proof.SourcePaths[pathIndex];
+
                     sources.Add(descriptor.Sources.Single(source => source.Path == path));
                 }
 
@@ -185,8 +202,7 @@ internal sealed class GraphHostProofModelIndex
 
                     GraphPropertyDescriptor Property(
                         IReadOnlyProperty property
-                    ) =>
-                        GraphModelCompiler.CaptureProperty(property, descriptor.NativeFacts);
+                    ) => GraphModelCompiler.CaptureProperty(property, descriptor.NativeFacts);
 
                     // WHY: Routing needs the actual source identity and complete domain, but
                     // payload aliases must not broaden the existing selected snapshot footprint.
@@ -207,8 +223,13 @@ internal sealed class GraphHostProofModelIndex
                 }
             }
 
-            foreach (var source in descriptor.Sources)
+            // WHY: Use indexed traversal of the source list to build the Host proof index in its existing descriptor
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var sourceIndex = 0; sourceIndex < descriptor.Sources.Count; sourceIndex++)
             {
+                var source = descriptor.Sources[sourceIndex];
+
                 if ((descriptor.Adjacency is not null
                         || capture
                         || (includeFeatures && descriptor.Sources.Any(HasFeatures)))
@@ -240,8 +261,15 @@ internal sealed class GraphHostProofModelIndex
                 }
             }
 
-            foreach (var selectedProperty in GraphModelFactSelection.SelectedProperties(descriptor))
+            var selectedProperties = GraphModelFactSelection.SelectedProperties(descriptor);
+
+            // WHY: Use indexed traversal of the selected property list to build the Host proof index in its existing
+            // descriptor order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var propertyIndex = 0; propertyIndex < selectedProperties.Count; propertyIndex++)
             {
+                var selectedProperty = selectedProperties[propertyIndex];
+
                 var property = (IProperty)selectedProperty;
                 var roles = outputs.GetValueOrDefault(property);
                 var generated = roles is not GraphHostProofAddressRole.None && CanReceiveGenerated(property, []);
@@ -256,8 +284,13 @@ internal sealed class GraphHostProofModelIndex
                 // properties. Follow only that relational column's mappings, never arbitrary host payload.
                 foreach (var mapping in property.GetTableColumnMappings())
                 {
-                    foreach (var alias in mapping.Column.PropertyMappings)
+                    // WHY: Use indexed traversal of the alias list to build the Host proof index in its existing
+                    // descriptor order.
+                    // ReSharper disable once ForCanBeConvertedToForeach
+                    for (var aliasIndex = 0; aliasIndex < mapping.Column.PropertyMappings.Count; aliasIndex++)
                     {
+                        var alias = mapping.Column.PropertyMappings[aliasIndex];
+
                         AddProperty(
                             alias.Property,
                             descriptor,
@@ -344,8 +377,13 @@ internal sealed class GraphHostProofModelIndex
 
                 foreach (var mapping in property.GetTableColumnMappings())
                 {
-                    foreach (var alias in mapping.Column.PropertyMappings)
+                    // WHY: Use indexed traversal of the alias list to build the Host proof index in its existing
+                    // descriptor order.
+                    // ReSharper disable once ForCanBeConvertedToForeach
+                    for (var aliasIndex = 0; aliasIndex < mapping.Column.PropertyMappings.Count; aliasIndex++)
                     {
+                        var alias = mapping.Column.PropertyMappings[aliasIndex];
+
                         AddAlias(property, alias.Property);
                     }
                 }
@@ -365,13 +403,13 @@ internal sealed class GraphHostProofModelIndex
 
                 foreach (var derived in entity.GetDerivedTypesInclusive())
                 {
-                    if (!bindings.TryGetValue(derived, out var properties))
+                    if (!bindings.TryGetValue(derived, out var derivedBindings))
                     {
-                        properties = [];
-                        bindings.Add(derived, properties);
+                        derivedBindings = [];
+                        bindings.Add(derived, derivedBindings);
                     }
 
-                    if (properties.TryGetValue(declared, out var previous)
+                    if (derivedBindings.TryGetValue(declared, out var previous)
                         && previous != actual)
                     {
                         throw new GraphMappingException(
@@ -379,7 +417,7 @@ internal sealed class GraphHostProofModelIndex
                             "A shared writer entry has ambiguous aliases for a declared domain slot.");
                     }
 
-                    properties[declared] = actual;
+                    derivedBindings[declared] = actual;
                 }
             }
         }
@@ -428,14 +466,20 @@ internal sealed class GraphHostProofModelIndex
     {
         var properties = new Dictionary<IProperty, GraphHostProofAddressRole>();
 
-        foreach (var source in descriptor.Sources)
+        // WHY: Use indexed traversal of the source list to collect selected output roles in their existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var sourceIndex = 0; sourceIndex < descriptor.Sources.Count; sourceIndex++)
         {
+            var source = descriptor.Sources[sourceIndex];
+
             if (descriptor.Adjacency is not null || directCapture)
             {
                 // WHY: A default/computed selected value can decide final source participation.
                 // Preserve EF's actual pre-Accept output instead of comparing its old CLR sentinel.
                 var selected = GraphModelFactSelection.SelectedProperties(source);
 
+                // WHY: Keep ordered index access to collect selected output roles in their existing order.
+                // ReSharper disable once ForCanBeConvertedToForeach
                 for (var index = 0; index < selected.Count; index++)
                 {
                     Add((IProperty)selected[index], GraphHostProofAddressRole.Applicability);
@@ -459,19 +503,34 @@ internal sealed class GraphHostProofModelIndex
             AddKey(source.SourceKey, GraphHostProofAddressRole.Canonical);
             AddKey(source.TargetKey, GraphHostProofAddressRole.Canonical);
 
-            foreach (var property in GraphModelFactSelection.PhysicalLocator(source.Metadata))
+            var physicalLocator = GraphModelFactSelection.PhysicalLocator(source.Metadata);
+
+            // WHY: Use indexed traversal of the property list to collect selected output roles in their existing order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var propertyIndex = 0; propertyIndex < physicalLocator.Count; propertyIndex++)
             {
+                var property = physicalLocator[propertyIndex];
+
                 Add((IProperty)property, GraphHostProofAddressRole.Physical);
             }
 
-            foreach (var role in source.Roles)
+            // WHY: Use indexed traversal of the role list to collect selected output roles in their existing order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var roleIndex = 0; roleIndex < source.Roles.Count; roleIndex++)
             {
+                var role = source.Roles[roleIndex];
+
                 AddKey(role.KeyBinding, GraphHostProofAddressRole.Logical);
 
                 if (role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation)
                 {
-                    foreach (var property in role.Properties)
+                    // WHY: Use indexed traversal of the property list to collect selected output roles in their
+                    // existing order.
+                    // ReSharper disable once ForCanBeConvertedToForeach
+                    for (var propertyIndex = 0; propertyIndex < role.Properties.Count; propertyIndex++)
                     {
+                        var property = role.Properties[propertyIndex];
+
                         Add(property.Metadata, GraphHostProofAddressRole.Proof);
                     }
                 }
@@ -479,8 +538,13 @@ internal sealed class GraphHostProofModelIndex
                 if (role.NavigationName is { } name
                     && source.Metadata.FindNavigation(name) is { } navigation)
                 {
-                    foreach (var property in navigation.ForeignKey.Properties)
+                    // WHY: Use indexed traversal of the property list to collect selected output roles in their
+                    // existing order.
+                    // ReSharper disable once ForCanBeConvertedToForeach
+                    for (var propertyIndex = 0; propertyIndex < navigation.ForeignKey.Properties.Count; propertyIndex++)
                     {
+                        var property = navigation.ForeignKey.Properties[propertyIndex];
+
                         Add(property, GraphHostProofAddressRole.ForeignKey);
                     }
                 }
@@ -491,8 +555,12 @@ internal sealed class GraphHostProofModelIndex
         {
             AddKey(dependency.DomainKey, GraphHostProofAddressRole.Graph);
 
-            foreach (var property in dependency.PhysicalLocator)
+            // WHY: Use indexed traversal of the property list to collect selected output roles in their existing order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var propertyIndex = 0; propertyIndex < dependency.PhysicalLocator.Count; propertyIndex++)
             {
+                var property = dependency.PhysicalLocator[propertyIndex];
+
                 Add(property.Metadata, GraphHostProofAddressRole.Physical);
             }
 
@@ -522,13 +590,21 @@ internal sealed class GraphHostProofModelIndex
                 return;
             }
 
-            foreach (var property in key.Properties)
+            // WHY: Use indexed traversal of the property list to collect selected output roles in their existing order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var propertyIndex = 0; propertyIndex < key.Properties.Count; propertyIndex++)
             {
+                var property = key.Properties[propertyIndex];
+
                 Add(property.Metadata, role);
             }
 
-            foreach (var property in key.DependentForeignKey)
+            // WHY: Use indexed traversal of the property list to collect selected output roles in their existing order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var propertyIndex = 0; propertyIndex < key.DependentForeignKey.Count; propertyIndex++)
             {
+                var property = key.DependentForeignKey[propertyIndex];
+
                 Add(property.Metadata, GraphHostProofAddressRole.ForeignKey);
             }
 
@@ -557,6 +633,8 @@ internal sealed class GraphHostProofModelIndex
 
         foreach (var foreignKey in property.GetContainingForeignKeys())
         {
+            // WHY: Compare aligned dependent and principal FK positions while following generated-value propagation.
+            // ReSharper disable once LoopCanBeConvertedToQuery
             for (var index = 0; index < foreignKey.Properties.Count; index++)
             {
                 if (ReferenceEquals(foreignKey.Properties[index], property)

@@ -99,7 +99,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
             await EnsurePhysicalIndexAsync(locator, cancellationToken)
                 .ConfigureAwait(false);
 
-            command.CommandText = "SELECT MIN(" + _ordinal + ") FROM " + _table + " WHERE " + predicate;
+            command.CommandText = $$"""SELECT MIN({{_ordinal}}) FROM {{_table}} WHERE {{predicate}}""";
             var value = await command
                 .ExecuteScalarAsync(cancellationToken)
                 .ConfigureAwait(false);
@@ -160,14 +160,10 @@ internal sealed partial class GraphRelationalDbMutationInputStage
                     .Mapping
                     .CreateParameter(command, slot, 1L, false));
 
-            command.CommandText = "UPDATE "
-                + _table
-                + " SET "
-                + _sql.DelimitIdentifier(_columns[handledColumn].Name)
-                + " = "
-                + slot
-                + " WHERE "
-                + predicate;
+            command.CommandText = $$"""
+                UPDATE {{_table}} SET {{_sql.DelimitIdentifier(_columns[handledColumn].Name)}} = {{slot}}
+                WHERE {{predicate}}
+                """;
 
             _ = await command
                 .ExecuteNonQueryAsync(cancellationToken)
@@ -253,7 +249,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
 
             if (value is null)
             {
-                parts[index] = field + " IS NULL";
+                parts[index] = $$"""{{field}} IS NULL""";
 
                 continue;
             }
@@ -270,7 +266,7 @@ internal sealed partial class GraphRelationalDbMutationInputStage
 
             // WHY: The copied native PK column owns equality even if the LIVE row was deleted.
             // A managed comparer or a live-table existence join would change OLD membership.
-            parts[index] = field + " = " + slot;
+            parts[index] = $$"""{{field}} = {{slot}}""";
         }
 
         return string.Join(" AND ", parts);
@@ -299,17 +295,10 @@ internal sealed partial class GraphRelationalDbMutationInputStage
         try
         {
             command = _lease.CreateCommand(
-                "CREATE INDEX "
-                + _sql.DelimitIdentifier(
-                    "dg_input_pk_"
-                    + Guid
-                        .NewGuid()
-                        .ToString("N"))
-                + " ON "
-                + _table
-                + " ("
-                + identity
-                + ")",
+                $$"""
+                CREATE INDEX {{_sql.DelimitIdentifier("dg_input_pk_" + Guid.NewGuid().ToString("N"))}}
+                ON {{_table}} ({{identity}})
+                """,
                 cancellationToken);
 
             _ = await command

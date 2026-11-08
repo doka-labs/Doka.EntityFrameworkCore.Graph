@@ -23,6 +23,8 @@ public sealed partial class ProviderAdjacencyComparisonTests
             var cases = new TheoryData<string, string, int>();
             var targets = ProviderTarget.Selected();
 
+            // WHY: Read the selected target list by index while expanding each target into layout cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
             for (var target = 0; target < targets.Count; target++)
             {
                 foreach (var layout in new[]
@@ -54,11 +56,11 @@ public sealed partial class ProviderAdjacencyComparisonTests
     )
     {
         // Arrange
-        var token = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, token, initializeSchema: false);
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(target, cancellationToken, initializeSchema: false);
 
         // WHY: Sharing the actual native connection includes raw Graph ADO commands which EF interceptors miss.
-        await using var nativeCommands = await ProviderNativeCommandProbe.OpenAsync(database, token);
+        await using var nativeCommands = await ProviderNativeCommandProbe.OpenAsync(database, cancellationToken);
         await using var host = database.CreateContext<ComparisonContext>(
             options => new ComparisonContext(
                 new DbContextOptionsBuilder<ComparisonContext>(options)
@@ -69,24 +71,24 @@ public sealed partial class ProviderAdjacencyComparisonTests
             sharedConnection: nativeCommands.Connection);
 
         var nativeSetupStart = nativeCommands.Capture();
-        await host.Database.EnsureCreatedAsync(token);
-        await host.Database.OpenConnectionAsync(token);
+        await host.Database.EnsureCreatedAsync(cancellationToken);
+        await host.Database.OpenConnectionAsync(cancellationToken);
         var schemaCommands = host.Commands.ToArray();
         var nativeSchema = nativeCommands
             .Capture()
             .Since(nativeSetupStart);
 
         var nativeSeedStart = nativeCommands.Capture();
-        await SeedAsync(host, nodes, token);
+        await SeedAsync(host, nodes, cancellationToken);
         var setupCommands = host.Commands.ToArray();
         var nativeSeed = nativeCommands
             .Capture()
             .Since(nativeSeedStart);
 
-        var native = await database.ObserveAsync(token);
+        var native = await database.ObserveAsync(cancellationToken);
         await using var transaction = await host.Database.BeginTransactionAsync(
             ProviderTarget.MutationIsolation,
-            token);
+            cancellationToken);
 
         var graph = host
             .Graph<ComparisonGraph>()
@@ -103,15 +105,15 @@ public sealed partial class ProviderAdjacencyComparisonTests
                 host,
                 nativeCommands,
                 stages,
-                async callbackToken =>
+                async callbackCancellationToken =>
                 {
                     await graph
                         .Maintenance()
-                        .RebuildAsync(callbackToken);
+                        .RebuildAsync(callbackCancellationToken);
 
                     return true;
                 },
-                token
+                cancellationToken
             );
         }
 
@@ -120,8 +122,8 @@ public sealed partial class ProviderAdjacencyComparisonTests
             host,
             nativeCommands,
             stages,
-            callbackToken => ReadAsync(graph, nodes, callbackToken),
-            token
+            callbackCancellationToken => ReadAsync(graph, nodes, callbackCancellationToken),
+            cancellationToken
         );
 
         var warm = await MeasureAsync(
@@ -129,8 +131,8 @@ public sealed partial class ProviderAdjacencyComparisonTests
             host,
             nativeCommands,
             stages,
-            callbackToken => ReadAsync(graph, nodes, callbackToken),
-            token
+            callbackCancellationToken => ReadAsync(graph, nodes, callbackCancellationToken),
+            cancellationToken
         );
 
         var first = NodeKey(1);
@@ -141,13 +143,13 @@ public sealed partial class ProviderAdjacencyComparisonTests
             host,
             nativeCommands,
             stages,
-            callbackToken => graph
+            callbackCancellationToken => graph
                 .Mutations()
                 .AddNamedEdgeAsync(
                     shortcutKey,
                     new EdgeInput<string>(first, last),
-                    callbackToken),
-            token
+                    callbackCancellationToken),
+            cancellationToken
         );
 
         var shortcut = await MeasureAsync(
@@ -155,8 +157,8 @@ public sealed partial class ProviderAdjacencyComparisonTests
             host,
             nativeCommands,
             stages,
-            callbackToken => ReadAsync(graph, nodes, callbackToken),
-            token
+            callbackCancellationToken => ReadAsync(graph, nodes, callbackCancellationToken),
+            cancellationToken
         );
 
         var removed = await MeasureAsync(
@@ -164,11 +166,11 @@ public sealed partial class ProviderAdjacencyComparisonTests
             host,
             nativeCommands,
             stages,
-            callbackToken => graph
+            callbackCancellationToken => graph
                 .Mutations()
                 .Edge(shortcutKey)
-                .RemoveAsync(callbackToken),
-            token
+                .RemoveAsync(callbackCancellationToken),
+            cancellationToken
         );
 
         var hostOriginal = new ComparisonOriginal
@@ -184,16 +186,17 @@ public sealed partial class ProviderAdjacencyComparisonTests
             host,
             nativeCommands,
             stages,
-            callbackToken => host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackToken),
-            token);
+            callbackCancellationToken =>
+                host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken),
+            cancellationToken);
 
         var hostShortcut = await MeasureAsync(
             "read-after-host-add",
             host,
             nativeCommands,
             stages,
-            callbackToken => ReadAsync(graph, nodes, callbackToken),
-            token
+            callbackCancellationToken => ReadAsync(graph, nodes, callbackCancellationToken),
+            cancellationToken
         );
 
         host.Remove(hostOriginal);
@@ -202,8 +205,9 @@ public sealed partial class ProviderAdjacencyComparisonTests
             host,
             nativeCommands,
             stages,
-            callbackToken => host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackToken),
-            token);
+            callbackCancellationToken =>
+                host.SaveGraphHostChangesAsync(host.SaveChangesAsync, callbackCancellationToken),
+            cancellationToken);
 
         host.ChangeTracker.Clear();
 
@@ -214,15 +218,15 @@ public sealed partial class ProviderAdjacencyComparisonTests
                 host,
                 nativeCommands,
                 stages,
-                async callbackToken =>
+                async callbackCancellationToken =>
                 {
                     await graph
                         .Maintenance()
-                        .RebuildAsync(callbackToken);
+                        .RebuildAsync(callbackCancellationToken);
 
                     return true;
                 },
-                token
+                cancellationToken
             );
         }
 
@@ -231,15 +235,15 @@ public sealed partial class ProviderAdjacencyComparisonTests
             host,
             nativeCommands,
             stages,
-            callbackToken => ReadAsync(graph, nodes, callbackToken),
-            token
+            callbackCancellationToken => ReadAsync(graph, nodes, callbackCancellationToken),
+            cancellationToken
         );
 
-        var tables = await TablesAsync(host, database.Target, token);
-        var indexes = await IndexesAsync(host, database.Target, token);
-        var nativeAllocation = await NativeAllocationAsync(host, database.Target, token);
+        var tables = await TablesAsync(host, database.Target, cancellationToken);
+        var indexes = await IndexesAsync(host, database.Target, cancellationToken);
+        var nativeAllocation = await NativeAllocationAsync(host, database.Target, cancellationToken);
         var allCommands = host.Commands.ToArray();
-        await transaction.CommitAsync(token);
+        await transaction.CommitAsync(cancellationToken);
         _output.WriteLine(
             "PROVIDER_ADJACENCY_COMPARISON "
             + JsonSerializer.Serialize(
@@ -334,18 +338,18 @@ public sealed partial class ProviderAdjacencyComparisonTests
     private static async Task<ReadResult> ReadAsync(
         GraphScope<long, string, string> graph,
         int nodes,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
-        var reachable = await graph.CanReachAsync(NodeKey(1), NodeKey(nodes), token);
-        var reverse = await graph.CanReachAsync(NodeKey(nodes), NodeKey(1), token);
+        var reachable = await graph.CanReachAsync(NodeKey(1), NodeKey(nodes), cancellationToken);
+        var reverse = await graph.CanReachAsync(NodeKey(nodes), NodeKey(1), cancellationToken);
         var path = await graph
             .PathsBetween(NodeKey(1), NodeKey(nodes))
-            .ShortestAsync(token);
+            .ShortestAsync(cancellationToken);
 
         var reached = await graph
             .ReachableFrom(NodeKey(1))
-            .LongCountAsync(token);
+            .LongCountAsync(cancellationToken);
 
         var originals = new string[path.Path?.Count ?? 0];
 
@@ -360,7 +364,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
     private static async Task SeedAsync(
         ComparisonContext host,
         int nodes,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sql = host.GetService<ISqlGenerationHelper>();
@@ -372,23 +376,18 @@ public sealed partial class ProviderAdjacencyComparisonTests
 
         // WHY: Only fixed fixture identifiers enter these provider-delimited templates. Every
         // actual node/original value is passed separately as an EF command parameter below.
-        var insertNode = "INSERT INTO " + nodeTable + " (" + id + ") VALUES ({0})";
-        var insertOriginal = "INSERT INTO "
-            + originalTable
-            + " ("
-            + id
-            + ","
-            + source
-            + ","
-            + target
-            + ") VALUES ({0},{1},{2})";
+        var insertNode = $$"""INSERT INTO {{nodeTable}} ({{id}}) VALUES ({0})""";
+        var insertOriginal = $$"""
+            INSERT INTO {{originalTable}} ({{id}},{{source}},{{target}})
+            VALUES ({0},{1},{2})
+            """;
 
         for (var index = 1; index <= nodes; index++)
         {
             await host.Database.ExecuteSqlRawAsync(
                 insertNode,
                 new object[] { NodeKey(index) },
-                token);
+                cancellationToken);
         }
 
         for (var index = 1; index < nodes; index++)
@@ -396,7 +395,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
             await host.Database.ExecuteSqlRawAsync(
                 insertOriginal,
                 new object[] { OriginalKey(index), NodeKey(index), NodeKey(index + 1) },
-                token);
+                cancellationToken);
         }
     }
 
@@ -445,7 +444,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
     private static async Task<TableFootprint[]> TablesAsync(
         ComparisonContext host,
         ProviderTarget target,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         var sql = host.GetService<ISqlGenerationHelper>();
@@ -472,7 +471,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
 
             schemaCommand.Transaction = host.Database.CurrentTransaction!.GetDbTransaction();
             schemaCommand.CommandText = "SELECT current_schema()";
-            defaultSchema = await schemaCommand.ExecuteScalarAsync(token) as string
+            defaultSchema = await schemaCommand.ExecuteScalarAsync(cancellationToken) as string
                 ?? throw new InvalidOperationException("The native search path has no current diagnostic schema.");
         }
 
@@ -489,22 +488,26 @@ public sealed partial class ProviderAdjacencyComparisonTests
             var table = tables[index];
             var schema = table.Schema ?? defaultSchema;
             var address = sql.DelimitIdentifier(table.Name, schema);
-            command.CommandText = "SELECT COUNT(*) FROM " + address;
-            var rows = Convert.ToInt64(await command.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+            command.CommandText = $$"""SELECT COUNT(*) FROM {{address}}""";
+            var rows = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken),
+                CultureInfo.InvariantCulture);
+
             long? dataBytes = null;
             long? indexBytes = null;
 
             if (target.IsPostgres)
             {
-                command.CommandText = "SELECT pg_relation_size(CAST(@table AS regclass)), "
-                    + "pg_indexes_size(CAST(@table AS regclass))";
+                command.CommandText = """
+                SELECT pg_relation_size(CAST(@table AS regclass)),
+                    pg_indexes_size(CAST(@table AS regclass))
+                """;
 
                 var parameter = command.CreateParameter();
                 parameter.ParameterName = "table";
                 parameter.Value = address;
                 command.Parameters.Add(parameter);
-                await using var reader = await command.ExecuteReaderAsync(token);
-                await reader.ReadAsync(token);
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                await reader.ReadAsync(cancellationToken);
                 dataBytes = reader.GetInt64(0);
                 indexBytes = reader.GetInt64(1);
             }
@@ -518,7 +521,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
     private static async Task<string[]> IndexesAsync(
         ComparisonContext host,
         ProviderTarget target,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = host
@@ -527,21 +530,32 @@ public sealed partial class ProviderAdjacencyComparisonTests
             .CreateCommand();
 
         command.Transaction = host.Database.CurrentTransaction!.GetDbTransaction();
-        command.CommandText = target.IsPostgres
-            ? "SELECT indexdef FROM pg_indexes WHERE schemaname = current_schema() ORDER BY tablename,indexname"
-            : target.IsSqlite
-                ? "SELECT name || ': ' || COALESCE(sql, 'native automatic unique/primary index') "
-                + "FROM sqlite_master WHERE type = 'index' ORDER BY tbl_name,name"
-                : "SELECT t.name + ': ' + i.name + ': ' + c.name + ': ' + CAST(ic.key_ordinal AS varchar(12)) "
-                + "FROM sys.tables AS t JOIN sys.indexes AS i ON i.object_id=t.object_id "
-                + "JOIN sys.index_columns AS ic ON ic.object_id=i.object_id AND ic.index_id=i.index_id "
-                + "JOIN sys.columns AS c ON c.object_id=ic.object_id AND c.column_id=ic.column_id "
-                + "ORDER BY t.name,i.name,ic.key_ordinal";
+        command.CommandText = true switch
+        {
+            _ when target.IsPostgres =>
+                "SELECT indexdef FROM pg_indexes WHERE schemaname = current_schema() ORDER BY tablename,indexname",
+            _ when target.IsSqlite => """
+            SELECT name || ': ' || COALESCE(sql, 'native automatic unique/primary index')
+            FROM sqlite_master
+            WHERE type = 'index'
+            ORDER BY tbl_name,name
+            """,
+            _ => """
+                SELECT t.name + ': ' + i.name + ': ' + c.name + ': ' + CAST(ic.key_ordinal AS
+                varchar(12))
+                FROM sys.tables AS t
+                JOIN sys.indexes AS i ON i.object_id=t.object_id
+                JOIN sys.index_columns AS ic ON ic.object_id=i.object_id AND
+                ic.index_id=i.index_id
+                JOIN sys.columns AS c ON c.object_id=ic.object_id AND c.column_id=ic.column_id
+                ORDER BY t.name,i.name,ic.key_ordinal
+                """,
+        };
 
         var result = new List<string>();
-        await using var reader = await command.ExecuteReaderAsync(token);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
-        while (await reader.ReadAsync(token))
+        while (await reader.ReadAsync(cancellationToken))
         {
             result.Add(reader.GetString(0));
         }
@@ -552,7 +566,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
     private static async Task<object> NativeAllocationAsync(
         ComparisonContext host,
         ProviderTarget target,
-        CancellationToken token
+        CancellationToken cancellationToken
     )
     {
         await using var command = host
@@ -565,11 +579,16 @@ public sealed partial class ProviderAdjacencyComparisonTests
         if (target.IsSqlite)
         {
             command.CommandText = "PRAGMA page_count";
-            var pages = Convert.ToInt64(await command.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+            var pages = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken),
+                CultureInfo.InvariantCulture);
+
             command.CommandText = "PRAGMA page_size";
-            var size = Convert.ToInt64(await command.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+            var size = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken),
+                CultureInfo.InvariantCulture);
+
             command.CommandText = "PRAGMA freelist_count";
-            var free = Convert.ToInt64(await command.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+            var free = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken),
+                CultureInfo.InvariantCulture);
 
             return new
             {
@@ -583,7 +602,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
             ? "SELECT pg_database_size(current_database())"
             : "SELECT SUM(CAST(size AS bigint)) * 8192 FROM sys.database_files WHERE type = 0";
 
-        var bytes = Convert.ToInt64(await command.ExecuteScalarAsync(token), CultureInfo.InvariantCulture);
+        var bytes = Convert.ToInt64(await command.ExecuteScalarAsync(cancellationToken), CultureInfo.InvariantCulture);
 
         return new
         {

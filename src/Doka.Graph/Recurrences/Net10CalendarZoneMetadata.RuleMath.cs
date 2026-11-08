@@ -13,6 +13,7 @@ internal static partial class Net10CalendarZoneMetadata
         var rules = snapshot.Rules;
 
         // WHY: Raw inclusive endpoints and sub-millisecond base deltas are lost by public rule export.
+        // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < rules.Length; index++)
         {
             cuts.Checkpoint();
@@ -403,7 +404,7 @@ internal static partial class Net10CalendarZoneMetadata
 
         cuts.AddWithin(start - translation, pieceStart, pieceEnd);
 
-        // WHY: Southern-hemisphere OR comparison is checked before the NoDaylightTransitions inclusive end.
+        // WHY: Southern Hemisphere OR comparison is checked before the NoDaylightTransitions inclusive end.
         cuts.AddWithin(
             end
             - translation

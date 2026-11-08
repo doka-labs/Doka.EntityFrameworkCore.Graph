@@ -57,6 +57,8 @@ public sealed class GraphHostProofPreparerProtocolTests
         using var iterator = batches.GetEnumerator();
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => iterator.MoveNext());
 
         // Assert
@@ -102,6 +104,9 @@ public sealed class GraphHostProofPreparerProtocolTests
 
         var current = fixture.State.RequireAttempt();
         fixture.State.ResetState();
+
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => fixture.State.RequireAttempt());
 
         // Assert
@@ -241,10 +246,13 @@ public sealed class GraphHostProofPreparerProtocolTests
             .GetService<ICommandBatchPreparer>()
             .BatchCommands(call.Entries, call.Adapter);
 
-        using var iterator = batches.GetEnumerator();
+        // WHY: Bind the operation once; the second attempt must reject reuse of this single-consumer source.
+        // The lambda resolves generic GetEnumerator before var inference; the bare method group is ambiguous.
+        var open = () => batches.GetEnumerator();
+        using var iterator = open();
 
         // Act
-        var repeated = Record.Exception(() => batches.GetEnumerator());
+        var repeated = Record.Exception(() => open());
         var rewind = Record.Exception(iterator.Reset);
 
         // Assert
@@ -328,6 +336,8 @@ public sealed class GraphHostProofPreparerProtocolTests
             : call.Adapter;
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => attempt.BindWriteSet(entries, adapter));
 
         // Assert
@@ -361,6 +371,8 @@ public sealed class GraphHostProofPreparerProtocolTests
             .Id = 12;
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => attempt.BindWriteSet(call.Entries, call.Adapter));
 
         // Assert
@@ -438,6 +450,8 @@ public sealed class GraphHostProofPreparerProtocolTests
         var moved = false;
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+        // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => moved = iterator.MoveNext());
 
         // Assert
@@ -484,8 +498,16 @@ public sealed class GraphHostProofPreparerProtocolTests
         // Act
         var error = Record.Exception(() =>
         {
+            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             first = iterator.MoveNext();
+
+            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             current = iterator.Current;
+
+            // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
+            // ReSharper disable once AccessToDisposedClosure
             _ = iterator.MoveNext();
         });
 
@@ -526,10 +548,10 @@ public sealed class GraphHostProofPreparerProtocolTests
         fixture.Executor.ResultTask = task;
         var executor = fixture.Context.GetService<IBatchExecutor>();
         var connection = fixture.Context.GetService<IRelationalConnection>();
-        var token = TestContext.Current.CancellationToken;
+        var cancellationToken = TestContext.Current.CancellationToken;
 
         // Act
-        var actual = executor.ExecuteAsync(batches, connection, token);
+        var actual = executor.ExecuteAsync(batches, connection, cancellationToken);
         int? result = null;
         var error = await Record.ExceptionAsync(async () =>
         {
@@ -540,7 +562,7 @@ public sealed class GraphHostProofPreparerProtocolTests
         Assert.Same(task, actual);
         Assert.Same(batches, fixture.Executor.Batches);
         Assert.Same(connection, fixture.Executor.Connection);
-        Assert.Equal(token, fixture.Executor.Token);
+        Assert.Equal(cancellationToken, fixture.Executor.Token);
         Assert.Equal(1, fixture.Executor.Calls);
 
         if (failed)
@@ -689,11 +711,14 @@ public sealed class GraphHostProofPreparerProtocolTests
         var connection = fixture.Context.GetService<IRelationalConnection>();
         var first = 0;
 
+        // WHY: Invoke the same forwarding operation twice to prove that the carrier rejects its second handoff.
+        var execute = () => executor.Execute(batches, connection);
+
         // Act
         var error = Record.Exception(() =>
         {
-            first = executor.Execute(batches, connection);
-            _ = executor.Execute(batches, connection);
+            first = execute();
+            _ = execute();
         });
 
         // Assert
@@ -966,8 +991,7 @@ public sealed class GraphHostProofPreparerProtocolTests
 
         public override bool TryAddCommand(
             IReadOnlyModificationCommand modificationCommand
-        ) =>
-            throw new NotSupportedException();
+        ) => throw new NotSupportedException();
 
         public override void Complete(
             bool moreBatchesExpected
@@ -1021,7 +1045,6 @@ public sealed class GraphHostProofPreparerProtocolTests
         public void PropagateOutputParameters(
             DbParameterCollection parameterCollection,
             int baseParameterIndex
-        ) =>
-            throw new NotSupportedException();
+        ) => throw new NotSupportedException();
     }
 }

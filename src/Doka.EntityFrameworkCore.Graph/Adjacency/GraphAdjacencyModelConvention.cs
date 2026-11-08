@@ -81,8 +81,7 @@ internal static class GraphAdjacencyModelConvention
             endpoints.Add(
                 new GraphBoundAdjacencyEndpoint(index + 1, node, localScope, principal)
                 {
-                    SelectedKind = key.Components.FirstOrDefault(component => component.Path.Count == 1
-                            && component.Path[0] == "Kind")
+                    SelectedKind = key.Components.FirstOrDefault(component => component.Path is ["Kind"])
                         ?.Literal,
                 });
         }
@@ -161,8 +160,12 @@ internal static class GraphAdjacencyModelConvention
         bool create = true
     )
     {
-        foreach (var definition in definitions)
+        // WHY: Use indexed traversal of the definition list to apply model conventions in their stored order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var definitionIndex = 0; definitionIndex < definitions.Count; definitionIndex++)
         {
+            var definition = definitions[definitionIndex];
+
             if (definition.Adjacency is not { } adjacency)
             {
                 if (create)
@@ -264,8 +267,12 @@ internal static class GraphAdjacencyModelConvention
                 roles.Add(GraphAdjacencyTableRole.CompactOriginal);
             }
 
-            foreach (var role in roles)
+            // WHY: Use indexed traversal of the role list to apply model conventions in their stored order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var roleIndex = 0; roleIndex < roles.Count; roleIndex++)
             {
+                var role = roles[roleIndex];
+
                 var entity = Row(model, definition, role, create);
                 adjacency.Tables.Add(role, entity);
                 Scope(entity);
@@ -380,8 +387,12 @@ internal static class GraphAdjacencyModelConvention
                 IReadOnlyList<GraphBoundKeyComponent> components
             )
             {
-                foreach (var component in components)
+                // WHY: Use indexed traversal of the component list to apply model conventions in their stored order.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var componentIndex = 0; componentIndex < components.Count; componentIndex++)
                 {
+                    var component = components[componentIndex];
+
                     var name = prefix + component.Index.ToString(CultureInfo.InvariantCulture);
 
                     if (component.Property is { } property)
@@ -499,8 +510,12 @@ internal static class GraphAdjacencyModelConvention
                     Operational(entity, "Source", typeof(int));
                 }
 
-                foreach (var original in adjacency.Originals)
+                // WHY: Use indexed traversal of the original list to apply model conventions in their stored order.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var originalIndex = 0; originalIndex < adjacency.Originals.Count; originalIndex++)
                 {
+                    var original = adjacency.Originals[originalIndex];
+
                     var witness = new List<IConventionProperty>();
                     var selected = new List<IConventionProperty>();
                     original.Equalities.Clear();
@@ -512,23 +527,24 @@ internal static class GraphAdjacencyModelConvention
                                 .Sources[0]
                                 .GraphKey
                                 ?.Components
-                                .FirstOrDefault(component => component.Property == source)
+                                .FirstOrDefault(innerComponent => innerComponent.Property == source)
                                 ?.Index
                             ?? -1;
 
                         var logicalIndex = original.LogicalComponents
-                                .FirstOrDefault(component => component.Property == source)
+                                .FirstOrDefault(innerComponent => innerComponent.Property == source)
                                 ?.Index
                             ?? -1;
 
-                        var common = scopeIndex >= 0
-                            ? adjacency
-                                .ScopeTuple(entity)[scopeIndex]
-                            : logicalIndex >= 0
-                                ? entity.FindProperty(
-                                    "L"
-                                    + logicalIndex.ToString(CultureInfo.InvariantCulture))
-                                : null;
+                        var common = true switch
+                        {
+                            _ when scopeIndex >= 0 => adjacency
+                                .ScopeTuple(entity)[scopeIndex],
+                            _ when logicalIndex >= 0 => entity.FindProperty(
+                                "L"
+                                + logicalIndex.ToString(CultureInfo.InvariantCulture)),
+                            _ => null,
+                        };
 
                         var property = !sparse && common is not null
                             ? common
@@ -577,8 +593,12 @@ internal static class GraphAdjacencyModelConvention
                         .Range(0, local.Count)
                         .Select(index => prefix + index.ToString(CultureInfo.InvariantCulture)));
 
-                foreach (var endpoint in adjacency.Endpoints)
+                // WHY: Use indexed traversal of the endpoint list to apply model conventions in their stored order.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var endpointIndex = 0; endpointIndex < adjacency.Endpoints.Count; endpointIndex++)
                 {
+                    var endpoint = adjacency.Endpoints[endpointIndex];
+
                     endpoint.Uses.RemoveAll(use => use.Side == side);
                     var witness = new List<IConventionProperty>();
                     var selected = new List<IConventionProperty>();
@@ -594,7 +614,7 @@ internal static class GraphAdjacencyModelConvention
                     {
                         var source = principal[component];
                         var scopeIndex = endpoint.Source.GraphKey?.Components
-                                .FirstOrDefault(component => component.Property == source)
+                                .FirstOrDefault(innerComponent => innerComponent.Property == source)
                                 ?.Index
                             ?? -1;
 
@@ -604,16 +624,17 @@ internal static class GraphAdjacencyModelConvention
                             && !compactNodes
                                 ? Position(anchor, source)
                                 : endpoint.Source.Key!.Components
-                                    .FirstOrDefault(component => component.Property == source)
+                                    .FirstOrDefault(innerComponent => innerComponent.Property == source)
                                     ?.Index
                                 ?? -1;
 
-                        var common = scopeIndex >= 0
-                            ? adjacency
-                                .ScopeTuple(entity)[scopeIndex]
-                            : equalityIndex >= 0
-                                ? canonical[equalityIndex]
-                                : null;
+                        var common = true switch
+                        {
+                            _ when scopeIndex >= 0 => adjacency
+                                .ScopeTuple(entity)[scopeIndex],
+                            _ when equalityIndex >= 0 => canonical[equalityIndex],
+                            _ => null,
+                        };
 
                         var property = !sparse && common is not null
                             ? common
@@ -695,7 +716,7 @@ internal static class GraphAdjacencyModelConvention
                 || marker != name
                 || entity.GetTableName() != table
                 || entity.GetSchema() != schema
-                || (create && (owner is null || (owner.HasSnapshot && !owner.IsUnchanged))))
+                || (create && owner is null or { HasSnapshot: true, IsUnchanged: false }))
             {
                 throw Conflict("An adjacency metadata name or physical table is owned by another model object.");
             }
@@ -852,13 +873,9 @@ internal static class GraphAdjacencyModelConvention
         var table = StoreObjectIdentifier.Create(entity, StoreObjectType.Table)
             ?? throw Conflict("A persistent adjacency principal must have an actual native table.");
 
-        if (properties.Count == 0
-            || properties.Any(property => property.GetColumnName(table) is null))
-        {
-            throw Conflict("A native adjacency witness must exist completely at one actual principal table.");
-        }
-
-        return table;
+        return properties.Count == 0 || properties.Any(property => property.GetColumnName(table) is null)
+            ? throw Conflict("A native adjacency witness must exist completely at one actual principal table.")
+            : table;
     }
 
     private static void RequirePrincipal(
@@ -988,11 +1005,10 @@ internal static class GraphAdjacencyModelConvention
                 .ToHashSet();
 
             var next = removable
-                .Where(owned => !owned
+                .Where(owned => owned
                     .Entity
                     .GetReferencingForeignKeys()
-                    .Any(key =>
-                        !entities.Contains(key.DeclaringEntityType)))
+                    .All(key => entities.Contains(key.DeclaringEntityType)))
                 .ToArray();
 
             if (next.Length == removable.Length)
@@ -1019,8 +1035,7 @@ internal static class GraphAdjacencyModelConvention
 
         foreach (var entity in retained)
         {
-            if (entity.FindAnnotation(GraphAdjacencyDescriptor.AnnotationName) is { } marker
-                && marker.Value is string name
+            if (entity.FindAnnotation(GraphAdjacencyDescriptor.AnnotationName) is { Value: string name } marker
                 && name == entity.Name
                 && marker.GetConfigurationSource() is ConfigurationSource.Convention)
             {
