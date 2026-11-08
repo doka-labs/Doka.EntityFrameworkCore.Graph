@@ -1,6 +1,6 @@
 # Engineering Standards
 
-As of November 6, 2026.
+As of November 8, 2026.
 
 ## Contents
 
@@ -48,6 +48,12 @@ version are designated. Additions receive a date and rationale;
 project-specific deviations are documented as such.
 The catalog remains extensible. Storing it does not authorize
 implementation, infrastructure, or publication work.
+
+The November 8, 2026 additions clarify the agreed handling of recurring
+IDE suggestions: preserve exact types, storage, ownership, cancellation,
+and query contracts while choosing clear modern syntax. They document
+verified equivalents and narrowly scoped exceptions; adopting a preference
+does not authorize unrelated runtime, dependency, or workflow changes.
 
 ## Language and Preserved Contracts
 
@@ -223,11 +229,57 @@ the required null, type, value, or structural check. This includes
 and appropriate relational and logical patterns. Required values
 are bound directly through the pattern where possible.
 
+Existing code is checked for applicable IDE pattern-matching suggestions,
+not only new code. Typical candidates include an `as` cast followed by a
+null check, a type test followed by a cast, repeated constant comparisons,
+and a null check followed by a suitable property check. Convert each
+confirmed equivalent case to a declaration, property, constant, relational,
+or logical pattern. An IDE suggestion is a review candidate, not proof
+of equivalence: verify the actual types, null behavior, operator binding,
+short-circuiting, getter calls, and access costs. Do not apply a blanket
+text replacement or add a suppression merely to retain an avoidable form.
+In particular, preserve the runtime numeric type when replacing a type test
+and a comparison on a boxed value: `value is long and > 128` retains a
+`long` restriction; `value is > 128` against `object` would test an `int`.
+A method such as `Equals` retains its dispatch semantics; a constant pattern
+is not an automatic substitute. Nullable value captures retain their
+unwrapped type, for example `is { } remaining and > 0`.
+Required runtime boundary validation remains even for non-nullable annotations:
+a Host-supplied record can contain invalid null members at runtime. Review
+whether an IDE redundancy diagnostic proves actual runtime safety before
+removing such guards; retain a precise WHY and local inspection guard where
+that proof is absent. Compiler nullability diagnostics remain unsuppressed.
+
+A recursive pattern can copy a complete struct even when direct getters
+access a borrowed `ref readonly` value or a field without that copy.
+Where this matters, inspect the actual Release IL for the selected target.
+Keep the direct checks when a verified pattern introduces extra copies;
+explain the measured compiler consequence in a local WHY and scope any
+necessary IDE inspection guard to that exact check. Do not impose a timing
+threshold or suppress the inspection globally.
+
 A clear `switch` expression is preferred for selecting or computing
 a result value. Its arms cover the relevant cases and handle
 unknown, invalid, or null values according to the contract.
 A blanket `default` must not conceal missing case handling.
 The order of overlapping arms and guards is part of the domain meaning.
+
+Nested ternary chains selecting among multiple alternatives are replaced
+by a clear `switch` expression where equivalent. Ordinary binary choices
+remain appropriate. Conversion preserves intermediate and result types,
+overload binding, null lifting, and the exact primitive type of boxed
+numbers. An `object` result alone is not proof that numeric inference
+preserves each arm's original type; explicit per-arm conversions are kept
+where required. Stateful guards remain ordered and lazy. Predicates are
+not eagerly evaluated in a tuple or duplicated solely to flatten a chain.
+
+Enum switches account for relevant declared values, undefined numeric
+values, and flag combinations according to the actual contract. Values
+such as `Unspecified` or `Both` are handled deliberately when they exist.
+Rejection, no-op behavior, and valid fallback behavior remain explicit.
+A deliberately restricted expression-node whitelist may retain its
+justified rejecting fallback with a WHY; it does not justify suppressing
+missing enum handling elsewhere.
 
 The chosen expression form preserves the required evaluation order,
 number of relevant evaluations, and side effects. Property access,
@@ -281,6 +333,24 @@ and target platform remain authoritative.
   or every `foreach` allocates. Concrete performance claims require
   appropriate diagnostic evidence; automatic gates that depend on
   hardware or system load remain excluded.
+
+### Collection Expressions and Slice Storage
+
+Initialized `Span<T>` and `ReadOnlySpan<T>` values use collection expressions
+when concrete storage, lifetime, initialization, copying, and allocation
+behavior remain appropriate. The compiler may use inline or stack storage;
+the absence of `stackalloc` syntax alone does not prove a heap allocation.
+Relevant generated IL and async-state retention are checked before making
+copy or allocation claims. Deliberately uninitialized or runtime-sized
+`stackalloc` scratch buffers retain their appropriate explicit form.
+
+Range syntax such as `text[..12]` is preferred for a clear equivalent slice.
+The upper bound is exclusive; converting a start/count API preserves bound
+calculation, evaluation count, and the required error contract. A string
+slice produces a string result and may copy/allocate, whereas a span or
+memory slice is a view subject to its owner's lifetime. The expression
+form is chosen for the required result contract without an extra copy or
+materialization solely to obtain a preferred syntax.
 
 ### Memory and Buffer Lifetime
 
@@ -359,14 +429,49 @@ neither completeness nor correct display.
 Nullable reference types are enabled project-wide. Nullability and
 other correctness diagnostics are fixed at their cause rather than
 concealed through `#pragma`, `NoWarn`, or equivalent suppressions.
-The explicitly agreed local Rider/ReSharper comments for justified
-style decisions remain their narrowly bounded exception.
+The explicitly agreed local Rider/ReSharper comments for justified style
+decisions and individually verified diagnostic false positives remain their
+narrowly bounded exception. Actual correctness, nullability, and security
+defects are repaired rather than hidden.
+
+Locals and local-function or callback parameters do not hide surrounding local
+variables or parameters. Prefer a name that describes the actual domain value
+or role, such as `nativeMapping`. If no more meaningful distinction is available,
+use an `inner` prefix, such as `innerMapping`, rather than retaining an ambiguous
+name. A rename preserves symbol bindings and updates affected named arguments
+and XML parameter documentation.
+
+A nullable warning suppression expression (`!`) is removed only when the actual
+compiler null-state and applicable API contract make it redundant. Enabling
+nullable reference types alone is not sufficient evidence. A null-forgiving
+operator is not a runtime null check. Required runtime guards remain intact;
+verified framework initialization invariants or deliberately invalid test inputs
+may still require a narrowly justified suppression. Genuine missing guarantees
+are repaired at the responsible guard, annotation, or contract boundary.
+
+Removing `!` preserves overload resolution, generic inference, expression-tree
+behavior, and evaluation order. Each expression is checked individually; one
+redundant suppression does not make other suppressions on the same line redundant.
+These diagnostics are not hidden through blanket IDE or compiler suppressions.
 
 Global imports are maintained in central project-specific import files.
 New third-party dependencies require the user's explicit approval.
 The standard library and existing framework capabilities are preferred;
 a preferred expression form alone does not justify a new library
 dependency.
+
+Collection expressions (`[]`, `[first, second]`, `[.. source]`) are preferred
+for suitable collection construction. When target typing requires an explicit
+variable type, that type is written on the declaration rather than retaining
+`var` and an older initializer syntax solely for implicit typing. This specific
+preference takes precedence over the general preference for `var`.
+
+The chosen form preserves the required collection type, mutability, ownership,
+evaluation order, overload binding, and resource behavior. Spread elements
+are not assumed to be free. No extra enumeration, materialization, copying,
+or allocation is introduced solely to obtain collection-expression syntax.
+Explicit construction remains appropriate when required capacity, comparers,
+or other meaningful construction options cannot be expressed equivalently.
 
 Ordinary classes and structs use explicit constructors. This also
 applies to tests, samples, benchmarks, and internal helper types.
@@ -387,6 +492,20 @@ blanket preference for every case nor a blanket prohibition in
 `.editorconfig`. Automatic conversion of fields to auto-properties
 is disabled in the Rider cleanup profile `Built-in: Custom`;
 a deliberate decision for the specific type remains possible.
+
+### Readonly Receivers and Defensive Struct Copies
+
+Readonly fields, structs, parameters, and members are retained where they
+express the real mutation contract. Calling a non-readonly struct member
+through a readonly receiver may introduce a defensive copy. Generic
+constrained interface calls are checked at that generic boundary; a
+readonly concrete type alone does not prove that its generic receiver is
+copy-free. A change is based on the actual readers and callers, preserving
+value mutation, reference-owned side effects, ownership, and concurrency.
+Readonly is not removed globally, and `Pure` is not asserted for methods
+with observable effects. Important copy-elimination claims are verified in
+actual before/after Release IL with appropriate behavior tests; IL changes
+alone are not evidence of a native speedup.
 
 ## Async and Cancellation
 
@@ -410,6 +529,24 @@ no default value. It reaches the actual work; an unused parameter or
 substituting `CancellationToken.None` does not satisfy this contract.
 Callers that deliberately do not support cancellation explicitly
 choose `None` at the responsible entry point.
+
+An explicitly empty cancellation token is written as
+`CancellationToken.None`, not `default`, `default(CancellationToken)`, or
+`new CancellationToken()`, wherever that expression is permitted. This
+also applies to synchronous support inspection, callback adapters, local
+initialization, and test expectations. It expresses the existing empty
+token; it does not replace an available operation token or make forward
+work uninterruptible. Framework-required constant parameter defaults retain
+their required syntax and do not justify optional tokens in owned APIs.
+
+Ordinary `CancellationToken` parameters and local variables are named
+`cancellationToken`, not `token` or `ct`. Where multiple tokens have distinct
+roles or overlapping scopes, retain that distinction with explicit names such
+as `operationCancellationToken`, `callbackCancellationToken`, or
+`cleanupCancellationToken`. The same rule applies to owned callback parameters,
+named arguments, XML parameter documentation, and embedded compilation examples.
+Framework-owned member names remain authoritative. Naming changes do not alter
+which token is propagated or introduce cancellation into protected cleanup.
 
 Necessary, deliberately uninterruptible cleanup receives no token.
 This includes disposal, rollback, and safely completing already-started
@@ -438,6 +575,38 @@ The reported rollback state matches the known final state.
 Host callback context requirements are deliberately respected;
 no independent outer commit or retry authority is introduced.
 
+### Async Enumeration and Stored Operation Tokens
+
+Cancelable `await foreach` consumers explicitly use
+`WithCancellation(iterationCancellationToken)` before `ConfigureAwait(false)` where
+applicable. The token is the actual operation or independent read-demand
+token, not an arbitrary token in scope. Required factory arguments remain
+present. Actual forwarding through wrappers and custom enumerators is
+reviewed: `WithCancellation` passes a token to `GetAsyncEnumerator`; the
+producer must honor it. Owned compiler-generated async iterators use
+`[EnumeratorCancellation]` on the corresponding token parameter.
+
+For compiler-generated iterators, the same factory and enumeration token
+avoids an additional linked cancellation source. Different nondefault
+tokens may require one; its allocation and disposal are considered.
+The wrapper itself neither forces cancellation checks nor materializes
+or enumerates the source an additional time. Custom enumeration patterns
+retain a verified token contract instead of acquiring an unnecessary
+adapter solely for syntax.
+
+Deliberately uninterruptible cleanup remains protected, including
+`IAsyncEnumerator.DisposeAsync()` and draining already-started work.
+Where cleanup must enumerate through an API requiring a token, its
+explicit `None` remains authoritative. A canceled request token is not
+introduced into that phase merely to satisfy an IDE suggestion.
+
+A parameterless checkpoint may already check a stored operation token.
+Before selecting an overload or suppressing `MethodSupportsCancellation`,
+verify that contract and whether the overload checks an additional token.
+A confirmed redundant-token hint may receive a local WHY and matching
+Rider guard. A genuinely missing or independent demand token is propagated;
+a duplicate check is not added solely to silence the IDE.
+
 ## Concurrency and Shared State
 
 Permitted concurrent use is part of the documented contract for
@@ -454,6 +623,34 @@ Ownership, validity, and disposal of metadata, descriptors, and caches
 are defined according to model, host, and operation lifetimes.
 Long-lived descriptions do not accidentally retain short-lived contexts,
 host objects, or request values.
+
+### Dedicated Synchronous Locks
+
+Where the agreed language/runtime baseline supports it, dedicated
+synchronous mutual exclusion uses `System.Threading.Lock`, for example
+`private readonly Lock _gate = new();` with the central `System.Threading`
+import. The lock expression retains that exact static type so C# uses
+`EnterScope()`. Casting it to `object`, exposing an object-typed alias, or
+mixing its lock with a monitor does not coordinate the same mechanism.
+
+Migration checks every use of the gate, including `Monitor.Wait`/`Pulse`,
+manual monitor operations, aliases, reentrancy, ownership, and lock ordering.
+Existing monitor protocols are not replaced by a field-type edit alone.
+Critical sections stay short and do not contain `await` or hold a
+thread-owned lock across asynchronous suspension. Appropriate atomics,
+async gates, and other synchronization contracts remain appropriate;
+this preference does not introduce locks where none are needed.
+
+### Callback and Resource Lifetimes
+
+A callback's actual consumer determines how long captured resources must
+remain valid. Synchronous invocation, fully awaited work, stored delegates,
+deferred enumeration, and registered events are distinguished. All work
+that may use borrowed state completes or is safely joined on every exit
+before its owner is disposed, including failure and cancellation. Merely
+reading a capture before the first `await` does not prove safety when the
+borrowed state is passed into unjoined pending work. Unsubscription alone
+is not assumed to wait for an already executing event handler.
 
 ## Comparison Rules and Culture-Independent Formats
 
@@ -479,6 +676,16 @@ cancellation retain their identity and stack according to the
 documented error contract. Cleanup errors must not conceal the
 original error. Ordinary domain result states are not recreated
 as exception-based control flow.
+
+At an explicitly justified catch-all boundary that needs no exception
+object, the untyped `catch` form is preferred. Examples include isolating
+diagnostic failures so they cannot replace an original execution or cleanup
+failure. Deliberately swallowing a failure has a precise WHY. Narrow catches,
+filters, exception identity, and rethrow behavior remain intact elsewhere.
+This does not authorize blanket catch-all handling. General `catch` also
+covers non-Exception thrown objects where runtime compatibility permits
+them; `catch (Exception)` is not universally identical, and neither form
+promises recovery from process-terminating failures.
 
 Owned readers, commands, buffers, and other resources are released at
 their verified lifetime boundary through `using`, `await using`, or
@@ -526,6 +733,21 @@ still required are not released prematurely.
   It permits neither globally disabling the analysis nor concealing
   an actual enumeration defect.
 
+### Verified IDE False Positives
+
+`AccessToDisposedClosure` is reviewed against the actual callback consumer
+and complete resource-use lifetime. Only an individually confirmed false
+positive receives a directly associated WHY and a local
+`// ReSharper disable once AccessToDisposedClosure` at the affected reference.
+In the verified Rider behavior, `disable once` covers one diagnostic;
+multiple captures in an expression are checked and guarded individually.
+An outer block or file-wide suppression must not conceal genuine hazards.
+Intentional disposed-access tests, mixed expressions with unsafe captures,
+and unproven event or pending-work lifetimes remain visible. An async method
+name, a resource read before `await`, or eventual event unsubscription alone
+is insufficient lifetime evidence. The same discipline applies to any
+other approved local false-positive exception.
+
 ## Formatting and Blank Lines
 
 The existing `.editorconfig` and customary Rider formatting serve
@@ -543,6 +765,36 @@ Automatic cleanup excludes Markdown documents. Prose, code notation and
 mathematical expressions are reviewed explicitly; a formatter must not silently
 rewrite their meaning. Repository profiles disable Markdown reformatting, and
 CLI cleanup invocations exclude Markdown files.
+
+Short operators with one clear result expression prefer expression bodies.
+The agreed settings are `csharp_style_expression_bodied_operators = true:suggestion`
+and `resharper_csharp_wrap_before_arrow_with_expressions = true`.
+A block remains appropriate for meaningful multi-step behavior. Ordinary
+ternary layout follows the existing Rider/EditorConfig style; global layout
+is not changed solely to place `? [` or `: [` together.
+
+When a declaration uses an expression body, its expression starts on the same
+line as `=>`. If the 120-character limit requires a break, prefer placing the
+arrow on the next line with its expression rather than separating them.
+Methods, properties and accessors use the `always` expression-body placement
+setting; existing expression-member arrangement is not preserved.
+Collection expressions are the explicit exception: their opening bracket may
+start on the next line so Allman layout remains consistent for expressions.
+Object initializers, switch-expression braces and block-lambda braces retain
+their existing layout. Comments remain attached to their responsible member or
+operation; raw-string values are preserved.
+
+Multiline SQL and SQL-fragment composition prefer readable interpolated raw
+strings over long concatenation chains when equivalent. Runtime SQL text,
+parameter placeholders, parameter types/values, provider-delimited identifiers,
+and `string` versus `FormattableString` overload selection are preserved.
+Interpolation is limited to qualified identifiers or deliberately trusted
+SQL fragments; application values remain correctly parameterized. Dollar and
+brace counts preserve literal placeholders such as `{0}` where required.
+The agreed indentation setting is `resharper_csharp_indent_raw_literal_string = indent`.
+A formatting or cleanup change is checked against actual string/SQL values;
+valid C# syntax alone does not prove that indentation or line breaks preserved
+the runtime text. Intentional SQL-text changes receive their own review.
 
 The following explicit blank-line rules also apply:
 
@@ -1012,3 +1264,37 @@ mandatory requirements.
   (primary source; retrieved 2026-10-28).
 - [Microsoft: Expression tree restrictions](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/expression-tree-restrictions)
   (primary source; retrieved 2026-10-28).
+
+### Sources for the November 8, 2026 Additions
+
+The following primary sources were checked on November 8, 2026 for the
+specific additions above. They explain language and IDE behavior; they do
+not establish allocation, lifetime, or performance properties for an
+uninspected implementation.
+
+- [Microsoft: Collection expressions](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/collection-expressions)
+  (primary source; retrieved 2026-11-08).
+- [Microsoft: Readonly struct members and defensive copies](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/struct)
+  (primary source; retrieved 2026-11-08).
+- [Microsoft: Async streams and enumeration cancellation](https://learn.microsoft.com/en-us/dotnet/csharp/asynchronous-programming/generate-consume-asynchronous-stream)
+  (primary source; retrieved 2026-11-08).
+- [Microsoft: Lock statement and exact receiver type](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/statements/lock)
+  (primary source; retrieved 2026-11-08).
+- [Microsoft: System.Threading.Lock, .NET 10](https://learn.microsoft.com/en-us/dotnet/api/system.threading.lock?view=net-10.0)
+  (primary source; retrieved 2026-11-08).
+- [Microsoft: General catch and non-CLS exceptions](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/compiler-messages/cs1058)
+  (primary source; retrieved 2026-11-08).
+- [Microsoft: Raw string literal values and indentation](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/strings/raw-string-literals)
+  (primary source; retrieved 2026-11-08).
+- [JetBrains: Capture of a disposed variable](https://www.jetbrains.com/help/rider/AccessToDisposedClosure.html)
+  (primary source; retrieved 2026-11-08).
+- [JetBrains: Method with cancellation-supporting overload](https://www.jetbrains.com/help/inspectopedia/MethodSupportsCancellation.html)
+  (primary source; retrieved 2026-11-08).
+- [JetBrains: Replace Substring with a range indexer](https://www.jetbrains.com/help/rider/ReplaceSubstringWithRangeIndexer.html)
+  (primary source; retrieved 2026-11-08).
+- [JetBrains: C# EditorConfig line-break properties](https://www.jetbrains.com/help/rider/EditorConfig_CSHARP_LineBreaksPageSchema.html)
+  (primary source; retrieved 2026-11-08).
+- [Microsoft: Explicit empty CancellationToken, .NET 10](https://learn.microsoft.com/en-us/dotnet/api/system.threading.cancellationtoken.none?view=net-10.0)
+  (primary source; retrieved 2026-11-08).
+- [JetBrains: Relational pattern simplification](https://www.jetbrains.com/help/resharper/RedundantIsBeforeRelationalPattern.html)
+  (primary source; retrieved 2026-11-08).
