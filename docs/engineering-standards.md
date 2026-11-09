@@ -804,6 +804,11 @@ A block remains appropriate for meaningful multi-step behavior. Ordinary
 ternary layout follows the existing Rider/EditorConfig style; global layout
 is not changed solely to place `? [` or `: [` together.
 
+Equivalent range and from-end index expressions are preferred through
+`csharp_style_prefer_range_operator = true:suggestion` and
+`csharp_style_prefer_index_operator = true:suggestion`. Conversions preserve the
+receiver's actual type, evaluation order, bounds behavior and resource contract.
+
 When a declaration uses an expression body, its expression starts on the same
 line as `=>`. If the 120-character limit requires a break, prefer placing the
 arrow on the next line with its expression rather than separating them.

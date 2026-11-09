@@ -7,6 +7,9 @@
 
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="Journeys/GraphJourneyDepartureCursor.*.cs">
+      <DependentUpon>GraphJourneyDepartureCursor.cs</DependentUpon>
+    </Compile>
     <Compile Update="Execution/GraphAlgorithmOptions.*.cs">
       <DependentUpon>GraphAlgorithmOptions.cs</DependentUpon>
     </Compile>

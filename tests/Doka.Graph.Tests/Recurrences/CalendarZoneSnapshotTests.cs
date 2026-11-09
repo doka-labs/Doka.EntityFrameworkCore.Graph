@@ -250,7 +250,7 @@ public sealed class CalendarZoneSnapshotTests
         // Act
         input[0] = input[1];
         var publicCopy = zone.GetAdjustmentRules();
-        publicCopy[0] = publicCopy[publicCopy.Length - 1];
+        publicCopy[0] = publicCopy[^1];
 
         // Assert
         Assert.Equal(original, snapshot.Rules.ToArray());

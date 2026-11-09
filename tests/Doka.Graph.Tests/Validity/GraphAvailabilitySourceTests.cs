@@ -107,7 +107,7 @@ public sealed class GraphAvailabilitySourceTests
         // Assert
         for (var tick = 0; tick < actual.Length; tick++)
         {
-            var recurring = tick < 16 && tick % 6 < 4 && !(tick is >= 2 and < 8);
+            var recurring = tick < 16 && tick % 6 < 4 && tick is not (>= 2 and < 8);
             Assert.Equal(recurring || tick is >= 3 and < 7, actual[tick]);
         }
 

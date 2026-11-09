@@ -27,7 +27,7 @@ internal readonly record struct GraphJourneyDepartureInterval<TNodeKey, TEdgeKey
     where TEdgeKey : notnull;
 
 /// <summary>Advances bounded temporal proofs and hands off complete integer families with one-use credits.</summary>
-internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJourneyWork<TNodeKey, TEdgeKey>
+internal sealed partial class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJourneyWork<TNodeKey, TEdgeKey>
     where TNodeKey : notnull
     where TEdgeKey : notnull
 {
@@ -165,39 +165,10 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
 
         Execution.Checkpoint(cancellationToken);
 
-        if (!_started)
+        if (!_started
+            && !InitializeDepartureDomain())
         {
-            _started = true;
-            var current = State.Borrow(Parent)
-                .Node.Inspection.CanonicalKey;
-
-            var arc = _edge.Arc;
-
-            if (!GraphArcRules.Admit(_rules, _comparer, current, _direction, in arc, Execution))
-            {
-                return GraphJourneyDepartureProgress.Completed;
-            }
-
-            _attemptAvailable = true;
-
-            var domain = GraphJourneyAdmission.DepartureDomain(in State.Borrow(Parent), _request, _translation);
-
-            if (domain is not { } actual)
-            {
-                return GraphJourneyDepartureProgress.Completed;
-            }
-
-            _domain = actual;
-            _position = actual.First;
-            var nodeDemand = new GraphTickRange(
-                State.Borrow(Parent)
-                    .Arrival,
-                actual.Last + 1);
-
-            var departureDemand = new GraphTickRange(actual.First, actual.Last + 1);
-            _nodeCoverage = new GraphJourneyTemporalCoverage(nodeDemand, nodeDemand.StartInclusive, false);
-            _edgeCoverage = new GraphJourneyTemporalCoverage(departureDemand, actual.First, false);
-            _durationCoverage = _edgeCoverage;
+            return GraphJourneyDepartureProgress.Completed;
         }
 
         while (_position <= _domain.Last)
@@ -303,30 +274,7 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
                 continue;
             }
 
-            if (!_durationStarted)
-            {
-                _durationStarted = true;
-                _edge.ValidateDurationSelection();
-
-                if (_edge.ConstantDuration is { } constant)
-                {
-                    AddDuration(
-                        new GraphDurationContribution(
-                            default,
-                            GraphDurationArithmetic.RawConstant(constant),
-                            BigInteger.Zero));
-
-                    _durationCoverage = new GraphJourneyTemporalCoverage(
-                        _durationCoverage.Requested,
-                        _domain.Last + 1,
-                        true,
-                        true);
-                }
-                else if (_edge.DurationSource is null)
-                {
-                    throw new GraphDurationException(GraphDurationFailureReason.MissingDuration);
-                }
-            }
+            EnsureDurationSelection();
 
             if (DurationProof <= _position)
             {
@@ -351,199 +299,71 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
         return GraphJourneyDepartureProgress.Completed;
     }
 
-    private bool PreparePiece(
-        GraphJourneyWindowEvidence source,
-        GraphJourneyWindowEvidence available,
-        long safe
-    )
+    /// <summary>Admits the edge and initializes its finite departure and source-coverage domains.</summary>
+    private bool InitializeDepartureDomain()
     {
-        var last = Math.Min(
-            Math.Min(_domain.Last, safe - 1),
-            Math.Min(source.Known.EndExclusive, available.Known.EndExclusive) - 1);
+        _started = true;
+        var current = State.Borrow(Parent)
+            .Node.Inspection.CanonicalKey;
 
-        if (_pendingLast is { } fixedLast)
+        var arc = _edge.Arc;
+
+        if (!GraphArcRules.Admit(_rules, _comparer, current, _direction, in arc, Execution))
         {
-            last = Math.Min(last, fixedLast);
-        }
-
-        GraphDurationContribution? selected = null;
-
-        // WHY: Scan retained contributions in order to select the first active row and the next domain boundary.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var offset = 0; offset < _durations.Count; offset++)
-        {
-            Execution.Checkpoint();
-            Execution.Observations?.RecordWork(GraphObservationMetric.PreparedSectionsScanned);
-            var row = _durations[offset];
-            last = NextBoundary(last, row.Domain.StartInclusive, _position);
-            last = NextBoundary(last, row.Domain.EndExclusive, _position);
-
-            if (row.Domain.Contains(_position))
-            {
-                selected ??= row;
-            }
-        }
-
-        if (!_analysisCharged)
-        {
-            AcquireAnalysis();
-            _analysisCharged = true;
-        }
-
-        if (selected is not { } function)
-        {
-            throw new GraphDurationException(GraphDurationFailureReason.MissingDuration);
-        }
-
-        // WHY: Check every active retained contribution against the selected function before accepting the slice.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var offset = 0; offset < _durations.Count; offset++)
-        {
-            Execution.Checkpoint();
-            Execution.Observations?.RecordWork(GraphObservationMetric.PreparedSectionsScanned);
-            var row = _durations[offset];
-
-            if (row.Domain.Contains(_position))
-            {
-                Execution.Observations?.RecordWork(GraphObservationMetric.DurationAgreementChecks);
-
-                if (!(last == _position
-                    ? GraphDurationArithmetic.EqualAt(in function, in row, _position)
-                    : GraphDurationArithmetic.Equivalent(in function, in row)))
-                {
-                    throw new GraphDurationException(GraphDurationFailureReason.ConflictingSections);
-                }
-            }
-        }
-
-        // WHY: Raw validity precedes inversion, which must not erase an invalid available start.
-        var rawEndpoint = function.Function.ChangeTicks < 0
-            ? last
-            : _position;
-
-        _ = GraphDurationArithmetic.EvaluateTicks(function.Function, rawEndpoint, function.OriginShift);
-        var throughout = (_edge.AvailabilityRule ?? _request.EdgeAvailabilityRule)
-            is GraphEdgeAvailabilityRule.Throughout;
-
-        var firstArrival = _position
-            + GraphDurationArithmetic.EvaluateTicks(
-                function.Function,
-                _position,
-                function.OriginShift);
-
-        var lastArrival = last + GraphDurationArithmetic.EvaluateTicks(function.Function, last, function.OriginShift);
-        var maximumArrival = BigInteger.Max(firstArrival, lastArrival);
-
-        if (_request.LatestArrivalUtc is { } deadline)
-        {
-            maximumArrival = BigInteger.Min(maximumArrival, deadline.Ticks);
-        }
-
-        var needed = (long)BigInteger.Min(
-            GraphTickRange.MaximumExclusive,
-            BigInteger.Max(_position + 1, maximumArrival));
-
-        var knownEnd = available.Known.EndExclusive;
-        var closedEnd = _edge.Availability is null
-            ? null
-            : available.Domain.EndExclusive;
-
-        var nativeGapProved = knownEnd < EdgeProof;
-        var gapProved = nativeGapProved
-            || (_edgeCoverage.HasCompleteGlobalTailProof && closedEnd is { } finiteEnd && finiteEnd <= EdgeProof);
-
-        if (throughout
-            && needed > EdgeProof
-            && !gapProved)
-        {
-            // WHY: Keep this family's upper bound fixed while extending its actual occupancy proof.
-            // Enlarging the family with each new prefix would continually chase the same positive duration.
-            _pendingLast ??= last;
-            _requiredEdgeProof = needed;
-
             return false;
         }
 
-        _function = function;
-        _sourceWindow = source;
-        _edgeWindow = available;
-        _pieceLast = last;
-        var piece = new GraphJourneyTickInterval(_position, last);
+        _attemptAvailable = true;
 
-        var trueExclusion = BoundaryThrough(throughout, available);
-        var family = BoundaryFamily(trueExclusion);
-        var minimum = GraphJourneyBoundaryAnalysis.Minimum(
-            in State.Borrow(Parent),
-            _request,
-            in family,
-            observations: Execution.Observations);
+        var domain = GraphJourneyAdmission.DepartureDomain(in State.Borrow(Parent), _request, _translation);
 
-        _wideLower = null;
-        _wideEnvelope = null;
-        _wideAnalyzedRows = 0;
-        _wideCertified = false;
-
-        if (minimum is { } possible
-            && _edge.Target.Availability is { IsUnbounded: false })
+        if (domain is not { } actual)
         {
-            _wideLower = possible.Priority;
-        }
-        else
-        {
-            PublishBoundary(minimum);
+            return false;
         }
 
-        _representable = GraphJourneyTickIntervals.Solve(
-            piece,
-            in function,
-            maximumArrival: _request.LatestArrivalUtc?.Ticks is { } maximum
-                ? Math.Min(maximum, DateTime.MaxValue.Ticks)
-                : DateTime.MaxValue.Ticks,
-            throughEnd: throughout
-                ? knownEnd
-                : null,
-            maximumDuration: long.MaxValue,
-            observations: Execution.Observations);
+        _domain = actual;
+        _position = actual.First;
+        var nodeDemand = new GraphTickRange(
+            State.Borrow(Parent)
+                .Arrival,
+            actual.Last + 1);
 
-        _nativeComplete = _representable is null;
-
-        if (_representable is { } native)
-        {
-            _nativeMinimum = GraphJourneyBoundaryAnalysis.MinimumPriority(
-                in State.Borrow(Parent),
-                _request,
-                native,
-                in function,
-                Execution.Observations);
-        }
-
-        _piece = true;
-        _pendingLast = null;
-        _analysisCharged = false;
-        _pieceCredit = true;
-        _targetPosition = 0;
-
-        var complete = _edge.Target.Availability is null;
-        var targetDemand = new GraphTickRange(0, GraphTickRange.MaximumExclusive);
-        _targetCoverage = new GraphJourneyTemporalCoverage(
-            targetDemand,
-            complete
-                ? GraphTickRange.MaximumExclusive
-                : 0,
-            complete,
-            complete);
-
-        _targetSliceStart = 0;
-
-        if (_representable is not null
-            && _edge.Target.Availability is null)
-        {
-            AddWindow(_targetWindows, default);
-        }
-
-        UpdatePiecePriority();
+        var departureDemand = new GraphTickRange(actual.First, actual.Last + 1);
+        _nodeCoverage = new GraphJourneyTemporalCoverage(nodeDemand, nodeDemand.StartInclusive, false);
+        _edgeCoverage = new GraphJourneyTemporalCoverage(departureDemand, actual.First, false);
+        _durationCoverage = _edgeCoverage;
 
         return true;
+    }
+
+    /// <summary>Initializes exactly one constant or mapped duration source for the admitted edge.</summary>
+    private void EnsureDurationSelection()
+    {
+        if (!_durationStarted)
+        {
+            _durationStarted = true;
+            _edge.ValidateDurationSelection();
+
+            if (_edge.ConstantDuration is { } constant)
+            {
+                AddDuration(
+                    new GraphDurationContribution(
+                        default,
+                        GraphDurationArithmetic.RawConstant(constant),
+                        BigInteger.Zero));
+
+                _durationCoverage = new GraphJourneyTemporalCoverage(
+                    _durationCoverage.Requested,
+                    _domain.Last + 1,
+                    true,
+                    true);
+            }
+            else if (_edge.DurationSource is null)
+            {
+                throw new GraphDurationException(GraphDurationFailureReason.MissingDuration);
+            }
+        }
     }
 
     private void AcquireAnalysis()
@@ -556,168 +376,6 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
         {
             Execution.AcquireTransition();
         }
-    }
-
-    private async ValueTask<GraphJourneyDepartureProgress> ReadTargetAsync(
-        CancellationToken cancellationToken
-    )
-    {
-        if (_representable is not { } representable)
-        {
-            return GraphJourneyDepartureProgress.Completed;
-        }
-
-        if (_targetSliceStart < TargetProof
-            && _targetPosition < _targetWindows.Count)
-        {
-            AcquireTargetAnalysis();
-            var index = _targetPosition++;
-            var window = _targetWindows[index];
-            AnalyzeWideEnvelope(index, window);
-            var first = BigInteger.Max(_targetSliceStart, window.StartInclusive ?? _targetSliceStart);
-            var end = BigInteger.Min(TargetProof, window.EndExclusive ?? TargetProof);
-
-            if (first >= end)
-            {
-                CompleteOrdinaryCertificate();
-                UpdatePiecePriority();
-
-                return GraphJourneyDepartureProgress.Pending;
-            }
-
-            // WHY: The inversion consumes only a handed-off native slice. The raw true domain is
-            // preserved separately and cannot authorize occupancy or R2 outside its coverage proof.
-            var admitted = GraphJourneyTickIntervals.Solve(
-                representable,
-                in _function,
-                new GraphJourneyTemporalRange(first, end),
-                observations: Execution.Observations);
-
-            if (admitted is not { } range)
-            {
-                CompleteOrdinaryCertificate();
-                UpdatePiecePriority();
-
-                return GraphJourneyDepartureProgress.Pending;
-            }
-
-            var arrival = (long)Arrival(range.First);
-            var evidence = Covering(
-                    _targetWindows,
-                    arrival,
-                    new GraphTickRange(_targetCoverage.Requested.StartInclusive, TargetProof))
-                ?? throw new InvalidOperationException("A target family has no handed-off availability proof.");
-
-            Execution.Retain(1, GraphRetainedRole.SelectedInterval);
-            Execution.Observations?.ChangeCapacity(GraphObservationStorage.SelectedIntervals, 0, 1);
-            _current = new GraphJourneyDepartureInterval<TNodeKey, TEdgeKey>(
-                range,
-                _edge,
-                _function,
-                _sourceWindow,
-                _edgeWindow,
-                evidence);
-
-            _hasCurrent = true;
-            CompleteOrdinaryCertificate();
-            UpdatePiecePriority();
-
-            return GraphJourneyDepartureProgress.Interval;
-        }
-
-        _targetSliceStart = Math.Max(_targetSliceStart, TargetProof);
-
-        if (_targetCoverage.IsComplete)
-        {
-            GraphReadCleanup.Throw(
-                await CloseTargetAsync(null)
-                    .ConfigureAwait(false));
-
-            CompleteOrdinaryCertificate();
-
-            return GraphJourneyDepartureProgress.Completed;
-        }
-
-        if (_targetCursor is null)
-        {
-            var first = Arrival(representable.First);
-            var last = Arrival(representable.Last);
-            var imageFirst = (long)BigInteger.Min(first, last);
-            var bridgeFirst = State.ContinuityStart(_edge.Target.Inspection.CanonicalKey, imageFirst);
-            var demand = new GraphTickRange(bridgeFirst, (long)BigInteger.Max(first, last) + 1);
-            _targetCoverage = new GraphJourneyTemporalCoverage(demand, bridgeFirst, false);
-            _targetSliceStart = imageFirst;
-            Execution.Retain(1, GraphRetainedRole.SourceCursor);
-            _targetReserved = true;
-
-            if (_diagnostics is not null)
-            {
-                _diagnostics.TemporalOpens++;
-            }
-
-            Execution.Observations?.RecordWork(GraphObservationMetric.AvailabilitySourceOpens);
-            _targetCursor = await _edge.Target.Availability!
-                .OpenAsync(
-                    _targetCoverage.Requested,
-                    Execution,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            RecordCoverage(_targetCursor.Coverage, ref _targetCoverage, false);
-        }
-
-        Execution.Observations?.RecordWork(GraphObservationMetric.AvailabilitySourceReads);
-        var batch = await _targetCursor
-            .ReadAsync(BatchSize, cancellationToken)
-            .ConfigureAwait(false);
-
-        Execution.Observations?.RecordWork(
-            batch is null
-                ? GraphObservationMetric.AvailabilitySourceEofs
-                : GraphObservationMetric.AvailabilityRowsReturned,
-            batch?.Count ?? 1);
-
-        if (_diagnostics is not null)
-        {
-            _diagnostics.SourceReads++;
-        }
-
-        Exception? failure = null;
-
-        try
-        {
-            if (batch is not null)
-            {
-                for (var index = 0; index < batch.Count; index++)
-                {
-                    Execution.Checkpoint(cancellationToken);
-                    AddWindow(_targetWindows, batch[index]);
-                }
-            }
-
-            RecordCoverage(_targetCursor.Coverage, ref _targetCoverage, batch is null);
-            _targetPosition = 0;
-        }
-        catch (Exception primary)
-        {
-            failure = primary;
-        }
-
-        RetireBatch(batch, failure);
-
-        if (_targetCoverage.IsComplete)
-        {
-            // WHY: A complete source certificate is usable for negative qualification only after cleanup succeeds.
-            GraphReadCleanup.Throw(
-                await CloseTargetAsync(null)
-                    .ConfigureAwait(false));
-
-            CompleteOrdinaryCertificate();
-        }
-
-        UpdatePiecePriority();
-
-        return GraphJourneyDepartureProgress.Pending;
     }
 
     private BigInteger Arrival(
@@ -998,297 +656,6 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
         }
 
         Priority = minimum ?? LowerAt(_pieceLast + 1, _pieceLast + 1);
-    }
-
-    private async ValueTask ReadNodeAsync(
-        CancellationToken cancellationToken
-    )
-    {
-        if (_nodeCursor is null)
-        {
-            Execution.Retain(1, GraphRetainedRole.SourceCursor);
-            _nodeReserved = true;
-
-            if (_diagnostics is not null)
-            {
-                _diagnostics.TemporalOpens++;
-            }
-
-            Execution.Observations?.RecordWork(GraphObservationMetric.AvailabilitySourceOpens);
-            _nodeCursor = await State.Borrow(Parent)
-                .Node.Availability!
-                .OpenAsync(
-                    _nodeCoverage.Requested,
-                    Execution,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            RecordCoverage(_nodeCursor.Coverage, ref _nodeCoverage, false);
-        }
-
-        Execution.Observations?.RecordWork(GraphObservationMetric.AvailabilitySourceReads);
-        var batch = await _nodeCursor
-            .ReadAsync(BatchSize, cancellationToken)
-            .ConfigureAwait(false);
-
-        CopyWindows(batch, _nodeWindows);
-        RecordCoverage(_nodeCursor.Coverage, ref _nodeCoverage, batch is null);
-    }
-
-    private async ValueTask ReadEdgeAsync(
-        CancellationToken cancellationToken
-    )
-    {
-        if (_edgeCursor is null)
-        {
-            Execution.Retain(1, GraphRetainedRole.SourceCursor);
-            _edgeReserved = true;
-
-            if (_diagnostics is not null)
-            {
-                _diagnostics.TemporalOpens++;
-            }
-
-            Execution.Observations?.RecordWork(GraphObservationMetric.AvailabilitySourceOpens);
-            _edgeCursor = await _edge.Availability!
-                .OpenAsync(
-                    _edgeCoverage.Requested,
-                    Execution,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            RecordCoverage(_edgeCursor.Coverage, ref _edgeCoverage, false);
-        }
-
-        Execution.Observations?.RecordWork(GraphObservationMetric.AvailabilitySourceReads);
-        var batch = await _edgeCursor
-            .ReadAsync(BatchSize, cancellationToken)
-            .ConfigureAwait(false);
-
-        CopyWindows(batch, _edgeWindows);
-        RecordCoverage(_edgeCursor.Coverage, ref _edgeCoverage, batch is null);
-    }
-
-    private async ValueTask ReadDurationAsync(
-        CancellationToken cancellationToken
-    )
-    {
-        if (_durationCursor is null)
-        {
-            Execution.Retain(1, GraphRetainedRole.SourceCursor);
-            _durationReserved = true;
-
-            if (_diagnostics is not null)
-            {
-                _diagnostics.TemporalOpens++;
-            }
-
-            Execution.Observations?.RecordWork(GraphObservationMetric.DurationSourceOpens);
-            _durationCursor = await _edge.DurationSource!
-                .OpenAsync(
-                    new GraphTickRange(_domain.First, _domain.Last + 1),
-                    Execution,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            RecordCoverage(_durationCursor.Coverage, ref _durationCoverage, false);
-        }
-
-        Execution.Observations?.RecordWork(GraphObservationMetric.DurationSourceReads);
-        var batch = await _durationCursor
-            .ReadAsync(BatchSize, cancellationToken)
-            .ConfigureAwait(false);
-
-        Execution.Observations?.RecordWork(
-            batch is null
-                ? GraphObservationMetric.DurationSourceEofs
-                : GraphObservationMetric.DurationRowsReturned,
-            batch?.Count ?? 1);
-
-        if (_diagnostics is not null)
-        {
-            _diagnostics.SourceReads++;
-        }
-
-        Exception? failure = null;
-
-        try
-        {
-            if (batch is not null)
-            {
-                for (var index = 0; index < batch.Count; index++)
-                {
-                    Execution.Checkpoint(cancellationToken);
-                    AddDuration(batch[index]);
-                }
-            }
-
-            RecordCoverage(_durationCursor.Coverage, ref _durationCoverage, batch is null);
-        }
-        catch (Exception primary)
-        {
-            failure = primary;
-        }
-
-        RetireBatch(batch, failure);
-    }
-
-    /// <summary>Publishes only observations accepted by the shared coverage-progress authority.</summary>
-    private static void RecordCoverage(
-        GraphJourneyTemporalCoverage current,
-        ref GraphJourneyTemporalCoverage previous,
-        bool endOfDemand
-    )
-    {
-        current.ValidateProgress(previous.Requested, previous, endOfDemand);
-        previous = current;
-    }
-
-    private async ValueTask ExtendEdgeProofAsync(
-        CancellationToken cancellationToken
-    )
-    {
-        if (_requiredEdgeProof > _edgeCoverage.Requested.EndExclusive)
-        {
-            if (_edgeCursor is not null)
-            {
-                Execution.Observations?.RecordWork(GraphObservationMetric.CursorCleanups);
-            }
-
-            var failure = await GraphReadCleanup
-                .CaptureAsync(_edgeCursor, null)
-                .ConfigureAwait(false);
-
-            _edgeCursor = null;
-
-            if (_edgeReserved)
-            {
-                _edgeReserved = false;
-                failure = GraphReadCleanup.Release(Execution, 1, failure, GraphRetainedRole.SourceCursor);
-            }
-
-            NoteCleanupFailure(failure is not null);
-            GraphReadCleanup.Throw(failure);
-            ClearWindows(_edgeWindows);
-
-            var demand = new GraphTickRange(_domain.First, _requiredEdgeProof);
-            _edgeCoverage = new GraphJourneyTemporalCoverage(demand, demand.StartInclusive, false);
-        }
-
-        await ReadEdgeAsync(cancellationToken)
-            .ConfigureAwait(false);
-    }
-
-    private void CopyWindows(
-        GraphJourneyWindowBatch? batch,
-        List<GraphJourneyTemporalRange> destination
-    )
-    {
-        if (_diagnostics is not null)
-        {
-            _diagnostics.SourceReads++;
-        }
-
-        Execution.Observations?.RecordWork(
-            batch is null
-                ? GraphObservationMetric.AvailabilitySourceEofs
-                : GraphObservationMetric.AvailabilityRowsReturned,
-            batch?.Count ?? 1);
-
-        Exception? failure = null;
-
-        try
-        {
-            if (batch is not null)
-            {
-                for (var index = 0; index < batch.Count; index++)
-                {
-                    Execution.Checkpoint();
-                    AddWindow(destination, batch[index]);
-                }
-            }
-        }
-        catch (Exception primary)
-        {
-            failure = primary;
-        }
-
-        RetireBatch(batch, failure);
-    }
-
-    private void RetireBatch(
-        IDisposable? batch,
-        Exception? primary
-    )
-    {
-        var failure = GraphReadCleanup.Capture(batch, primary);
-        NoteCleanupFailure(!ReferenceEquals(primary, failure));
-        GraphReadCleanup.Throw(failure);
-    }
-
-    private void AddWindow(
-        List<GraphJourneyTemporalRange> windows,
-        GraphJourneyTemporalRange value
-    )
-    {
-        Execution.Retain(1, GraphRetainedRole.AvailabilityWorkingRow);
-
-        var capacity = windows.Capacity;
-
-        try
-        {
-            windows.Add(value);
-            Execution.Observations?.RecordWork(GraphObservationMetric.AvailabilityRowsCopied);
-        }
-        catch (Exception primary)
-        {
-            GraphReadCleanup.Throw(
-                GraphReadCleanup.Release(
-                    Execution,
-                    1,
-                    primary,
-                    GraphRetainedRole.AvailabilityWorkingRow));
-
-            throw;
-        }
-        finally
-        {
-            Execution.Observations?.ChangeCapacity(
-                GraphObservationStorage.AvailabilityRows,
-                capacity,
-                windows.Capacity);
-        }
-    }
-
-    private void AddDuration(
-        GraphDurationContribution value
-    )
-    {
-        Execution.Retain(1, GraphRetainedRole.DurationWorkingRow);
-
-        var capacity = _durations.Capacity;
-
-        try
-        {
-            _durations.Add(value);
-            Execution.Observations?.ObserveMagnitude(GraphObservationNumeric.DurationOrigin, value.OriginShift);
-            Execution.Observations?.RecordWork(GraphObservationMetric.DurationRowsCopied);
-        }
-        catch (Exception primary)
-        {
-            GraphReadCleanup.Throw(
-                GraphReadCleanup.Release(
-                    Execution,
-                    1,
-                    primary,
-                    GraphRetainedRole.DurationWorkingRow));
-
-            throw;
-        }
-        finally
-        {
-            Execution.Observations?.ChangeCapacity(GraphObservationStorage.DurationRows, capacity, _durations.Capacity);
-        }
     }
 
     private GraphJourneyWindowEvidence? Covering(

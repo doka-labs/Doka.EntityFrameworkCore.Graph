@@ -413,73 +413,90 @@ internal sealed class GraphDurationContributionCursor : IGraphDurationContributi
     {
         if (_periodic is { } rule)
         {
-            var selected = -1;
-            BigInteger? minimum = null;
+            ConsumePeriodicRaw(rule, cancellationToken);
+        }
+        else
+        {
+            ConsumeCalendarRaw(cancellationToken);
+        }
+    }
 
-            // WHY: Retain the winning slot so consuming its final occurrence removes that exact stream.
-            for (var index = 0; index < _streams.Count; index++)
-            {
-                var stream = _streams[index];
+    /// <summary>Consumes one periodic stream occurrence while retaining its exact charged ownership.</summary>
+    private void ConsumePeriodicRaw(
+        PreparedGraphRecurrence rule,
+        CancellationToken cancellationToken
+    )
+    {
+        var selected = -1;
+        BigInteger? minimum = null;
 
-                var start = stream.Domain.StartInclusive is { } finite
-                    ? finite
-                    + (stream.Analytic
-                        ? BigInteger.Zero
-                        : (BigInteger)stream.Occurrences.NextIndex * rule.PeriodTicks)
-                    : new BigInteger(_demand.StartInclusive);
+        // WHY: Retain the winning slot so consuming its final occurrence removes that exact stream.
+        for (var index = 0; index < _streams.Count; index++)
+        {
+            var stream = _streams[index];
 
-                if (selected < 0
-                    || start < minimum)
-                {
-                    selected = index;
-                    minimum = start;
-                }
-            }
-
-            var chosen = _streams[selected];
-            _execution.Retain(1, GraphRetainedRole.DurationWorkingRow);
-            Exception? failure = null;
-
-            try
-            {
-                var shift = chosen.Analytic
+            var start = stream.Domain.StartInclusive is { } finite
+                ? finite
+                + (stream.Analytic
                     ? BigInteger.Zero
-                    : (BigInteger)chosen.Occurrences.ReadNextFor(cancellationToken)
-                        .Position
-                    * rule.PeriodTicks;
+                    : (BigInteger)stream.Occurrences.NextIndex * rule.PeriodTicks)
+                : new BigInteger(_demand.StartInclusive);
 
-                var domain = chosen.Analytic
-                    ? chosen.Domain
-                    : Shift(chosen.Domain, shift);
-
-                var function = chosen.Function;
-                _execution.Observations?.RecordWork(GraphObservationMetric.DurationRowsCopied);
-                ObserveRaw(domain, function, shift);
-
-                if (chosen.Analytic
-                    || !chosen.Occurrences.HasNextFor(cancellationToken))
-                {
-                    _streams.RemoveAt(selected);
-                    _execution.Release(1, GraphRetainedRole.TemporalContinuation);
-                }
-
-                AddMasked(domain, function, shift, rule.Bounds, cancellationToken);
-            }
-            catch (Exception primary)
+            if (selected < 0
+                || start < minimum)
             {
-                failure = primary;
+                selected = index;
+                minimum = start;
             }
-
-            GraphReadCleanup.Throw(
-                GraphReadCleanup.Release(
-                    _execution,
-                    1,
-                    failure,
-                    GraphRetainedRole.DurationWorkingRow));
-
-            return;
         }
 
+        var chosen = _streams[selected];
+        _execution.Retain(1, GraphRetainedRole.DurationWorkingRow);
+        Exception? failure = null;
+
+        try
+        {
+            var shift = chosen.Analytic
+                ? BigInteger.Zero
+                : (BigInteger)chosen.Occurrences.ReadNextFor(cancellationToken)
+                    .Position
+                * rule.PeriodTicks;
+
+            var domain = chosen.Analytic
+                ? chosen.Domain
+                : Shift(chosen.Domain, shift);
+
+            var function = chosen.Function;
+            _execution.Observations?.RecordWork(GraphObservationMetric.DurationRowsCopied);
+            ObserveRaw(domain, function, shift);
+
+            if (chosen.Analytic
+                || !chosen.Occurrences.HasNextFor(cancellationToken))
+            {
+                _streams.RemoveAt(selected);
+                _execution.Release(1, GraphRetainedRole.TemporalContinuation);
+            }
+
+            AddMasked(domain, function, shift, rule.Bounds, cancellationToken);
+        }
+        catch (Exception primary)
+        {
+            failure = primary;
+        }
+
+        GraphReadCleanup.Throw(
+            GraphReadCleanup.Release(
+                _execution,
+                1,
+                failure,
+                GraphRetainedRole.DurationWorkingRow));
+    }
+
+    /// <summary>Expands one calendar occurrence or consumes its earliest queued duration row.</summary>
+    private void ConsumeCalendarRaw(
+        CancellationToken cancellationToken
+    )
+    {
         var calendarLower = !_calendarEnded
             ? _calendarCursor!.NextStartLowerBound(cancellationToken)
             : null;

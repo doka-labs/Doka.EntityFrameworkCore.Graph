@@ -571,7 +571,7 @@ public sealed class CalendarZonePartitionTests
             snapshot,
             execution,
             literal[0].Start,
-            literal[literal.Length - 1].End,
+            literal[^1].End,
             TestContext.Current.CancellationToken);
 
         var actual = CoalesceSuccessful(partition);
@@ -831,10 +831,10 @@ public sealed class CalendarZonePartitionTests
             GraphReadCleanup.Throw(cell.Fault);
 
             if (result.Count > 0
-                && result[result.Count - 1].Offset == cell.OffsetTicks
-                && result[result.Count - 1].End == cell.Start)
+                && result[^1].Offset == cell.OffsetTicks
+                && result[^1].End == cell.Start)
             {
-                result[result.Count - 1] = result[result.Count - 1] with { End = cell.End };
+                result[^1] = result[^1] with { End = cell.End };
             }
             else
             {
