@@ -418,7 +418,7 @@ internal sealed class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
             if (position is not null)
             {
                 position.MoveAfter(
-                    rows[rows.Count - 1]
+                    rows[^1]
                         .AsSpan(payloadCount));
             }
             else if (address is null)
@@ -427,7 +427,7 @@ internal sealed class MySqlGraphSetRelation<TGraphKey, TNodeKey, TEdgeKey>
             }
             else
             {
-                var last = rows[rows.Count - 1];
+                var last = rows[^1];
                 address.MoveAfter((long)last[payloadCount]!, last.AsSpan(payloadCount + 1, locator.Count));
             }
         }

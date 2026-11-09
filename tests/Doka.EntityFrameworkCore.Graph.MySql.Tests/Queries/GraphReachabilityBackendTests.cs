@@ -197,7 +197,7 @@ public sealed partial class GraphReachabilityBackendTests
 
         Assert.Equal(66, result.PathHops);
         Assert.Equal(1, result.PathSteps[0].From);
-        Assert.Equal(LastDeepNode, result.PathSteps[result.PathSteps.Count - 1].To);
+        Assert.Equal(LastDeepNode, result.PathSteps[^1].To);
 
         for (var index = 0; index < result.PathSteps.Count; index++)
         {
@@ -1111,7 +1111,7 @@ public sealed partial class GraphReachabilityBackendTests
         long from,
         long to
     ) => (from == 1 && to is >= 2 and <= WideLeaves + 1)
-        || ((from == WideLeaves || from == WideLeaves + 1) && to == MergeNode)
+        || (from is WideLeaves or WideLeaves + 1 && to == MergeNode)
         || (from == 2 && to == 3)
         || (from == 3 && to == 2)
         || (from is >= MergeNode and < LastDeepNode && to == from + 1)

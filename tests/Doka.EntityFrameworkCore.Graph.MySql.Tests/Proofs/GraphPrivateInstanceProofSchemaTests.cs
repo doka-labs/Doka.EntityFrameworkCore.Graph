@@ -1202,7 +1202,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         var rows = rawRows switch
         {
             long count => count,
-            ulong count when count <= long.MaxValue => (long)count,
+            ulong count and <= long.MaxValue => (long)count,
             _ => throw new InvalidOperationException("The native probe did not return its actual row count."),
         };
 

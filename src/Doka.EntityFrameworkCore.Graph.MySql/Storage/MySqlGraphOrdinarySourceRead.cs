@@ -137,6 +137,19 @@ internal static class MySqlGraphOrdinarySourceRead
             throw Unqualified("The native source differs from its closed direct-column layout.");
         }
 
+        ValidateStageLayout(query, reader, staged);
+        ValidateModelFields(query, reader);
+        ValidateOriginFields(query, reader, staged);
+        ValidateSourceUses(query, staged);
+    }
+
+    /// <summary>Checks operational stage sequencing independently of origin and model field carriers.</summary>
+    private static void ValidateStageLayout(
+        MySqlGraphDirectQuery query,
+        MySqlDataReader reader,
+        MySqlGraphObservedRelation? staged
+    )
+    {
         if (staged is not null)
         {
             var sequence = query.StageSequence;
@@ -155,7 +168,14 @@ internal static class MySqlGraphOrdinarySourceRead
         {
             throw Unqualified("An ordinary source cannot manufacture an observed-stage sequence.");
         }
+    }
 
+    /// <summary>Checks the closed model projection against its actual mapped field names and ordinals.</summary>
+    private static void ValidateModelFields(
+        MySqlGraphDirectQuery query,
+        MySqlDataReader reader
+    )
+    {
         // WHY: ValidateLayout checks query.Models in stored order and stops at the first invalid coordinate.
         // ReSharper disable once LoopCanBeConvertedToQuery
         for (var index = 0; index < query.Models.Count; index++)
@@ -169,7 +189,15 @@ internal static class MySqlGraphOrdinarySourceRead
                 throw Unqualified("An ordinary model field differs from its closed direct-column layout.");
             }
         }
+    }
 
+    /// <summary>Checks native wire carriers and their actual binary column witnesses.</summary>
+    private static void ValidateOriginFields(
+        MySqlGraphDirectQuery query,
+        MySqlDataReader reader,
+        MySqlGraphObservedRelation? staged
+    )
+    {
         for (var index = 0; index < query.Origins.Count; index++)
         {
             var origin = query.Origins[index];
@@ -237,7 +265,14 @@ internal static class MySqlGraphOrdinarySourceRead
                 }
             }
         }
+    }
 
+    /// <summary>Checks each property use against the actual physical locator and origin inventory.</summary>
+    private static void ValidateSourceUses(
+        MySqlGraphDirectQuery query,
+        MySqlGraphObservedRelation? staged
+    )
+    {
         var locator = MySqlGraphSourceQuery.Locator(query.Source);
 
         for (var index = 0; index < query.Properties.Count; index++)
@@ -714,90 +749,9 @@ internal static class MySqlGraphOrdinarySourceRead
                         ? 0
                         : 1)];
 
-                for (var index = 0; index < _origins.Count; index++)
-                {
-                    var origin = _origins[index];
-                    var nativeBytes = origin.Kind is MySqlGraphDirectQuery.Carrier.Native
-                        && origin.WireType == typeof(byte[])
-                        && native.GetFieldType(index) == typeof(Guid);
+                CaptureOriginValues(native, values);
 
-                    object? value;
-
-                    if (native.IsDBNull(index))
-                    {
-                        value = null;
-                    }
-                    else if (nativeBytes)
-                    {
-                        if (ObservedRelation is { } relation
-                            && StageDomains is { } domains)
-                        {
-                            value = MySqlGraphNativeBinaryCarrier.ReadStage(
-                                Frame,
-                                relation,
-                                domains,
-                                origin,
-                                StageCarrier(relation, origin.Property),
-                                native);
-                        }
-                        else
-                        {
-                            var columns = SourceColumns
-                                ?? throw Unqualified("The native binary column witness was released.");
-
-                            value = MySqlGraphNativeBinaryCarrier.Read(
-                                Frame,
-                                _definition,
-                                Source,
-                                origin,
-                                columns,
-                                native);
-                        }
-                    }
-                    else
-                    {
-                        value = BinaryGuid(origin)
-                            ? native.GetGuid(index)
-                            : native.GetValue(index);
-                    }
-
-                    if (value is null
-                        && (!origin.IsNullable || Array.IndexOf(_locatorOrdinals, index) >= 0))
-                    {
-                        throw Unqualified("A native source scalar violates its physical nullability qualification.");
-                    }
-
-                    if (!MySqlGraphNativeParameter.Supports(value))
-                    {
-                        throw Unqualified("The native source returned an unsupported scalar representation.");
-                    }
-
-                    // WHY: GetBytes returns this producer's fresh buffer; it has no Host alias to detach.
-                    values[index] = nativeBytes
-                        ? value
-                        : MySqlGraphNativeParameter.SnapshotNative(value);
-                }
-
-                if (ObservedRelation is { } stage)
-                {
-                    var ordinal = _origins.Count;
-
-                    if (native.IsDBNull(ordinal))
-                    {
-                        throw Unqualified("The observed-stage operational sequence cannot be NULL.");
-                    }
-
-                    var sequence = native.GetInt64(ordinal);
-
-                    if (sequence <= 0
-                        || sequence > stage.Count
-                        || (position > 0 && sequence <= (long)_rows[position - 1][ordinal]!))
-                    {
-                        throw Unqualified("The observed-stage sequence is outside its published ordered population.");
-                    }
-
-                    values[ordinal] = sequence;
-                }
+                CaptureStageSequence(native, values, position);
 
                 if (_modelRows is not null)
                 {
@@ -851,6 +805,106 @@ internal static class MySqlGraphOrdinarySourceRead
                         primary));
 
                 throw;
+            }
+        }
+
+        /// <summary>Copies native-origin values into caller buffers and preserves failure cleanup ownership.</summary>
+        private void CaptureOriginValues(
+            MySqlDataReader native,
+            object?[] values
+        )
+        {
+            for (var index = 0; index < _origins.Count; index++)
+            {
+                var origin = _origins[index];
+                var nativeBytes = origin.Kind is MySqlGraphDirectQuery.Carrier.Native
+                    && origin.WireType == typeof(byte[])
+                    && native.GetFieldType(index) == typeof(Guid);
+
+                object? value;
+
+                if (native.IsDBNull(index))
+                {
+                    value = null;
+                }
+                else if (nativeBytes)
+                {
+                    if (ObservedRelation is { } relation
+                        && StageDomains is { } domains)
+                    {
+                        value = MySqlGraphNativeBinaryCarrier.ReadStage(
+                            Frame,
+                            relation,
+                            domains,
+                            origin,
+                            StageCarrier(relation, origin.Property),
+                            native);
+                    }
+                    else
+                    {
+                        var columns = SourceColumns
+                            ?? throw Unqualified("The native binary column witness was released.");
+
+                        value = MySqlGraphNativeBinaryCarrier.Read(
+                            Frame,
+                            _definition,
+                            Source,
+                            origin,
+                            columns,
+                            native);
+                    }
+                }
+                else
+                {
+                    value = BinaryGuid(origin)
+                        ? native.GetGuid(index)
+                        : native.GetValue(index);
+                }
+
+                if (value is null
+                    && (!origin.IsNullable || Array.IndexOf(_locatorOrdinals, index) >= 0))
+                {
+                    throw Unqualified("A native source scalar violates its physical nullability qualification.");
+                }
+
+                if (!MySqlGraphNativeParameter.Supports(value))
+                {
+                    throw Unqualified("The native source returned an unsupported scalar representation.");
+                }
+
+                // WHY: GetBytes returns this producer's fresh buffer; it has no Host alias to detach.
+                values[index] = nativeBytes
+                    ? value
+                    : MySqlGraphNativeParameter.SnapshotNative(value);
+            }
+        }
+
+        /// <summary>Checks and captures the stage's strictly increasing published operational sequence.</summary>
+        private void CaptureStageSequence(
+            MySqlDataReader native,
+            object?[] values,
+            int position
+        )
+        {
+            if (ObservedRelation is { } stage)
+            {
+                var ordinal = _origins.Count;
+
+                if (native.IsDBNull(ordinal))
+                {
+                    throw Unqualified("The observed-stage operational sequence cannot be NULL.");
+                }
+
+                var sequence = native.GetInt64(ordinal);
+
+                if (sequence <= 0
+                    || sequence > stage.Count
+                    || (position > 0 && sequence <= (long)_rows[position - 1][ordinal]!))
+                {
+                    throw Unqualified("The observed-stage sequence is outside its published ordered population.");
+                }
+
+                values[ordinal] = sequence;
             }
         }
 

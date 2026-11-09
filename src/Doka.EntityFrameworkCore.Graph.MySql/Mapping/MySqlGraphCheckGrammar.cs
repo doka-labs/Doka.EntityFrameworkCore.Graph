@@ -906,7 +906,14 @@ internal static class MySqlGraphCheckGrammar
                 throw Unknown();
             }
 
-            var root = _values.Pop();
+            return Canonicalize(_values.Pop());
+        }
+
+        /// <summary>Canonicalizes an already parsed tree without changing token or operator-stack semantics.</summary>
+        private static string Canonicalize(
+            Node root
+        )
+        {
             var pending = new Stack<(Node Value, bool Exit)>();
             pending.Push((root, false));
 

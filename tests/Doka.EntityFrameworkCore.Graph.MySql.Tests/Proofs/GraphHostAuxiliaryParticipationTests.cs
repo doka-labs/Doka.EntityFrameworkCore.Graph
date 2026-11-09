@@ -1320,8 +1320,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
         {
             var parts = value.Split(':');
 
-            if (parts is not { Length: 4 }
-                || parts[0] is not "v")
+            if (parts is not ["v", _, _, _])
             {
                 throw new ArgumentException("The Host owner value has an invalid complete shape.", nameof(value));
             }

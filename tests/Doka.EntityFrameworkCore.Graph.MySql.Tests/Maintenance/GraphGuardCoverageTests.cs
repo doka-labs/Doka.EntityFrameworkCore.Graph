@@ -6660,16 +6660,14 @@ public sealed class GraphGuardCoverageTests
                 return ValueTask.FromResult(result);
             }
 
-            var index = command
+            var columns = command
                 .Parameters
                 .Cast<DbParameter>()
                 .FirstOrDefault(parameter =>
                     parameter.Value is string name && Expected.ContainsKey(name))
-                ?.Value as string;
-
-            var columns = index is null
-                ? []
-                : Expected[index];
+                ?.Value is string index
+                ? Expected[index]
+                : [];
 
             var row = -1;
             Applied = true;

@@ -7,8 +7,11 @@ internal static class Program
         string[] args
     )
     {
-        if (args.Length != 1
-            || args[0] is not ("commit" or "lost-ack" or "crash-before-commit"))
+        var mode = args.Length is 1
+            ? args[0]
+            : null;
+
+        if (mode is not ("commit" or "lost-ack" or "crash-before-commit"))
         {
             Console.Error.WriteLine("Expected one native study writer mode.");
 
@@ -48,7 +51,7 @@ internal static class Program
                 throw new InvalidOperationException("Native study writer did not produce one original.");
             }
 
-            if (args[0] is "crash-before-commit")
+            if (mode is "crash-before-commit")
             {
                 Console.WriteLine("uncommitted-ready");
                 await Console.Out.FlushAsync(deadline.Token);
@@ -61,7 +64,7 @@ internal static class Program
 
             // WHY: A nonzero child exit after actual commit models loss of the caller's acknowledgement.
             // The parent must establish the database outcome afresh; process failure is no commit proof.
-            if (args[0] is "lost-ack")
+            if (mode is "lost-ack")
             {
                 return 17;
             }

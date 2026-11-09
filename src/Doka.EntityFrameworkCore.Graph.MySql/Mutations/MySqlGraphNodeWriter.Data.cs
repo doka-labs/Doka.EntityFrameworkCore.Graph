@@ -64,7 +64,7 @@ internal static partial class MySqlGraphNodeWriter
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            Claims = _request.Changes is { } change
+            var claims = _request.Changes is { } change
                 ? GraphMutationValues.ReadChanges(
                     node.Source,
                     _request.Mapping,
@@ -73,22 +73,10 @@ internal static partial class MySqlGraphNodeWriter
                     Execution)
                 : new GraphMutationValues.Input<TData>(_request.Mapping, _request.Values).Read(node.Source, Execution);
 
-            var structural = (node.Source.GraphKey?.Properties ?? [])
-                .Concat(node.Source.Key!.Properties)
-                .Select(property => property.Metadata);
+            Claims = claims;
+            ValidateAssignments(node.Source, claims);
 
-            if (Claims.Values.Keys.Any(property => property.IsPrimaryKey()
-                || structural.Contains(property)
-                || property.GetAfterSaveBehavior() is not PropertySaveBehavior.Save
-                || node.Source.Roles.Any(role => role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation
-                    && role.Properties.Any(mapped => ReferenceEquals(mapped.Metadata, property)))))
-            {
-                throw new GraphQueryException(
-                    GraphQueryFailureReason.InvalidRequest,
-                    "Node data cannot change structural identity, proof components or a nonwritable destination.");
-            }
-
-            if (await Claims
+            if (await claims
                 .MatchesAsync(protection, node, cancellationToken)
                 .ConfigureAwait(false))
             {
@@ -149,7 +137,7 @@ internal static partial class MySqlGraphNodeWriter
                 privateChanges.Add((original, prepared));
             }
 
-            await AffectReplacementAsync(node, Claims.Values, cancellationToken)
+            await AffectReplacementAsync(node, claims.Values, cancellationToken)
                 .ConfigureAwait(false);
 
             RequireAtomicEffects(scope);
@@ -174,51 +162,7 @@ internal static partial class MySqlGraphNodeWriter
                 }
             }
 
-            var current = await MySqlGraphVersions
-                .WithPrivateChangeAsync(
-                    protection,
-                    node,
-                    async operationCancellationToken =>
-                    {
-                        var table = new MySqlGraphMutationTable(
-                            node.Source.Metadata,
-                            Binding.Context.GetService<ISqlGenerationHelper>());
-
-                        var affected = await table
-                            .UpdateAsync(
-                                protection,
-                                protection.LifecycleAddress(node),
-                                Claims.Values,
-                                operationCancellationToken)
-                            .ConfigureAwait(false);
-
-                        if (affected != 1)
-                        {
-                            throw Invalid("Node data update did not affect exactly its actual protected physical row.");
-                        }
-
-                        if (!await Claims
-                            .MatchesAsync(protection, node, operationCancellationToken)
-                            .ConfigureAwait(false))
-                        {
-                            throw Invalid("The actual stored node does not satisfy its updated mapped data.");
-                        }
-
-                        var after = await protection
-                            .LifecycleNodeAsync(_request.Operation.Key, false, operationCancellationToken)
-                            .ConfigureAwait(false);
-
-                        if (after is null
-                            && incident.Count != 0)
-                        {
-                            throw new GraphMutationRejectedException(
-                                GraphMutationRejectionReason.NodeHasEdges,
-                                "Node data withdrawal cannot implicitly detach surviving incident originals.");
-                        }
-
-                        return after;
-                    },
-                    cancellationToken)
+            var current = await UpdateNodeAsync(protection, node, claims, incident.Count != 0, cancellationToken)
                 .ConfigureAwait(false);
 
             var final = new List<MySqlGraphWriteProtection.ProtectedRow>();
@@ -309,6 +253,158 @@ internal static partial class MySqlGraphNodeWriter
             MySqlGraphMutationGroup.MarkChanged(scope);
 
             return new GraphChangeReceipt(GraphChangeOutcome.Changed);
+        }
+
+        /// <summary>Rejects assignments that would change node identity or proof-owned values.</summary>
+        private static void ValidateAssignments(
+            GraphSourceDescriptor source,
+            GraphMutationValues.Claims claims
+        )
+        {
+            var graphProperties = source.GraphKey?.Properties;
+            var nodeProperties = source.Key!.Properties;
+
+            // WHY: Borrow the actual dictionary keys; indexed metadata checks avoid a captured validation
+            // predicate and deferred Concat/Select iterators without materializing another collection.
+            // ReSharper disable once LoopCanBeConvertedToQuery
+            foreach (var property in claims.Values.Keys)
+            {
+                if (property.IsPrimaryKey()
+                    || IsStructuralProperty(graphProperties, nodeProperties, property)
+                    || property.GetAfterSaveBehavior() is not PropertySaveBehavior.Save
+                    || IsProofProperty(source.Roles, property))
+                {
+                    throw new GraphQueryException(
+                        GraphQueryFailureReason.InvalidRequest,
+                        "Node data cannot change structural identity, proof components or a nonwritable destination.");
+                }
+            }
+        }
+
+        /// <summary>Preserves graph-then-node key membership using the original CLR property equality.</summary>
+        private static bool IsStructuralProperty(
+            IReadOnlyList<GraphPropertyDescriptor>? graphProperties,
+            IReadOnlyList<GraphPropertyDescriptor> nodeProperties,
+            IProperty property
+        )
+        {
+            if (graphProperties is not null
+                && ContainsProperty(graphProperties, property))
+            {
+                return true;
+            }
+
+            return ContainsProperty(nodeProperties, property);
+        }
+
+        /// <summary>Tests borrowed key coordinates with the equality previously used by Enumerable.Contains.</summary>
+        private static bool ContainsProperty(
+            IReadOnlyList<GraphPropertyDescriptor> properties,
+            IProperty property
+        )
+        {
+            // WHY: Preserve default IProperty equality, ordered access and the first matching coordinate;
+            // keep the scan indexed instead of capturing the supplied property in a query predicate.
+            // Proof-role membership intentionally uses reference identity in its separate rule.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            // ReSharper disable once LoopCanBeConvertedToQuery
+            for (var index = 0; index < properties.Count; index++)
+            {
+                if (EqualityComparer<IProperty>.Default.Equals(properties[index].Metadata, property))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Protects mapped version and incarnation properties by their exact metadata identity.</summary>
+        private static bool IsProofProperty(
+            IReadOnlyList<GraphRoleDescriptor> roles,
+            IProperty property
+        )
+        {
+            // WHY: Inspect the existing ordered role list directly and stop at the first protected property.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var roleIndex = 0; roleIndex < roles.Count; roleIndex++)
+            {
+                var role = roles[roleIndex];
+
+                if (role.Kind is not (GraphRoleKind.Version or GraphRoleKind.Incarnation))
+                {
+                    continue;
+                }
+
+                // WHY: Borrow role coordinates without creating an iterator or captured per-role predicate.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                // ReSharper disable once LoopCanBeConvertedToQuery
+                for (var propertyIndex = 0; propertyIndex < role.Properties.Count; propertyIndex++)
+                {
+                    if (ReferenceEquals(role.Properties[propertyIndex].Metadata, property))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Updates and reads back the protected node under its existing version-change boundary.</summary>
+        private ValueTask<MySqlGraphWriteProtection.ProtectedRow?> UpdateNodeAsync(
+            MySqlGraphWriteProtection protection,
+            MySqlGraphWriteProtection.ProtectedRow node,
+            GraphMutationValues.Claims claims,
+            bool hasIncidentOriginals,
+            CancellationToken cancellationToken
+        )
+        {
+            return MySqlGraphVersions
+                .WithPrivateChangeAsync(
+                    protection,
+                    node,
+                    async operationCancellationToken =>
+                    {
+                        var table = new MySqlGraphMutationTable(
+                            node.Source.Metadata,
+                            Binding.Context.GetService<ISqlGenerationHelper>());
+
+                        var affected = await table
+                            .UpdateAsync(
+                                protection,
+                                protection.LifecycleAddress(node),
+                                claims.Values,
+                                operationCancellationToken)
+                            .ConfigureAwait(false);
+
+                        if (affected != 1)
+                        {
+                            throw Invalid("Node data update did not affect exactly its actual protected physical row.");
+                        }
+
+                        if (!await claims
+                            .MatchesAsync(protection, node, operationCancellationToken)
+                            .ConfigureAwait(false))
+                        {
+                            throw Invalid("The actual stored node does not satisfy its updated mapped data.");
+                        }
+
+                        var after = await protection
+                            .LifecycleNodeAsync(_request.Operation.Key, false, operationCancellationToken)
+                            .ConfigureAwait(false);
+
+                        if (after is null
+                            && hasIncidentOriginals)
+                        {
+                            throw new GraphMutationRejectedException(
+                                GraphMutationRejectionReason.NodeHasEdges,
+                                "Node data withdrawal cannot implicitly detach surviving incident originals.");
+                        }
+
+                        return after;
+                    },
+                    cancellationToken);
         }
 
         private List<GraphSourceDescriptor> DependencySources(

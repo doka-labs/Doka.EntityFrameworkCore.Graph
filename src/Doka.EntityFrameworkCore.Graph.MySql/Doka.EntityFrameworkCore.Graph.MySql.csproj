@@ -13,6 +13,33 @@
   </ItemGroup>
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="Mapping/MySqlGraphModelPolicy.*.cs">
+      <DependentUpon>MySqlGraphModelPolicy.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/MySqlGraphHostSaveCoordinator.*.cs">
+      <DependentUpon>MySqlGraphHostSaveCoordinator.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Worksets/MySqlGraphWorkset.*.cs">
+      <DependentUpon>MySqlGraphWorkset.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphWriterSourceQuery.*.cs">
+      <DependentUpon>MySqlGraphWriterSourceQuery.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphHostDomainProtection.*.cs">
+      <DependentUpon>MySqlGraphHostDomainProtection.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphPhysicalSource.*.cs">
+      <DependentUpon>MySqlGraphPhysicalSource.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphNativeProtectionRead.*.cs">
+      <DependentUpon>MySqlGraphNativeProtectionRead.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphCommandExecutionObservation.*.cs">
+      <DependentUpon>MySqlGraphCommandExecutionObservation.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphFeatureProtection.*.cs">
+      <DependentUpon>MySqlGraphFeatureProtection.cs</DependentUpon>
+    </Compile>
     <Compile Update="Adjacency/MySqlGraphAdjacencyHostSave.*.cs">
       <DependentUpon>MySqlGraphAdjacencyHostSave.cs</DependentUpon>
     </Compile>

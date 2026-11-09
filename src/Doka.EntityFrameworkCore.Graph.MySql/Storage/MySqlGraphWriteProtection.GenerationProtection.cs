@@ -197,67 +197,7 @@ internal sealed partial class MySqlGraphWriteProtection
                     throw Invariant("The adjacency scope is uninitialized; a protected rebuild is required.");
                 }
 
-                ActiveGeneration = (ulong?)header.Value("ActiveGeneration");
-
-                if (_owner._acquisitionKind is AcquisitionKind.Host)
-                {
-                    // WHY: Different input spellings can address the same native scope. Reuse the
-                    // actual stored representatives for operation-local deduplication, never CLR aliases.
-                    var components = table.Metadata.FindPrimaryKey()!.Properties;
-
-                    for (var component = 0; component < components.Count; component++)
-                    {
-                        _owner._scope[component] = components[component]
-                            .GetKeyValueComparer()
-                            .Snapshot(header.Value(components[component].Name));
-                    }
-                }
-
-                var activeShape = (byte[]?)header.Value("ActiveShape");
-                var activeProof = (byte?)header.Value("ActiveProof");
-                var target = (ulong?)header.Value("TargetGeneration");
-
-                if (maintenance)
-                {
-                    _headerObservation = new HeaderObservation(
-                        true,
-                        ActiveGeneration,
-                        activeShape?.ToArray(),
-                        activeProof,
-                        target,
-                        ((byte[]?)header.Value("TargetShape"))?.ToArray(),
-                        headerCreated,
-                        header.Snapshot());
-                }
-
-                var onlineTarget =
-                    _owner._acquisitionKind is not (AcquisitionKind.Inspection or AcquisitionKind.Rebuild)
-                    && ReadOnlineTarget(header, target);
-
-                _onlineCleanup = ReadOnlineCleanup(header);
-
-                if (target is not null
-                    && !onlineTarget
-                    && _owner._acquisitionKind is not AcquisitionKind.Inspection)
-                {
-                    throw Invariant("An unfinished adjacency target requires its coordinated rebuild or recovery.");
-                }
-
-                if ((!maintenance || _owner._acquisitionKind is AcquisitionKind.Online)
-                    && (!bootstrap || ActiveGeneration is not null)
-                    && (ActiveGeneration is null
-                        || activeProof != 1
-                        || activeShape is null
-                        || !activeShape
-                            .AsSpan()
-                            .SequenceEqual(_owner.Shape.Digest)))
-                {
-                    throw Invariant("The adjacency scope has no complete active coverage tuple for this shape.");
-                }
-
-                TargetGeneration = onlineTarget
-                    ? target
-                    : null;
+                CaptureHeaderState(table, header, maintenance, bootstrap, headerCreated);
 
                 await ReadGenerationsAsync(allowTarget: TargetGeneration, cancellationToken)
                     .ConfigureAwait(false);
@@ -273,6 +213,78 @@ internal sealed partial class MySqlGraphWriteProtection
             {
                 created?.Dispose();
             }
+        }
+
+        /// <summary>Validates active, target and cleanup header roles before traversing generations.</summary>
+        private void CaptureHeaderState(
+            MySqlGraphMutationTable table,
+            NativeRow header,
+            bool maintenance,
+            bool bootstrap,
+            bool headerCreated
+        )
+        {
+            ActiveGeneration = (ulong?)header.Value("ActiveGeneration");
+
+            if (_owner._acquisitionKind is AcquisitionKind.Host)
+            {
+                // WHY: Different input spellings can address the same native scope. Reuse the
+                // actual stored representatives for operation-local deduplication, never CLR aliases.
+                var components = table.Metadata.FindPrimaryKey()!.Properties;
+
+                for (var component = 0; component < components.Count; component++)
+                {
+                    _owner._scope[component] = components[component]
+                        .GetKeyValueComparer()
+                        .Snapshot(header.Value(components[component].Name));
+                }
+            }
+
+            var activeShape = (byte[]?)header.Value("ActiveShape");
+            var activeProof = (byte?)header.Value("ActiveProof");
+            var target = (ulong?)header.Value("TargetGeneration");
+
+            if (maintenance)
+            {
+                _headerObservation = new HeaderObservation(
+                    true,
+                    ActiveGeneration,
+                    activeShape?.ToArray(),
+                    activeProof,
+                    target,
+                    ((byte[]?)header.Value("TargetShape"))?.ToArray(),
+                    headerCreated,
+                    header.Snapshot());
+            }
+
+            var onlineTarget =
+                _owner._acquisitionKind is not (AcquisitionKind.Inspection or AcquisitionKind.Rebuild)
+                && ReadOnlineTarget(header, target);
+
+            _onlineCleanup = ReadOnlineCleanup(header);
+
+            if (target is not null
+                && !onlineTarget
+                && _owner._acquisitionKind is not AcquisitionKind.Inspection)
+            {
+                throw Invariant("An unfinished adjacency target requires its coordinated rebuild or recovery.");
+            }
+
+            if ((!maintenance || _owner._acquisitionKind is AcquisitionKind.Online)
+                && (!bootstrap || ActiveGeneration is not null)
+                && (ActiveGeneration is null
+                    || activeProof != 1
+                    || activeShape is null
+                    || !activeShape
+                        .AsSpan()
+                        .SequenceEqual(_owner.Shape.Digest)))
+            {
+                throw Invariant("The adjacency scope has no complete active coverage tuple for this shape.");
+            }
+
+            TargetGeneration = onlineTarget
+                ? target
+                : null;
         }
 
         private async ValueTask ReadGenerationsAsync(
@@ -342,66 +354,7 @@ internal sealed partial class MySqlGraphWriteProtection
                     .ConfigureAwait(false))
                 {
                     _owner.Frame.Execution.AcquireTransition();
-                    var generation = reader.DbDataReader.GetFieldValue<ulong>(0);
-                    var format = reader.DbDataReader.GetInt32(1);
-                    var coverage = reader.DbDataReader.GetByte(3);
-                    var length = Convert.ToInt64(reader.DbDataReader.GetValue(4), CultureInfo.InvariantCulture);
-
-                    // WHY: Cleaning owns every retired row after committed activation. Those rows may
-                    // already be partially deleted and cannot remain complete writer/validation targets.
-                    // The active generation still passes every original shape and coverage check below.
-                    if (GraphAdjacencyMaintenance.ClassifyGeneration(
-                            generation,
-                            allowTarget,
-                            _onlineCleanup
-                                ? ActiveGeneration
-                                : null) is GraphAdjacencyGenerationParticipation.Retiring)
-                    {
-                        _owner.Frame.Execution.Retain(1);
-                        (_retiringOnlineGenerations ??= []).Add(generation);
-
-                        continue;
-                    }
-
-                    // WHY: Check the complete document and format, not a self-consistent digest. Its
-                    // expected byte length also bounds this consumer's explicit document materialization.
-                    var shapeMatches = format == shape.Format
-                        && length == _owner.Shape.Document.Length
-                        && SameStoredBytes(reader.DbDataReader, 2, _owner.Shape.Digest, buffer, cancellationToken)
-                        && SameStoredBytes(reader.DbDataReader, 5, _owner.Shape.Document, buffer, cancellationToken);
-
-                    if (_owner._acquisitionKind is AcquisitionKind.Online
-                        && (generation == 0
-                            || !shapeMatches
-                            || (coverage != 1 && (generation != allowTarget || coverage != 0))))
-                    {
-                        throw Invariant("An online generation lost its shape or complete retained coverage.");
-                    }
-
-                    if (_owner._acquisitionKind is AcquisitionKind.Inspection
-                        or AcquisitionKind.Rebuild
-                        or AcquisitionKind.Online)
-                    {
-                        _owner.Frame.Execution.Retain(1);
-                        (_generationObservations ?? throw Invariant("Maintenance observation ownership is absent."))
-                            .Add(new GenerationObservation(generation, shapeMatches, coverage));
-
-                        if (generation == 0
-                            || !shapeMatches)
-                        {
-                            continue;
-                        }
-                    }
-                    else if (generation == 0
-                        || !shapeMatches
-                        || (coverage != 1 && (generation != allowTarget || coverage != 0)))
-                    {
-                        throw Invariant(
-                            "A retained adjacency generation has incompatible shape or incomplete coverage.");
-                    }
-
-                    _owner.Frame.Execution.Retain(1);
-                    _generations.Add(generation);
+                    CaptureGeneration(reader.DbDataReader, shape, buffer, allowTarget, cancellationToken);
                 }
             }
             catch (Exception primary)
@@ -416,6 +369,77 @@ internal sealed partial class MySqlGraphWriteProtection
             GraphReadCleanup.Throw(failure);
 
             _owner.Frame.Validate(cancellationToken);
+        }
+
+        /// <summary>Classifies one retained generation and captures only its actually admitted participation.</summary>
+        private void CaptureGeneration(
+            DbDataReader reader,
+            GraphRelationalAdjacencyShape shape,
+            byte[] buffer,
+            ulong? allowTarget,
+            CancellationToken cancellationToken
+        )
+        {
+            var generation = reader.GetFieldValue<ulong>(0);
+            var format = reader.GetInt32(1);
+            var coverage = reader.GetByte(3);
+            var length = Convert.ToInt64(reader.GetValue(4), CultureInfo.InvariantCulture);
+
+            // WHY: Cleaning owns every retired row after committed activation. Those rows may
+            // already be partially deleted and cannot remain complete writer/validation targets.
+            // The active generation still passes every original shape and coverage check below.
+            if (GraphAdjacencyMaintenance.ClassifyGeneration(
+                    generation,
+                    allowTarget,
+                    _onlineCleanup
+                        ? ActiveGeneration
+                        : null) is GraphAdjacencyGenerationParticipation.Retiring)
+            {
+                _owner.Frame.Execution.Retain(1);
+                (_retiringOnlineGenerations ??= []).Add(generation);
+
+                return;
+            }
+
+            // WHY: Check the complete document and format, not a self-consistent digest. Its
+            // expected byte length also bounds this consumer's explicit document materialization.
+            var shapeMatches = format == shape.Format
+                && length == _owner.Shape.Document.Length
+                && SameStoredBytes(reader, 2, _owner.Shape.Digest, buffer, cancellationToken)
+                && SameStoredBytes(reader, 5, _owner.Shape.Document, buffer, cancellationToken);
+
+            if (_owner._acquisitionKind is AcquisitionKind.Online
+                && (generation == 0
+                    || !shapeMatches
+                    || (coverage != 1 && (generation != allowTarget || coverage != 0))))
+            {
+                throw Invariant("An online generation lost its shape or complete retained coverage.");
+            }
+
+            if (_owner._acquisitionKind is AcquisitionKind.Inspection
+                or AcquisitionKind.Rebuild
+                or AcquisitionKind.Online)
+            {
+                _owner.Frame.Execution.Retain(1);
+                (_generationObservations ?? throw Invariant("Maintenance observation ownership is absent."))
+                    .Add(new GenerationObservation(generation, shapeMatches, coverage));
+
+                if (generation == 0
+                    || !shapeMatches)
+                {
+                    return;
+                }
+            }
+            else if (generation == 0
+                || !shapeMatches
+                || (coverage != 1 && (generation != allowTarget || coverage != 0)))
+            {
+                throw Invariant(
+                    "A retained adjacency generation has incompatible shape or incomplete coverage.");
+            }
+
+            _owner.Frame.Execution.Retain(1);
+            _generations.Add(generation);
         }
 
         private bool SameStoredBytes(

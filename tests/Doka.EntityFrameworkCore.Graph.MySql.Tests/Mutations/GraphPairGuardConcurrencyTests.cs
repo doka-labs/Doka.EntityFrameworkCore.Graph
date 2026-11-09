@@ -1330,13 +1330,7 @@ public sealed class GraphPairGuardConcurrencyTests
         // WHY: Snapshot before compensation adds marker/session cleanup commands. The only
         // admitted call-time command is the actual session-state probe, which reads no Host source.
         var commandsBeforeCompensation = database.Probe.Commands;
-        var healthMarker = $$"""`{{frame.Lease.NativeHealthSavepoint}}`""";
-        var healthSql = database.Target.IsMariaDb
-            ? "SELECT @@in_transaction, DATABASE()"
-            : $$"""
-            SAVEPOINT {{healthMarker}}; RELEASE SAVEPOINT {{healthMarker}};
-            SELECT CASE WHEN @@autocommit = 1 THEN TRUE ELSE NULL END, DATABASE()
-            """;
+        var healthSql = GraphNativeTransactionOracle.HealthSql(frame.Lease);
 
         var sourceOrEffectCommands = commandsBeforeCompensation
             .Where(command =>

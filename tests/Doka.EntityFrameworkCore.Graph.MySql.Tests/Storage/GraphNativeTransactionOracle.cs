@@ -15,9 +15,11 @@ internal static class GraphNativeTransactionOracle
 
         var marker = $$"""`{{lease.NativeHealthSavepoint}}`""";
 
+        // WHY: Exact command matching must retain the native health probe's line breaks;
+        // a broader SQL match could admit unrelated source reads or effects in protection tests.
         return $$"""
-            SAVEPOINT {{marker}}; RELEASE SAVEPOINT {{marker}};
-            SELECT CASE WHEN @@autocommit = 1 THEN TRUE ELSE NULL END, DATABASE()
+            SAVEPOINT {{marker}}; RELEASE SAVEPOINT {{marker}}; SELECT CASE WHEN @@autocommit = 1 THEN TRUE
+             ELSE NULL END, DATABASE()
             """;
     }
 

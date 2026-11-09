@@ -142,34 +142,7 @@ internal sealed class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TI
 
             try
             {
-                if (query.Provider != Frame.Lease.Context.GetService<IAsyncQueryProvider>()
-                    || Frame.Lease.Context.GetService<IQueryCompilationContextFactory>()
-                        is not MySqlGraphPagingCompilationContextFactory { IsQualified: true })
-                {
-                    throw new GraphQueryException(
-                        GraphQueryFailureReason.QualificationUndetermined,
-                        "Projected input requires the original Host and qualified native scalar compilation pipeline.");
-                }
-
-                var projected = Layout.Project(query, preserveNativeOrdinals: true);
-                projected = projected.Provider.CreateQuery(
-                    Expression.Call(
-                        typeof(EntityFrameworkQueryableExtensions),
-                        nameof(EntityFrameworkQueryableExtensions.TagWith),
-                        [projected.ElementType],
-                        projected.Expression,
-                        Expression.Constant(GraphRelationalInputProjection.Tag)));
-
-                if (Execution.RemainingRetainedRecords is { } remaining and < int.MaxValue)
-                {
-                    projected = projected.Provider.CreateQuery(
-                        Expression.Call(
-                            typeof(Queryable),
-                            nameof(Queryable.Take),
-                            [projected.ElementType],
-                            projected.Expression,
-                            Expression.Constant(checked((int)remaining + 1))));
-                }
+                var projected = QualifiedProjection(query);
 
                 GraphRelationalInputProjectionLayout projection;
 
@@ -266,6 +239,43 @@ internal sealed class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TI
 
         GraphReadCleanup.Throw(failure);
         Frame.Validate(cancellationToken);
+    }
+
+    /// <summary>Qualifies and composes the actual Host projection without taking command or input ownership.</summary>
+    private IQueryable QualifiedProjection(
+        IQueryable<TInput> query
+    )
+    {
+        if (query.Provider != Frame.Lease.Context.GetService<IAsyncQueryProvider>()
+            || Frame.Lease.Context.GetService<IQueryCompilationContextFactory>()
+                is not MySqlGraphPagingCompilationContextFactory { IsQualified: true })
+        {
+            throw new GraphQueryException(
+                GraphQueryFailureReason.QualificationUndetermined,
+                "Projected input requires the original Host and qualified native scalar compilation pipeline.");
+        }
+
+        var projected = Layout.Project(query, preserveNativeOrdinals: true);
+        projected = projected.Provider.CreateQuery(
+            Expression.Call(
+                typeof(EntityFrameworkQueryableExtensions),
+                nameof(EntityFrameworkQueryableExtensions.TagWith),
+                [projected.ElementType],
+                projected.Expression,
+                Expression.Constant(GraphRelationalInputProjection.Tag)));
+
+        if (Execution.RemainingRetainedRecords is { } remaining and < int.MaxValue)
+        {
+            projected = projected.Provider.CreateQuery(
+                Expression.Call(
+                    typeof(Queryable),
+                    nameof(Queryable.Take),
+                    [projected.ElementType],
+                    projected.Expression,
+                    Expression.Constant(checked((int)remaining + 1))));
+        }
+
+        return projected;
     }
 
     private async ValueTask<long> CopyProjectedAsync(

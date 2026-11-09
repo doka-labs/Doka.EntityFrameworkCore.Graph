@@ -31,8 +31,7 @@ internal static partial class MySqlGraphCommand
         table.RequireColumns(frame, binding, columns);
         frame.RequireEffectBoundary();
 
-        if (prepared is not MySqlCommand native
-            || native.CommandType is not CommandType.Text
+        if (prepared is not MySqlCommand { CommandType: CommandType.Text } native
             || !ReferenceEquals(native.Connection, frame.Lease.NativeConnection)
             || !ReferenceEquals(native.Transaction, frame.Lease.NativeTransaction))
         {

@@ -525,7 +525,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
                 .GetIndexes()
                 .SingleOrDefault(index => index.IsUnique)
                 ?.Properties
-            ?? (primary[primary.Count - 1].Name == "Sequence"
+            ?? (primary[^1].Name == "Sequence"
                 ? primary
                 : throw Unsupported("An installed workset lost its declared unique continuation."))
             : [];

@@ -1009,7 +1009,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
             }
             else
             {
-                _address.MoveAfter(0, candidates[candidates.Count - 1].Locator);
+                _address.MoveAfter(0, candidates[^1].Locator);
             }
 
             return page;

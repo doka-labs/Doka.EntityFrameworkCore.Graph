@@ -1459,7 +1459,7 @@ internal static class MySqlGraphAdjacencyValidation
             }
 
             _after ??= new object?[_locator.Count];
-            var last = page[page.Count - 1];
+            var last = page[^1];
 
             for (var index = 0; index < _after.Length; index++)
             {

@@ -733,7 +733,7 @@ public sealed class GraphNativeLongUniqueDictionaryTests
         true switch
         {
             _ when value is byte[] => MySqlDbType.Blob,
-            _ when value is string || value is null => MySqlDbType.LongText,
+            _ when value is string or null => MySqlDbType.LongText,
             _ => MySqlDbType.Int64,
         }) { Value = value ?? DBNull.Value };
 

@@ -126,57 +126,14 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                 .ProjectAsync(owner, roles, cancellationToken)
                 .ConfigureAwait(false);
 
-            var before = presence is not null && values[0][2] is false
-                ? GraphWindowSet.Empty
-                : GraphWindowSet.Create(
-                    [
-                        GraphRelationalFeatureDecoding.DecodeWindow(
-                            values[0][0],
-                            values[0][1]),
-                    ],
-                    policy);
-
-            var after = GraphTemporalWriteValues.CombineAvailability(before, input, operation);
-
-            if (after.Count > 1)
-            {
-                throw new GraphMutationRejectedException(
-                    GraphMutationRejectionReason.UnrepresentableTemporalResult,
-                    "The single-interval mapping cannot represent disconnected availability.");
-            }
-
-            if (after.Count == 0
-                && presence is null)
-            {
-                throw new GraphMutationRejectedException(
-                    GraphMutationRejectionReason.UnrepresentableTemporalResult,
-                    "An empty single interval requires an explicit mapped presence destination.");
-            }
-
-            if (!GraphTemporalWriteValues.SameAvailability(before, after))
-            {
-                var assignments = new Dictionary<IProperty, object?>();
-                Put(
-                    assignments,
-                    start,
-                    after.Count == 0
-                        ? null
-                        : after[0].Start);
-
-                Put(
-                    assignments,
-                    end,
-                    after.Count == 0
-                        ? null
-                        : after[0].End);
-
-                if (presence is not null)
-                {
-                    Put(assignments, presence, after.Count != 0);
-                }
-
-                Add(owner.Source, Row(owner, 0), assignments);
-            }
+            PlanInlineAvailability(owner,
+                operation,
+                input,
+                policy,
+                start,
+                end,
+                presence,
+                values);
         }
         else if (presence is null
             || (presence.Flags & GraphRoleFlags.Multiple) == 0)
@@ -238,17 +195,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                 }
             }
 
-            if ((operation is GraphAvailabilityMutationOperation.Replace
-                    && independent.Except(input)
-                        .Count
-                    != 0)
-                || (operation is GraphAvailabilityMutationOperation.Withdraw
-                    && independent.Intersect(input)
-                        .Count
-                    != 0))
-            {
-                throw Invalid("The requested availability change would rewrite an independent Host contribution.");
-            }
+            RequireIndependentAvailability(independent, input, operation);
 
             if (start is null)
             {
@@ -330,6 +277,91 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
             {
                 ReleaseRow(rows[index].Values);
             }
+        }
+    }
+
+    /// <summary>Validates and plans one single-interval representation after its original projection read.</summary>
+    private void PlanInlineAvailability(
+        MySqlGraphWriteProtection.CurrentPage owner,
+        GraphAvailabilityMutationOperation operation,
+        GraphWindowSet input,
+        GraphTimePolicy policy,
+        GraphRoleDescriptor start,
+        GraphRoleDescriptor end,
+        GraphRoleDescriptor? presence,
+        MySqlGraphRows<object?[]> values
+    )
+    {
+        var before = presence is not null && values[0][2] is false
+            ? GraphWindowSet.Empty
+            : GraphWindowSet.Create(
+                [
+                    GraphRelationalFeatureDecoding.DecodeWindow(
+                        values[0][0],
+                        values[0][1]),
+                ],
+                policy);
+
+        var after = GraphTemporalWriteValues.CombineAvailability(before, input, operation);
+
+        if (after.Count > 1)
+        {
+            throw new GraphMutationRejectedException(
+                GraphMutationRejectionReason.UnrepresentableTemporalResult,
+                "The single-interval mapping cannot represent disconnected availability.");
+        }
+
+        if (after.Count == 0
+            && presence is null)
+        {
+            throw new GraphMutationRejectedException(
+                GraphMutationRejectionReason.UnrepresentableTemporalResult,
+                "An empty single interval requires an explicit mapped presence destination.");
+        }
+
+        if (!GraphTemporalWriteValues.SameAvailability(before, after))
+        {
+            var assignments = new Dictionary<IProperty, object?>();
+            Put(
+                assignments,
+                start,
+                after.Count == 0
+                    ? null
+                    : after[0].Start);
+
+            Put(
+                assignments,
+                end,
+                after.Count == 0
+                    ? null
+                    : after[0].End);
+
+            if (presence is not null)
+            {
+                Put(assignments, presence, after.Count != 0);
+            }
+
+            Add(owner.Source, Row(owner, 0), assignments);
+        }
+    }
+
+    /// <summary>Rejects changes that would rewrite an independently owned Host availability contribution.</summary>
+    private static void RequireIndependentAvailability(
+        GraphWindowSet independent,
+        GraphWindowSet input,
+        GraphAvailabilityMutationOperation operation
+    )
+    {
+        if ((operation is GraphAvailabilityMutationOperation.Replace
+                && independent.Except(input)
+                    .Count
+                != 0)
+            || (operation is GraphAvailabilityMutationOperation.Withdraw
+                && independent.Intersect(input)
+                    .Count
+                != 0))
+        {
+            throw Invalid("The requested availability change would rewrite an independent Host contribution.");
         }
     }
 

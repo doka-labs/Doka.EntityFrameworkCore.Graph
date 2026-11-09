@@ -721,8 +721,7 @@ internal static partial class MySqlGraphCommand
                 pointOwner?.RequireCurrent();
                 frame.Validate(cancellationToken);
 
-                if (prepared is not MySqlCommand native
-                    || native.CommandType is not CommandType.Text
+                if (prepared is not MySqlCommand { CommandType: CommandType.Text } native
                     || !ReferenceEquals(native.Connection, frame.Lease.NativeConnection)
                     || !ReferenceEquals(native.Transaction, frame.Lease.NativeTransaction))
                 {

@@ -822,7 +822,7 @@ public sealed class GraphLiteralNodeIdentityTests
 
             Assert.Equal(hops, actual.Count);
             Assert.Equal(from, actual[0].From.Key);
-            Assert.Equal(to, actual[actual.Count - 1].To.Key);
+            Assert.Equal(to, actual[^1].To.Key);
         }
 
         Assert.Same(transaction, context.Database.CurrentTransaction);
