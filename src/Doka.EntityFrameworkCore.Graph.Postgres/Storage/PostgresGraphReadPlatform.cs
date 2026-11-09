@@ -184,11 +184,12 @@ internal sealed partial class PostgresGraphReadPlatform : GraphRelationalReadPla
         {
             Validate(Lease.Execution, cancellationToken);
 
-            if (Lease.NativeTransaction is not NpgsqlTransaction transaction
-                || transaction.IsolationLevel is not
-                    (IsolationLevel.RepeatableRead
+            if (Lease.NativeTransaction is not NpgsqlTransaction
+                {
+                    IsolationLevel: IsolationLevel.RepeatableRead
                     or IsolationLevel.Serializable
-                    or IsolationLevel.Snapshot))
+                    or IsolationLevel.Snapshot,
+                })
             {
                 throw Incompatible();
             }

@@ -19,8 +19,7 @@ internal sealed partial class PostgresGraphMutationDialect : GraphRelationalMuta
     {
         lease.Validate(lease.Execution, cancellationToken);
 
-        if (lease.NativeTransaction is not NpgsqlTransaction transaction
-            || transaction.IsolationLevel is not IsolationLevel.Serializable)
+        if (lease.NativeTransaction is not NpgsqlTransaction { IsolationLevel: IsolationLevel.Serializable })
         {
             throw Incompatible();
         }

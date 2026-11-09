@@ -10,6 +10,27 @@
   </ItemGroup>
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="Indexes/GraphIndexPlanner.*.cs">
+      <DependentUpon>GraphIndexPlanner.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Indexes/GraphConstraintReconciler.*.cs">
+      <DependentUpon>GraphConstraintReconciler.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphPrivateProofSchema.*.cs">
+      <DependentUpon>GraphPrivateProofSchema.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Adjacency/GraphAdjacencyModelConvention.*.cs">
+      <DependentUpon>GraphAdjacencyModelConvention.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Design/GraphCompiledModelBindings.*.cs">
+      <DependentUpon>GraphCompiledModelBindings.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mapping/GraphModelCompiler.*.cs">
+      <DependentUpon>GraphModelCompiler.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mapping/GraphModelValidator.*.cs">
+      <DependentUpon>GraphModelValidator.cs</DependentUpon>
+    </Compile>
     <Compile Update="Adjacency/GraphAdjacencyMaintenance.*.cs">
       <DependentUpon>GraphAdjacencyMaintenance.cs</DependentUpon>
     </Compile>

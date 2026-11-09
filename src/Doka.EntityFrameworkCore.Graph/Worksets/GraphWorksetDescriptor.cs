@@ -1188,7 +1188,7 @@ internal sealed class GraphWorksetDescriptor
             ?? throw Invalid("An installed workset owner has no complete operation identity.");
 
         if (!physicalScope.SequenceEqual(scope)
-            && !(physicalScope is ["OperationId"]))
+            && physicalScope is not ["OperationId"])
         {
             throw Invalid("An installed workset owner changed its qualified operation identity.");
         }

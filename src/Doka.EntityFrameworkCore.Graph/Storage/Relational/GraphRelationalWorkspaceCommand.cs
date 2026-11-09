@@ -60,8 +60,8 @@ internal static class GraphRelationalWorkspaceCommand
             result = reader.GetValue(0) switch
             {
                 bool value => value,
-                int value when value is 0 or 1 => value == 1,
-                long value when value is 0 or 1 => value == 1,
+                int value and (0 or 1) => value == 1,
+                long value and (0L or 1L) => value == 1,
                 _ => throw new GraphQueryException(
                     GraphQueryFailureReason.QualificationUndetermined,
                     "The native workspace membership result is outside its exact truth domain."),

@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Shares private proof address layout between schema generation and current storage observation.</summary>
-internal static class GraphPrivateProofSchema
+internal static partial class GraphPrivateProofSchema
 {
     /// <summary>Selects the exact declared source closure before the real maintenance acquisition.</summary>
     internal static IReadOnlyList<GraphSourceDescriptor> RequiredSources(
@@ -227,6 +227,60 @@ internal static class GraphPrivateProofSchema
             ?? throw Invalid("A private auxiliary proof requires its complete actual physical primary key.")
             : [];
 
+        var layout = OwnerLayout(definition, owner, template, graph, locator, auxiliary);
+
+        var coordinates = layout
+            .Graph
+            .Concat(layout.Owner)
+            .ToArray();
+
+        var address = BindAddress(metadata, coordinates, out var properties);
+        var projection = new KeyProjection(definition, metadata, owner, coordinates, address, properties);
+
+        var selected = new List<IProperty>(2);
+        AddComponent(metadata, selected, storage.Version, "PrivateVersion");
+        AddComponent(metadata, selected, storage.Incarnation, "PrivateIncarnation");
+        var simple = owner?.Kind is GraphSourceKind.Edge && !definition.IsMultigraph;
+        var projected = projection.Source(template, simple);
+
+        var ownerCoordinates = new OwnerCoordinate[locator.Count];
+
+        // WHY: The actual locator order is the stored owner-coordinate order; no callback retains this projection.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < locator.Count; index++)
+        {
+            var property = locator[index];
+            ownerCoordinates[index] = new OwnerCoordinate(property, projection.MapProperty(property));
+        }
+
+        var originContext = new OriginContext(definition, owner, template, auxiliary, locator, simple);
+        var origins = new AddressCoordinate[coordinates.Length];
+
+        for (var index = 0; index < coordinates.Length; index++)
+        {
+            origins[index] = originContext.Origins(coordinates[index], address[index]);
+        }
+
+        return new Binding(
+            owner,
+            storage,
+            projected,
+            Array.AsReadOnly(address),
+            selected.AsReadOnly(),
+            Array.AsReadOnly(ownerCoordinates),
+            Array.AsReadOnly(origins));
+    }
+
+    /// <summary>Reconstructs the declared private layout independently of physical observation.</summary>
+    private static Layout<IProperty> OwnerLayout(
+        GraphModelDescriptor definition,
+        GraphSourceDescriptor? owner,
+        GraphKeyDescriptor? template,
+        IReadOnlyList<Coordinate<IProperty>> graph,
+        IReadOnlyList<IProperty> locator,
+        bool auxiliary
+    )
+    {
         var ownerComponents = auxiliary switch
         {
             true => locator
@@ -277,7 +331,7 @@ internal static class GraphPrivateProofSchema
                 _ => [],
             };
 
-        var layout = Create(
+        return Create(
             definition.FixedInstanceKey is not null,
             definition.GraphKeyType,
             Properties(template),
@@ -287,14 +341,17 @@ internal static class GraphPrivateProofSchema
             owner is null
                 ? graph
                 : null);
+    }
 
-        var coordinates = layout
-            .Graph
-            .Concat(layout.Owner)
-            .ToArray();
-
+    /// <summary>Validates the complete required physical address before any descriptor uses it.</summary>
+    private static IProperty[] BindAddress(
+        IEntityType metadata,
+        Coordinate<IProperty>[] coordinates,
+        out Dictionary<IProperty, IProperty> properties
+    )
+    {
         var address = new IProperty[coordinates.Length];
-        var properties = new Dictionary<IProperty, IProperty>();
+        properties = new Dictionary<IProperty, IProperty>();
 
         for (var index = 0; index < coordinates.Length; index++)
         {
@@ -322,378 +379,31 @@ internal static class GraphPrivateProofSchema
             throw Invalid("A private proof table lost its complete ordered address primary key.");
         }
 
-        var selected = new List<IProperty>(2);
-        AddComponent(storage.Version, "PrivateVersion");
-        AddComponent(storage.Incarnation, "PrivateIncarnation");
-        var graphKey = template is null
-            ? new GraphKeyDescriptor(
-                definition.GraphKeyType,
-                [Property(address[0])],
-                null,
-                null,
-                null,
-                canonicalPaths: [Array.Empty<string>()])
-            : Remap(template, 0);
+        return address;
+    }
 
-        var simple = owner?.Kind is GraphSourceKind.Edge && !definition.IsMultigraph;
-        var projected = new GraphSourceDescriptor(
-            owner?.Path ?? "$instance",
-            metadata,
-            owner?.Kind ?? GraphSourceKind.Instance,
-            true,
-            null,
-            graphKey,
-            owner?.Key is { } key
-                ? Remap(key, 1)
-                : null,
-            simple && owner?.SourceKey is { } from
-                ? Remap(from, 2)
-                : null,
-            simple && owner?.TargetKey is { } to
-                ? Remap(to, 3)
-                : null,
-            simple && owner?.EdgeKind is { } edgeKind
-                ? Property(MapProperty(edgeKind.Metadata))
-                : null,
-            [],
-            owner
-                ?.Roles
-                .Where(role => role.Kind is GraphRoleKind.EdgeKind)
-                .ToArray()
-            ?? [],
-            null,
-            []);
-
-        var ownerCoordinates = locator
-            .Select(property => new OwnerCoordinate(property, MapProperty(property)))
-            .ToArray();
-
-        var origins = coordinates
-            .Select((coordinate, index) => Origins(coordinate, address[index]))
-            .ToArray();
-
-        return new Binding(
-            owner,
-            storage,
-            projected,
-            Array.AsReadOnly(address),
-            selected.AsReadOnly(),
-            Array.AsReadOnly(ownerCoordinates),
-            Array.AsReadOnly(origins));
-
-        AddressCoordinate Origins(
-            Coordinate<IProperty> coordinate,
-            IProperty stored
-        )
+    private static void AddComponent(
+        IEntityType metadata,
+        List<IProperty> selected,
+        bool required,
+        string name
+    )
+    {
+        if (!required)
         {
-            var uses = new List<AddressOrigin> { Origin(coordinate, stored) };
-            var graphCoordinate = coordinate.Name.StartsWith("GraphAddress", StringComparison.Ordinal);
-
-            if ((coordinate.Physical || graphCoordinate)
-                && coordinate.Property is { } property
-                && owner is not null)
-            {
-                if ((auxiliary && locator.Contains(property))
-                    || (graphCoordinate
-                        && owner.Key?.Properties.Any(candidate =>
-                            ReferenceEquals(candidate.Metadata, property)) is true))
-                {
-                    uses.Add(new OwnerPropertyOrigin(stored, property));
-                }
-
-                if (simple)
-                {
-                    foreach (var endpoint in new[] { owner.SourceKey!, owner.TargetKey! })
-                    {
-                        for (var index = 0; index < endpoint.DependentForeignKey.Count; index++)
-                        {
-                            if (ReferenceEquals(property, endpoint.DependentForeignKey[index].Metadata))
-                            {
-                                uses.Add(
-                                    new ForeignKeyOrigin(
-                                        stored,
-                                        endpoint,
-                                        property,
-                                        endpoint.PrincipalKey[index].Metadata));
-                            }
-                        }
-
-                        if (endpoint.BindingKind is GraphEndpointBindingKind.Direct)
-                        {
-                            // WHY: Visit canonical components by index and append every matching direct endpoint origin
-                            // in stored order.
-                            // ReSharper disable once ForCanBeConvertedToForeach
-                            // ReSharper disable once LoopCanBeConvertedToQuery
-                            for (var componentIndex = 0; componentIndex < endpoint.Components.Count; componentIndex++)
-                            {
-                                var component = endpoint.Components[componentIndex];
-
-                                if (ReferenceEquals(component.Property?.Metadata, property))
-                                {
-                                    uses.Add(new EndpointOrigin(stored, endpoint, component));
-                                }
-                            }
-                        }
-                    }
-
-                    if (ReferenceEquals(property, owner.EdgeKind?.Metadata))
-                    {
-                        uses.Add(new EdgeKindOrigin(stored, property));
-                    }
-                }
-            }
-
-            return new AddressCoordinate(
-                stored,
-                Array.AsReadOnly(
-                    uses
-                        .Distinct()
-                        .ToArray()));
+            return;
         }
 
-        AddressOrigin Origin(
-            Coordinate<IProperty> coordinate,
-            IProperty stored
-        )
+        var property = metadata.FindProperty(name)
+            ?? throw Invalid("A selected private proof component is absent from its declared table.");
+
+        if (property.ClrType != typeof(Guid)
+            || property.IsNullable)
         {
-            if (coordinate.Name.StartsWith("GraphAddress", StringComparison.Ordinal))
-            {
-                var originGraphKey = definition.FixedInstanceKey is null
-                    ? template
-                    : null;
-
-                return new GraphOrigin(stored, originGraphKey, originGraphKey?.Components[coordinate.Index]);
-            }
-
-            if (auxiliary)
-            {
-                return new OwnerPropertyOrigin(
-                    stored,
-                    coordinate.Property
-                    ?? throw Invalid("An auxiliary private address lost its complete physical key origin."));
-            }
-
-            if (simple && owner is not null)
-            {
-                var endpointKey = coordinate.Slot switch
-                {
-                    2 => owner.SourceKey,
-                    3 => owner.TargetKey,
-                    _ => null,
-                };
-
-                var component = endpointKey is not null && coordinate.Index >= 0
-                    ? endpointKey.Components[coordinate.Index]
-                    : null;
-
-                if (coordinate.Slot == 1
-                    && owner.Key is { } simpleKey
-                    && coordinate.Index >= 0)
-                {
-                    var path = simpleKey.Components[coordinate.Index].Path;
-
-                    if (path.Count > 0
-                        && path[0] is nameof(SimpleEdgeKey<int>.First)
-                            or nameof(SimpleEdgeKey<int>.Second))
-                    {
-                        endpointKey = path[0] == nameof(SimpleEdgeKey<int>.First)
-                            ? owner.SourceKey
-                            : owner.TargetKey;
-
-                        component = endpointKey
-                            ?.Components
-                            .Single(candidate => candidate.Path.SequenceEqual(path.Skip(1)));
-                    }
-                }
-
-                foreach (var endpoint in new[] { owner.SourceKey!, owner.TargetKey! })
-                {
-                    for (var index = 0; index < endpoint.DependentForeignKey.Count; index++)
-                    {
-                        if (ReferenceEquals(coordinate.Property, endpoint.DependentForeignKey[index].Metadata))
-                        {
-                            return new ForeignKeyOrigin(
-                                stored,
-                                endpoint,
-                                endpoint.DependentForeignKey[index].Metadata,
-                                endpoint.PrincipalKey[index].Metadata);
-                        }
-                    }
-                }
-
-                if (endpointKey is not null
-                    && component is not null)
-                {
-                    return new EndpointOrigin(stored, endpointKey, component);
-                }
-
-                if (coordinate.Property is { } kind
-                    && ReferenceEquals(kind, owner.EdgeKind?.Metadata))
-                {
-                    return new EdgeKindOrigin(stored, kind);
-                }
-
-                if (coordinate.Literal is { } direction)
-                {
-                    return new LiteralOrigin(stored, direction);
-                }
-
-                throw Invalid("A simple private proof address lost its exact endpoint or direction origin.");
-            }
-
-            return coordinate.Literal is { } literal
-                ? new LiteralOrigin(stored, literal)
-                : new OwnerPropertyOrigin(
-                    stored,
-                    coordinate.Property
-                    ?? throw Invalid("A private proof address lost its mapped owner origin."));
+            throw Invalid("A selected private proof component lost its declared required storage type.");
         }
 
-        void AddComponent(
-            bool required,
-            string name
-        )
-        {
-            if (!required)
-            {
-                return;
-            }
-
-            var property = metadata.FindProperty(name)
-                ?? throw Invalid("A selected private proof component is absent from its declared table.");
-
-            if (property.ClrType != typeof(Guid)
-                || property.IsNullable)
-            {
-                throw Invalid("A selected private proof component lost its declared required storage type.");
-            }
-
-            selected.Add(property);
-        }
-
-        GraphPropertyDescriptor Property(
-            IProperty property
-        ) => new(
-            property,
-            definition
-                .NativeFacts
-                ?.Properties
-                .Where(fact => fact.EntityName == metadata.Name
-                    && fact.PropertyName == property.Name)
-                .ToArray()
-            ?? []);
-
-        IProperty MapProperty(
-            IProperty property
-        ) => properties.TryGetValue(property, out var mapped)
-            ? mapped
-            : throw Invalid("A private proof projection lost an actual physical owner coordinate.");
-
-        GraphKeyDescriptor Remap(
-            GraphKeyDescriptor declaredKey,
-            int slot
-        )
-        {
-            var components = new GraphKeyComponentDescriptor[declaredKey.Components.Count];
-            var joined = declaredKey.BindingKind is GraphEndpointBindingKind.PrincipalJoin
-                && !declaredKey.Components.All(component => Array.Exists(
-                    coordinates,
-                    coordinate => coordinate.Slot == slot
-                        && coordinate.Index == component.Index));
-
-            for (var index = 0; index < components.Length; index++)
-            {
-                var component = declaredKey.Components[index];
-
-                if (joined)
-                {
-                    components[index] = component;
-                    continue;
-                }
-
-                var position = Array.FindIndex(
-                    coordinates,
-                    coordinate => coordinate.Slot == slot
-                        && coordinate.Index == index);
-
-                if (position < 0
-                    && component.Property is null
-                    && slot is 2 or 3
-                    && owner?.Key is { } simpleKey)
-                {
-                    var prefix = slot == 2
-                        ? nameof(SimpleEdgeKey<int>.First)
-                        : nameof(SimpleEdgeKey<int>.Second);
-
-                    var original = simpleKey.Components.Single(candidate =>
-                        candidate.Path.Count == component.Path.Count + 1
-                        && candidate.Path[0] == prefix
-                        && candidate
-                            .Path
-                            .Skip(1)
-                            .SequenceEqual(component.Path));
-
-                    position = Array.FindIndex(
-                        coordinates,
-                        coordinate => coordinate.Slot == 1
-                            && coordinate.Index == original.Index);
-                }
-
-                var mapped = true switch
-                {
-                    _ when position >= 0 => address[position],
-                    _ when component.Property is { } originalProperty => MapProperty(originalProperty.Metadata),
-                    _ => throw Invalid("A private proof projection lost a declared literal owner coordinate."),
-                };
-
-                components[index] = new GraphKeyComponentDescriptor(
-                    index,
-                    component.Path,
-                    component.ClrType,
-                    Property(mapped),
-                    null);
-            }
-
-            return new GraphKeyDescriptor(
-                declaredKey.CanonicalType,
-                joined
-                    ? declaredKey
-                        .Properties
-                        .Select(property => Property(MapProperty(property.Metadata)))
-                        .ToArray()
-                    : components
-                        .Select(component => component.Property!)
-                        .ToArray(),
-                null,
-                declaredKey.Split,
-                declaredKey.Compose,
-                joined
-                    ? declaredKey.NavigationName
-                    : null,
-                joined
-                    ? declaredKey.PrincipalEntityName
-                    : null,
-                joined
-                    ? GraphEndpointBindingKind.PrincipalJoin
-                    : GraphEndpointBindingKind.Direct,
-                joined
-                    ? declaredKey
-                        .DependentForeignKey
-                        .Select(property => Property(MapProperty(property.Metadata)))
-                        .ToArray()
-                    : [],
-                joined
-                    ? declaredKey.PrincipalKey
-                    : [],
-                joined
-                    ? declaredKey.CanonicalPrincipalKey
-                    : [],
-                joined
-                    ? declaredKey.PrincipalSourcePath
-                    : null,
-                declaredKey.CanonicalPaths,
-                components);
-        }
+        selected.Add(property);
     }
 
     /// <summary>Projects one canonical declared use without granting native transport or row participation.</summary>

@@ -267,7 +267,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                 }
 
                 var previous = after;
-                var last = page[page.Count - 1];
+                var last = page[^1];
                 after = new object?[table.Locator.Count];
 
                 for (var component = 0; component < table.Locator.Count; component++)

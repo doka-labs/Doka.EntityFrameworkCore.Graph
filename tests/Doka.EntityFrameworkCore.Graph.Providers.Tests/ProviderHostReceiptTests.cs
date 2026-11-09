@@ -263,8 +263,7 @@ public sealed class ProviderHostReceiptTests
                     {
                         var parameter = command.Parameters[index];
 
-                        if (parameter.Value is not string value
-                            || value != AttemptedLabel)
+                        if (parameter.Value is not AttemptedLabel)
                         {
                             continue;
                         }

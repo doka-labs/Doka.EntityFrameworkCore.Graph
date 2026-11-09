@@ -1052,7 +1052,7 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
             }
             else
             {
-                _last = candidates[candidates.Count - 1].Locator;
+                _last = candidates[^1].Locator;
             }
 
             return page;

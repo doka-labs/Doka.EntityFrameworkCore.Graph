@@ -317,7 +317,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
             if (!_boundary.MarkerRolledBack
                 || !_boundary.MarkerReleased
                 || !_dialect.ProtectionSurvivesSavepointRollback
-                || (UnverifiedDispatch && !(_owner is { _databaseImageMode: true, _databaseImagesReady: true }))
+                || (UnverifiedDispatch && _owner is not { _databaseImageMode: true, _databaseImagesReady: true })
                 || _owner._hostDispatchUnverified)
             {
                 return GraphRelationalMutationReconciliation.Unverified;

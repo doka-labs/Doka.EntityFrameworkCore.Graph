@@ -40,7 +40,7 @@ public sealed class GraphPage<T>
     /// <remarks>A boundary does not prove that additional rows exist.</remarks>
     public GraphPagePosition? After => _positions.Length == 0
         ? null
-        : _positions[_positions.Length - 1];
+        : _positions[^1];
 
     /// <summary>Returns boundary values for the actual row selected by the caller's output index.</summary>
     /// <param name="index">Zero-based index of an output entry.</param>

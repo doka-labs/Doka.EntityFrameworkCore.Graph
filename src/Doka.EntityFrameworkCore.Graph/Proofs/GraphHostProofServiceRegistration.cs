@@ -361,8 +361,13 @@ internal static class GraphHostProofServiceRegistration
                 && item.ServiceType == typeof(IDiagnosticsLogger<>))
             .ToArray();
 
-        if (originals is not [{ Lifetime: ServiceLifetime.Scoped, ImplementationType: { } implementation }]
-            || !implementation.IsGenericTypeDefinition)
+        if (originals is not
+            [
+                {
+                    Lifetime: ServiceLifetime.Scoped,
+                    ImplementationType: { IsGenericTypeDefinition: true } implementation,
+                },
+            ])
         {
             throw TopologyFailure();
         }

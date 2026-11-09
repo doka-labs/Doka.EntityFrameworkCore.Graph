@@ -122,181 +122,16 @@ internal sealed class GraphHostProofModelIndex
 
         var entities = new Dictionary<IEntityType, EntityBuilder>();
 
-        // WHY: Keep ordered index access to build the Host proof index in its existing descriptor order.
+        // WHY: Descriptor order determines the stable insertion order of the selected metadata footprints.
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < selected.Count; index++)
         {
             var descriptor = selected[index];
             var capture = ReferenceEquals(descriptor, directCapture);
             var outputs = OutputCandidates(descriptor, capture);
-
-            // WHY: Use indexed traversal of the proof list to build the Host proof index in its existing descriptor
-            // order.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var proofIndex = 0; proofIndex < descriptor.HostReadProofs.Count; proofIndex++)
-            {
-                var proof = descriptor.HostReadProofs[proofIndex];
-
-                // WHY: Use indexed traversal of the dependency list to build the Host proof index in its existing
-                // descriptor order.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                for (var dependencyIndex = 0; dependencyIndex < proof.Dependencies.Count; dependencyIndex++)
-                {
-                    var dependency = proof.Dependencies[dependencyIndex];
-
-                    AddDomainBinding(descriptor, proof, dependency, null);
-                }
-
-                var sources = new HashSet<GraphSourceDescriptor>();
-
-                // WHY: Use indexed traversal of the path list to build the Host proof index in its existing descriptor
-                // order.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                for (var pathIndex = 0; pathIndex < proof.SourcePaths.Count; pathIndex++)
-                {
-                    var path = proof.SourcePaths[pathIndex];
-
-                    sources.Add(descriptor.Sources.Single(source => source.Path == path));
-                }
-
-                if (proof.OwnerSource is { } owner)
-                {
-                    sources.Add(owner);
-                }
-
-                foreach (var source in sources.OrderBy(source => source.Path, StringComparer.Ordinal))
-                {
-                    var sourceScope = GraphSourceScope.Resolve(descriptor, source);
-                    var key = source.GraphKey;
-                    GraphKeyDescriptor? inputKey = null;
-
-                    if (key is null
-                        && descriptor.FixedInstanceKey is { } fixedKey)
-                    {
-                        key = GraphModelCompiler.CaptureKey(
-                            GraphModelCompiler.BindFixedHostReadDomain(
-                                source.Metadata.ClrType,
-                                descriptor.GraphKeyType,
-                                fixedKey,
-                                descriptor.NativeFacts?.FixedInstanceKey),
-                            descriptor.NativeFacts,
-                            true);
-                    }
-
-                    if (key is null)
-                    {
-                        // WHY: A child without a scope column supplies its own canonical parent
-                        // coordinates. The native producer resolves all matching graph domains;
-                        // parent columns must never be read from the child's tracker entry.
-                        key = sourceScope[^1].GraphKey
-                            ?? throw new GraphMappingException(
-                                GraphMappingFailureReason.InvalidManifest,
-                                "A covered source owner chain omits its complete canonical graph scope.");
-
-                        inputKey = GraphSourceScope.OwnerRole(source)
-                            .KeyBinding;
-                    }
-
-                    GraphPropertyDescriptor Property(
-                        IReadOnlyProperty property
-                    ) => GraphModelCompiler.CaptureProperty(property, descriptor.NativeFacts);
-
-                    // WHY: Routing needs the actual source identity and complete domain, but
-                    // payload aliases must not broaden the existing selected snapshot footprint.
-                    var projection = new GraphHostReadDependencyDescriptor(
-                        source.Metadata,
-                        key,
-                        GraphModelFactSelection
-                            .PhysicalLocator(source.Metadata)
-                            .Select(Property)
-                            .ToArray(),
-                        source
-                            .Metadata
-                            .GetProperties()
-                            .Select(Property)
-                            .ToArray());
-
-                    AddDomainBinding(descriptor, proof, projection, source, inputKey, sourceScope);
-                }
-            }
-
-            // WHY: Use indexed traversal of the source list to build the Host proof index in its existing descriptor
-            // order.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var sourceIndex = 0; sourceIndex < descriptor.Sources.Count; sourceIndex++)
-            {
-                var source = descriptor.Sources[sourceIndex];
-
-                if ((descriptor.Adjacency is not null
-                        || capture
-                        || (includeFeatures && descriptor.Sources.Any(HasFeatures)))
-                    && (source.Kind is GraphSourceKind.Instance
-                            or GraphSourceKind.Node
-                            or GraphSourceKind.HostNode
-                            or GraphSourceKind.Edge
-                        || GraphSourceScope.IsAuxiliary(source.Kind)))
-                {
-                    // WHY: Adjacency requires the same controlled Host write admission even when
-                    // the application needs no version/incarnation proof. Do not invent a proof.
-                    foreach (var binding in SourceAliases(source.Metadata.GetProperties()))
-                    {
-                        Builder(binding.Key)
-                            .AdjacencyBindings
-                            .Add(
-                                new GraphHostAdjacencyBinding(
-                                    descriptor,
-                                    source,
-                                    binding.Value));
-                    }
-                }
-
-                foreach (var actual in source.Metadata.GetDerivedTypesInclusive())
-                {
-                    Builder(actual)
-                        .Definitions
-                        .Add(descriptor);
-                }
-            }
-
-            var selectedProperties = GraphModelFactSelection.SelectedProperties(descriptor);
-
-            // WHY: Use indexed traversal of the selected property list to build the Host proof index in its existing
-            // descriptor order.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var propertyIndex = 0; propertyIndex < selectedProperties.Count; propertyIndex++)
-            {
-                var selectedProperty = selectedProperties[propertyIndex];
-
-                var property = (IProperty)selectedProperty;
-                var roles = outputs.GetValueOrDefault(property);
-                var generated = roles is not GraphHostProofAddressRole.None && CanReceiveGenerated(property, []);
-                AddProperty(
-                    property,
-                    descriptor,
-                    generated
-                        ? roles
-                        : GraphHostProofAddressRole.None);
-
-                // WHY: Shared entries can write the same selected column through different actual
-                // properties. Follow only that relational column's mappings, never arbitrary host payload.
-                foreach (var mapping in property.GetTableColumnMappings())
-                {
-                    // WHY: Use indexed traversal of the alias list to build the Host proof index in its existing
-                    // descriptor order.
-                    // ReSharper disable once ForCanBeConvertedToForeach
-                    for (var aliasIndex = 0; aliasIndex < mapping.Column.PropertyMappings.Count; aliasIndex++)
-                    {
-                        var alias = mapping.Column.PropertyMappings[aliasIndex];
-
-                        AddProperty(
-                            alias.Property,
-                            descriptor,
-                            generated
-                                ? roles
-                                : GraphHostProofAddressRole.None);
-                    }
-                }
-            }
+            AddReadDomains(entities, descriptor);
+            AddSourceBindings(entities, descriptor, capture, includeFeatures);
+            AddSelectedProperties(entities, descriptor, outputs);
         }
 
         var immutable = entities.ToDictionary(pair => pair.Key, pair => pair.Value.Build(pair.Key));
@@ -316,143 +151,344 @@ internal sealed class GraphHostProofModelIndex
                     .Sources[0].Metadata
                     .Model
                 : null));
+    }
 
-        void AddDomainBinding(
-            GraphModelDescriptor definition,
-            GraphHostReadProofDescriptor proof,
-            GraphHostReadDependencyDescriptor dependency,
-            GraphSourceDescriptor? source,
-            GraphKeyDescriptor? inputKey = null,
-            IReadOnlyList<GraphSourceDescriptor>? sourceScope = null
-        )
+    /// <summary>Indexes explicit dependencies and covered original-source domains.</summary>
+    private static void AddReadDomains(
+        Dictionary<IEntityType, EntityBuilder> entities,
+        GraphModelDescriptor descriptor
+    )
+    {
+        // WHY: Use indexed traversal of the proof list to build the Host proof index in its existing descriptor
+        // order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var proofIndex = 0; proofIndex < descriptor.HostReadProofs.Count; proofIndex++)
         {
-            // WHY: Every domain origin shares one actual-model alias compiler. No save context
-            // rescans the model, guesses a source by CLR name, or invents an absent scope value.
-            var bindings = SourceAliases(dependency.WriteProperties.Select(item => item.Metadata));
-            var selectedWrites = source is null
-                ? dependency
-                    .WriteProperties
-                    .Select(property => (IReadOnlyProperty)property.Metadata)
-                    .ToHashSet()
-                : GraphModelFactSelection
-                    .SelectedProperties(source)
-                    .ToHashSet();
+            var proof = descriptor.HostReadProofs[proofIndex];
 
-            foreach (var binding in bindings)
+            // WHY: Use indexed traversal of the dependency list to build the Host proof index in its existing
+            // descriptor order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var dependencyIndex = 0; dependencyIndex < proof.Dependencies.Count; dependencyIndex++)
             {
-                var builder = Builder(binding.Key);
-                builder.Definitions.Add(definition);
-                builder.DomainBindings.Add(
-                    new GraphHostReadDomainBinding(
-                        definition,
-                        proof,
-                        dependency,
-                        binding.Value,
-                        binding
-                            .Value
-                            .Where(pair => selectedWrites.Contains(pair.Key))
-                            .Select(pair => pair.Value)
-                            .Distinct()
-                            .OrderBy(property => property.DeclaringType.Name, StringComparer.Ordinal)
-                            .ThenBy(property => property.Name, StringComparer.Ordinal)
-                            .ToArray(),
-                        source,
-                        inputKey,
-                        sourceScope));
-            }
-        }
+                var dependency = proof.Dependencies[dependencyIndex];
 
-        Dictionary<IEntityType, Dictionary<IProperty, IProperty>> SourceAliases(
-            IEnumerable<IProperty> properties
-        )
-        {
-            var bindings = new Dictionary<IEntityType, Dictionary<IProperty, IProperty>>();
-
-            foreach (var property in properties)
-            {
-                AddAlias(property, property);
-
-                foreach (var mapping in property.GetTableColumnMappings())
-                {
-                    // WHY: Use indexed traversal of the alias list to build the Host proof index in its existing
-                    // descriptor order.
-                    // ReSharper disable once ForCanBeConvertedToForeach
-                    for (var aliasIndex = 0; aliasIndex < mapping.Column.PropertyMappings.Count; aliasIndex++)
-                    {
-                        var alias = mapping.Column.PropertyMappings[aliasIndex];
-
-                        AddAlias(property, alias.Property);
-                    }
-                }
+                AddDomainBinding(entities, descriptor, proof, dependency, null);
             }
 
-            return bindings;
+            var sources = new HashSet<GraphSourceDescriptor>();
 
-            void AddAlias(
-                IProperty declared,
-                IProperty actual
-            )
+            // WHY: Use indexed traversal of the path list to build the Host proof index in its existing descriptor
+            // order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var pathIndex = 0; pathIndex < proof.SourcePaths.Count; pathIndex++)
             {
-                if (actual.DeclaringType is not IEntityType entity)
+                var path = proof.SourcePaths[pathIndex];
+
+                sources.Add(descriptor.Sources.Single(source => source.Path == path));
+            }
+
+            if (proof.OwnerSource is { } owner)
+            {
+                sources.Add(owner);
+            }
+
+            foreach (var source in sources.OrderBy(source => source.Path, StringComparer.Ordinal))
+            {
+                var sourceScope = GraphSourceScope.Resolve(descriptor, source);
+                var key = source.GraphKey;
+                GraphKeyDescriptor? inputKey = null;
+
+                if (key is null
+                    && descriptor.FixedInstanceKey is { } fixedKey)
                 {
-                    return;
+                    key = GraphModelCompiler.CaptureKey(
+                        GraphModelCompiler.BindFixedHostReadDomain(
+                            source.Metadata.ClrType,
+                            descriptor.GraphKeyType,
+                            fixedKey,
+                            descriptor.NativeFacts?.FixedInstanceKey),
+                        descriptor.NativeFacts,
+                        true);
                 }
 
-                foreach (var derived in entity.GetDerivedTypesInclusive())
+                if (key is null)
                 {
-                    if (!bindings.TryGetValue(derived, out var derivedBindings))
-                    {
-                        derivedBindings = [];
-                        bindings.Add(derived, derivedBindings);
-                    }
-
-                    if (derivedBindings.TryGetValue(declared, out var previous)
-                        && previous != actual)
-                    {
-                        throw new GraphMappingException(
+                    // WHY: A child without a scope column supplies its own canonical parent
+                    // coordinates. The native producer resolves all matching graph domains;
+                    // parent columns must never be read from the child's tracker entry.
+                    key = sourceScope[^1].GraphKey
+                        ?? throw new GraphMappingException(
                             GraphMappingFailureReason.InvalidManifest,
-                            "A shared writer entry has ambiguous aliases for a declared domain slot.");
-                    }
+                            "A covered source owner chain omits its complete canonical graph scope.");
 
-                    derivedBindings[declared] = actual;
+                    inputKey = GraphSourceScope.OwnerRole(source)
+                        .KeyBinding;
+                }
+
+                GraphPropertyDescriptor Property(
+                    IReadOnlyProperty property
+                ) => GraphModelCompiler.CaptureProperty(property, descriptor.NativeFacts);
+
+                // WHY: Routing needs the actual source identity and complete domain, but
+                // payload aliases must not broaden the existing selected snapshot footprint.
+                var projection = new GraphHostReadDependencyDescriptor(
+                    source.Metadata,
+                    key,
+                    GraphModelFactSelection
+                        .PhysicalLocator(source.Metadata)
+                        .Select(Property)
+                        .ToArray(),
+                    source
+                        .Metadata
+                        .GetProperties()
+                        .Select(Property)
+                        .ToArray());
+
+                AddDomainBinding(entities,
+                    descriptor,
+                    proof,
+                    projection,
+                    source,
+                    inputKey,
+                    sourceScope);
+            }
+        }
+    }
+
+    /// <summary>Indexes physical writer aliases and the definitions observing them.</summary>
+    private static void AddSourceBindings(
+        Dictionary<IEntityType, EntityBuilder> entities,
+        GraphModelDescriptor descriptor,
+        bool capture,
+        bool includeFeatures
+    )
+    {
+        // WHY: Use indexed traversal of the source list to build the Host proof index in its existing descriptor
+        // order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var sourceIndex = 0; sourceIndex < descriptor.Sources.Count; sourceIndex++)
+        {
+            var source = descriptor.Sources[sourceIndex];
+
+            if ((descriptor.Adjacency is not null
+                    || capture
+                    || (includeFeatures && descriptor.Sources.Any(HasFeatures)))
+                && (source.Kind is GraphSourceKind.Instance
+                        or GraphSourceKind.Node
+                        or GraphSourceKind.HostNode
+                        or GraphSourceKind.Edge
+                    || GraphSourceScope.IsAuxiliary(source.Kind)))
+            {
+                // WHY: Adjacency requires the same controlled Host write admission even when
+                // the application needs no version/incarnation proof. Do not invent a proof.
+                foreach (var binding in SourceAliases(source.Metadata.GetProperties()))
+                {
+                    Builder(entities, binding.Key)
+                        .AdjacencyBindings
+                        .Add(
+                            new GraphHostAdjacencyBinding(
+                                descriptor,
+                                source,
+                                binding.Value));
+                }
+            }
+
+            foreach (var actual in source.Metadata.GetDerivedTypesInclusive())
+            {
+                Builder(entities, actual)
+                    .Definitions
+                    .Add(descriptor);
+            }
+        }
+    }
+
+    /// <summary>Indexes selected properties and their actual shared-column aliases.</summary>
+    private static void AddSelectedProperties(
+        Dictionary<IEntityType, EntityBuilder> entities,
+        GraphModelDescriptor descriptor,
+        Dictionary<IProperty, GraphHostProofAddressRole> outputs
+    )
+    {
+        var selectedProperties = GraphModelFactSelection.SelectedProperties(descriptor);
+
+        // WHY: Use indexed traversal of the selected property list to build the Host proof index in its existing
+        // descriptor order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var propertyIndex = 0; propertyIndex < selectedProperties.Count; propertyIndex++)
+        {
+            var selectedProperty = selectedProperties[propertyIndex];
+
+            var property = (IProperty)selectedProperty;
+            var roles = outputs.GetValueOrDefault(property);
+            var generated = roles is not GraphHostProofAddressRole.None && CanReceiveGenerated(property, []);
+            AddProperty(entities,
+                property,
+                descriptor,
+                generated
+                    ? roles
+                    : GraphHostProofAddressRole.None);
+
+            // WHY: Shared entries can write the same selected column through different actual
+            // properties. Follow only that relational column's mappings, never arbitrary host payload.
+            foreach (var mapping in property.GetTableColumnMappings())
+            {
+                // WHY: Use indexed traversal of the alias list to build the Host proof index in its existing
+                // descriptor order.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var aliasIndex = 0; aliasIndex < mapping.Column.PropertyMappings.Count; aliasIndex++)
+                {
+                    var alias = mapping.Column.PropertyMappings[aliasIndex];
+
+                    AddProperty(entities,
+                        alias.Property,
+                        descriptor,
+                        generated
+                            ? roles
+                            : GraphHostProofAddressRole.None);
+                }
+            }
+        }
+    }
+
+    private static void AddDomainBinding(
+        Dictionary<IEntityType, EntityBuilder> entities,
+        GraphModelDescriptor definition,
+        GraphHostReadProofDescriptor proof,
+        GraphHostReadDependencyDescriptor dependency,
+        GraphSourceDescriptor? source,
+        GraphKeyDescriptor? inputKey = null,
+        IReadOnlyList<GraphSourceDescriptor>? sourceScope = null
+    )
+    {
+        // WHY: Every domain origin shares one actual-model alias compiler. No save context
+        // rescans the model, guesses a source by CLR name, or invents an absent scope value.
+        var bindings = SourceAliases(dependency.WriteProperties.Select(item => item.Metadata));
+        var selectedWrites = source is null
+            ? dependency
+                .WriteProperties
+                .Select(property => (IReadOnlyProperty)property.Metadata)
+                .ToHashSet()
+            : GraphModelFactSelection
+                .SelectedProperties(source)
+                .ToHashSet();
+
+        foreach (var binding in bindings)
+        {
+            var builder = Builder(entities, binding.Key);
+            builder.Definitions.Add(definition);
+            builder.DomainBindings.Add(
+                new GraphHostReadDomainBinding(
+                    definition,
+                    proof,
+                    dependency,
+                    binding.Value,
+                    binding
+                        .Value
+                        .Where(pair => selectedWrites.Contains(pair.Key))
+                        .Select(pair => pair.Value)
+                        .Distinct()
+                        .OrderBy(property => property.DeclaringType.Name, StringComparer.Ordinal)
+                        .ThenBy(property => property.Name, StringComparer.Ordinal)
+                        .ToArray(),
+                    source,
+                    inputKey,
+                    sourceScope));
+        }
+    }
+
+    private static Dictionary<IEntityType, Dictionary<IProperty, IProperty>> SourceAliases(
+        IEnumerable<IProperty> properties
+    )
+    {
+        var bindings = new Dictionary<IEntityType, Dictionary<IProperty, IProperty>>();
+
+        foreach (var property in properties)
+        {
+            AddAlias(property, property);
+
+            foreach (var mapping in property.GetTableColumnMappings())
+            {
+                // WHY: Use indexed traversal of the alias list to build the Host proof index in its existing
+                // descriptor order.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var aliasIndex = 0; aliasIndex < mapping.Column.PropertyMappings.Count; aliasIndex++)
+                {
+                    var alias = mapping.Column.PropertyMappings[aliasIndex];
+
+                    AddAlias(property, alias.Property);
                 }
             }
         }
 
-        EntityBuilder Builder(
-            IEntityType entity
+        return bindings;
+
+        void AddAlias(
+            IProperty declared,
+            IProperty actual
         )
         {
-            if (!entities.TryGetValue(entity, out var builder))
+            if (actual.DeclaringType is not IEntityType entity)
             {
-                builder = new EntityBuilder();
-                entities.Add(entity, builder);
+                return;
             }
 
-            return builder;
+            foreach (var derived in entity.GetDerivedTypesInclusive())
+            {
+                if (!bindings.TryGetValue(derived, out var derivedBindings))
+                {
+                    derivedBindings = [];
+                    bindings.Add(derived, derivedBindings);
+                }
+
+                if (derivedBindings.TryGetValue(declared, out var previous)
+                    && previous != actual)
+                {
+                    throw new GraphMappingException(
+                        GraphMappingFailureReason.InvalidManifest,
+                        "A shared writer entry has ambiguous aliases for a declared domain slot.");
+                }
+
+                derivedBindings[declared] = actual;
+            }
+        }
+    }
+
+    private static EntityBuilder Builder(
+        Dictionary<IEntityType, EntityBuilder> entities,
+        IEntityType entity
+    )
+    {
+        if (!entities.TryGetValue(entity, out var builder))
+        {
+            builder = new EntityBuilder();
+            entities.Add(entity, builder);
         }
 
-        void AddProperty(
-            IProperty property,
-            GraphModelDescriptor definition,
-            GraphHostProofAddressRole roles
-        )
+        return builder;
+    }
+
+    private static void AddProperty(
+        Dictionary<IEntityType, EntityBuilder> entities,
+        IProperty property,
+        GraphModelDescriptor definition,
+        GraphHostProofAddressRole roles
+    )
+    {
+        GraphModelValidator.ValidateSelectedMapping(property, property.GetTypeMapping());
+
+        if (property.DeclaringType is not IEntityType declaring)
         {
-            GraphModelValidator.ValidateSelectedMapping(property, property.GetTypeMapping());
+            throw new GraphMappingException(
+                GraphMappingFailureReason.InvalidManifest,
+                "A selected Host-proof property requires an actual entity entry address.");
+        }
 
-            if (property.DeclaringType is not IEntityType declaring)
-            {
-                throw new GraphMappingException(
-                    GraphMappingFailureReason.InvalidManifest,
-                    "A selected Host-proof property requires an actual entity entry address.");
-            }
-
-            foreach (var entity in declaring.GetDerivedTypesInclusive())
-            {
-                var builder = Builder(entity);
-                builder.Definitions.Add(definition);
-                builder.Properties[property] = builder.Properties.GetValueOrDefault(property) | roles;
-            }
+        foreach (var entity in declaring.GetDerivedTypesInclusive())
+        {
+            var builder = Builder(entities, entity);
+            builder.Definitions.Add(definition);
+            builder.Properties[property] = builder.Properties.GetValueOrDefault(property) | roles;
         }
     }
 

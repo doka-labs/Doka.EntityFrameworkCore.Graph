@@ -19,8 +19,7 @@ internal sealed partial class SqliteGraphMutationDialect : GraphRelationalMutati
     {
         lease.Validate(lease.Execution, cancellationToken);
 
-        if (lease.NativeTransaction is not SqliteTransaction transaction
-            || transaction.IsolationLevel is not IsolationLevel.Serializable
+        if (lease.NativeTransaction is not SqliteTransaction { IsolationLevel: IsolationLevel.Serializable }
             || !await IsTransactionActiveAsync(lease, cancellationToken)
                 .ConfigureAwait(false))
         {

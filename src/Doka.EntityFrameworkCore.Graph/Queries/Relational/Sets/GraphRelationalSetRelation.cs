@@ -410,7 +410,7 @@ internal sealed class GraphRelationalSetRelation<TGraphKey, TNodeKey, TEdgeKey>
             else
             {
                 position.MoveAfter(
-                    rows[rows.Count - 1]
+                    rows[^1]
                         .AsSpan(payloadCount));
             }
         }

@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Creates selected typed row shells inside the existing compiler, before its single schema plan.</summary>
-internal static class GraphAdjacencyModelConvention
+internal static partial class GraphAdjacencyModelConvention
 {
     internal static string EntityName(
         string identity,
@@ -84,6 +84,24 @@ internal static class GraphAdjacencyModelConvention
                 });
         }
 
+        var originals = BindOriginals(definition);
+
+        return new GraphBoundAdjacency(
+            definition,
+            declaration,
+            scope,
+            nodeKey.Components,
+            originals,
+            endpoints.AsReadOnly(),
+            declaration.CompactNodes,
+            declaration.CompactOriginals);
+    }
+
+    /// <summary>Groups physical originals and preserves their complete declared witness keys.</summary>
+    private static ReadOnlyCollection<GraphBoundAdjacencyOriginal> BindOriginals(
+        GraphBoundDefinition definition
+    )
+    {
         var originalGroups = new List<List<GraphBoundSource>>();
 
         foreach (var source in definition
@@ -140,15 +158,7 @@ internal static class GraphAdjacencyModelConvention
                     principal));
         }
 
-        return new GraphBoundAdjacency(
-            definition,
-            declaration,
-            scope,
-            nodeKey.Components,
-            originals.AsReadOnly(),
-            endpoints.AsReadOnly(),
-            declaration.CompactNodes,
-            declaration.CompactOriginals);
+        return originals.AsReadOnly();
     }
 
     internal static void Apply(
@@ -158,7 +168,7 @@ internal static class GraphAdjacencyModelConvention
         bool create = true
     )
     {
-        // WHY: Use indexed traversal of the definition list to apply model conventions in their stored order.
+        // WHY: Convention phases follow definition order, including retirement before a later definition is applied.
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var definitionIndex = 0; definitionIndex < definitions.Count; definitionIndex++)
         {
@@ -181,495 +191,7 @@ internal static class GraphAdjacencyModelConvention
                     "Adjacency requires an actual provider policy for every native CHECK and component.");
             }
 
-            var node = adjacency.Endpoints[0].Source;
-            var nodeKey = node.Key ?? throw Conflict("An adjacency node source lost its existing key.");
-            var anchor = adjacency.Endpoints.Count == 1
-                && !nodeKey.Components.Any(component => component.Literal is not null)
-                    ? NarrowAnchor(node, policy)
-                    : null;
-
-            var compactNodes = adjacency.Declaration.CompactNodes && anchor is null;
-            var reference = adjacency.Declaration.CompactNodes && anchor is not null
-                ? anchor
-                    .Select((property, index) => new GraphBoundKeyComponent(
-                        index,
-                        Array.Empty<string>(),
-                        property.ClrType,
-                        property,
-                        null))
-                    .ToArray()
-                : nodeKey.Components;
-
-            var compactOriginals = adjacency.Declaration.CompactOriginals
-                && !(adjacency.Originals.Count == 1
-                    && NarrowOriginal(adjacency.Originals[0], policy));
-
-            if (!create)
-            {
-                var planned = GraphIndexOwnership
-                    .For(model)
-                    .AdjacencyEntities
-                    .Where(owned =>
-                        owned.Definition == definition.Identity && owned.HasSnapshot)
-                    .ToArray();
-
-                if (!planned.Any(owned => owned.Role is GraphAdjacencyTableRole.Scope))
-                {
-                    throw Conflict("Final adjacency capture requires its sealed schema-plan-owned table roles.");
-                }
-
-                // WHY: Another definition can add a shared canonical key during schema planning.
-                // Final capture must consume the selected physical layout instead of choosing a new one.
-                compactNodes = planned.Any(owned => owned.Role is GraphAdjacencyTableRole.CompactNode);
-                compactOriginals = planned.Any(owned => owned.Role is GraphAdjacencyTableRole.CompactOriginal);
-
-                if (compactNodes)
-                {
-                    anchor = null;
-                    reference = nodeKey.Components;
-                }
-                else if (adjacency.Declaration.CompactNodes
-                    && anchor is null)
-                {
-                    throw Conflict("The selected native endpoint anchor lost its qualified physical principal.");
-                }
-            }
-
-            adjacency.SelectReferences(reference, compactNodes, compactOriginals);
-            adjacency.Tables.Clear();
-            adjacency.Columns.Clear();
-
-            var roles = new List<GraphAdjacencyTableRole>
-            {
-                GraphAdjacencyTableRole.Scope,
-                GraphAdjacencyTableRole.Generation,
-            };
-
-            if (definition.IsMultigraph)
-            {
-                roles.Add(GraphAdjacencyTableRole.MultiOwner);
-                roles.Add(GraphAdjacencyTableRole.MultiArc);
-            }
-            else
-            {
-                roles.Add(GraphAdjacencyTableRole.SimpleArc);
-            }
-
-            if (compactNodes)
-            {
-                roles.Add(GraphAdjacencyTableRole.CompactNode);
-            }
-
-            if (compactOriginals)
-            {
-                roles.Add(GraphAdjacencyTableRole.CompactOriginal);
-            }
-
-            // WHY: Use indexed traversal of the role list to apply model conventions in their stored order.
-            // ReSharper disable once ForCanBeConvertedToForeach
-            for (var roleIndex = 0; roleIndex < roles.Count; roleIndex++)
-            {
-                var role = roles[roleIndex];
-
-                var entity = Row(model, definition, role, create);
-                adjacency.Tables.Add(role, entity);
-                Scope(entity);
-
-                if (role is not GraphAdjacencyTableRole.Scope)
-                {
-                    Operational(entity, "Generation", typeof(ulong));
-                }
-            }
-
-            var header = adjacency.Table(GraphAdjacencyTableRole.Scope);
-            Operational(header, "NextGeneration", typeof(ulong));
-            Operational(header, "ActiveGeneration", typeof(ulong?), true);
-            Operational(header, "ActiveShape", typeof(byte[]), true);
-            Operational(header, "ActiveProof", typeof(byte?), true);
-            Operational(header, "TargetGeneration", typeof(ulong?), true);
-            Operational(header, "TargetShape", typeof(byte[]), true);
-
-            if (adjacency.Declaration.OnlineRebuild)
-            {
-                Operational(header, "OnlineToken", typeof(byte[]), true);
-                Operational(header, "OnlineGeneration", typeof(ulong?), true);
-                Operational(header, "OnlinePreviousGeneration", typeof(ulong?), true);
-                Operational(header, "OnlinePhase", typeof(byte?), true);
-                Operational(header, "OnlineRevision", typeof(ulong?), true);
-            }
-
-            var generation = adjacency.Table(GraphAdjacencyTableRole.Generation);
-            Operational(generation, "ShapeFormat", typeof(int));
-            Operational(generation, "ShapeDigest", typeof(byte[]));
-            Operational(generation, "ShapeDocument", typeof(byte[]));
-            Operational(generation, "CoverageValidated", typeof(byte));
-            var arc = adjacency.Table(
-                definition.IsMultigraph
-                    ? GraphAdjacencyTableRole.MultiArc
-                    : GraphAdjacencyTableRole.SimpleArc);
-
-            Operational(arc, "Kind", typeof(byte));
-            Operational(arc, "Orientation", typeof(byte));
-
-            if (compactNodes)
-            {
-                var map = adjacency.Table(GraphAdjacencyTableRole.CompactNode);
-                Operational(map, "Node", typeof(ulong), generated: true);
-                CopyCanonical(map, "N", nodeKey.Components);
-                Operational(arc, "FromNode", typeof(ulong));
-                Operational(arc, "ToNode", typeof(ulong));
-                Endpoints(map, GraphAdjacencyEndpointSide.Node, "N");
-            }
-            else
-            {
-                CopyCanonical(arc, "F", reference);
-                CopyCanonical(arc, "T", reference);
-                Endpoints(arc, GraphAdjacencyEndpointSide.From, "F");
-                Endpoints(arc, GraphAdjacencyEndpointSide.To, "T");
-            }
-
-            var originalOwner = definition.IsMultigraph
-                ? adjacency.Table(GraphAdjacencyTableRole.MultiOwner)
-                : arc;
-
-            if (definition.IsMultigraph)
-            {
-                var logical = (adjacency.Originals.Count == 0
-                        ? null
-                        : adjacency.Originals[0].Logical)
-                    ?? throw Conflict("A multigraph adjacency requires its declared logical original source.");
-
-                _ = logical;
-                CopyCanonical(originalOwner, "L", adjacency.Originals[0].LogicalComponents);
-                CopyCanonical(arc, "L", adjacency.Originals[0].LogicalComponents);
-                Operational(originalOwner, "Kind", typeof(byte));
-            }
-
-            if (compactOriginals)
-            {
-                var map = adjacency.Table(GraphAdjacencyTableRole.CompactOriginal);
-                Operational(map, "Original", typeof(ulong), generated: true);
-                Operational(originalOwner, "Original", typeof(ulong));
-
-                if (definition.IsMultigraph)
-                {
-                    CopyCanonical(map, "L", adjacency.Originals[0].LogicalComponents);
-                }
-
-                OriginalWitnesses(map);
-            }
-            else
-            {
-                OriginalWitnesses(originalOwner);
-            }
-
-            continue;
-
-            void Scope(
-                IConventionEntityType entity
-            )
-            {
-                if (adjacency.Scope.Count == 0)
-                {
-                    Operational(entity, "ScopeSlot", typeof(byte));
-                }
-                else
-                {
-                    CopyCanonical(entity, "S", adjacency.Scope);
-                }
-            }
-
-            void CopyCanonical(
-                IConventionEntityType entity,
-                string prefix,
-                IReadOnlyList<GraphBoundKeyComponent> components
-            )
-            {
-                // WHY: Use indexed traversal of the component list to apply model conventions in their stored order.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                for (var componentIndex = 0; componentIndex < components.Count; componentIndex++)
-                {
-                    var component = components[componentIndex];
-
-                    var name = prefix + component.Index.ToString(CultureInfo.InvariantCulture);
-
-                    if (component.Property is { } property)
-                    {
-                        Copy(entity, name, property, false);
-                    }
-                    else
-                    {
-                        Operational(entity, name, component.ClrType);
-                    }
-                }
-            }
-
-            IConventionProperty Copy(
-                IConventionEntityType entity,
-                string name,
-                IConventionProperty source,
-                bool nullable
-            )
-            {
-                var type = nullable && source.ClrType.IsValueType && Nullable.GetUnderlyingType(source.ClrType) is null
-                    ? typeof(Nullable<>).MakeGenericType(source.ClrType)
-                    : source.ClrType;
-
-                var property = Property(entity, name, type, nullable, create);
-
-                if (create)
-                {
-                    property.SetMaxLength(source.GetMaxLength());
-                    property.SetPrecision(source.GetPrecision());
-                    property.SetScale(source.GetScale());
-                    property.SetIsUnicode(source.IsUnicode());
-                    property.SetIsFixedLength(source.IsFixedLength());
-                    property.SetColumnType(
-                        source.FindAnnotation(RelationalAnnotationNames.ColumnType)
-                            ?.Value as string);
-
-                    property.SetCollation(source.GetCollation());
-                    property.SetValueConverter(source.GetValueConverter());
-                    property.SetProviderClrType(source.GetProviderClrType());
-
-                    foreach (var annotation in source
-                        .GetAnnotations()
-                        .Where(annotation =>
-                            annotation.Name.Contains("CharSet", StringComparison.Ordinal)
-                            || annotation.Name.Contains("CharacterSet", StringComparison.Ordinal)))
-                    {
-                        property.SetAnnotation(annotation.Name, annotation.Value);
-                    }
-                }
-
-                adjacency.Columns.Add(new GraphAdjacencyColumnBinding(property, source));
-
-                return property;
-            }
-
-            IConventionProperty Operational(
-                IConventionEntityType entity,
-                string name,
-                Type type,
-                bool nullable = false,
-                bool generated = false
-            )
-            {
-                var property = Property(entity, name, type, nullable, create);
-
-                if (create
-                    && property.FindAnnotation(GraphAdjacencyDescriptor.OperationalAnnotationName)
-                            ?.Value
-                        is not true)
-                {
-                    var mutable = (IMutableProperty)property;
-                    mutable.SetValueConverter((ValueConverter?)null);
-                    mutable.SetValueConverter((Type?)null);
-                    mutable.SetProviderClrType(Nullable.GetUnderlyingType(type) ?? type);
-                    mutable.SetValueComparer((ValueComparer?)null);
-                    mutable.SetValueComparer((Type?)null);
-                    mutable.SetColumnType(null);
-                    mutable.SetCollation(null);
-                    mutable.SetIsFixedLength(null);
-                    mutable.SetMaxLength(null);
-                    mutable.SetPrecision(null);
-                    mutable.SetScale(null);
-                    mutable.SetIsUnicode(null);
-
-                    foreach (var annotation in property
-                        .GetAnnotations()
-                        .Where(annotation =>
-                            annotation.Name.Contains("CharSet", StringComparison.Ordinal)
-                            || annotation.Name.Contains("CharacterSet", StringComparison.Ordinal))
-                        .ToArray())
-                    {
-                        property.RemoveAnnotation(annotation.Name);
-                    }
-
-                    property.SetValueGenerated(
-                        generated
-                            ? ValueGenerated.OnAdd
-                            : ValueGenerated.Never);
-
-                    property.SetAnnotation(GraphAdjacencyDescriptor.OperationalAnnotationName, true);
-                }
-
-                return property;
-            }
-
-            void OriginalWitnesses(
-                IConventionEntityType entity
-            )
-            {
-                var sparse = adjacency.Originals.Count > 1;
-
-                if (sparse)
-                {
-                    Operational(entity, "Source", typeof(int));
-                }
-
-                // WHY: Use indexed traversal of the original list to apply model conventions in their stored order.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                for (var originalIndex = 0; originalIndex < adjacency.Originals.Count; originalIndex++)
-                {
-                    var original = adjacency.Originals[originalIndex];
-
-                    var witness = new List<IConventionProperty>();
-                    var selected = new List<IConventionProperty>();
-                    original.Equalities.Clear();
-
-                    for (var component = 0; component < original.Principal.Count; component++)
-                    {
-                        var source = original.Principal[component];
-                        var scopeIndex = original
-                                .Sources[0]
-                                .GraphKey
-                                ?.Components
-                                .FirstOrDefault(innerComponent => innerComponent.Property == source)
-                                ?.Index
-                            ?? -1;
-
-                        var logicalIndex = original.LogicalComponents
-                                .FirstOrDefault(innerComponent => innerComponent.Property == source)
-                                ?.Index
-                            ?? -1;
-
-                        var common = true switch
-                        {
-                            _ when scopeIndex >= 0 => adjacency
-                                .ScopeTuple(entity)[scopeIndex],
-                            _ when logicalIndex >= 0 => entity.FindProperty(
-                                "L"
-                                + logicalIndex.ToString(CultureInfo.InvariantCulture)),
-                            _ => null,
-                        };
-
-                        var property = !sparse && common is not null
-                            ? common
-                            : Copy(
-                                entity,
-                                "E"
-                                + original.Slot.ToString(CultureInfo.InvariantCulture)
-                                + "_"
-                                + component.ToString(CultureInfo.InvariantCulture),
-                                source,
-                                sparse);
-
-                        witness.Add(property);
-
-                        if (sparse || common is null)
-                        {
-                            selected.Add(property);
-                        }
-
-                        if (common is not null
-                            && common != property)
-                        {
-                            original.Equalities.Add(new GraphAdjacencyColumnEquality(common, property));
-                        }
-                    }
-
-                    original.Witness = witness.AsReadOnly();
-                    original.Selected = selected.AsReadOnly();
-                }
-            }
-
-            void Endpoints(
-                IConventionEntityType entity,
-                GraphAdjacencyEndpointSide side,
-                string prefix
-            )
-            {
-                var sparse = adjacency.Endpoints.Count > 1;
-                var local = side is GraphAdjacencyEndpointSide.Node
-                    ? nodeKey.Components
-                    : reference;
-
-                var canonical = GraphBoundAdjacency.Properties(
-                    entity,
-                    Enumerable
-                        .Range(0, local.Count)
-                        .Select(index => prefix + index.ToString(CultureInfo.InvariantCulture)));
-
-                // WHY: Use indexed traversal of the endpoint list to apply model conventions in their stored order.
-                // ReSharper disable once ForCanBeConvertedToForeach
-                for (var endpointIndex = 0; endpointIndex < adjacency.Endpoints.Count; endpointIndex++)
-                {
-                    var endpoint = adjacency.Endpoints[endpointIndex];
-
-                    endpoint.Uses.RemoveAll(use => use.Side == side);
-                    var witness = new List<IConventionProperty>();
-                    var selected = new List<IConventionProperty>();
-                    var equalities = new List<GraphAdjacencyColumnEquality>();
-                    var principal = side is not GraphAdjacencyEndpointSide.Node
-                        && anchor is not null
-                        && adjacency.Declaration.CompactNodes
-                        && !compactNodes
-                            ? GraphIndexPlanner.Tuple(endpoint.Scope, anchor)
-                            : endpoint.Principal;
-
-                    for (var component = 0; component < principal.Count; component++)
-                    {
-                        var source = principal[component];
-                        var scopeIndex = endpoint.Source.GraphKey?.Components
-                                .FirstOrDefault(innerComponent => innerComponent.Property == source)
-                                ?.Index
-                            ?? -1;
-
-                        var equalityIndex = side is not GraphAdjacencyEndpointSide.Node
-                            && anchor is not null
-                            && adjacency.Declaration.CompactNodes
-                            && !compactNodes
-                                ? Position(anchor, source)
-                                : endpoint.Source.Key!.Components
-                                    .FirstOrDefault(innerComponent => innerComponent.Property == source)
-                                    ?.Index
-                                ?? -1;
-
-                        var common = true switch
-                        {
-                            _ when scopeIndex >= 0 => adjacency
-                                .ScopeTuple(entity)[scopeIndex],
-                            _ when equalityIndex >= 0 => canonical[equalityIndex],
-                            _ => null,
-                        };
-
-                        var property = !sparse && common is not null
-                            ? common
-                            : Copy(
-                                entity,
-                                side
-                                + endpoint.Slot.ToString(CultureInfo.InvariantCulture)
-                                + "_"
-                                + component.ToString(CultureInfo.InvariantCulture),
-                                source,
-                                sparse);
-
-                        witness.Add(property);
-
-                        if (sparse || common is null)
-                        {
-                            selected.Add(property);
-                        }
-
-                        if (common is not null
-                            && common != property)
-                        {
-                            equalities.Add(new GraphAdjacencyColumnEquality(common, property));
-                        }
-                    }
-
-                    endpoint.Uses.Add(
-                        new GraphBoundAdjacencyEndpointUse(
-                            side,
-                            entity,
-                            witness.AsReadOnly(),
-                            selected.AsReadOnly(),
-                            canonical,
-                            equalities.AsReadOnly(),
-                            principal));
-                }
-            }
+            new Application(model, definition, adjacency, policy, create).Apply();
         }
     }
 

@@ -17,8 +17,7 @@ internal sealed partial class SqlServerGraphMutationDialect : GraphRelationalMut
     {
         lease.Validate(lease.Execution, cancellationToken);
 
-        if (lease.NativeTransaction is not SqlTransaction transaction
-            || transaction.IsolationLevel is not IsolationLevel.Serializable)
+        if (lease.NativeTransaction is not SqlTransaction { IsolationLevel: IsolationLevel.Serializable })
         {
             throw Incompatible();
         }

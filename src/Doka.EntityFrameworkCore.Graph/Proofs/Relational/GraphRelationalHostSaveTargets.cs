@@ -311,7 +311,7 @@ internal sealed class GraphRelationalHostSaveTargets : IDisposable
                     entry);
             }
 
-            after = page[page.Count - 1]
+            after = page[^1]
                 .AsSpan(graphKey.Components.Count)
                 .ToArray();
         }

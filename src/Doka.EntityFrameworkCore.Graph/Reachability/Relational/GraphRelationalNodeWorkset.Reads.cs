@@ -72,7 +72,7 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>
 
         _portionActive = true;
         var first = rows[0].Sequence;
-        var last = rows[rows.Count - 1].Sequence;
+        var last = rows[^1].Sequence;
 
         return new GraphWorksetPortion<TNodeKey>(
             new FrontierNodes(rows),

@@ -21,8 +21,7 @@ internal static class GraphRelationalPagingServices
                 && descriptor.ServiceType == typeof(IQueryCompilationContextFactory))
             .ToArray();
 
-        if (originals is not [var original]
-            || original.Lifetime != ServiceLifetime.Scoped)
+        if (originals is not [{ Lifetime: ServiceLifetime.Scoped } original])
         {
             throw new InvalidOperationException("Graph paging requires one scoped native query compilation factory.");
         }

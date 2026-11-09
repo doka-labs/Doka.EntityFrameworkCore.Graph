@@ -129,9 +129,10 @@ internal sealed partial class SqlServerGraphReadPlatform : GraphRelationalReadPl
         {
             Validate(Lease.Execution, cancellationToken);
 
-            if (Lease.NativeTransaction is not SqlTransaction transaction
-                || transaction.IsolationLevel is not
-                    (IsolationLevel.Snapshot or IsolationLevel.Serializable))
+            if (Lease.NativeTransaction is not SqlTransaction
+                {
+                    IsolationLevel: IsolationLevel.Snapshot or IsolationLevel.Serializable,
+                })
             {
                 throw Incompatible();
             }

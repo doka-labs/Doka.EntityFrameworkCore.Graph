@@ -140,23 +140,23 @@ internal static class GraphResultBasisRepeatability
             }
 
             if (node is TableValuedFunctionExpression
-                || node is SqlExpression
-                    and not (SqlBinaryExpression
-                    or SqlConstantExpression
-                    or SqlParameterExpression
-                    or SqlUnaryExpression
-                    or SqlFunctionExpression
-                    or SqlFragmentExpression
-                    or ColumnExpression
-                    or CaseExpression
-                    or CollateExpression
-                    or LikeExpression
-                    or InExpression
-                    or ExistsExpression
-                    or ScalarSubqueryExpression
-                    or DistinctExpression
-                    or RowNumberExpression
-                    or RowValueExpression))
+                or SqlExpression
+                and not (SqlBinaryExpression
+                or SqlConstantExpression
+                or SqlParameterExpression
+                or SqlUnaryExpression
+                or SqlFunctionExpression
+                or SqlFragmentExpression
+                or ColumnExpression
+                or CaseExpression
+                or CollateExpression
+                or LikeExpression
+                or InExpression
+                or ExistsExpression
+                or ScalarSubqueryExpression
+                or DistinctExpression
+                or RowNumberExpression
+                or RowValueExpression))
             {
                 Repeatable = false;
                 StableValues = false;
