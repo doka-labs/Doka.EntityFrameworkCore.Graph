@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.Graph;
 
 /// <summary>Owns a complete timed witness independently of source buffers, labels and later queries.</summary>

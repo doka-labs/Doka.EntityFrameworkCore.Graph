@@ -44,8 +44,7 @@ public static class GraphMutationExtensions
             CancellationToken cancellationToken
         )
         where TGraphKey : notnull
-        where TNodeKey : notnull
-        => writer.AddEdgeAsync(new EdgeInput<TNodeKey>(source, target), cancellationToken);
+        where TNodeKey : notnull => writer.AddEdgeAsync(new EdgeInput<TNodeKey>(source, target), cancellationToken);
 
     /// <summary>Addresses a simple edge without sorting or hashing its endpoint representation.</summary>
     /// <typeparam name="TGraphKey">The complete graph-instance key type.</typeparam>

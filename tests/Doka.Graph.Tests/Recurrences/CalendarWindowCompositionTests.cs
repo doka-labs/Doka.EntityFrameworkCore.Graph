@@ -94,7 +94,7 @@ public sealed class CalendarWindowCompositionTests
     }
 
     [Fact]
-    public void CW009ExplicitEndDayOffsetCrossesTheDateBoundary()
+    public void Cw009ExplicitEndDayOffsetCrossesTheDateBoundary()
     {
         // Arrange
         var rule = CalendarTestFixtures.Prepare(
@@ -117,7 +117,7 @@ public sealed class CalendarWindowCompositionTests
     [InlineData(false, 150, 195)]
     [InlineData(false, 105, 150)]
     [InlineData(true, 150, 45)]
-    public void CW011GapOmissionOmitsTheWholeSelectedOccurrence(
+    public void Cw011GapOmissionOmitsTheWholeSelectedOccurrence(
         bool duration,
         int start,
         int endOrDuration
@@ -150,7 +150,7 @@ public sealed class CalendarWindowCompositionTests
     [InlineData(false, 150, 195)]
     [InlineData(false, 105, 150)]
     [InlineData(true, 150, 45)]
-    public void CW012GapFailureRemainsAResolutionFailure(
+    public void Cw012GapFailureRemainsAResolutionFailure(
         bool duration,
         int start,
         int endOrDuration
@@ -186,7 +186,7 @@ public sealed class CalendarWindowCompositionTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void CW013ZeroTraversalDurationDoesNotImplyZeroAvailabilityDuration(
+    public void Cw013ZeroTraversalDurationDoesNotImplyZeroAvailabilityDuration(
         long ticks
     )
     {
@@ -289,7 +289,7 @@ public sealed class CalendarWindowCompositionTests
     [Theory]
     [InlineData(GraphBoundaryPairing.Corresponding)]
     [InlineData(GraphBoundaryPairing.Outer)]
-    public void CP006NonHourFoldUsesItsActualThirtyMinuteDifference(
+    public void Cp006NonHourFoldUsesItsActualThirtyMinuteDifference(
         GraphBoundaryPairing pairing
     )
     {
@@ -421,7 +421,7 @@ public sealed class CalendarWindowCompositionTests
     }
 
     [Fact]
-    public void CP009MissingRequiredWindowCannotReachOuterPairing()
+    public void Cp009MissingRequiredWindowCannotReachOuterPairing()
     {
         // Arrange
         // WHY: Both TimeSpan boundaries are mandatory constructor arguments. A missing required
@@ -442,7 +442,7 @@ public sealed class CalendarWindowCompositionTests
     }
 
     [Fact]
-    public void CP012CorrespondingPairingUsesUtcOrderRatherThanInputOrder()
+    public void Cp012CorrespondingPairingUsesUtcOrderRatherThanInputOrder()
     {
         // Arrange
         var scope = new GraphExecutionScope(

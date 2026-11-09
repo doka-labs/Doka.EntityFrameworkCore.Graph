@@ -203,10 +203,10 @@ internal sealed class MySqlGraphFeatureSource : IDisposable
                 endpoints.To.Source.Key!,
                 endpoints.To.Root.Components(endpoints.To.Source.Key!, endpoints.To.Values));
 
-            return MySqlGraphCanonicalIdentity.CreateSimpleKey(key.CanonicalType, first, second, endpoints.Kind);
+            return GraphRelationalCanonicalIdentity.CreateSimpleKey(key.CanonicalType, first, second, endpoints.Kind);
         }
 
-        var identity = MySqlGraphCanonicalIdentity.ParentKey(parent.Source)
+        var identity = GraphRelationalCanonicalIdentity.ParentKey(parent.Source)
             ?? throw new GraphMappingException(
                 GraphMappingFailureReason.InvalidManifest,
                 "The selected feature parent has no complete canonical identity.");
@@ -400,6 +400,9 @@ internal sealed class MySqlGraphFeatureSource : IDisposable
                 }
             }
 
+            // WHY: Finish this pending native observation before starting canonical observations;
+            // owner/version-qualified disposal makes the outer using's fallback harmless.
+            // ReSharper disable once DisposeOnUsingVariable
             processing.Dispose();
             await page
                 .ObserveCanonicalAsync(cancellationToken)
@@ -581,7 +584,7 @@ internal sealed class MySqlGraphFeatureSource : IDisposable
         {
             match = Expression.AndAlso(
                 match,
-                MySqlGraphCanonicalIdentity.Equal(childScope, row, parentScope, owner));
+                GraphRelationalCanonicalIdentity.Equal(childScope, row, parentScope, owner));
         }
 
         return match;
@@ -677,7 +680,7 @@ internal sealed class MySqlGraphFeatureSource : IDisposable
             }
 
             protection.Frame.Execution.AcquireTransition();
-            var forward = MySqlGraphCanonicalIdentity.CreateSimpleKey(
+            var forward = GraphRelationalCanonicalIdentity.CreateSimpleKey(
                 childKey.CanonicalType,
                 first,
                 second,
@@ -692,7 +695,7 @@ internal sealed class MySqlGraphFeatureSource : IDisposable
             // the shared simple identity authority permits reversal only for an actual U edge.
             if (actualKind is EdgeKind.Undirected)
             {
-                var reverse = MySqlGraphCanonicalIdentity.CreateSimpleKey(
+                var reverse = GraphRelationalCanonicalIdentity.CreateSimpleKey(
                     childKey.CanonicalType,
                     second,
                     first,
@@ -738,7 +741,7 @@ internal sealed class MySqlGraphFeatureSource : IDisposable
             MySqlGraphSourceQuery.Any(
                 owner,
                 Expression.Lambda(
-                    MySqlGraphEndpointMembership.Match(endpoint, purpose.Source, edge, principal),
+                    GraphRelationalEndpointMembership.Match(endpoint, purpose.Source, edge, principal),
                     edge)),
             principal);
 

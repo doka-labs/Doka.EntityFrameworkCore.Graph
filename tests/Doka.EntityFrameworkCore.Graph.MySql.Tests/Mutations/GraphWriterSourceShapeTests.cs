@@ -125,7 +125,7 @@ public sealed class GraphWriterSourceShapeTests
     /// <summary>RV10 resolves canonical Guid and physical long together under complete scope and EF filters.</summary>
     [Theory]
     [MemberData(nameof(RootCases))]
-    public async Task RV10ScopedPrincipalReturnsCurrentCanonicalAndPhysicalIdentityTogether(
+    public async Task Rv10ScopedPrincipalReturnsCurrentCanonicalAndPhysicalIdentityTogether(
         string target,
         bool named
     )
@@ -1173,7 +1173,7 @@ public sealed class GraphWriterSourceShapeTests
     /// <summary>RV10 never turns excluded or missing principals into a usable physical FK.</summary>
     [Theory]
     [MemberData(nameof(RootCases))]
-    public async Task RV10HiddenMissingAndNonparticipatingPrincipalsYieldNoPhysicalKey(
+    public async Task Rv10HiddenMissingAndNonparticipatingPrincipalsYieldNoPhysicalKey(
         string target,
         bool named
     )
@@ -1269,7 +1269,7 @@ public sealed class GraphWriterSourceShapeTests
     /// <summary>RV10 preserves every composite scope component and the host's converted Guid facets.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RV10ConvertedGuidAndCompositeScopeKeepNativeIdentityAndFacets(
+    public async Task Rv10ConvertedGuidAndCompositeScopeKeepNativeIdentityAndFacets(
         string target
     )
     {
@@ -1439,7 +1439,7 @@ public sealed class GraphWriterSourceShapeTests
     /// <summary>RV11 executes actual TPH base/derived roots with discriminator and normal filters.</summary>
     [Theory]
     [MemberData(nameof(RootCases))]
-    public async Task RV11TPHRootsKeepCurrentDerivedPayloadDiscriminatorAndFilters(
+    public async Task Rv11TphRootsKeepCurrentDerivedPayloadDiscriminatorAndFilters(
         string target,
         bool derivedRoot
     )
@@ -1550,7 +1550,7 @@ public sealed class GraphWriterSourceShapeTests
     /// <summary>RV11 pins unqualified current-read candidates whose normal dependency aliases remain stale.</summary>
     [Theory]
     [MemberData(nameof(DependencyCases))]
-    public async Task RV11SplitAndOwnedCurrentReadCandidatesAreUnqualifiedWithStaleDependencyAliases(
+    public async Task Rv11SplitAndOwnedCurrentReadCandidatesAreUnqualifiedWithStaleDependencyAliases(
         string target,
         bool owned,
         bool enabledAfter
@@ -1682,7 +1682,7 @@ public sealed class GraphWriterSourceShapeTests
     /// <summary>RV11 pins the known non-TPH FromSql restriction before native execution.</summary>
     [Theory]
     [MemberData(nameof(NonTphCases))]
-    public async Task RV11TPTAndTPCRootsRejectFromSqlBeforeAnyNativeCommand(
+    public async Task Rv11TptAndTpcRootsRejectFromSqlBeforeAnyNativeCommand(
         string target,
         string strategy
     )
@@ -1746,7 +1746,7 @@ public sealed class GraphWriterSourceShapeTests
     /// <summary>RV12 pins unqualified TEMPTABLE reads and strict physical/MERGE/UNDEFINED controls.</summary>
     [Theory]
     [MemberData(nameof(ViewCases))]
-    public async Task RV12ViewAlgorithmsPinUnqualifiedTEMPTABLEAndStrictCurrentProtectionControls(
+    public async Task Rv12ViewAlgorithmsPinUnqualifiedTemptableAndStrictCurrentProtectionControls(
         string target,
         string algorithm,
         bool disableDerivedMerge

@@ -219,16 +219,16 @@ internal static partial class MySqlGraphNativeColumnFacts
                 }
 
                 if (parameter is
-                {
-                    Value: string,
-                    MySqlDbType: MySqlDbType.VarChar
+                    {
+                        Value: string,
+                        MySqlDbType: MySqlDbType.VarChar
                         or MySqlDbType.VarString
                         or MySqlDbType.String
                         or MySqlDbType.TinyText
                         or MySqlDbType.Text
                         or MySqlDbType.MediumText
                         or MySqlDbType.LongText,
-                }
+                    }
                     && type is "char" or "varchar" or "tinytext" or "text" or "mediumtext" or "longtext"
                     && StringComparer.OrdinalIgnoreCase.Equals(child.CharacterSet, "utf8mb4")
                     && child.Collation is not null)
@@ -237,15 +237,15 @@ internal static partial class MySqlGraphNativeColumnFacts
                 }
 
                 if (parameter is
-                {
-                    Value: byte[],
-                    MySqlDbType: MySqlDbType.Binary
+                    {
+                        Value: byte[],
+                        MySqlDbType: MySqlDbType.Binary
                         or MySqlDbType.VarBinary
                         or MySqlDbType.TinyBlob
                         or MySqlDbType.Blob
                         or MySqlDbType.MediumBlob
                         or MySqlDbType.LongBlob,
-                }
+                    }
                     && type is "binary" or "varbinary" or "tinyblob" or "blob" or "mediumblob" or "longblob")
                 {
                     return Profile.Binary;
@@ -299,6 +299,7 @@ internal static partial class MySqlGraphNativeColumnFacts
                 Profile.Text => TextDeclaration(child),
                 Profile.Binary => "LONGBLOB",
                 Profile.Decimal => "DECIMAL(65,30)",
+
                 // WHY: The original comparison profile returned before native declaration selection.
                 Profile.Original => throw Invariant("The original comparison profile bypasses native declarations."),
                 _ => throw Invariant("The comparison profile has no actual native declaration."),

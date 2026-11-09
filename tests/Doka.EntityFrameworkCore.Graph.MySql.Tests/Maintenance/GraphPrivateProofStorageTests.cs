@@ -856,7 +856,7 @@ public sealed class GraphPrivateProofStorageTests
     /// <summary>Includes an admitted Host CHECK outside the Graph literal predicate grammar.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public Task DeclaredPrivateHostCHECKRetainsItsActualConstraintRepresentation(
+    public Task DeclaredPrivateHostCheckRetainsItsActualConstraintRepresentation(
         string target
     ) => InspectHostAsync(
         target,
@@ -873,7 +873,7 @@ public sealed class GraphPrivateProofStorageTests
     /// <summary>Preserves actual token, literal, field and executable-comment distinctions.</summary>
     [Theory]
     [MemberData(nameof(HostCheckRepresentations))]
-    public Task HostCHECKRepresentationPreservesLexicalSemantics(
+    public Task HostCheckRepresentationPreservesLexicalSemantics(
         string target,
         string expected,
         string installed,
@@ -893,7 +893,7 @@ public sealed class GraphPrivateProofStorageTests
     /// <summary>Confirms installed enforcement and preserves ordinary string bytes during qualification.</summary>
     [Theory]
     [MemberData(nameof(HostCheckModes))]
-    public Task HostCHECKModesPreserveStringContentsAndIdentifierKind(
+    public Task HostCheckModesPreserveStringContentsAndIdentifierKind(
         string target,
         string mode,
         string rejectedValue

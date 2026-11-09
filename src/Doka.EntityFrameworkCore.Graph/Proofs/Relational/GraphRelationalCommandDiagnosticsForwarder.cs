@@ -1,6 +1,3 @@
-using System.Diagnostics;
-using Microsoft.Extensions.Logging;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Preserves the complete EF command diagnostics contract without selecting a native observer.</summary>

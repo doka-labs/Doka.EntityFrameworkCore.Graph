@@ -1,6 +1,3 @@
-using System.Security.Cryptography;
-using System.Text.Json.Nodes;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed class GraphCompiledModelTests
@@ -154,6 +151,7 @@ public sealed class GraphCompiledModelTests
         var changedKey = changedRow.AddKey(changedIdentity);
         changedRow.SetPrimaryKey(changedKey);
         BroadStorageGraph? published = null;
+
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => published = changed.Graph<BroadStorageGraph>());
@@ -421,7 +419,8 @@ public sealed class GraphCompiledModelTests
             ? "TextReferenceNodeEntityType.cs"
             : "TextReferenceInstanceEntityType.cs";
 
-        var actualFile = Assert.Single(generated, file => file.Path.EndsWith(suffix, StringComparison.Ordinal));
+        // WHY: The corrupted fixture needs exactly one generated entity artifact before the binding under test runs.
+        var actualFile = generated.Single(file => file.Path.EndsWith(suffix, StringComparison.Ordinal));
         var changedCode = actualFile.Code.Replace(".TrimEnd()", ".TrimStart()", StringComparison.Ordinal);
 
         if (intermediate)
@@ -907,6 +906,7 @@ public sealed class GraphCompiledModelTests
     [Fact]
     public async Task SeparateContextsShareOneSuccessfulCompiledFixedKeyReconstruction()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var ordinary = fixture.Create(
             MappingDefinitions.ConfigureFixed,
@@ -962,6 +962,7 @@ public sealed class GraphCompiledModelTests
                 .InGraph(key);
         }
 
+        // Act
         var firstBinding = BindAfterStart(first, TestContext.Current.CancellationToken);
         var secondBinding = BindAfterStart(second, TestContext.Current.CancellationToken);
 
@@ -971,6 +972,7 @@ public sealed class GraphCompiledModelTests
         var calls = FixedKeyReconstructionProbe.Calls;
         _output.WriteLine("Compiled shared-model fixed-key reconstructions: " + calls);
 
+        // Assert
         Assert.Equal(0, result.ExitCode);
         Assert.Same(model, firstModel);
         Assert.Same(model, secondModel);
@@ -997,6 +999,7 @@ public sealed class GraphCompiledModelTests
         string expectedMessage
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var ordinary = fixture.Create(MappingDefinitions.ConfigureBasic);
         using var services = GraphModelParityTests.DesignServices(ordinary);
@@ -1068,6 +1071,7 @@ public sealed class GraphCompiledModelTests
             file =>
                 file.Code.Replace(originalLiteral, alteredLiteral, StringComparison.Ordinal));
 
+        // Act
         var alteredResult = await compiler.CompileAsync(
             alteredSources,
             additionalReferences: null,
@@ -1075,6 +1079,7 @@ public sealed class GraphCompiledModelTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         using var altered = fixture.Create(model: ReadGeneratedModel(alteredResult.Load()));
+
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => altered.Graph<BasicGraph>());
@@ -1085,6 +1090,7 @@ public sealed class GraphCompiledModelTests
             + Environment.NewLine
             + alteredResult.Output);
 
+        // Assert
         Assert.Equal(Guid.Empty, reference.Key);
         Assert.Equal(0, baselineResult.ExitCode);
         Assert.Equal(0, alteredResult.ExitCode);
@@ -1097,8 +1103,9 @@ public sealed class GraphCompiledModelTests
     }
 
     [Fact]
-    public async Task AmbiguousActualCLRIdentitiesCannotResolveAManifestTypeAfterANativeBaseline()
+    public async Task AmbiguousActualClrIdentitiesCannotResolveAManifestTypeAfterANativeBaseline()
     {
+        // Arrange
         const string identitySource = """
             namespace GraphAcceptance.KnownIdentity;
             public sealed class MappedRow
@@ -1221,6 +1228,7 @@ public sealed class GraphCompiledModelTests
                         : code;
                 });
 
+            // Act
             var alteredResult = await compiler.CompileAsync(
                 alteredSources,
                 [hostResult.AssemblyPath],
@@ -1230,6 +1238,7 @@ public sealed class GraphCompiledModelTests
             AmbiguousKnownTypeProbe.Current.Value = secondType;
             var alteredModel = ReadGeneratedModel(alteredResult.Load(firstLoad));
             using var altered = fixture.Create(model: alteredModel);
+
             // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
             // ReSharper disable once AccessToDisposedClosure
             var error = Record.Exception(() => altered.Graph<BasicGraph>());
@@ -1241,6 +1250,7 @@ public sealed class GraphCompiledModelTests
                 + Environment.NewLine
                 + alteredResult.Output);
 
+            // Assert
             Assert.Equal(Guid.Empty, reference.Key);
             Assert.Single(identityFiles);
             Assert.IsType<string>(manifestValue);
@@ -1287,6 +1297,7 @@ public sealed class GraphCompiledModelTests
         GraphKind kind
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var ordinary = fixture.Create(model => MappingDefinitions.ConfigureSimpleOwners(model, kind));
         using var services = GraphModelParityTests.DesignServices(ordinary);
@@ -1299,6 +1310,7 @@ public sealed class GraphCompiledModelTests
             UseNullableReferenceTypes = true,
         };
 
+        // Act
         var generated = services
             .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
             .Select(options)
@@ -1360,6 +1372,7 @@ public sealed class GraphCompiledModelTests
                 Direction = direction,
             });
 
+        // Assert
         Assert.True(result.ExitCode == 0, result.Output);
         Assert.Equal(
             s_namesFirstKindSecondLocalIdKindFirstLocalIdSecondKind,
@@ -1378,6 +1391,7 @@ public sealed class GraphCompiledModelTests
     [Fact]
     public async Task CompiledManifestBindsActualHostTypesAfterTheSameAssemblyChangesVersion()
     {
+        // Arrange
         const string hostSource =
             """
             using System;
@@ -1474,6 +1488,7 @@ public sealed class GraphCompiledModelTests
                         .Model,
                     options);
 
+            // Act
             var compiledResult = await compiler.CompileAsync(
                 generated.ToDictionary(
                     file => file.Path,
@@ -1502,6 +1517,7 @@ public sealed class GraphCompiledModelTests
             _output.WriteLine(currentAssembly.FullName ?? "Unnamed current host assembly");
             _output.WriteLine("Generated against current host: " + compiledResult.ExitCode);
 
+            // Assert
             Assert.Equal(
                 oldAssembly.GetName()
                     .Name,
@@ -1541,6 +1557,7 @@ public sealed class GraphCompiledModelTests
     [Fact]
     public async Task NativeCompiledJoinBindingsPreservePublicGuidReadsAndNativeStorageTuples()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var ordinary = fixture.Create(MappingDefinitions.ConfigureJoinedEndpoints);
         using var services = GraphModelParityTests.DesignServices(ordinary);
@@ -1553,6 +1570,7 @@ public sealed class GraphCompiledModelTests
             UseNullableReferenceTypes = true,
         };
 
+        // Act
         var generated = services
             .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
             .Select(options)
@@ -1601,6 +1619,7 @@ public sealed class GraphCompiledModelTests
             },
         };
 
+        // Assert
         Assert.True(result.ExitCode == 0, result.Output);
         Assert.Equal(key, simpleReference.Key);
         Assert.Equal(key, multiReference.Key);
@@ -1629,6 +1648,7 @@ public sealed class GraphCompiledModelTests
     [Fact]
     public async Task NativeDokaGeneratedModelCompilesAndUseModelPreservesAllSixGraphDefinitions()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var ordinary = fixture.Create();
         using var services = GraphModelParityTests.DesignServices(ordinary);
@@ -1648,6 +1668,7 @@ public sealed class GraphCompiledModelTests
             .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
             .Select(options);
 
+        // Act
         var generated = generator.GenerateModel(design, options);
         var result = await compiler.CompileAsync(
             generated.ToDictionary(file => file.Path, file => file.Code),
@@ -1704,6 +1725,7 @@ public sealed class GraphCompiledModelTests
             typeof(FixedGraph),
         };
 
+        // Assert
         Assert.True(result.ExitCode == 0, result.Output);
         Assert.Equal(6, references.Length);
         Assert.Same(model, compiled.Model);
@@ -1743,6 +1765,7 @@ public sealed class GraphCompiledModelTests
     [Fact]
     public async Task CapturedTimeConverterWorksOrdinaryAndIsExplicitlyRejectedByCompiledProfile()
     {
+        // Arrange
         var offset = TimeSpan.FromHours(3);
         using var fixture = new OfflineModelFixture();
         using var ordinary = fixture.Create(model =>
@@ -1772,6 +1795,7 @@ public sealed class GraphCompiledModelTests
             UseNullableReferenceTypes = true,
         };
 
+        // Act
         var converted = descriptor.TimePolicy!.ToUtc(local);
         var generated = services
             .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
@@ -1798,7 +1822,10 @@ public sealed class GraphCompiledModelTests
             .GetValue(null)!;
 
         using var compiled = fixture.Create(model: model);
-        var error = Assert.Throws<GraphMappingException>(() => compiled.Graph<BasicGraph>());
+        var capturedError = Record.Exception(() => compiled.Graph<BasicGraph>());
+
+        // Assert
+        var error = Assert.IsType<GraphMappingException>(capturedError);
 
         Assert.Equal(
             new DateTime(
@@ -1818,8 +1845,9 @@ public sealed class GraphCompiledModelTests
     }
 
     [Fact]
-    public void HostFilterProfileIsExplicitlySeparateFromEF10CompiledProfile()
+    public void HostFilterProfileIsExplicitlySeparateFromEf10CompiledProfile()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var ordinary = fixture.Create(MappingDefinitions.ConfigureBasic, hostFilters: true);
         using var services = GraphModelParityTests.DesignServices(ordinary);
@@ -1830,13 +1858,17 @@ public sealed class GraphCompiledModelTests
             Language = "C#",
         };
 
-        var error = Assert.Throws<InvalidOperationException>(() => services
+        // Act
+        var capturedError = Record.Exception(() => services
             .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
             .Select(options)
             .GenerateModel(
                 ordinary.GetService<IDesignTimeModel>()
                     .Model,
                 options));
+
+        // Assert
+        var error = Assert.IsType<InvalidOperationException>(capturedError);
 
         Assert.Contains("query filter", error.Message, StringComparison.OrdinalIgnoreCase);
         Assert.NotNull(ordinary.Graph<BasicGraph>());

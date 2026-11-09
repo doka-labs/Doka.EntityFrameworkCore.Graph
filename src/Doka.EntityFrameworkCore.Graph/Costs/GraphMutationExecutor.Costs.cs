@@ -60,8 +60,7 @@ internal abstract partial class GraphMutationExecutor
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
-        where TCost : struct
-        => throw new GraphQueryException(
-            GraphQueryFailureReason.UnsupportedCombination,
-            "The provider does not implement mapped cost assignment.");
+        where TCost : struct => throw new GraphQueryException(
+        GraphQueryFailureReason.UnsupportedCombination,
+        "The provider does not implement mapped cost assignment.");
 }

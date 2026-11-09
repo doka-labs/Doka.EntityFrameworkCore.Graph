@@ -1,12 +1,10 @@
-using Microsoft.Extensions.Caching.Memory;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed class GraphSetQueryIntegrationTests
 {
     private static readonly bool[] s_expectedBoolTrueTrueFalseFalse = new[] { true, true, false, false };
     private static readonly bool[] s_expectedBoolTrueTrueFalseTrue = new[] { true, true, false, true };
-    private static readonly string[] s_expectedString0001008000FF = new[] { "00", "0100", "8000", "FF" };
+    private static readonly string[] s_expectedString0001008000Ff = new[] { "00", "0100", "8000", "FF" };
     private readonly GraphDatabaseFixture _fixture;
 
     public GraphSetQueryIntegrationTests(
@@ -45,6 +43,7 @@ public sealed class GraphSetQueryIntegrationTests
         bool installed
     )
     {
+        // Arrange
         var options = new DbContextOptionsBuilder<NativeContext>()
             .UseMySql(
                 "Server=localhost;Database=graph_result_metadata;User ID=unused",
@@ -68,12 +67,14 @@ public sealed class GraphSetQueryIntegrationTests
             },
         };
 
+        // Act
         var definition = GraphModelMapping.Get(context.Model, typeof(NativeDirectedGraph));
         var result = definition.Workset.RequireResult(definition);
         var direct = result.FindProperty("Direct")!;
         var kind = result.FindProperty("Kind")!.GetRelationalTypeMapping();
         var effect = result.FindProperty("EffectKind")!.GetRelationalTypeMapping();
 
+        // Assert
         Assert.Equal(typeof(int), kind.Converter!.ProviderClrType);
         Assert.Equal(typeof(int), effect.Converter!.ProviderClrType);
         Assert.Equal(typeof(int), direct.ClrType);
@@ -321,6 +322,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -389,12 +391,14 @@ public sealed class GraphSetQueryIntegrationTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var pairs = await scope
             .ConnectionsFrom(node => node.Key <= 140)
             .OrderBy(pair => pair.Source.Key)
             .ThenBy(pair => pair.Target.Key)
             .ToListAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(420, pairs.Count);
         Assert.Equal(140, pairs.Count(pair => pair.IsDirect));
         Assert.Equal(
@@ -426,6 +430,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -447,6 +452,7 @@ public sealed class GraphSetQueryIntegrationTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var values = await scope
             .Nodes
             .Where(node => node.Key >= 4)
@@ -466,6 +472,7 @@ public sealed class GraphSetQueryIntegrationTests
             .OrderBy(key => key)
             .ToListAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(new long[] { 6, 5, 4 }, values);
         Assert.Equal(3, count);
         Assert.Equal(new long[] { 2, 3 }, edges);
@@ -482,6 +489,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -501,6 +509,7 @@ public sealed class GraphSetQueryIntegrationTests
             .InGraph(7)
             .Structural();
 
+        // Act
         var reached = await scope
             .ReachableFrom(new long[] { 1, 3, 1 })
             .Select(node => node.Key)
@@ -525,6 +534,7 @@ public sealed class GraphSetQueryIntegrationTests
             .OrderBy(connection => connection.Node.Key)
             .ToListAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(new long[] { 2, 3, 4, 5 }, reached);
         Assert.Equal(
             new[]
@@ -558,6 +568,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -579,6 +590,7 @@ public sealed class GraphSetQueryIntegrationTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var incoming = await scope
             .IncomingNeighborsOf(4)
             .Select(node => node.Key)
@@ -616,6 +628,7 @@ public sealed class GraphSetQueryIntegrationTests
             })
             .ToListAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(new long[] { 2, 4, 5 }, incoming);
         Assert.Equal(new long[] { 2, 3 }, outgoing);
         Assert.Equal(new long[] { 1, 2, 3, 5 }, reverse);
@@ -639,6 +652,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -660,14 +674,19 @@ public sealed class GraphSetQueryIntegrationTests
 
         using var observation = database.Probe.Observe();
 
-        var failure = await Assert.ThrowsAsync<GraphReferenceException>(() => scope
+        // Act
+        var failure = await Record.ExceptionAsync(() => scope
             .ReachableFrom(999)
             .Where(_ => false)
             .ToListAsync(cancellationToken));
 
         var stillUsable = await scope.Nodes.AnyAsync(cancellationToken);
 
-        Assert.Equal(GraphReferenceRole.Node, failure.Role);
+        // Assert
+        Assert.Equal(GraphReferenceRole.Node,
+            Assert.IsType<GraphReferenceException>(failure)
+                .Role);
+
         Assert.True(stillUsable);
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Same(transaction, context.Database.CurrentTransaction);
@@ -685,6 +704,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -729,6 +749,7 @@ public sealed class GraphSetQueryIntegrationTests
             .InGraph(7)
             .Structural();
 
+        // Act
         var result = await scope
             .ReachableFrom(new[] { new NativeCode("CAFE"), new NativeCode("Caf\u00e9") })
             .ToListAsync(cancellationToken);
@@ -738,6 +759,7 @@ public sealed class GraphSetQueryIntegrationTests
             .Where(node => node.Key == new NativeCode("FIN"))
             .ToListAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(
             new NativeCode("Fin"),
             Assert.Single(result)
@@ -758,6 +780,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -792,6 +815,7 @@ public sealed class GraphSetQueryIntegrationTests
                 row.Payload,
             });
 
+        // Act
         var joined = await scope
             .Nodes
             .Join(
@@ -813,6 +837,7 @@ public sealed class GraphSetQueryIntegrationTests
             .SelectEntities<NativeNode>()
             .ToListAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(new long[] { 4, 5, 6 }, joined.Select(row => row.Key));
         Assert.Equal(
             6,
@@ -829,6 +854,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -910,6 +936,7 @@ public sealed class GraphSetQueryIntegrationTests
                 (_, row) => row.Bytes)
             .OrderBy(bytes => bytes);
 
+        // Act
         var visible = await query.ToListAsync(cancellationToken);
         var entities = await scope
             .Nodes
@@ -932,7 +959,8 @@ public sealed class GraphSetQueryIntegrationTests
             .Select(node => node.Key)
             .ToPageAsync(new GraphPageRequest.Seek(imported, SeekDirection.Forward, 2), cancellationToken);
 
-        Assert.Equal(s_expectedString0001008000FF, visible.Select(Convert.ToHexString));
+        // Assert
+        Assert.Equal(s_expectedString0001008000Ff, visible.Select(Convert.ToHexString));
         Assert.Equal(original.Select(Convert.ToHexString), entities.Select(row => Convert.ToHexString(row.Bytes)));
         Assert.Equal(new long[] { 2, 4 }, first.Items);
         Assert.Equal(new long[] { 1, 3 }, second.Items);
@@ -946,6 +974,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -972,6 +1001,7 @@ public sealed class GraphSetQueryIntegrationTests
         var layout = scope.Binding.Descriptor.Workset;
         using var observation = database.Probe.Observe();
 
+        // Act
         var pairs = await scope
             .ConnectionsFrom(node => node.Key == 1 || node.Key == 3)
             .OrderBy(pair => pair.Source.Key)
@@ -983,6 +1013,7 @@ public sealed class GraphSetQueryIntegrationTests
             .Set<Dictionary<string, object>>(layout.OwnerEntityName)
             .LongCountAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(6, pairs.Count);
         Assert.Equal(6, count);
         Assert.Equal(0, remaining);
@@ -1009,6 +1040,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -1036,6 +1068,7 @@ public sealed class GraphSetQueryIntegrationTests
         var design = ordinary.GetService<IDesignTimeModel>()
             .Model;
 
+        // Act
         var generated = services
             .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
             .Select(options)
@@ -1077,6 +1110,7 @@ public sealed class GraphSetQueryIntegrationTests
             .Set<Dictionary<string, object>>(layout.OwnerEntityName)
             .LongCountAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(0, compilation.ExitCode);
         Assert.Same(model, restored.Model);
         Assert.Equal(
@@ -1109,6 +1143,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -1138,12 +1173,17 @@ public sealed class GraphSetQueryIntegrationTests
 
         using var observation = database.Probe.Observe();
 
-        var failure = await Assert.ThrowsAsync<GraphQueryException>(() => scope.Nodes.ToListAsync(cancellationToken));
+        // Act
+        var failure = await Record.ExceptionAsync(() => scope.Nodes.ToListAsync(cancellationToken));
         var hostCount = await context
             .Set<NativeNode>()
             .LongCountAsync(cancellationToken);
 
-        Assert.Equal(GraphQueryFailureReason.UnsupportedCombination, failure.Reason);
+        // Assert
+        Assert.Equal(GraphQueryFailureReason.UnsupportedCombination,
+            Assert.IsType<GraphQueryException>(failure)
+                .Reason);
+
         Assert.Equal(6, hostCount);
         Assert.DoesNotContain(
             database.Probe.Commands,
@@ -1161,6 +1201,7 @@ public sealed class GraphSetQueryIntegrationTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -1234,6 +1275,7 @@ public sealed class GraphSetQueryIntegrationTests
             .InGraph("ALPHA")
             .Structural();
 
+        // Act
         var population = await scope
             .Nodes
             .Where(node => node.Graph.Key == "aLpHa")
@@ -1246,6 +1288,7 @@ public sealed class GraphSetQueryIntegrationTests
             .Where(node => node.Graph.Key == "aLpHa")
             .ToListAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(
             1,
             Assert.Single(population)

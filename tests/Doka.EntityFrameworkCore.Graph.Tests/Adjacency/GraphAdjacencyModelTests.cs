@@ -1,6 +1,3 @@
-using System.Security.Cryptography;
-using System.Text.Json;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed class GraphAdjacencyModelTests

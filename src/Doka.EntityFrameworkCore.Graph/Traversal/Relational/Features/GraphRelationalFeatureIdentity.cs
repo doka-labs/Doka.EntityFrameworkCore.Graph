@@ -4,6 +4,15 @@ internal static partial class GraphRelationalCanonicalIdentity
 {
     private static readonly ConditionalWeakTable<Type, SimpleFactory> s_simpleFactories = new();
 
+    // WHY: Cache the existing pure simple-owner mechanism once; typed owner composition adds no per-call closure.
+    private static readonly Func<
+        GraphModelDescriptor,
+        GraphSourceDescriptor,
+        Expression,
+        SimpleParts,
+        Func<GraphSourceDescriptor, IQueryable>,
+        Expression> s_simpleOwnerValue = GraphRelationalOriginalIdentity.FeatureOwnerValue;
+
     /// <summary>Gets the actual ordinary identity of a parent, or null for a structural simple edge.</summary>
     internal static GraphKeyDescriptor? ParentKey(
         GraphSourceDescriptor source
@@ -39,7 +48,15 @@ internal static partial class GraphRelationalCanonicalIdentity
             featureRow,
             currentRoot));
 
-    private static Expression FeatureOwnerCore(
+    /// <summary>Composes shared owner-key semantics while retaining the caller's simple-edge root mechanism.</summary>
+    /// <param name="descriptor">The actual graph definition.</param>
+    /// <param name="owner">The selected parent source.</param>
+    /// <param name="ownerRow">The qualified parent row expression.</param>
+    /// <param name="ownerRole">The feature's declared parent reference.</param>
+    /// <param name="featureRow">The qualified feature row expression.</param>
+    /// <param name="simple">The existing simple-edge mechanism, invoked immediately only for a simple parent.</param>
+    /// <returns>The same left-associated canonical owner predicate or the selected simple-edge predicate.</returns>
+    internal static Expression FeatureOwnerCore(
         GraphModelDescriptor descriptor,
         GraphSourceDescriptor owner,
         Expression ownerRow,
@@ -88,6 +105,33 @@ internal static partial class GraphRelationalCanonicalIdentity
         GraphRoleDescriptor ownerRole,
         object typedOwnerModel,
         Func<GraphSourceDescriptor, IQueryable> currentRoot
+    ) => FeatureOwnerValueCore(
+        descriptor,
+        owner,
+        ownerRow,
+        ownerRole,
+        typedOwnerModel,
+        currentRoot,
+        s_simpleOwnerValue);
+
+    /// <summary>Validates and composes a typed owner through the caller's existing simple-owner mechanism.</summary>
+    /// <param name="descriptor">The actual graph definition.</param>
+    /// <param name="owner">The selected parent source.</param>
+    /// <param name="ownerRow">The qualified parent row expression.</param>
+    /// <param name="ownerRole">The feature's declared parent reference.</param>
+    /// <param name="typedOwnerModel">The actual complete typed parent value.</param>
+    /// <param name="currentRoot">The existing qualified original-row supplier.</param>
+    /// <param name="simple">A cached noncapturing simple-owner mechanism, invoked only for a simple parent.</param>
+    /// <returns>The native predicate for the validated complete parent value.</returns>
+    internal static Expression FeatureOwnerValueCore(
+        GraphModelDescriptor descriptor,
+        GraphSourceDescriptor owner,
+        Expression ownerRow,
+        GraphRoleDescriptor ownerRole,
+        object typedOwnerModel,
+        Func<GraphSourceDescriptor, IQueryable> currentRoot,
+        Func<GraphModelDescriptor, GraphSourceDescriptor, Expression, SimpleParts,
+            Func<GraphSourceDescriptor, IQueryable>, Expression> simple
     )
     {
         var key = RequireOwner(owner, ownerRole);
@@ -102,7 +146,7 @@ internal static partial class GraphRelationalCanonicalIdentity
         if (owner.Kind is GraphSourceKind.Edge
             && !descriptor.IsMultigraph)
         {
-            return GraphRelationalOriginalIdentity.FeatureOwnerValue(
+            return simple(
                 descriptor,
                 owner,
                 ownerRow,
@@ -192,7 +236,8 @@ internal static partial class GraphRelationalCanonicalIdentity
     ) => Factory(value.GetType())
         .Read(value);
 
-    private static GraphKeyDescriptor RequireOwner(
+    /// <summary>Requires a feature reference to select its actual parent and complete canonical key.</summary>
+    internal static GraphKeyDescriptor RequireOwner(
         GraphSourceDescriptor owner,
         GraphRoleDescriptor role
     )

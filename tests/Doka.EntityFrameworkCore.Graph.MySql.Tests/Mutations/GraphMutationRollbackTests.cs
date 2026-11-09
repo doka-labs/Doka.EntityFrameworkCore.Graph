@@ -35,7 +35,7 @@ public sealed class GraphMutationRollbackTests
     /// <summary>Rolls back an already executed original effect while preserving the earlier Host sentinel.</summary>
     [Theory]
     [MemberData(nameof(OriginalEffects))]
-    public async Task PostDMLCallbackFailureKeepsOriginalIdentityAndCompleteHostPrefix(
+    public async Task PostDmlCallbackFailureKeepsOriginalIdentityAndCompleteHostPrefix(
         string target,
         bool remove
     )
@@ -150,6 +150,7 @@ public sealed class GraphMutationRollbackTests
                 // scope.
                 // ReSharper disable once AccessToDisposedClosure
                 forward.Cancel();
+
                 // WHY: The awaited native mutation invokes this interceptor before the cancellation source leaves
                 // scope.
                 // ReSharper disable once AccessToDisposedClosure
@@ -302,7 +303,7 @@ public sealed class GraphMutationRollbackTests
     /// </summary>
     [Theory]
     [MemberData(nameof(OriginalEffects))]
-    public async Task SuppressedDMLWithFakeSuccessCannotProduceAMutationReceipt(
+    public async Task SuppressedDmlWithFakeSuccessCannotProduceAMutationReceipt(
         string target,
         bool remove
     )

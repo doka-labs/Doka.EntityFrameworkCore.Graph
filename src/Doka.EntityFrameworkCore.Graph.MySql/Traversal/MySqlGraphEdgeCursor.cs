@@ -241,7 +241,7 @@ internal sealed class MySqlGraphEdgeCursor<TGraphKey, TNodeKey, TEdgeKey>
             {
                 var simpleKey = _request.Binding.Descriptor.IsMultigraph
                     ? null
-                    : MySqlGraphSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor;
+                    : GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor;
 
                 for (var index = 0; index < admitted.Count; index++)
                 {

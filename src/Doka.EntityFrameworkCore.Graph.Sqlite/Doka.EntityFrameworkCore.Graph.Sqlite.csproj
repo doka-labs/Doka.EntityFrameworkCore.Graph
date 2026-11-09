@@ -5,8 +5,19 @@
     <Description>SQLite integration for the shared typed EF Core graph execution.</Description>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Tests" />
     <ProjectReference Include="../Doka.EntityFrameworkCore.Graph/Doka.EntityFrameworkCore.Graph.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+  <ItemGroup Label="Topic partial nesting">
+    <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="Mutations/SqliteGraphMutationDialect.*.cs">
+      <DependentUpon>SqliteGraphMutationDialect.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/SqliteGraphWorkspaceDialect.*.cs">
+      <DependentUpon>SqliteGraphWorkspaceDialect.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/SqliteGraphReadPlatform.*.cs">
+      <DependentUpon>SqliteGraphReadPlatform.cs</DependentUpon>
+    </Compile>
   </ItemGroup>
 </Project>

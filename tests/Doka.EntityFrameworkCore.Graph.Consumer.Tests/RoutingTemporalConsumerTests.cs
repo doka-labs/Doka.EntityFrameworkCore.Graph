@@ -700,7 +700,7 @@ public sealed class RoutingTemporalConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task CalendarGapAndFoldPoliciesSelectLiteralUTCDepartures(
+    public async Task CalendarGapAndFoldPoliciesSelectLiteralUtcDepartures(
         string target
     )
     {

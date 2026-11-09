@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Connects declarations to convention metadata for the bounded schema pass only.</summary>

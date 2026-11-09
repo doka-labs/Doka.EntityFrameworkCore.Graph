@@ -365,9 +365,11 @@ public sealed class GraphSessionLeaseTests
         await original!.DisposeAsync();
         await using var replacement = await context.Database.UseTransactionAsync(native, cancellationToken);
         var ownershipError = Record.Exception(lease.ValidateOwnership);
+
         // WHY: Record.Exception completes this transaction-wrapper check before the captured lease is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var nativeError = Record.Exception(() => lease.ValidateNativeTransaction());
+
         // WHY: Record.Exception completes this transaction-wrapper check before the captured lease is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var strictError = Record.Exception(() => lease.ValidateNativeTransaction(requireOriginalWrapper: true));
@@ -645,6 +647,7 @@ public sealed class GraphSessionLeaseTests
             cancellationToken: cancellationToken);
 
         var services = new ServiceCollection();
+
         // WHY: The local provider and all pooled rentals are disposed before the enclosing database.
         // ReSharper disable once AccessToDisposedClosure
         services.AddDbContextPool<NativeContext>(options => database.ConfigureOptions(options, false, true), 1);
@@ -784,6 +787,7 @@ public sealed class GraphSessionLeaseTests
 
             // WHY: xUnit returns ValueTask; retain one Task for completion inspection and later draining.
             disposing = Record
+
                 // WHY: The close barrier is released and both probe tasks are drained before the captured lease leaves
                 // scope.
                 // ReSharper disable once AccessToDisposedClosure
@@ -791,6 +795,7 @@ public sealed class GraphSessionLeaseTests
                 .AsTask();
 
             repeatedClose = Record
+
                 // WHY: The close barrier is released and both probe tasks are drained before the captured lease leaves
                 // scope.
                 // ReSharper disable once AccessToDisposedClosure

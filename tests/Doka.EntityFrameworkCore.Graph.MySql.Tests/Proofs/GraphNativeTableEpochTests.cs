@@ -246,10 +246,11 @@ public sealed class GraphNativeTableEpochTests
         /// <inheritdoc />
         public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
+        // WHY: The projection ends at ENGINE; the native raw SQL starts its FROM clause on the next line.
         private int CountTableCatalogs() => _probe.Commands.Count(command => command.Sql.StartsWith(
             MySqlTestSessionFacts.IsMariaDb(Binding.Context)
-                ? "SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE, TEMPORARY, ENGINE "
-                : "SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE, NULL AS TEMPORARY, ENGINE ",
+                ? "SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE, TEMPORARY, ENGINE"
+                : "SELECT TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE, NULL AS TEMPORARY, ENGINE",
             StringComparison.Ordinal));
     }
 }

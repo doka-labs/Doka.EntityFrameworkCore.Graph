@@ -27,8 +27,7 @@ public partial class GraphQuery<TResult>
     internal ValueTask<GraphQueryRelation<TResult>> OpenAsync(
         GraphQueryReadContext context,
         CancellationToken cancellationToken
-    )
-        => Plan.OpenAsync(context, cancellationToken);
+    ) => Plan.OpenAsync(context, cancellationToken);
 
     /// <summary>Adds a native output condition without excluding intermediate traversal nodes.</summary>
     /// <param name="predicate">The expression translated against the output columns.</param>
@@ -74,8 +73,7 @@ public partial class GraphQuery<TResult>
     /// <returns>The ordered description.</returns>
     public GraphOrderedQuery<TResult> OrderByDescending<TKey>(
         Expression<Func<TResult, TKey>> key
-    )
-        => Order(key, true, false);
+    ) => Order(key, true, false);
 
     internal GraphOrderedQuery<TResult> Order(
         LambdaExpression key,
@@ -242,21 +240,19 @@ public partial class GraphQuery<TResult>
     /// <returns>The proved existence answer.</returns>
     public Task<bool> AnyAsync(
         CancellationToken cancellationToken
-    )
-        => ScalarAsync(static (query, callbackCancellationToken) => query.AnyAsync(callbackCancellationToken),
-            SetQueryOperation.Any,
-            cancellationToken);
+    ) => ScalarAsync(static (query, callbackCancellationToken) => query.AnyAsync(callbackCancellationToken),
+        SetQueryOperation.Any,
+        cancellationToken);
 
     /// <summary>Counts the exact output set only when explicitly requested.</summary>
     /// <param name="cancellationToken">The Host cancellation signal.</param>
     /// <returns>The exact native count.</returns>
     public Task<long> LongCountAsync(
         CancellationToken cancellationToken
-    )
-        => ScalarAsync(
-            static (query, callbackCancellationToken) => query.LongCountAsync(callbackCancellationToken),
-            SetQueryOperation.Count,
-            cancellationToken);
+    ) => ScalarAsync(
+        static (query, callbackCancellationToken) => query.LongCountAsync(callbackCancellationToken),
+        SetQueryOperation.Count,
+        cancellationToken);
 
     private async Task<T> ScalarAsync<T>(
         Func<IQueryable<TResult>, CancellationToken, Task<T>> terminal,
@@ -462,6 +458,10 @@ public partial class GraphQuery<TResult>
                 .ConfigureAwait(false);
 
             telemetry?.Complete(failure, earlyDisposal: !reachedEnd);
+
+            // WHY: Close logical diagnostics under this active observation context; the outer
+            // using remains fallback cleanup and Dispose is explicitly idempotent.
+            // ReSharper disable once DisposeOnUsingVariable
             telemetry?.Dispose();
             GraphReadCleanup.Throw(failure);
         }

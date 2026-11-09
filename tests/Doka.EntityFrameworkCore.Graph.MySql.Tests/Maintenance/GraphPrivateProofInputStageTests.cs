@@ -214,6 +214,7 @@ public sealed class GraphPrivateProofInputStageTests
                 .RetainInputValue();
 
             await ExecuteAsync(
+
                 // WHY: Each local input insertion is awaited before the captured context leaves its using scope.
                 // ReSharper disable once AccessToDisposedClosure
                 context,

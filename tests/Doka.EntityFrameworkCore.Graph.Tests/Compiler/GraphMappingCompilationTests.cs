@@ -56,6 +56,7 @@ public sealed class GraphMappingCompilationTests
         string? secondCode
     )
     {
+        // Arrange
         using var compiler = new GraphCompilerDriver();
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create();
@@ -63,6 +64,7 @@ public sealed class GraphMappingCompilationTests
             ? [firstCode]
             : [firstCode, secondCode];
 
+        // Act
         var positive = await compiler.CompileAsync(
             new Dictionary<string, string>
             {
@@ -99,6 +101,7 @@ public sealed class GraphMappingCompilationTests
             + Environment.NewLine
             + result.Output);
 
+        // Assert
         Assert.True(positive.ExitCode == 0, positive.Output);
         Assert.Empty(positive.DiagnosticCodes);
         Assert.IsType<GraphReference<ScopeKey>>(positiveReference);
@@ -115,6 +118,7 @@ public sealed class GraphMappingCompilationTests
         string expectedCode
     )
     {
+        // Arrange
         using var compiler = new GraphCompilerDriver();
         var body = variant == "canonical"
             ? """
@@ -145,6 +149,7 @@ public sealed class GraphMappingCompilationTests
             + body
             + "}}";
 
+        // Act
         var result = await compiler.CompileAsync(
             new Dictionary<string, string> { ["Invalid.cs"] = source },
             additionalReferences: null,
@@ -160,11 +165,13 @@ public sealed class GraphMappingCompilationTests
 
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(configure);
+
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => context.Model);
         _output.WriteLine(variant + ": model code=" + (error as GraphMappingException)?.DiagnosticCode);
 
+        // Assert
         Assert.True(result.ExitCode == 0, result.Output);
         Assert.Empty(result.DiagnosticCodes);
         Assert.Equal(

@@ -67,13 +67,13 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
 
         while (_sourcePages.Count != 0)
         {
-            Dispose(_sourcePages[^1]);
+            DisposeOwner(_sourcePages[^1]);
         }
 
         _sourceReads.Clear();
-        Dispose(_protection);
+        DisposeOwner(_protection);
         _protection = null;
-        Dispose(_journal);
+        DisposeOwner(_journal);
         _journal = null;
         _facts = null;
         _observations.Clear();
@@ -102,7 +102,7 @@ internal sealed class MySqlGraphNativeProofGuard : IDisposable
 
         return;
 
-        void Dispose(
+        void DisposeOwner(
             IDisposable? owner
         )
         {

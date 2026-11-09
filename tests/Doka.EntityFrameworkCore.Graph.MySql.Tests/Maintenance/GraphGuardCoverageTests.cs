@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>

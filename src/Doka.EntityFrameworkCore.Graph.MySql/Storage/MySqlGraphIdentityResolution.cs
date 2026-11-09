@@ -303,7 +303,7 @@ internal sealed class MySqlGraphIdentityResolution<TGraphKey, TNodeKey, TEdgeKey
             }
 
             var node = Expression.Parameter(source.Metadata.ClrType, "principal");
-            var match = MySqlGraphEndpointMembership.Match(endpoint, source, edge, node);
+            var match = GraphRelationalEndpointMembership.Match(endpoint, source, edge, node);
 
             var root = MySqlGraphSourceQuery.Where(Root(source), Expression.Lambda(match, node));
             var present = MySqlGraphSourceQuery.Any(root);

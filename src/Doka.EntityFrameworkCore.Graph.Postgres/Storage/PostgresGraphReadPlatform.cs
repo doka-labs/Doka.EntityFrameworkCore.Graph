@@ -1,6 +1,3 @@
-using System.Data;
-using Npgsql;
-
 namespace Doka.EntityFrameworkCore.Graph.Postgres;
 
 /// <summary>Provides PostgreSQL's actual session and repeatable native read-view facts.</summary>

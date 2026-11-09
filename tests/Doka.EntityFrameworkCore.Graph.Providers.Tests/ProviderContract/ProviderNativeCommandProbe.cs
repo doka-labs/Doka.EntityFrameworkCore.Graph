@@ -1,6 +1,3 @@
-using System.Diagnostics.Metrics;
-using SQLitePCL;
-
 namespace Doka.Graph.Providers.Tests;
 
 /// <summary>

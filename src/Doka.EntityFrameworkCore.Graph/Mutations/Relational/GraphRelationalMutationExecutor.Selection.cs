@@ -55,6 +55,9 @@ internal abstract partial class GraphRelationalMutationExecutor
             {
                 store.Execution.Checkpoint(callbackCancellationToken);
                 var query = raw
+
+                    // WHY: ReadAsync fully materializes this query before the next page advances after.
+                    // ReSharper disable once AccessToModifiedClosure
                     .Where(value => EF.Property<long>(value, "Sequence") > after)
                     .OrderBy(value => EF.Property<long>(value, "Sequence"))
                     .Take(128)

@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace Doka.Graph.Providers.Tests;
 
 /// <summary>

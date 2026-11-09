@@ -1,6 +1,3 @@
-using Doka.EntityFrameworkCore.Graph.Sqlite;
-using Microsoft.Data.Sqlite;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 /// <summary>Serializes tests that temporarily change process-wide path resolution inputs.</summary>
@@ -96,7 +93,7 @@ public sealed class SqliteConfiguredRouteCacheTests
     /// Private URI replacements retain opaque identity instead of storing URI parameters in references.
     /// </summary>
     [Fact]
-    public void PrivateURIReplacementUsesOpaqueConfigurationIdentity()
+    public void PrivateUriReplacementUsesOpaqueConfigurationIdentity()
     {
         // Arrange
         using var services = new ServiceCollection()

@@ -1430,30 +1430,26 @@ internal sealed class MySqlGraphCommandExecutionObservation
 
         internal static Envelope Command(
             bool cleanup
-        )
-            => new(Purpose.Command, cleanup, null, null);
+        ) => new(Purpose.Command, cleanup, null, null);
 
         internal static Envelope Protection(
             bool cleanup,
             string sql,
             MySqlGraphNativeParameter[]? parameters
-        )
-            => new(Purpose.ProtectionRead, cleanup, sql, parameters);
+        ) => new(Purpose.ProtectionRead, cleanup, sql, parameters);
 
         internal static Envelope Metadata(
             bool cleanup,
             string sql,
             MySqlGraphNativeParameter[] parameters
-        )
-            => new(Purpose.MetadataRead, cleanup, sql, parameters);
+        ) => new(Purpose.MetadataRead, cleanup, sql, parameters);
 
         internal static Envelope Workspace(
             bool cleanup,
             string sql,
             MySqlGraphNativeParameter[] parameters,
             MySqlGraphNativeReadDependency inputs
-        )
-            => new(Purpose.Workspace, cleanup, sql, parameters, dependency: inputs);
+        ) => new(Purpose.Workspace, cleanup, sql, parameters, dependency: inputs);
 
         internal static Envelope Ordinary(
             string sql,
@@ -1461,29 +1457,26 @@ internal sealed class MySqlGraphCommandExecutionObservation
             MySqlGraphNativeParameter[] parameters,
             MySqlGraphDirectQuery? source,
             MySqlGraphDirectQuery.PointRelation? point
-        )
-            => new(
-                Purpose.OrdinaryRead,
-                false,
-                sql,
-                parameters,
-                timeout,
-                sourceOwner: source,
-                pointOwner: point);
+        ) => new(
+            Purpose.OrdinaryRead,
+            false,
+            sql,
+            parameters,
+            timeout,
+            sourceOwner: source,
+            pointOwner: point);
 
         internal static Envelope Typed(
             MySqlGraphNativeReadDependency dependency
-        )
-            => new(Purpose.TypedRead, false, null, null, dependency: dependency);
+        ) => new(Purpose.TypedRead, false, null, null, dependency: dependency);
 
         internal Envelope SealTyped(
             string sql,
             int timeout,
             MySqlGraphNativeParameter[] parameters
-        )
-            => Purpose is Purpose.TypedRead
-                ? new Envelope(Purpose.TypedRead, Cleanup, sql, parameters, timeout, Dependency)
-                : throw TypedFailure("Only a typed producer can seal its actual initialized EF command.");
+        ) => Purpose is Purpose.TypedRead
+            ? new Envelope(Purpose.TypedRead, Cleanup, sql, parameters, timeout, Dependency)
+            : throw TypedFailure("Only a typed producer can seal its actual initialized EF command.");
     }
 
     /// <summary>Owns one actual producer lifetime without allocating a command wrapper.</summary>

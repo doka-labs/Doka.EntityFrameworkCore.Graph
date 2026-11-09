@@ -438,7 +438,7 @@ public sealed class GraphNativeStageDomainTests
     /// <summary>A genuine CREATE receipt cannot certify a different field and index image.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task OwnedWrongCREATEImageNeverSuppliesStagedFieldPermission(
+    public async Task OwnedWrongCreateImageNeverSuppliesStagedFieldPermission(
         string target
     )
     {
@@ -520,7 +520,7 @@ public sealed class GraphNativeStageDomainTests
     /// <summary>Requires the stage profile budget before CREATE without dispatching scratch effects.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task StageProfileBudgetIsRequiredBeforeAnyTemporaryCREATE(
+    public async Task StageProfileBudgetIsRequiredBeforeAnyTemporaryCreate(
         string target
     )
     {
@@ -809,6 +809,7 @@ public sealed class GraphNativeStageDomainTests
                 && _mode is "suppressed")
             {
                 Entered = true;
+
                 return ValueTask.FromResult(
                     InterceptionResult<DbDataReader>.SuppressWithResult(
                         new DataTable().CreateDataReader()));

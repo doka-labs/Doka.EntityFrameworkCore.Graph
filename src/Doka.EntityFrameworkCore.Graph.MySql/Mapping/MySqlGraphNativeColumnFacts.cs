@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Reads bounded typed native column facts without changing schema or selecting family policy.</summary>
@@ -927,6 +925,7 @@ internal static partial class MySqlGraphNativeColumnFacts
         {
             RequireDefinition(frame, definition, cancellationToken);
             observation.RequireMetadataCurrent(frame, heldRange, binding.Source.Metadata, cancellationToken);
+
             return ReadAsync(
                 frame,
                 observation,

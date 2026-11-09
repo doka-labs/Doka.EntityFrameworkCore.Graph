@@ -55,6 +55,7 @@ public sealed class GraphRoleAcceptanceTests
         bool defaultedData
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -86,12 +87,14 @@ public sealed class GraphRoleAcceptanceTests
                 .HasData(new GraphData<string?>("provenance"), data => data.Value(row => row.Note))));
         });
 
+        // Act
         var source = OfflineModelFixture.Source<BasicEdge>(OfflineModelFixture.Descriptor<BasicGraph>(context));
         var provenance = source.CreationProperties.ToDictionary(
             property => property.Property.Name,
             property => property.ValueSource,
             StringComparer.Ordinal);
 
+        // Assert
         Assert.Equal(GraphCreationValueSource.Data, provenance["Note"]);
         Assert.Equal(GraphCreationValueSource.HostDefault, provenance["HostDefault"]);
         Assert.Equal(GraphCreationValueSource.HostDefault, provenance["BinaryPayload"]);
@@ -118,6 +121,7 @@ public sealed class GraphRoleAcceptanceTests
     [Fact]
     public void ConfiguredComparerSnapshotNormalizationRunsOnceBeforeConstantManifestPublication()
     {
+        // Arrange
         byte[] caller = [4, 5, 6];
         using var fixture = new OfflineModelFixture();
         var comparer = new ValueComparer<byte[]?>(
@@ -149,6 +153,7 @@ public sealed class GraphRoleAcceptanceTests
 
         NormalizingBinarySnapshotProbe.Reset();
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<BasicGraph>(context);
         var role = OfflineModelFixture
             .Source<BasicEdge>(descriptor)
@@ -158,6 +163,7 @@ public sealed class GraphRoleAcceptanceTests
 
         caller[0] = 99;
 
+        // Assert
         Assert.Equal(1, NormalizingBinarySnapshotProbe.Calls);
         Assert.Equal(new byte[] { 4 }, Assert.IsType<byte[]>(role.Constant!.Value));
         Assert.Contains(
@@ -171,6 +177,7 @@ public sealed class GraphRoleAcceptanceTests
     [Fact]
     public void CallerArrayMutationAfterModelCreationCannotChangeTheCachedConstantSnapshot()
     {
+        // Arrange
         byte[] callerValue = [1, 2, 3];
         byte[] expected = [1, 2, 3];
         using var fixture = new OfflineModelFixture();
@@ -193,6 +200,7 @@ public sealed class GraphRoleAcceptanceTests
         var descriptor = OfflineModelFixture.Descriptor<BasicGraph>(context);
         var initialManifest = context.Model.FindAnnotation("Doka:Graph:Manifest")!.Value;
 
+        // Act
         callerValue[0] = 99;
         var cached = GraphModelMapping.Get(context.Model, typeof(BasicGraph));
         var constant = OfflineModelFixture
@@ -202,6 +210,7 @@ public sealed class GraphRoleAcceptanceTests
                 role is { Kind: GraphRoleKind.DataAssignment, Name: "binary-constant" })
             .Constant!;
 
+        // Assert
         Assert.Same(descriptor, cached);
         Assert.Equal(expected, Assert.IsType<byte[]>(constant.Value));
         Assert.Equal(initialManifest, context.Model.FindAnnotation("Doka:Graph:Manifest")!.Value);
@@ -221,6 +230,7 @@ public sealed class GraphRoleAcceptanceTests
         GraphKind kind
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model => MappingDefinitions.ConfigureSimpleOwners(model, kind));
         var accessType = kind switch
@@ -230,6 +240,7 @@ public sealed class GraphRoleAcceptanceTests
             _ => typeof(OwnerMixedGraph),
         };
 
+        // Act
         _ = kind switch
         {
             GraphKind.Directed => (object)context.Graph<OwnerDirectedGraph>(),
@@ -257,6 +268,7 @@ public sealed class GraphRoleAcceptanceTests
                 Direction = direction,
             });
 
+        // Assert
         Assert.Equal(
             s_namesFirstKindSecondLocalIdKindFirstLocalIdSecondKind,
             binding.CanonicalPaths.Select(path => string.Join(".", path)));
@@ -280,6 +292,7 @@ public sealed class GraphRoleAcceptanceTests
     [Fact]
     public void JoinBackedEndpointsKeepPublicGuidIdentityAndAllThreeNativeTuples()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(MappingDefinitions.ConfigureJoinedEndpoints);
         var first = Guid.NewGuid();
@@ -303,6 +316,7 @@ public sealed class GraphRoleAcceptanceTests
             },
         };
 
+        // Act
         var simple = OfflineModelFixture.Descriptor<JoinedSimpleGraph>(context);
         var multi = OfflineModelFixture.Descriptor<JoinedMultiGraph>(context);
         var simpleReference = context
@@ -327,6 +341,7 @@ public sealed class GraphRoleAcceptanceTests
             })
             .ToArray();
 
+        // Assert
         Assert.Equal(scope, simpleReference.Key);
         Assert.Equal(scope, multiReference.Key);
         Assert.Equal(typeof(SimpleEdgeKey<Guid>), simple.EdgeKeyType);
@@ -355,16 +370,18 @@ public sealed class GraphRoleAcceptanceTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ConditionalSCIMUserAndGroupProjectionsPreserveExplicitOptionality(
+    public void ConditionalScimUserAndGroupProjectionsPreserveExplicitOptionality(
         bool optional
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(
             optional
                 ? MappingDefinitions.ConfigureOptionalScim
                 : MappingDefinitions.ConfigureScim);
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<ScimGraph>(context);
         var node = OfflineModelFixture.Source<ResourceRow>(descriptor);
         var user = node.Roles.Single(role => role.Kind == GraphRoleKind.EntityProjection
@@ -387,6 +404,7 @@ public sealed class GraphRoleAcceptanceTests
                 role.Name == typeof(ScimGroup).FullName)
             .Expression!;
 
+        // Assert
         Assert.Equal(optional, user.Flags.HasFlag(GraphRoleFlags.Optional));
         Assert.Equal(optional, group.Flags.HasFlag(GraphRoleFlags.Optional));
         Assert.Equal(2, predicates.Length);
@@ -417,14 +435,17 @@ public sealed class GraphRoleAcceptanceTests
         string variant
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model => MappingDefinitions.ConfigureScopedProjection(model, variant));
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<ProjectionGraph>(context);
         var source = OfflineModelFixture.Source<ProjectionParticipation>(descriptor);
         var target = OfflineModelFixture.Source<ProjectionTarget>(descriptor);
         var navigation = source.Metadata.FindNavigation("Entity")!;
 
+        // Assert
         Assert.Contains(
             source.Roles,
             role => role.Kind == GraphRoleKind.EntityProjection
@@ -444,14 +465,17 @@ public sealed class GraphRoleAcceptanceTests
     [Fact]
     public void ExplicitScopedProjectionUsesDeclaredScopePositionsAndCanReferenceHostStorageIdentity()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model => MappingDefinitions.ConfigureScopedProjection(model, "matched"));
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<ProjectionGraph>(context);
         var source = OfflineModelFixture.Source<ProjectionParticipation>(descriptor);
         var target = OfflineModelFixture.Source<ProjectionTarget>(descriptor);
         var navigation = source.Metadata.FindNavigation("Entity")!;
 
+        // Assert
         Assert.Contains(
             source.Roles,
             role => role.Kind == GraphRoleKind.EntityProjection
@@ -483,14 +507,17 @@ public sealed class GraphRoleAcceptanceTests
     [Fact]
     public void CompositeShadowScopeIdentityEndpointsAndOwnerRolesReuseLateHostProperties()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model => MappingDefinitions.ConfigureShadowComponents(model));
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<ShadowComponentGraph>(context);
         var node = OfflineModelFixture.Source<ResourceRow>(descriptor);
         var edge = OfflineModelFixture.Source<MembershipRow>(descriptor);
         var window = OfflineModelFixture.Source<ShadowComponentWindow>(descriptor);
 
+        // Assert
         Assert.Equal(
             s_namesShadowTenantShadowSource,
             node.GraphKey!.Properties
@@ -532,6 +559,7 @@ public sealed class GraphRoleAcceptanceTests
     [Fact]
     public void AGlobalHostProjectionCanBeSharedByParticipationRowsInTwoGraphs()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(MappingDefinitions.ConfigureFamily);
         var user = new FamilyUser
@@ -556,6 +584,7 @@ public sealed class GraphRoleAcceptanceTests
             User = user,
         };
 
+        // Act
         context.AddRange(first, second);
         var descriptor = OfflineModelFixture.Descriptor<FamilyGraph>(context);
         var participation = OfflineModelFixture.Source<FamilyMember>(descriptor);
@@ -565,6 +594,7 @@ public sealed class GraphRoleAcceptanceTests
             .Single(key =>
                 key.PrincipalEntityType.ClrType == typeof(FamilyUser));
 
+        // Assert
         Assert.Equal(
             2,
             context
@@ -588,9 +618,11 @@ public sealed class GraphRoleAcceptanceTests
     [Fact]
     public void ComponentOwnerRolesPreserveNativeNodeEdgeAndRuleTuples()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(MappingDefinitions.ConfigureComponentOwners);
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<ComponentOwnerGraph>(context);
         var window = descriptor.Sources.Single(source => source.Metadata.ClrType == typeof(ComponentWindow)
             && source.Roles.Any(role => role.Kind == GraphRoleKind.WindowNodeOwner));
@@ -607,6 +639,7 @@ public sealed class GraphRoleAcceptanceTests
         var exception = OfflineModelFixture.Source<ComponentExclusion>(descriptor);
         var duration = OfflineModelFixture.Source<ComponentDuration>(descriptor);
 
+        // Assert
         Assert.Equal(s_namesTenantIdSourceId, window.GraphKey!.Properties.Select(property => property.Name));
         Assert.Equal(
             s_namesKindLocalId,
@@ -683,15 +716,21 @@ public sealed class GraphRoleAcceptanceTests
     [Fact]
     public void PublicMappingBindsEachDefinitionAndPreservesStructuralRules()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create();
 
+        // Act
         var family = OfflineModelFixture.Descriptor<FamilyGraph>(context);
         var scim = OfflineModelFixture.Descriptor<ScimGraph>(context);
         var mixed = OfflineModelFixture.Descriptor<MixedGraph>(context);
         var fixedGraph = context.Graph<FixedGraph>();
         var fixedDescriptor = OfflineModelFixture.Descriptor<FixedGraph>(context);
 
+        var fixedReference = fixedGraph.InGraph(new FamilyId(Guid.Empty))
+            .Reference;
+
+        // Assert
         Assert.Equal("family", family.Identity);
         Assert.Equal(GraphKind.Directed, family.Kind);
         Assert.False(family.IsMultigraph);
@@ -707,10 +746,8 @@ public sealed class GraphRoleAcceptanceTests
         Assert.Equal(new FamilyId(Guid.Empty), fixedDescriptor.FixedInstanceKey);
         Assert.Equal(
             new FamilyId(Guid.Empty),
-            fixedGraph.InGraph(new FamilyId(Guid.Empty))
-                .Reference.Key);
+            fixedReference.Key);
 
-        Assert.Throws<ArgumentException>(() => fixedGraph.InGraph(new FamilyId(Guid.NewGuid())));
         Assert.All(fixedDescriptor.Sources, source => Assert.Null(source.GraphKey));
         Assert.DoesNotContain(fixedDescriptor.Sources, source => source.Kind == GraphSourceKind.Instance);
         Assert.Equal(
@@ -719,12 +756,32 @@ public sealed class GraphRoleAcceptanceTests
                 .State);
     }
 
+    /// <summary>A fixed instance mapping rejects a different caller-supplied graph key without IO.</summary>
+    [Fact]
+    public void FixedMappingRejectsAnUnrelatedInstanceKey()
+    {
+        // Arrange
+        using var fixture = new OfflineModelFixture();
+        using var context = fixture.Create();
+        var access = context.Graph<FixedGraph>();
+        var unrelated = new FamilyId(Guid.NewGuid());
+
+        // Act
+        var failure = Record.Exception(() => access.InGraph(unrelated));
+
+        // Assert
+        Assert.IsType<ArgumentException>(failure);
+        Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
     [Fact]
     public void CompositeIdentityNavigationAndProjectionKeepCompleteNativeComponentOrder()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create();
 
+        // Act
         var scim = OfflineModelFixture.Descriptor<ScimGraph>(context);
         var instance = OfflineModelFixture.Source<SourceScope>(scim);
         var node = OfflineModelFixture.Source<ResourceRow>(scim);
@@ -750,6 +807,7 @@ public sealed class GraphRoleAcceptanceTests
             },
         };
 
+        // Assert
         Assert.Equal(typeof(ScopeKey), scim.GraphKeyType);
         Assert.Equal(typeof(ResourceKey), scim.NodeKeyType);
         Assert.Equal(s_namesTenantIdSourceId, instance.GraphKey!.Properties.Select(value => value.Name));
@@ -786,9 +844,11 @@ public sealed class GraphRoleAcceptanceTests
     [Fact]
     public void DataPresenceDefaultsAndHostProofsAreConsumedWithoutOverwritingNativeFacets()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create();
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<ScimGraph>(context);
         var edge = OfflineModelFixture.Source<MembershipRow>(descriptor);
         var optional = edge
@@ -796,9 +856,7 @@ public sealed class GraphRoleAcceptanceTests
             .Where(role => role is { Kind: GraphRoleKind.DataAssignment, Name: "optional-relations" })
             .ToArray();
 
-        var nullInput = GraphValue.Specified<string?>(null);
-        var omitted = GraphValue.Omitted<string?>();
-
+        // Assert
         Assert.Equal(2, optional.Length);
         Assert.All(optional, role => Assert.True(role.Flags.HasFlag(GraphRoleFlags.Optional)));
         Assert.Contains(
@@ -838,24 +896,53 @@ public sealed class GraphRoleAcceptanceTests
             edge.CreationProperties,
             property => property.Property.Name == "Id"
                 && property.ValueSource == GraphCreationValueSource.StructuralRole);
+    }
 
-        Assert.False(omitted.IsSpecified);
-        Assert.Throws<InvalidOperationException>(() => omitted.Value);
-        Assert.True(nullInput.IsSpecified);
-        Assert.Null(nullInput.Value);
+    /// <summary>Explicit null remains distinguishable from omitted data when reading its value.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OptionalDataValuePreservesItsExplicitPresence(
+        bool specified
+    )
+    {
+        // Arrange
+        var input = specified
+            ? GraphValue.Specified<string?>(null)
+            : GraphValue.Omitted<string?>();
+
+        var value = "unread";
+
+        // Act
+        var failure = Record.Exception(() => value = input.Value);
+
+        // Assert
+        Assert.Equal(specified, input.IsSpecified);
+        if (specified)
+        {
+            Assert.Null(failure);
+            Assert.Null(value);
+        }
+        else
+        {
+            Assert.IsType<InvalidOperationException>(failure);
+        }
     }
 
     [Fact]
     public void CostAndDurationHandlesRetainExactTypesSignsFormsAndWriteDestinations()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create();
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<RouteGraph>(context);
         var edge = OfflineModelFixture.Source<RouteEdge>(descriptor, GraphSourceKind.Edge);
         var profile = edge.Roles.Single(role => role is { Kind: GraphRoleKind.DurationRead, Name: "profile" });
         var durations = OfflineModelFixture.Source<DurationRow>(descriptor);
 
+        // Assert
         Assert.Contains(
             edge.Roles,
             role => role is { Kind: GraphRoleKind.CostRead, Name: "fare" }
@@ -928,9 +1015,11 @@ public sealed class GraphRoleAcceptanceTests
     [Fact]
     public void TimeValidityRecurrenceExceptionAndTransferFormsSurviveRuntimeFinalization()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create();
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<RouteGraph>(context);
         var node = OfflineModelFixture.Source<RouteNode>(descriptor);
         var periodic = OfflineModelFixture.Source<PeriodicRow>(descriptor);
@@ -948,6 +1037,7 @@ public sealed class GraphRoleAcceptanceTests
                     Count = 3,
                 });
 
+        // Assert
         Assert.NotNull(descriptor.TimePolicy);
         Assert.Equal(GraphTimePrecision.Microseconds, descriptor.TimePolicy.Precision);
         Assert.Equal(GraphTimePrecisionLoss.Reject, descriptor.TimePolicy.PrecisionLoss);
@@ -1012,9 +1102,11 @@ public sealed class GraphRoleAcceptanceTests
     [Fact]
     public void ShadowFieldAndPrivateFixedProofRolesKeepNativeAddresses()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create();
 
+        // Act
         var shadow = OfflineModelFixture.Descriptor<ShadowGraph>(context);
         var node = OfflineModelFixture.Source<ShadowNode>(shadow);
         var fixedGraph = OfflineModelFixture.Descriptor<FixedGraph>(context);
@@ -1029,6 +1121,7 @@ public sealed class GraphRoleAcceptanceTests
             .GetEntityTypes()
             .Single(entity => entity.GetTableName() == "FixedInstanceProofs");
 
+        // Assert
         Assert.True(
             node.GraphKey!.Properties.Single()
                 .IsShadow);

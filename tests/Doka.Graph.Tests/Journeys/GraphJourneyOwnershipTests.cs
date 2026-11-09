@@ -894,6 +894,7 @@ public sealed class GraphJourneyOwnershipTests
         armed = true;
         var error = Record.Exception(() => unpublished = GraphJourneyReconstruction.Create(
             new GraphReference<string>("fixture"),
+
             // WHY: Record.Exception completes this callback before state is disposed.
             // ReSharper disable once AccessToDisposedClosure
             state,
@@ -961,6 +962,7 @@ public sealed class GraphJourneyOwnershipTests
         var baseline = execution.RetainedRecords;
         var error = Record.Exception(() => unpublished = GraphJourneyReconstruction.Create(
             new GraphReference<string>("fixture"),
+
             // WHY: Record.Exception completes this callback before state is disposed.
             // ReSharper disable once AccessToDisposedClosure
             state,
@@ -1500,29 +1502,27 @@ public sealed class GraphJourneyOwnershipTests
         string to,
         long departure,
         long arrival
-    )
-        => new(
-            key,
-            from,
-            to,
-            [new JourneyOracleWindow(departure, departure + 1)],
-            [new JourneyOracleSection(new JourneyOracleWindow(departure, departure + 1), arrival - departure, 0, 1)]);
+    ) => new(
+        key,
+        from,
+        to,
+        [new JourneyOracleWindow(departure, departure + 1)],
+        [new JourneyOracleSection(new JourneyOracleWindow(departure, departure + 1), arrival - departure, 0, 1)]);
 
     private static GraphJourneyEdgeFacts<string, int> Facts(
         string neighbor,
         int key
-    )
-        => new(
-            new GraphArc<string, int>(
-                neighbor,
-                key,
-                EdgeKind.Directed,
-                false,
-                true,
-                true,
-                false),
-            Node(neighbor),
-            TimeSpan.Zero);
+    ) => new(
+        new GraphArc<string, int>(
+            neighbor,
+            key,
+            EdgeKind.Directed,
+            false,
+            true,
+            true,
+            false),
+        Node(neighbor),
+        TimeSpan.Zero);
 
     private static GraphJourneyNodeFacts<string> Node(
         string key
@@ -1530,8 +1530,7 @@ public sealed class GraphJourneyOwnershipTests
 
     private static GraphJourneyTraversal<string, string, int> Traversal(
         GraphJourneyReadSourceFixture<string> source
-    )
-        => new(source, reductions: GraphJourneyReduction.None);
+    ) => new(source, reductions: GraphJourneyReduction.None);
 
     private static GraphJourneyRequest Request() => new(
         Utc(0),

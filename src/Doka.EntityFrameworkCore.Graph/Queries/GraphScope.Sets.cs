@@ -43,117 +43,104 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
     /// <returns>The forward reached-node description.</returns>
     public GraphReachableQuery<TGraphKey, TNodeKey> ReachableFrom(
         TNodeKey start
-    )
-        => Reachable([Required(start)], GraphTraversalDirection.Forward, false);
+    ) => Reachable([Required(start)], GraphTraversalDirection.Forward, false);
 
     /// <summary>Selects distinct nodes that can reach a required anchor.</summary>
     /// <param name="target">The required complete anchor key.</param>
     /// <returns>The reverse reached-node description.</returns>
     public GraphReachableQuery<TGraphKey, TNodeKey> ReachableTo(
         TNodeKey target
-    )
-        => Reachable([Required(target)], GraphTraversalDirection.Reverse, false);
+    ) => Reachable([Required(target)], GraphTraversalDirection.Reverse, false);
 
     /// <summary>Selects the distinct union reachable from multiple required anchors.</summary>
     /// <param name="starts">The complete required anchor keys.</param>
     /// <returns>The reached-node union.</returns>
     public GraphReachableQuery<TGraphKey, TNodeKey> ReachableFrom(
         IReadOnlyList<TNodeKey> starts
-    )
-        => Reachable(Required(starts), GraphTraversalDirection.Forward, false);
+    ) => Reachable(Required(starts), GraphTraversalDirection.Forward, false);
 
     /// <summary>Selects the distinct union that can reach multiple required anchors.</summary>
     /// <param name="targets">The complete required anchor keys.</param>
     /// <returns>The reverse reached-node union.</returns>
     public GraphReachableQuery<TGraphKey, TNodeKey> ReachableTo(
         IReadOnlyList<TNodeKey> targets
-    )
-        => Reachable(Required(targets), GraphTraversalDirection.Reverse, false);
+    ) => Reachable(Required(targets), GraphTraversalDirection.Reverse, false);
 
     /// <summary>Selects reachable pairs whose origins satisfy a native population predicate.</summary>
     /// <param name="sourceNodes">The native origin selection, distinct from traversal admission.</param>
     /// <returns>The reachable origin/destination relation.</returns>
     public GraphConnectionQuery<TGraphKey, TNodeKey> ConnectionsFrom(
         Expression<Func<NodeReference<TGraphKey, TNodeKey>, bool>> sourceNodes
-    )
-        => Connections(sourceNodes, GraphTraversalDirection.Forward, false);
+    ) => Connections(sourceNodes, GraphTraversalDirection.Forward, false);
 
     /// <summary>Selects reachable pairs whose destinations satisfy a native population predicate.</summary>
     /// <param name="targetNodes">The native destination selection.</param>
     /// <returns>The reachable origin/destination relation.</returns>
     public GraphConnectionQuery<TGraphKey, TNodeKey> ConnectionsTo(
         Expression<Func<NodeReference<TGraphKey, TNodeKey>, bool>> targetNodes
-    )
-        => Connections(targetNodes, GraphTraversalDirection.Reverse, false);
+    ) => Connections(targetNodes, GraphTraversalDirection.Reverse, false);
 
     /// <summary>Selects distinct direct successors under traversal admission.</summary>
     /// <param name="start">The required anchor.</param>
     /// <returns>The direct successor set.</returns>
     public GraphNodeQuery<TGraphKey, TNodeKey> OutgoingNeighborsOf(
         TNodeKey start
-    )
-        => NodeQuery(
-            CreateSetRequest(
-                GraphSetKind.Neighbors,
-                [Required(start)],
-                null,
-                false,
-                GraphTraversalDirection.Forward));
+    ) => NodeQuery(
+        CreateSetRequest(
+            GraphSetKind.Neighbors,
+            [Required(start)],
+            null,
+            false,
+            GraphTraversalDirection.Forward));
 
     /// <summary>Selects distinct direct predecessors under traversal admission.</summary>
     /// <param name="target">The required anchor.</param>
     /// <returns>The direct predecessor set.</returns>
     public GraphNodeQuery<TGraphKey, TNodeKey> IncomingNeighborsOf(
         TNodeKey target
-    )
-        => NodeQuery(
-            CreateSetRequest(
-                GraphSetKind.Neighbors,
-                [Required(target)],
-                null,
-                false,
-                GraphTraversalDirection.Reverse));
+    ) => NodeQuery(
+        CreateSetRequest(
+            GraphSetKind.Neighbors,
+            [Required(target)],
+            null,
+            false,
+            GraphTraversalDirection.Reverse));
 
     /// <summary>Selects original edges usable directly from the required anchor with actual orientation.</summary>
     /// <param name="start">The required anchor.</param>
     /// <returns>The oriented original edges.</returns>
     public GraphQuery<GraphStep<TGraphKey, TNodeKey, TEdgeKey>> OutgoingOrientedEdgesOf(
         TNodeKey start
-    )
-        => OrientedEdges(start, GraphTraversalDirection.Forward);
+    ) => OrientedEdges(start, GraphTraversalDirection.Forward);
 
     /// <summary>Selects original edges usable directly into the required anchor with actual orientation.</summary>
     /// <param name="target">The required anchor.</param>
     /// <returns>The oriented original edges.</returns>
     public GraphQuery<GraphStep<TGraphKey, TNodeKey, TEdgeKey>> IncomingOrientedEdgesOf(
         TNodeKey target
-    )
-        => OrientedEdges(target, GraphTraversalDirection.Reverse);
+    ) => OrientedEdges(target, GraphTraversalDirection.Reverse);
 
     /// <summary>Selects original edge references usable from the required anchor.</summary>
     /// <param name="start">The required anchor.</param>
     /// <returns>The original edge references preserving multigraph identities.</returns>
     public GraphQuery<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>> OutgoingEdgesOf(
         TNodeKey start
-    )
-        => OutgoingOrientedEdgesOf(start)
-            .Select(step => step.Edge);
+    ) => OutgoingOrientedEdgesOf(start)
+        .Select(step => step.Edge);
 
     /// <summary>Selects original edge references usable into the required anchor.</summary>
     /// <param name="target">The required anchor.</param>
     /// <returns>The original edge references preserving multigraph identities.</returns>
     public GraphQuery<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>> IncomingEdgesOf(
         TNodeKey target
-    )
-        => IncomingOrientedEdgesOf(target)
-            .Select(step => step.Edge);
+    ) => IncomingOrientedEdgesOf(target)
+        .Select(step => step.Edge);
 
     private GraphQuery<GraphStep<TGraphKey, TNodeKey, TEdgeKey>> OrientedEdges(
         TNodeKey anchor,
         GraphTraversalDirection direction
-    )
-        => SetQuery<GraphStep<TGraphKey, TNodeKey, TEdgeKey>>(
-            CreateSetRequest(GraphSetKind.OrientedEdges, [Required(anchor)], null, false, direction));
+    ) => SetQuery<GraphStep<TGraphKey, TNodeKey, TEdgeKey>>(
+        CreateSetRequest(GraphSetKind.OrientedEdges, [Required(anchor)], null, false, direction));
 
     private GraphReachableQuery<TGraphKey, TNodeKey> Reachable(
         IReadOnlyList<TNodeKey> anchors,
@@ -194,13 +181,11 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
 
     private GraphNodeQuery<TGraphKey, TNodeKey> NodeQuery(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request
-    )
-        => new(CreateSetPlan<NodeReference<TGraphKey, TNodeKey>>(request), new EntityProjection(request));
+    ) => new(CreateSetPlan<NodeReference<TGraphKey, TNodeKey>>(request), new EntityProjection(request));
 
     private GraphQuery<T> SetQuery<T>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request
-    )
-        => new(CreateSetPlan<T>(request));
+    ) => new(CreateSetPlan<T>(request));
 
     private GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> CreateSetRequest(
         GraphSetKind kind,
@@ -390,10 +375,9 @@ public sealed partial class GraphScope<TGraphKey, TNodeKey, TEdgeKey>
 
         internal override GraphQueryRelation<TEntity> Project<TEntity>(
             GraphQueryRelation<NodeReference<TGraphKey, TNodeKey>> nodes
-        )
-            => _request
-                .Binding
-                .ResolveExecutor()
-                .SelectNodeEntities<TGraphKey, TNodeKey, TEdgeKey, TEntity>(_request, nodes);
+        ) => _request
+            .Binding
+            .ResolveExecutor()
+            .SelectNodeEntities<TGraphKey, TNodeKey, TEdgeKey, TEntity>(_request, nodes);
     }
 }

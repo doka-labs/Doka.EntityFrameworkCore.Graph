@@ -22,7 +22,7 @@ internal static class MySqlGraphInstanceWriter
                 GraphEdgeMutationOperation.Remove,
                 null,
                 null),
-            MySqlGraphEdgeWriter.Inspect<TGraphKey, TNodeKey, TEdgeKey>(
+            MySqlGraphEdgeWriter.Inspect<TGraphKey>(
                 binding,
                 GraphEdgeMutationOperation.Remove,
                 null,

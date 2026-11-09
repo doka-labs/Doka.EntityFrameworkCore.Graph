@@ -614,7 +614,9 @@ public sealed class GraphSetCompositionTests
                     await query.LongCountAsync(cancellation.Token);
                     break;
                 case SetQueryOperation.Stream:
-                    await foreach (var _ in query.AsAsyncEnumerable(cancellation.Token)
+                    await foreach (var _ in query
+                        .AsAsyncEnumerable(cancellation.Token)
+
                         // WHY: AsAsyncEnumerable already receives the same token;
                         // keep the enumeration cancellation contract explicit.
                         // ReSharper disable once RedundantWithCancellation
@@ -808,22 +810,20 @@ public sealed class GraphSetCompositionTests
 
     private static string Binding<T>(
         GraphQuery<T> query
-    )
-        => GraphQueryFingerprint.Create(query.Plan.RootPositionBinding, query.Plan.PositionExpressions, []);
+    ) => GraphQueryFingerprint.Create(query.Plan.RootPositionBinding, query.Plan.PositionExpressions, []);
 
     private static GraphQueryPlan<T> Plan<T>(
         GraphQueryRelation<T> relation
-    )
-        => new(
-            new GraphQueryOptions(),
-            relation,
-            relation.Raw.Provider,
-            "composition-test",
-            [],
-            () => { },
-            _ => GraphSupport.Supported,
-            (_, _) => ValueTask.FromResult(relation),
-            describe: () => relation);
+    ) => new(
+        new GraphQueryOptions(),
+        relation,
+        relation.Raw.Provider,
+        "composition-test",
+        [],
+        () => { },
+        _ => GraphSupport.Supported,
+        (_, _) => ValueTask.FromResult(relation),
+        describe: () => relation);
 
     public sealed class BinaryFingerprintGraph : GraphAccess<int, byte[], int> { }
 
@@ -907,8 +907,7 @@ public sealed class GraphSetCompositionTests
     {
         internal override GraphQueryRelation<TEntity> Project<TEntity>(
             GraphQueryRelation<NodeReference<int, int>> nodes
-        )
-            => throw new InvalidOperationException("This test does not select Host entities.");
+        ) => throw new InvalidOperationException("This test does not select Host entities.");
     }
 
     private readonly record struct OrderCode(

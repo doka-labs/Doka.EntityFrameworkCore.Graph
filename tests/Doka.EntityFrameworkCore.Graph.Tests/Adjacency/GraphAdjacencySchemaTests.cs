@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed class GraphAdjacencySchemaTests

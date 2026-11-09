@@ -1,5 +1,3 @@
-using Doka.Graph.Testing.Containers;
-
 namespace Doka.Graph.Providers.Tests;
 
 /// <summary>Exercises actual provider and sample entry points with a fresh client cache in every child.</summary>

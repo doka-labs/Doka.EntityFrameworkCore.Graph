@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Declares query metadata and explicit installed schema before native index budgeting.</summary>

@@ -600,7 +600,7 @@ public sealed partial class GraphMaintenance<TGraphKey, TNodeKey, TEdgeKey>
                 ? maintenance.InspectMaintenanceSupport<TGraphKey, TNodeKey, TEdgeKey>(Binding, operation)
                 : new GraphSupport(
                     GraphSupportStatus.Unsupported,
-                    [new GraphSupportRequirement("MaintenanceExecutorRequired")])
+                    [new GraphSupportRequirement("MaintenanceExecutorRequired")]),
         };
     }
 

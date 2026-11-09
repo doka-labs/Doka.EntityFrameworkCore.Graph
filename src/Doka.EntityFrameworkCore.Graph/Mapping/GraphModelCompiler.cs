@@ -432,7 +432,7 @@ internal static class GraphModelCompiler
                     input);
             }
 
-            var converter = time?.InputConverter ?? (converterExpression?.Compile());
+            var converter = time?.InputConverter ?? converterExpression?.Compile();
 
             GraphModelValidator.ValidateCapture(converter);
             var timePolicy = temporal

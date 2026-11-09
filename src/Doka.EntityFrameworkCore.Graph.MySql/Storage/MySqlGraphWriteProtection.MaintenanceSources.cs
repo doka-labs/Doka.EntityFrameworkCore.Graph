@@ -1134,8 +1134,8 @@ internal sealed partial class MySqlGraphWriteProtection
         }
 
         /// <summary>Borrows this actual source's current view without changing its native page ownership.</summary>
-        internal MySqlGraphWriterSourceQuery.BoundRoot.CurrentView CurrentView => MySqlGraphWriterSourceQuery
-            .BoundRoot.CurrentView.ForPage(this);
+        internal MySqlGraphWriterSourceQuery.BoundRoot.CurrentView CurrentView
+            => MySqlGraphWriterSourceQuery.BoundRoot.CurrentView.ForPage(this);
 
         /// <summary>Borrows only the actual validated native ordinal relation for this page.</summary>
         internal MySqlGraphDirectQuery.PointRelation NativeRelation

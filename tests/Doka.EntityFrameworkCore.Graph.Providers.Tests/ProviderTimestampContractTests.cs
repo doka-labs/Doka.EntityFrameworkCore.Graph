@@ -52,7 +52,7 @@ public sealed class ProviderTimestampContractTests
     /// <summary>Round-trips UTC instants without changing Host converters or unrelated timestamp fields.</summary>
     [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(TimestampCases))]
-    public Task TimestampWithoutTimeZonePreservesGraphUTCAndExistingHostContracts(
+    public Task TimestampWithoutTimeZonePreservesGraphUtcAndExistingHostContracts(
         string target,
         bool hostConverter,
         bool unspecified

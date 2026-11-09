@@ -1,10 +1,3 @@
-using System.Net;
-using System.Net.Sockets;
-using System.Runtime.ExceptionServices;
-using Docker.DotNet.Models;
-using Doka.Graph.Testing.Containers;
-using DotNet.Testcontainers.Configurations;
-
 namespace Doka.EntityFrameworkCore.Graph.Benchmarks.Tests;
 
 /// <summary>Checks request ownership and resource configuration without needing a Docker daemon.</summary>
@@ -131,10 +124,12 @@ public sealed class GraphContainerPolicyTests
             async (reader, cancellationToken) =>
             {
                 await reader.ReadLineAsync(cancellationToken);
+
                 // WHY: ObserveAndDrainAsync awaits this observer before either cancellation source leaves its using
                 // scope.
                 // ReSharper disable once AccessToDisposedClosure
                 var incomplete = reader.ReadToEndAsync(headerCancellation.Token);
+
                 // WHY: ObserveAndDrainAsync awaits this observer before either cancellation source leaves its using
                 // scope.
                 // ReSharper disable once AccessToDisposedClosure

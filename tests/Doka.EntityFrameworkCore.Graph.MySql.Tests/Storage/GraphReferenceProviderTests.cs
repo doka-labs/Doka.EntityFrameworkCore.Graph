@@ -1,5 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed class GraphReferenceProviderTests
@@ -216,6 +214,7 @@ public sealed class GraphReferenceProviderTests
         // Act
         var error = Record.Exception(() => provider.ValidateExecutionAddress(
             captured,
+
             // WHY: Record.Exception completes this address check before the enclosing context is disposed.
             // ReSharper disable once AccessToDisposedClosure
             context.Database.GetDbConnection(),
@@ -248,6 +247,7 @@ public sealed class GraphReferenceProviderTests
         // Act
         native.ConnectionString = configuration;
         var changed = provider.CaptureAddress(context);
+
         // WHY: Record.Exception completes this reconfiguration check before the enclosing context is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => provider.ValidateAddress(context, captured));
@@ -276,6 +276,7 @@ public sealed class GraphReferenceProviderTests
 
         // Act
         native.ConnectionString = configuration;
+
         // WHY: Record.Exception completes this reconfiguration check before the enclosing context is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => provider.ValidateAddress(context, captured));
@@ -433,14 +434,12 @@ public sealed class GraphReferenceProviderTests
 
         internal override GraphReferenceComparison<TGraphKey> GetGraphReferenceComparison<TGraphKey>(
             GraphModelDescriptor descriptor
-        )
-            => throw new NotSupportedException();
+        ) => throw new NotSupportedException();
 
         internal override void ValidateAddress(
             DbContext context,
             GraphStoreAddress captured
-        )
-            => throw new NotSupportedException();
+        ) => throw new NotSupportedException();
 
         internal override void ValidateExecutionAddress(
             GraphStoreAddress captured,
@@ -476,8 +475,7 @@ public sealed class GraphReferenceProviderTests
 
         protected override DbTransaction BeginDbTransaction(
             IsolationLevel isolationLevel
-        )
-            => throw new NotSupportedException();
+        ) => throw new NotSupportedException();
 
         protected override DbCommand CreateDbCommand() => throw new NotSupportedException();
     }
@@ -520,7 +518,6 @@ internal static class GraphReferenceTestContexts
             ConnectionEventData eventData,
             InterceptionResult result,
             CancellationToken cancellationToken
-        )
-            => throw new InvalidOperationException("Reference construction attempted IO.");
+        ) => throw new InvalidOperationException("Reference construction attempted IO.");
     }
 }

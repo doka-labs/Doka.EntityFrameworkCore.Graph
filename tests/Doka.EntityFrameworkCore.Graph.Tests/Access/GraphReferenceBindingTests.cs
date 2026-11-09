@@ -1,7 +1,3 @@
-using System.Collections;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Microsoft.EntityFrameworkCore.Query;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed class GraphReferenceBindingTests
@@ -1063,16 +1059,14 @@ public sealed class GraphReferenceBindingTests
         public static bool ProviderBytesEqual(
             byte[]? left,
             byte[]? right
-        )
-            => StructuralComparisons.StructuralEqualityComparer.Equals(
-                left,
-                right);
+        ) => StructuralComparisons.StructuralEqualityComparer.Equals(
+            left,
+            right);
 
         /// <summary>Hashes the same complete provider bytes used by the Host equality assertion.</summary>
         public static int ProviderBytesHash(
             byte[] value
-        )
-            => StructuralComparisons.StructuralEqualityComparer.GetHashCode(value);
+        ) => StructuralComparisons.StructuralEqualityComparer.GetHashCode(value);
     }
 
     public sealed class TextReferenceInstance

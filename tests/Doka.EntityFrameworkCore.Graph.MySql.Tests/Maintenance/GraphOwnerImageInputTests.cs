@@ -58,7 +58,7 @@ public sealed class GraphOwnerImageInputTests
         var source = binding.Descriptor.Sources.Single(item => item.Metadata.ClrType == typeof(InputWindow));
         var role = GraphSourceScope.OwnerRole(source);
         var keyBinding = role.KeyBinding ?? throw new InvalidOperationException("The owner role has no key.");
-        var key = MySqlGraphCanonicalIdentity.CreateSimpleKey(
+        var key = GraphRelationalCanonicalIdentity.CreateSimpleKey(
             keyBinding.CanonicalType,
             1L,
             2L,

@@ -230,11 +230,14 @@ internal sealed partial class MySqlGraphAdjacencyHostSave
                 await ValidateFeatureInputAsync(
                         protection,
                         page.Source,
+
                         // WHY: Validation and all nested value reads finish before this iteration disposes page.
                         // ReSharper disable once AccessToDisposedClosure
                         property => page.Root.Value(
+
                             // ReSharper disable once AccessToDisposedClosure
-                            page[ordinal], property),
+                            page[ordinal],
+                            property),
                         cancellationToken,
                         prepare)
                     .ConfigureAwait(false);

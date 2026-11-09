@@ -92,9 +92,9 @@ public sealed partial class GraphJourneyNativeTests
         }
     }
 
-    /// <summary>Compares actual public/native execution with fixed independently calculated journeys.</summary>
+    /// <summary>Compares one actual earliest-arrival or negative proof with its independent temporal fixture.</summary>
     /// <param name="target">The actual server target.</param>
-    /// <param name="scenario">The temporal fixture.</param>
+    /// <param name="scenario">The independently selected temporal fixture.</param>
     [Theory]
     [MemberData(nameof(Cases))]
     public async Task PublicJourneysPreserveExactTemporalSemantics(
@@ -117,52 +117,41 @@ public sealed partial class GraphJourneyNativeTests
             IsolationLevel.RepeatableRead,
             cancellationToken);
 
-        var scope = context
-            .Graph<JourneyGraph>()
-            .InGraph(7);
-
-        var durations = scenario is "affine"
-            or "nonfifo"
-            or "fifo-required"
-            or "missing-unavailable"
-            or "missing-available"
-            or "conflict-unavailable"
-            or "conflict-available"
-            ? s_profile
-            : s_direct;
-
-        var waiting = scenario is "waiting" or "transfer" or "maximum-stay"
-            ? JourneyWaiting.Allow(null, null)
-            : JourneyWaiting.Forbidden;
-
-        var query = scope
-            .JourneysBetween(1, 3, durations, GraphEdgeAvailabilityRule.AtDeparture, waiting)
-            .DepartAt(s_epoch)
-            .ArrivalNoLaterThan(At(200));
-
-        if (scenario is "affine" or "nonfifo" or "fifo-required")
-        {
-            query = query
-                .DepartNoEarlierThan(s_epoch)
-                .FirstDepartureNoLaterThan(At(20));
-        }
-
+        var query = CreateJourneyQuery(context, scenario);
         using var observation = database.Probe.Observe();
-        var support = query.InspectSupport(GraphJourneyObjective.EarliestArrival);
-        Assert.Equal(GraphSupportStatus.Conditional, support.Status);
-        Assert.Empty(database.Probe.Commands);
-
-        // Act
-        if (scenario is "fifo-required"
+        var expectedFailure = scenario is "fifo-required"
             or "missing-available"
             or "negative-available"
             or "heterogeneous-applicable"
-            or "conflict-available")
-        {
-            var error = await Assert.ThrowsAsync<GraphDurationException>(() =>
-                query.EarliestArrivalAsync(cancellationToken));
+            or "conflict-available";
 
-            // Assert
+        var expectedAbsence = scenario is "missing-unavailable"
+            or "negative-unavailable"
+            or "maximum-stay"
+            or "conflict-unavailable";
+
+        Exception? failure = null;
+        GraphJourneyResult<long, int, int>? result = null;
+        var exists = true;
+
+        // Act
+        if (expectedFailure)
+        {
+            failure = await Record.ExceptionAsync(() => query.EarliestArrivalAsync(cancellationToken));
+        }
+        else if (expectedAbsence)
+        {
+            exists = await query.ExistsAsync(cancellationToken);
+        }
+        else
+        {
+            result = await query.EarliestArrivalAsync(cancellationToken);
+        }
+
+        // Assert
+        if (expectedFailure)
+        {
+            var error = Assert.IsType<GraphDurationException>(failure);
             Assert.Equal(
                 scenario switch
                 {
@@ -173,32 +162,16 @@ public sealed partial class GraphJourneyNativeTests
                 },
                 error.DurationReason);
         }
-        else if (scenario is "missing-unavailable"
-            or "negative-unavailable"
-            or "maximum-stay"
-            or "conflict-unavailable")
+        else if (expectedAbsence)
         {
-            Assert.False(await query.ExistsAsync(cancellationToken));
+            Assert.False(exists);
         }
         else
         {
-            var result = await query.EarliestArrivalAsync(cancellationToken);
-            var journey = Assert.IsType<GraphJourney<long, int, int>>(result.Journey);
-            (long Arrival, long Departure, int[] Edges) expected = scenario switch
-            {
-                "ties" => (20L, 0L, new[] { 3 }),
-                "waiting" => (20L, 0L, new[] { 1, 2 }),
-                "revisit" => (20L, 0L, new[] { 1, 2, 3 }),
-                "affine" => (30L, 10L, new[] { 1, 2 }),
-                "nonfifo" => (10L, 10L, new[] { 1 }),
-                "throughout" or "override" => (20L, 0L, new[] { 1 }),
-                "transfer" => (30L, 0L, new[] { 1, 2 }),
-                "heterogeneous-unavailable" or "heterogeneous-filtered" => (10L, 0L, new[] { 1 }),
-                _ => throw new InvalidOperationException("Unknown independent journey fixture."),
-            };
-
-            // Assert
-            Assert.True(result.IsOptimal);
+            var actual = Assert.IsType<GraphJourneyResult<long, int, int>>(result);
+            var journey = Assert.IsType<GraphJourney<long, int, int>>(actual.Journey);
+            var expected = ExpectedJourney(scenario);
+            Assert.True(actual.IsOptimal);
             Assert.Equal(At(expected.Arrival), journey.ArrivalUtc);
             Assert.Equal(At(expected.Departure), journey.FirstDepartureUtc);
             Assert.Equal(expected.Edges, journey.Select(step => step.Edge.Key));
@@ -210,161 +183,9 @@ public sealed partial class GraphJourneyNativeTests
                     _ => 0,
                 },
                 journey.TotalWaiting.Ticks);
-
-            Assert.True(await query.ExistsAsync(cancellationToken));
-            Assert.True((await query.FindAsync(cancellationToken)).Exists);
-            var fastest = await query.FastestAsync(cancellationToken);
-            Assert.True(fastest.IsOptimal);
-            Assert.Equal(
-                scenario is "nonfifo"
-                    ? 0
-                    : expected.Arrival - expected.Departure,
-                fastest.Journey!.Duration.Ticks);
-
-            Assert.True((await query.ExploreExistsAsync(cancellationToken)).IsComplete);
-            Assert.True((await query.ExploreFindAsync(cancellationToken)).IsComplete);
-            Assert.True((await query.ExploreEarliestArrivalAsync(cancellationToken)).IsComplete);
-            Assert.True((await query.ExploreFastestAsync(cancellationToken)).IsComplete);
-
-            if (scenario is "waiting")
-            {
-                var bounded = scope
-                    .JourneysBetween(
-                        1,
-                        3,
-                        durations,
-                        GraphEdgeAvailabilityRule.AtDeparture,
-                        JourneyWaiting.Allow(TimeSpan.FromTicks(20), TimeSpan.FromTicks(20)))
-                    .DepartAt(s_epoch);
-
-                Assert.True(
-                    await bounded
-                        .ArrivalNoLaterThan(At(20))
-                        .ExistsAsync(cancellationToken));
-
-                Assert.False(
-                    await bounded
-                        .ArrivalNoLaterThan(At(19))
-                        .ExistsAsync(cancellationToken));
-
-                Assert.False(
-                    await scope
-                        .JourneysBetween(
-                            1,
-                            3,
-                            durations,
-                            GraphEdgeAvailabilityRule.AtDeparture,
-                            JourneyWaiting.Allow(TimeSpan.FromTicks(19), null))
-                        .DepartAt(s_epoch)
-                        .ExistsAsync(cancellationToken));
-
-                Assert.False(
-                    await scope
-                        .JourneysBetween(
-                            1,
-                            3,
-                            durations,
-                            GraphEdgeAvailabilityRule.AtDeparture,
-                            JourneyWaiting.Allow(null, TimeSpan.FromTicks(19)))
-                        .DepartAt(s_epoch)
-                        .ExistsAsync(cancellationToken));
-
-                Assert.False(
-                    await scope
-                        .JourneysBetween(
-                            1,
-                            3,
-                            durations,
-                            GraphEdgeAvailabilityRule.AtDeparture,
-                            JourneyWaiting.Forbidden)
-                        .DepartAt(s_epoch)
-                        .ExistsAsync(cancellationToken));
-            }
-
-            if (scenario is "affine")
-            {
-                Assert.False(
-                    await query
-                        .DepartAt(s_epoch)
-                        .ExistsAsync(cancellationToken));
-
-                Assert.False(
-                    await query
-                        .FirstDepartureNoLaterThan(At(9))
-                        .ExistsAsync(cancellationToken));
-
-                Assert.True(
-                    await query
-                        .FirstDepartureNoLaterThan(At(10))
-                        .ExistsAsync(cancellationToken));
-            }
-
-            if (scenario is "ties")
-            {
-                var shared = await scope
-                    .JourneysBetween(
-                        1,
-                        3,
-                        new GraphDurations("shared"),
-                        GraphEdgeAvailabilityRule.AtDeparture,
-                        JourneyWaiting.Forbidden)
-                    .DepartAt(s_epoch)
-                    .EarliestArrivalAsync(cancellationToken);
-
-                Assert.NotNull(shared.Journey);
-                Assert.Single(shared.Journey);
-                Assert.Equal(s_epoch, shared.Journey.ArrivalUtc);
-            }
-
-            if (scenario is "nonfifo")
-            {
-                var exactFirst = await query
-                    .FirstDepartureNoLaterThan(s_epoch)
-                    .EarliestArrivalAsync(cancellationToken);
-
-                Assert.Equal(At(100), exactFirst.Journey!.ArrivalUtc);
-            }
-
-            if (scenario is "override")
-            {
-                Assert.True(
-                    await query
-                        .EdgeAvailability(GraphEdgeAvailabilityRule.Throughout)
-                        .ExistsAsync(cancellationToken));
-            }
-
-            if (scenario is "throughout")
-            {
-                Assert.False(
-                    await query
-                        .EdgeAvailability(GraphEdgeAvailabilityRule.Throughout)
-                        .ExistsAsync(cancellationToken));
-            }
-
-            var zero = await scope
-                .JourneysBetween(
-                    1,
-                    1,
-                    durations,
-                    GraphEdgeAvailabilityRule.Throughout,
-                    JourneyWaiting.Forbidden)
-                .DepartAt(s_epoch)
-                .FirstDepartureNoLaterThan(At(-10))
-                .FindAsync(cancellationToken);
-
-            Assert.NotNull(zero.Journey);
-            Assert.Empty(zero.Journey);
-            Assert.Null(zero.Journey.FirstDepartureUtc);
-            Assert.Equal(s_epoch, zero.Journey.ArrivalUtc);
-            Assert.Equal(TimeSpan.Zero, zero.Journey.Duration);
-            Assert.Equal(expected.Edges, journey.Select(step => step.Edge.Key));
         }
 
-        Assert.Equal(0, database.Probe.OpenReaders);
-        Assert.Equal(0, database.Probe.HostConstructions);
-        Assert.Equal(0, database.Probe.HostMaterializations);
-        Assert.Empty(context.ChangeTracker.Entries());
-        Assert.Same(transaction, context.Database.CurrentTransaction);
+        AssertJourneyReadReleased(database, context, transaction);
     }
 
     /// <summary>Checks actual-owner budget stops, cancellation and borrowed-rental lifetime.</summary>

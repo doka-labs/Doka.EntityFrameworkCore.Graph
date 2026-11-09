@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Reserves the complete raw/prepared upper bound before each group record is buffered.</summary>

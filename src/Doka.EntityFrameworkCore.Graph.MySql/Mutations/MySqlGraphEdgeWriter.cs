@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 internal static partial class MySqlGraphEdgeWriter
 {
     /// <summary>Inspects source shape only; current presence never chooses a hypothetical insertion owner.</summary>
-    internal static GraphSupport Inspect<TGraphKey, TNodeKey, TEdgeKey>(
+    internal static GraphSupport Inspect<TGraphKey>(
         GraphMutationBinding<TGraphKey> binding,
         GraphEdgeMutationOperation operation,
         string? dataName,
@@ -12,8 +12,6 @@ internal static partial class MySqlGraphEdgeWriter
         bool requireOriginalSource = true
     )
         where TGraphKey : notnull
-        where TNodeKey : notnull
-        where TEdgeKey : notnull
     {
         var edges = 0;
         var sourceSupport = GraphSupport.Supported;
@@ -868,7 +866,7 @@ internal static partial class MySqlGraphEdgeWriter
                 var to = Canonical<TNodeKey>(endpoints.To);
                 var key = Binding.Descriptor.IsMultigraph
                     ? Canonical<TEdgeKey>(original)
-                    : MySqlGraphSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(from, to, endpoints.Kind);
+                    : GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(from, to, endpoints.Kind);
 
                 receipt = new GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>(
                     outcome,
@@ -976,7 +974,7 @@ internal static partial class MySqlGraphEdgeWriter
                     var to = Canonical<TNodeKey>(endpoints.To);
                     var key = Binding.Descriptor.IsMultigraph
                         ? Canonical<TEdgeKey>(original)
-                        : MySqlGraphSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(from, to, endpoints.Kind);
+                        : GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(from, to, endpoints.Kind);
 
                     removedReference = new EdgeReference<TGraphKey, TNodeKey, TEdgeKey>(
                         OperationBinding.Graph,

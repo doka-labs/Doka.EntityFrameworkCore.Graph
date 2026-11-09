@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.Query;
-
 namespace Doka.EntityFrameworkCore.Graph.SqlServer;
 
 /// <summary>Preserves native temporary-table scope and coordinate collation for shared workspaces.</summary>

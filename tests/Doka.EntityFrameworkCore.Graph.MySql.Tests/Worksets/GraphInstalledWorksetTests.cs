@@ -41,6 +41,7 @@ public sealed class GraphInstalledWorksetTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -75,6 +76,7 @@ public sealed class GraphInstalledWorksetTests
         var added = new List<long>();
         var current = new List<NativeNodeKey[]>();
 
+        // Act
         foreach (var scope in scopes)
         {
             var workset = await MySqlGraphInstalledWorkset<NativeNodeKey>.CreateAsync(
@@ -113,6 +115,7 @@ public sealed class GraphInstalledWorksetTests
         await observer.Database.OpenConnectionAsync(cancellationToken);
         var committedRows = await TotalRowsAsync(observer, cancellationToken);
 
+        // Assert
         Assert.Equal(
             4,
             operationIds
@@ -138,6 +141,7 @@ public sealed class GraphInstalledWorksetTests
         bool disconnect
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -172,6 +176,7 @@ public sealed class GraphInstalledWorksetTests
         await observer.Database.OpenConnectionAsync(cancellationToken);
         var externallyVisible = await TotalRowsAsync(observer, cancellationToken);
 
+        // Act
         if (disconnect)
         {
             await context
@@ -190,6 +195,7 @@ public sealed class GraphInstalledWorksetTests
         var rowsAfter = await TotalRowsAsync(observer, cancellationToken);
         var native = (MySqlGraphWorkset<NativeNodeKey>)workset;
 
+        // Assert
         Assert.Equal(3, rowsBefore);
         Assert.Equal(0, externallyVisible);
         Assert.Equal(0, rowsAfter);
@@ -213,11 +219,12 @@ public sealed class GraphInstalledWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphSessionCleanupTests.CompletionFaults), MemberType = typeof(GraphSessionCleanupTests))]
-    public async Task NativeCompletedOwnerINSERTIsCleanedWhenTheHostCompletionCallbackThrows(
+    public async Task NativeCompletedOwnerInsertIsCleanedWhenTheHostCompletionCallbackThrows(
         string target,
         bool nativeTimeout
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -245,6 +252,7 @@ public sealed class GraphInstalledWorksetTests
         var originalThread = ((MySqlConnection)context.Database.GetDbConnection()).ServerThread;
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(async () => await MySqlGraphInstalledWorkset<NativeNodeKey>.CreateAsync(
             session,
             new NativeScopeKey(1, 7),
@@ -262,6 +270,7 @@ public sealed class GraphInstalledWorksetTests
         await next.DisposeAsync();
         var rowsAfterReuse = await TotalRowsAsync(context, cancellationToken);
 
+        // Assert
         Assert.True(interceptor.Triggered);
         Assert.Same(interceptor.Failure, error);
         Assert.Equal(1, interceptor.NativeCount);
@@ -310,10 +319,11 @@ public sealed class GraphInstalledWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task InstalledOwnerClaimIsRejectedWithoutACompatibleHostTransactionBeforeAnyDML(
+    public async Task InstalledOwnerClaimIsRejectedWithoutACompatibleHostTransactionBeforeAnyDml(
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -332,6 +342,7 @@ public sealed class GraphInstalledWorksetTests
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, false, cancellationToken);
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(async () => await MySqlGraphInstalledWorkset<NativeNodeKey>.CreateAsync(
             session,
             new NativeScopeKey(1, 7),
@@ -339,6 +350,7 @@ public sealed class GraphInstalledWorksetTests
 
         var rows = await TotalRowsAsync(context, cancellationToken);
 
+        // Assert
         Assert.Equal(
             GraphQueryFailureReason.IncompatibleReadView,
             Assert.IsType<GraphQueryException>(error)
@@ -355,6 +367,7 @@ public sealed class GraphInstalledWorksetTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -384,6 +397,7 @@ public sealed class GraphInstalledWorksetTests
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(async () => await MySqlGraphInstalledWorkset<NativeNodeKey>.CreateAsync(
             session,
             new NativeScopeKey(1, 7),
@@ -391,6 +405,7 @@ public sealed class GraphInstalledWorksetTests
 
         var rows = await TotalRowsAsync(context, cancellationToken);
 
+        // Assert
         Assert.Equal(
             GraphQueryFailureReason.UnsupportedCombination,
             Assert.IsType<GraphQueryException>(error)
@@ -413,6 +428,7 @@ public sealed class GraphInstalledWorksetTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -480,6 +496,8 @@ public sealed class GraphInstalledWorksetTests
 
         var deleted = await delete.ExecuteNonQueryAsync(cancellationToken);
         var rowsAfterDelete = await TotalRowsAsync(context, cancellationToken);
+
+        // Act
         var error = await Record.ExceptionAsync(async () => await workset.DisposeAsync());
         var hostTransactionPreserved = ReferenceEquals(transaction, context.Database.CurrentTransaction);
         await session.DisposeAsync();
@@ -495,6 +513,7 @@ public sealed class GraphInstalledWorksetTests
 
         await transaction.RollbackAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(1, deleted);
         Assert.Equal(0, rowsAfterDelete);
         var failures = Assert

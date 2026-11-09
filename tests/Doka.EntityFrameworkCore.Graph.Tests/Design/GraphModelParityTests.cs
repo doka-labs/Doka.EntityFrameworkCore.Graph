@@ -70,9 +70,11 @@ public sealed class GraphModelParityTests
     [Fact]
     public void RuntimeAndDesignModelsPublishTheSamePrimitiveManifestAndReboundRoles()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create();
 
+        // Act
         var runtime = context.Model;
         var design = context.GetService<IDesignTimeModel>()
             .Model;
@@ -81,6 +83,7 @@ public sealed class GraphModelParityTests
         var designGraph = GraphModelMapping.Get(design, typeof(ScimGraph));
         var manifest = runtime.FindAnnotation("Doka:Graph:Manifest")!.Value;
 
+        // Assert
         Assert.IsType<string>(manifest);
         Assert.Equal(manifest, design.FindAnnotation("Doka:Graph:Manifest")!.Value);
         Assert.Equal(Facts(runtimeGraph), Facts(designGraph));
@@ -109,6 +112,7 @@ public sealed class GraphModelParityTests
     [Fact]
     public async Task ActualNativeSnapshotGenerationCompilesAndPreservesRelationalAndGraphMetadata()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create();
         using var services = DesignServices(context);
@@ -120,6 +124,7 @@ public sealed class GraphModelParityTests
             .GetRequiredService<IMigrationsCodeGeneratorSelector>()
             .Select("C#");
 
+        // Act
         var source = generator.GenerateSnapshot(
             "GraphAcceptance.Generated",
             typeof(MappingContext),
@@ -143,6 +148,7 @@ public sealed class GraphModelParityTests
         var differences = differ.GetDifferences(design.GetRelationalModel(), restored.GetRelationalModel());
         var unsupportedError = Record.Exception(() => GraphCompiledModelBindings.Read(restored, typeof(RouteGraph)));
 
+        // Assert
         Assert.True(result.ExitCode == 0, result.Output);
         Assert.Empty(differences);
         Assert.Contains("Doka:Graph:Manifest", source, StringComparison.Ordinal);

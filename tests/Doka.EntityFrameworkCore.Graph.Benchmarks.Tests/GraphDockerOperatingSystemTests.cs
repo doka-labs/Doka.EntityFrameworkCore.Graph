@@ -1,5 +1,3 @@
-using Doka.Graph.Testing.Containers;
-using DotNet.Testcontainers.Configurations;
 using DockerAuthentication = DotNet.Testcontainers.Configurations.IDockerEndpointAuthenticationConfiguration;
 using OperatingSystemConfiguration = DotNet.Testcontainers.Configurations.IOperatingSystem;
 

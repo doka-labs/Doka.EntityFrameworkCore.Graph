@@ -465,23 +465,22 @@ public sealed class GraphJourneyReductionTests
         long waiting,
         long hops,
         long? localMaximum = null
-    )
-        => new(
-            GraphJourneyReadSourceFixture<string>.Node(
-                "V",
-                maximumStay: localMaximum is { } maximum
-                    ? TimeSpan.FromTicks(maximum)
-                    : null),
-            arrival,
-            first,
-            waiting,
-            hops,
-            11,
-            EdgeKind.Directed,
-            false,
-            first,
-            false,
-            default);
+    ) => new(
+        GraphJourneyReadSourceFixture<string>.Node(
+            "V",
+            maximumStay: localMaximum is { } maximum
+                ? TimeSpan.FromTicks(maximum)
+                : null),
+        arrival,
+        first,
+        waiting,
+        hops,
+        11,
+        EdgeKind.Directed,
+        false,
+        first,
+        false,
+        default);
 
     private static JourneyOracleEdge Constant(
         int key,
@@ -490,13 +489,12 @@ public sealed class GraphJourneyReductionTests
         long duration,
         long first,
         long end
-    )
-        => new(
-            key,
-            from,
-            to,
-            [new JourneyOracleWindow(first, end)],
-            [new JourneyOracleSection(new JourneyOracleWindow(first, end), duration, 0, 1)]);
+    ) => new(
+        key,
+        from,
+        to,
+        [new JourneyOracleWindow(first, end)],
+        [new JourneyOracleSection(new JourneyOracleWindow(first, end), duration, 0, 1)]);
 
     private static GraphJourneyNodeFacts<string> Node(
         string key
@@ -504,8 +502,7 @@ public sealed class GraphJourneyReductionTests
 
     private static GraphJourneyRequest Exact(
         GraphJourneyObjective objective
-    )
-        => new(Utc(0), GraphJourneyStartMode.Exact, GraphJourneyWaitMode.Allowed, objective);
+    ) => new(Utc(0), GraphJourneyStartMode.Exact, GraphJourneyWaitMode.Allowed, objective);
 
     private static GraphQueryOptions Measured() => new() { MaxRetainedSearchStates = 100_000 };
 

@@ -3,7 +3,6 @@
     <Compile Include="../../tests/Shared/Containers/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Benchmarks.Tests" />
     <PackageReference Include="BenchmarkDotNet" />
     <PackageReference Include="Testcontainers.MariaDb" />
     <ProjectReference Include="../../src/Doka.EntityFrameworkCore.Graph.MySql/Doka.EntityFrameworkCore.Graph.MySql.csproj" />

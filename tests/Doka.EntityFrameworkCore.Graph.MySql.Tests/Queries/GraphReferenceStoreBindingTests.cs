@@ -51,7 +51,7 @@ public sealed class GraphReferenceStoreBindingTests
     }
 
     [Fact]
-    public void CredentialAndTimeoutChangesPreserveCompleteReferenceCompatibilityWithoutIO()
+    public void CredentialAndTimeoutChangesPreserveCompleteReferenceCompatibilityWithoutIo()
     {
         // Arrange
         using var first = GraphReferenceTestContexts.Create();
@@ -315,7 +315,7 @@ public sealed class GraphReferenceStoreBindingTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RawUSEAfterCaptureIsRejectedBeforeDependentGraphWork(
+    public async Task RawUseAfterCaptureIsRejectedBeforeDependentGraphWork(
         string target
     )
     {

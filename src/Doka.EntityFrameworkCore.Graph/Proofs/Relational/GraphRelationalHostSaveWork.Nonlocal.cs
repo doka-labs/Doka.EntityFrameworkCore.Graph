@@ -143,6 +143,7 @@ internal sealed partial class GraphRelationalHostSaveWork
 
             await foreach (var before in captured
                 .ReadAsync(cancellationToken)
+
                 // WHY: ReadAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
                 // ReSharper disable once RedundantWithCancellation
@@ -210,6 +211,7 @@ internal sealed partial class GraphRelationalHostSaveWork
 
             await foreach (var after in store
                 .ReadScanRowsAsync(captured.Source, store.GraphKey, null, cancellationToken)
+
                 // WHY: ReadScanRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
                 // ReSharper disable once RedundantWithCancellation

@@ -399,7 +399,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
     /// <summary>A genuine textual Guid header cannot replace protected sixteen-byte binary storage.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeCHAR36GuidIsNotABinaryCarrier(
+    public async Task NativeChar36GuidIsNotABinaryCarrier(
         string target
     )
     {
@@ -459,6 +459,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
 
             Assert.Equal(36, schema.ColumnSize);
             failure = Record.Exception(() => MySqlGraphNativeBinaryCarrier.RequireLayout(
+
                 // WHY: Record.Exception checks this carrier before the native reader, column witness and frame are
                 // disposed.
                 // ReSharper disable once AccessToDisposedClosure
@@ -466,10 +467,12 @@ public sealed class GraphNativeRawBinaryCarrierTests
                 binding.Descriptor,
                 source,
                 Origin(source, property),
+
                 // WHY: Record.Exception checks this carrier before the native reader, column witness and frame are
                 // disposed.
                 // ReSharper disable once AccessToDisposedClosure
                 columns,
+
                 // WHY: Record.Exception checks this carrier before the native reader, column witness and frame are
                 // disposed.
                 // ReSharper disable once AccessToDisposedClosure

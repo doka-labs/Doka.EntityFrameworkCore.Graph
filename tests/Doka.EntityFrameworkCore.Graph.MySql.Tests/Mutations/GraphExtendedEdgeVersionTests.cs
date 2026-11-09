@@ -95,7 +95,7 @@ public sealed class GraphExtendedEdgeVersionTests
     /// <summary>Retires a withdrawn owner proof and creates a new incarnation on later re-admission.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FilteredDataWithdrawalRetiresPrivateOwnerAndPreventsABA(
+    public async Task FilteredDataWithdrawalRetiresPrivateOwnerAndPreventsAba(
         string target
     )
     {

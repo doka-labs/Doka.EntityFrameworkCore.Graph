@@ -2,7 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed class GraphDirectReadTests
 {
-    private static readonly string[] s_expectedString0OFF = new[] { "0", "OFF" };
+    private static readonly string[] s_expectedString0Off = new[] { "0", "OFF" };
 
     private static readonly string[] s_expectedStringNativeEdgesNativeGraphsNativeNodes =
         new[] { "NativeEdges", "NativeGraphs", "NativeNodes" };
@@ -108,6 +108,7 @@ public sealed class GraphDirectReadTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -143,6 +144,7 @@ public sealed class GraphDirectReadTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var exists = await scope.ContainsNodeAsync(11, cancellationToken);
         var commands = database.Probe.Commands;
         var openReaders = database.Probe.OpenReaders;
@@ -160,8 +162,9 @@ public sealed class GraphDirectReadTests
             _output.WriteLine(JsonSerializer.Serialize(command.Parameters));
         }
 
+        // Assert
         Assert.True(exists);
-        Assert.Contains(database.ServerFacts.ReadOnlyMode, s_expectedString0OFF);
+        Assert.Contains(database.ServerFacts.ReadOnlyMode, s_expectedString0Off);
         Assert.Contains(commands, command => command.Sql.Contains("NativeNodes", StringComparison.Ordinal));
         var qualification = Assert.Single(
             commands,
@@ -198,6 +201,7 @@ public sealed class GraphDirectReadTests
         bool expected
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -219,12 +223,14 @@ public sealed class GraphDirectReadTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var reachable = await scope
             .ReachabilityBetween(source, destination)
             .ExecuteAsync(cancellationToken);
 
         var commands = database.Probe.Commands;
 
+        // Assert
         Assert.Equal(expected, reachable);
         Assert.Contains(commands, command => command.Sql.Contains("NativeNodes", StringComparison.Ordinal));
         Assert.All(commands, command => Assert.Equal(0, command.OpenReadersAtStart));
@@ -243,6 +249,7 @@ public sealed class GraphDirectReadTests
         int expectedHops
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -265,8 +272,10 @@ public sealed class GraphDirectReadTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var result = await query.ShortestAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(
             expectedHops < 0
                 ? GraphPathOutcome.NoRoute
@@ -296,6 +305,7 @@ public sealed class GraphDirectReadTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -318,8 +328,10 @@ public sealed class GraphDirectReadTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var result = await query.FindAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(GraphPathOutcome.Found, result.Outcome);
         AssertLiteralWitness(Assert.IsType<GraphPath<long, long, SimpleEdgeKey<long>>>(result.Path), 1, 4);
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -330,10 +342,11 @@ public sealed class GraphDirectReadTests
 
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task CorrespondingContainsQueriesKeepSQLShapeAndTypedParametersForDistinctAndEqualKeys(
+    public async Task CorrespondingContainsQueriesKeepSqlShapeAndTypedParametersForDistinctAndEqualKeys(
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -383,6 +396,7 @@ public sealed class GraphDirectReadTests
         var observed = new List<(long Graph, long Node, bool Expected, bool Actual,
             IReadOnlyList<NativeCommandObservation> Commands)>();
 
+        // Act
         foreach (var input in inputs)
         {
             using var observation = database.Probe.Observe();
@@ -395,6 +409,7 @@ public sealed class GraphDirectReadTests
             observed.Add((input.Graph, input.Node, input.Expected, actual, database.Probe.Commands));
         }
 
+        // Assert
         var firstGraph = Assert.Single(
             observed[0].Commands,
             command =>

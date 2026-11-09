@@ -20,6 +20,7 @@ internal static class GraphTemporalRows
 
         await foreach (var row in store
             .ReadRowsAsync(source, store.GraphKey, key, ownerKey, null, cancellationToken)
+
             // WHY: ReadRowsAsync already receives the same token;
             // keep the enumeration cancellation contract explicit.
             // ReSharper disable once RedundantWithCancellation
@@ -50,6 +51,7 @@ internal static class GraphTemporalRows
 
         await foreach (var row in store
             .ReadRowsAsync(source, store.GraphKey, key, reversed, null, cancellationToken)
+
             // WHY: ReadRowsAsync already receives the same token;
             // keep the enumeration cancellation contract explicit.
             // ReSharper disable once RedundantWithCancellation

@@ -639,20 +639,18 @@ public sealed class GraphDurationContributionTests
         long? count = null,
         long? lastStart = null,
         long? hardEnd = null
-    )
-        => GraphRecurrencePreparation.Prepare(
-            GraphRecurrenceTestFixtures.Rule(
-                start,
-                end,
-                period,
-                count,
-                lastStart,
-                hardEnd));
+    ) => GraphRecurrencePreparation.Prepare(
+        GraphRecurrenceTestFixtures.Rule(
+            start,
+            end,
+            period,
+            count,
+            lastStart,
+            hardEnd));
 
     internal static GraphRecurringDurationTemplate Template(
         params GraphDurationSection[] sections
-    )
-        => GraphRecurringDurationTemplate.Create(sections, Utc(0));
+    ) => GraphRecurringDurationTemplate.Create(sections, Utc(0));
 }
 
 /// <summary>Collects handed-off rows as host output; expected duration values remain literal in each test.</summary>

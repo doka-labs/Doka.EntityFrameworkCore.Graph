@@ -186,6 +186,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             await foreach (var parentRoot in DatabaseImageRootsAsync(
                     new DatabaseImageScope(parent, null),
                     cancellationToken)
+
                 // WHY: DatabaseImageRootsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
                 // ReSharper disable once RedundantWithCancellation
@@ -193,6 +194,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                 .ConfigureAwait(false))
             {
                 await foreach (var parentRow in ReadRootAsync(parent, parentRoot, cancellationToken)
+
                     // WHY: ReadRootAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
                     // ReSharper disable once RedundantWithCancellation

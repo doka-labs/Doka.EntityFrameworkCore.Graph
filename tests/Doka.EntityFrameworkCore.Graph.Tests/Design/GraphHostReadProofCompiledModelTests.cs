@@ -1,7 +1,3 @@
-using System.Text.Json;
-using System.Text.Json.Nodes;
-using Microsoft.EntityFrameworkCore.Migrations.Operations;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 /// <summary>Compiles real native generated models and validates closed coverage before typed graph access.</summary>
@@ -256,6 +252,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         using var invalid = fixture.Create(model: ReadModel(result.Load()));
+
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => GraphModelMapping.GetHostProofIndex(invalid.Model));
@@ -304,6 +301,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         using var invalid = fixture.Create(model: ReadModel(result.Load()));
+
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => GraphModelMapping.GetHostProofIndex(invalid.Model));
@@ -359,6 +357,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         using var invalid = fixture.Create(model: ReadModel(result.Load()));
+
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => GraphModelMapping.GetHostProofIndex(invalid.Model));
@@ -513,6 +512,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         using var invalid = fixture.Create(model: ReadModel(result.Load()));
+
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => GraphModelMapping.GetHostProofIndex(invalid.Model));
@@ -729,7 +729,7 @@ public sealed class GraphHostReadProofCompiledModelTests
 
     /// <summary>Preserves EF's documented generator restriction instead of inventing compiled global filters.</summary>
     [Fact]
-    public void ActualEFGeneratorRejectsASourceWithAGlobalFilter()
+    public void ActualEfGeneratorRejectsASourceWithAGlobalFilter()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -747,6 +747,7 @@ public sealed class GraphHostReadProofCompiledModelTests
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => Generate(ordinary,
+
             // ReSharper disable once AccessToDisposedClosure
             services));
 
@@ -981,6 +982,7 @@ public sealed class GraphHostReadProofCompiledModelTests
 
         using var invalid = fixture.Create(model: ReadModel(result.Load()));
         var failure = Record.Exception(() => GraphModelMapping.Get(
+
             // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
             // ReSharper disable once AccessToDisposedClosure
             invalid.Model,
@@ -1109,9 +1111,11 @@ public sealed class GraphHostReadProofCompiledModelTests
         var changedMapping = property.GetRelationalTypeMapping();
         var originalConverter = originalMapping.Converter!;
         var changedConverter = changedMapping.Converter!;
+
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var baselineFailure = Record.Exception(() => GraphModelMapping.Get(baseline.Model, typeof(BasicGraph)));
+
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var changedFailure = Record.Exception(() => GraphModelMapping.Get(changed.Model, typeof(BasicGraph)));
@@ -1158,6 +1162,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             model,
             mode,
             policy,
+
             // WHY: Model initialization invokes this configuration while its context and the outer provider are still
             // alive.
             // ReSharper disable once AccessToDisposedClosure
@@ -1440,6 +1445,7 @@ public sealed class GraphHostReadProofCompiledModelTests
                         ? "both"
                         : "source",
                     policy,
+
                     // WHY: Model initialization invokes this configuration while its context and the outer provider are
                     // still alive.
                     // ReSharper disable once AccessToDisposedClosure
@@ -1577,6 +1583,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         using var restored = fixture.Create(model: ReadModel(result.Load()));
+
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => GraphModelMapping.Get(restored.Model, access));
@@ -1662,6 +1669,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         using var restored = fixture.Create(model: ReadModel(result.Load()));
+
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => GraphModelMapping.Get(restored.Model, access));
@@ -1720,6 +1728,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             model,
             "carrier-only",
             policy,
+
             // WHY: Model initialization invokes this configuration while its context and the outer provider are still
             // alive.
             // ReSharper disable once AccessToDisposedClosure
@@ -1767,6 +1776,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             model,
             "carrier-only",
             policy,
+
             // WHY: Model initialization invokes this configuration while its context and the outer provider are still
             // alive.
             // ReSharper disable once AccessToDisposedClosure
@@ -1818,6 +1828,7 @@ public sealed class GraphHostReadProofCompiledModelTests
         property.TypeMapping = original.WithComposedConverter(shift);
         var mapping = property.GetRelationalTypeMapping();
         var baselineFailure = Record.Exception(() =>
+
             // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
             // ReSharper disable once AccessToDisposedClosure
             GraphModelMapping.Get(baseline.Model, typeof(RetainedPrivateGraph)));
@@ -1849,7 +1860,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     [InlineData("legacy-narrow")]
     [InlineData("legacy-full")]
     [InlineData("literal-codec")]
-    public async Task FiniteAddressCarriersPreserveRuntimeGeneratedCodecNULLAndSchemaParity(
+    public async Task FiniteAddressCarriersPreserveRuntimeGeneratedCodecNullAndSchemaParity(
         string mode
     )
     {

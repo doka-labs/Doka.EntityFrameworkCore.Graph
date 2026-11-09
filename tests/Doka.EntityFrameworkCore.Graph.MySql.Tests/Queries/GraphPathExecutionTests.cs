@@ -324,7 +324,7 @@ public sealed class GraphPathExecutionTests
     /// <param name="shortest">Whether to invoke Shortest rather than admissible Find.</param>
     [Theory]
     [MemberData(nameof(PagingCases))]
-    public async Task FullOriginalPagesContinueAcrossSourcesAndProveExactBudgetEOF(
+    public async Task FullOriginalPagesContinueAcrossSourcesAndProveExactBudgetEof(
         string target,
         bool reachable,
         bool shortest

@@ -20,6 +20,7 @@ public sealed class GraphWorksetConventionTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -31,6 +32,7 @@ public sealed class GraphWorksetConventionTests
         await using var context = CreateContext(database);
         await SeedAsync(context, cancellationToken);
 
+        // Act
         var stored = await context
             .Set<ConventionNode>()
             .AsNoTracking()
@@ -41,6 +43,7 @@ public sealed class GraphWorksetConventionTests
         var node = context.Model.FindEntityType(descriptor.Workset.NodeEntityName)!;
         var header = context.Model.FindEntityType(descriptor.Workset.HeaderEntityName)!;
 
+        // Assert
         Assert.Equal(7, stored.GraphId);
         Assert.Equal(12, stored.Id);
         Assert.True(stored.Enabled);
@@ -72,6 +75,7 @@ public sealed class GraphWorksetConventionTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -93,9 +97,11 @@ public sealed class GraphWorksetConventionTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var reachable = await graph.CanReachAsync(1, 12, cancellationToken);
         var unreachable = await graph.CanReachAsync(12, 1, cancellationToken);
 
+        // Assert
         Assert.True(reachable);
         Assert.False(unreachable);
         Assert.Contains(
@@ -110,7 +116,7 @@ public sealed class GraphWorksetConventionTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task TemporaryFrontierKeepsNumericSequenceOrderAcrossNineToTenAndReachesEOF(
+    public async Task TemporaryFrontierKeepsNumericSequenceOrderAcrossNineToTenAndReachesEof(
         string target
     )
     {

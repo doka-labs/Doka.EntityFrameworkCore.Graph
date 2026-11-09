@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.Update;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Qualifies automatic interception against actual scoped services and native logger behavior.</summary>
@@ -175,7 +173,7 @@ public sealed class GraphHostProofNormalPathTests
     }
 
     [Fact]
-    public void RelationalDIWithoutANativeProviderPreservesARealNullHostCommandAggregate()
+    public void RelationalDiWithoutANativeProviderPreservesARealNullHostCommandAggregate()
     {
         // Arrange
         IServiceCollection registrations = new ServiceCollection();

@@ -1,5 +1,3 @@
-using System.Runtime.ExceptionServices;
-
 namespace Doka.Graph.Tests;
 
 public sealed class CalendarClockMapTests

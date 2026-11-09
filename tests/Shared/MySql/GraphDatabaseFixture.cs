@@ -1,12 +1,3 @@
-using Xunit.Sdk;
-using Xunit.v3;
-
-// WHY: Assembly attributes are outside the file-scoped namespace; the linked fixture must bind here.
-[assembly: AssemblyFixture(typeof(GraphDatabaseFixture))]
-[assembly: Parallelization(
-    Mode = ParallelMode.All,
-    Algorithm = ParallelAlgorithm.Conservative)]
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Shares owned servers across the assembly while every native case receives its own database.</summary>
@@ -242,7 +233,7 @@ internal sealed class NativeDatabase : IAsyncDisposable
     private readonly bool _accessRuleFilter;
     private readonly Action<ModelBuilder> _configure;
     private readonly List<DbContext> _contexts = [];
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly bool _hostFilters;
     private readonly HashSet<string> _pools = new(StringComparer.Ordinal);
     private readonly Action<NativeDatabase> _removed;
@@ -550,6 +541,9 @@ internal sealed class NativeDatabase : IAsyncDisposable
 
         lock (_gate)
         {
+            // WHY: Disposal can snapshot ownership while this registration is waiting for the gate.
+            // Recheck under that same gate so a newly accepted context cannot escape its snapshot.
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) is not 0, this);
             _contexts.Add(context);
         }
     }
@@ -572,8 +566,7 @@ internal sealed class NativeDatabase : IAsyncDisposable
         DbContextOptionsBuilder options,
         bool pooling,
         bool reset
-    )
-        => ConfigureOptions(options, pooling, reset, graphOptions: null, ownedServices: false);
+    ) => ConfigureOptions(options, pooling, reset, graphOptions: null, ownedServices: false);
 
     /// <summary>Owns native services without rewriting options or parsing EF replacement metadata.</summary>
     internal void UseOwnedServices(
@@ -654,6 +647,8 @@ internal sealed class NativeDatabase : IAsyncDisposable
         {
             lock (_gate)
             {
+                // WHY: A pool key becomes owned only before disposal takes its protected snapshot.
+                ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) is not 0, this);
                 _pools.Add(connectionString);
             }
         }

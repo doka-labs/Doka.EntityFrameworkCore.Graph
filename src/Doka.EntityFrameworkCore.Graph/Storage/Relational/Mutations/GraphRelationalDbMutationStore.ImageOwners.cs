@@ -93,6 +93,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         // WHY: Opaque owner codecs have no SQL inverse. Freeze their actual dependent coordinates
         // in native storage before effects; cleanup then needs no client graph or expired search budget.
         await foreach (var root in DatabaseImageRootsAsync(new DatabaseImageScope(parent, null), cancellationToken)
+
             // WHY: DatabaseImageRootsAsync already receives the same token;
             // keep the enumeration cancellation contract explicit.
             // ReSharper disable once RedundantWithCancellation
@@ -100,6 +101,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             .ConfigureAwait(false))
         {
             await foreach (var row in ReadRootAsync(parent, root, cancellationToken)
+
                 // WHY: ReadRootAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
                 // ReSharper disable once RedundantWithCancellation

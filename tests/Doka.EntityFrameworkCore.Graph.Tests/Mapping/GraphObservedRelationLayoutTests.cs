@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.Migrations.Operations;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 /// <summary>Checks exact incoming principal metadata without granting or executing a source read.</summary>

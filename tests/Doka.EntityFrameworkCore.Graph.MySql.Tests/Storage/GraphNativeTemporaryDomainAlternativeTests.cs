@@ -39,7 +39,7 @@ public sealed class GraphNativeTemporaryDomainAlternativeTests
     /// <summary>Checks MariaDB cursor inheritance and MySQL's rejected grammar plus native CTAS reference.</summary>
     [Theory]
     [MemberData(nameof(LiteralModes))]
-    public async Task CursorRowTYPEOFPreservesFiniteOrderAndSETBit63WithoutSourceGrants(
+    public async Task CursorRowTypeofPreservesFiniteOrderAndSetBit63WithoutSourceGrants(
         string target,
         bool noBackslashEscapes
     )
@@ -130,7 +130,7 @@ public sealed class GraphNativeTemporaryDomainAlternativeTests
     /// <summary>Checks the pinned hex member grammar against original Unicode and control bytes.</summary>
     [Theory]
     [MemberData(nameof(LiteralModes))]
-    public async Task HexMembersPreserveControlQuoteBackslashAndUnicodeInBothSQLModes(
+    public async Task HexMembersPreserveControlQuoteBackslashAndUnicodeInBothSqlModes(
         string target,
         bool noBackslashEscapes
     )
@@ -254,7 +254,7 @@ public sealed class GraphNativeTemporaryDomainAlternativeTests
     /// <summary>Reports absent native defaults while complete explicit native copy supplies every field.</summary>
     [Theory]
     [MemberData(nameof(LiteralModes))]
-    public async Task RequiredENUMNoDefaultRecipePreservesCompleteExplicitCopyAndTransaction(
+    public async Task RequiredEnumNoDefaultRecipePreservesCompleteExplicitCopyAndTransaction(
         string target,
         bool noBackslashEscapes
     )

@@ -10,7 +10,7 @@ internal sealed class MySqlGraphHostProofAuthority
 {
     private readonly MySqlConnection _connection;
     private readonly string _database;
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly int _serverThread;
     private FrameRegistration? _frame;
     private EfLoan? _loan;

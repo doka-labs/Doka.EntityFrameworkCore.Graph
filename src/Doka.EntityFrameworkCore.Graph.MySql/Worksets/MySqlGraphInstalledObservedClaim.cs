@@ -104,6 +104,9 @@ internal sealed class MySqlGraphInstalledObservedClaim : IAsyncDisposable
                 }
                 catch (Exception secondary)
                 {
+                    // WHY: Sequentially awaited removals intentionally share the accumulated failure;
+                    // copying it would lose earlier cleanup errors rather than improve lifetime safety.
+                    // ReSharper disable once AccessToModifiedClosure
                     failure = MySqlGraphMutationCleanup.Append(Frame.Boundary, failure, secondary);
                 }
             }

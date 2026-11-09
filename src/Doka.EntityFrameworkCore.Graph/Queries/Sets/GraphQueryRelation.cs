@@ -127,10 +127,13 @@ internal static class GraphQueryRelation
                     [source.Provider.CreateQuery(call.Arguments[0]), select, ascendingNullsFirst]);
             }
 
-            if (call.Arguments is [_, UnaryExpression
-                {
-                    Operand: LambdaExpression { Parameters.Count: 1 } lambda,
-                }])
+            if (call.Arguments is
+                [
+                    _, UnaryExpression
+                    {
+                        Operand: LambdaExpression { Parameters.Count: 1 } lambda,
+                    },
+                ])
             {
                 if (call.Method.Name == nameof(Queryable.Where))
                 {
@@ -204,9 +207,8 @@ internal static class GraphQueryRelation
         IQueryable source,
         LambdaExpression selector,
         bool ascendingNullsFirst
-    )
-        => Host((IQueryable<TSource>)source, ascendingNullsFirst)
-            .Select((Expression<Func<TSource, TResult>>)selector);
+    ) => Host((IQueryable<TSource>)source, ascendingNullsFirst)
+        .Select((Expression<Func<TSource, TResult>>)selector);
 
     private static GraphQueryOrder[] HostIdentity<T>(
         IQueryable<T> source,
@@ -772,8 +774,7 @@ internal sealed class GraphQueryExpression : ExpressionVisitor
         Expression body,
         ParameterExpression parameter,
         Expression replacement
-    )
-        => new GraphQueryExpression(parameter, replacement).Visit(body);
+    ) => new GraphQueryExpression(parameter, replacement).Visit(body);
 
     protected override Expression VisitParameter(
         ParameterExpression node

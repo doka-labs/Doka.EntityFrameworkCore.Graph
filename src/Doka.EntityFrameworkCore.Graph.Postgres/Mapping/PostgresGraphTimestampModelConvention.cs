@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-
 namespace Doka.EntityFrameworkCore.Graph.Postgres;
 
 /// <summary>Transports UTC graph instants through PostgreSQL timezone-free columns with unchanged ticks.</summary>

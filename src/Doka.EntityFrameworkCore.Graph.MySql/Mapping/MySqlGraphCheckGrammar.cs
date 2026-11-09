@@ -1178,12 +1178,12 @@ internal static class MySqlGraphCheckGrammar
             var number = _sql[first.._position]
                 .Replace(" ", string.Empty, StringComparison.Ordinal);
 
-            return (approximate switch
+            return approximate switch
                 {
                     true => "real:",
                     _ when number.Contains('.') => "decimal:",
                     _ => "integer:",
-                })
+                }
                 + number.ToUpperInvariant();
         }
 
@@ -1374,8 +1374,7 @@ internal static class MySqlGraphCheckGrammar
             char value
         ) => _position < _sql.Length && _sql[_position] == value;
 
-        private void Space()
-            => CheckLexical.Space(_sql, ref _position, _execution, _cancellationToken);
+        private void Space() => CheckLexical.Space(_sql, ref _position, _execution, _cancellationToken);
 
         private void Reduce()
         {

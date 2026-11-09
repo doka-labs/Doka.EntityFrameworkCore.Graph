@@ -192,7 +192,7 @@ public sealed class GraphMutationRegistrationTests
     }
 
     [Fact]
-    public async Task MatchingExternalEFScopeResolvesTheSameActualScopedForwardingInstance()
+    public async Task MatchingExternalEfScopeResolvesTheSameActualScopedForwardingInstance()
     {
         // Arrange
         using var fixture = new MutationForwardingFixture();
@@ -223,7 +223,7 @@ public sealed class GraphMutationRegistrationTests
     [InlineData("additional")]
     [InlineData("foreign")]
     [InlineData("provider")]
-    public async Task ExternalEFScopeChangesAreCheckedAtTheActualTerminal(
+    public async Task ExternalEfScopeChangesAreCheckedAtTheActualTerminal(
         string kind
     )
     {

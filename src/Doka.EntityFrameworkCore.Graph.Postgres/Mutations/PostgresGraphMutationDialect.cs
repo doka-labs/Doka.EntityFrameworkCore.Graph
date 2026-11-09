@@ -1,6 +1,3 @@
-using System.Data;
-using Npgsql;
-
 namespace Doka.EntityFrameworkCore.Graph.Postgres;
 
 /// <summary>Provides PostgreSQL serializable protection and genuine native generated outputs.</summary>

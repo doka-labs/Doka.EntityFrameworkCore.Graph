@@ -151,8 +151,8 @@ internal static partial class GraphRelationalMutationState
             }
 
             return found
-                && (before is null) == (first is null)
-                && (after is null) == (last is null)
+                && before is null == first is null
+                && after is null == last is null
                 && (after is not null && last is not null
                     ? await _store
                         .MatchAsync(after, last.Values, cancellationToken)

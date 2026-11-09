@@ -673,8 +673,7 @@ public sealed class GraphJourneySearchTests
 
     private static JourneyOracleGraph Graph(
         JourneyOracleEdge[] edges
-    )
-        => new([new JourneyOracleNode("S"), new JourneyOracleNode("V"), new JourneyOracleNode("T")], edges);
+    ) => new([new JourneyOracleNode("S"), new JourneyOracleNode("V"), new JourneyOracleNode("T")], edges);
 
     private static JourneyOracleEdge Constant(
         int key,
@@ -683,13 +682,12 @@ public sealed class GraphJourneySearchTests
         long duration,
         long first,
         long end
-    )
-        => new(
-            key,
-            from,
-            to,
-            [new JourneyOracleWindow(first, end)],
-            [new JourneyOracleSection(new JourneyOracleWindow(first, end), duration, 0, 1)]);
+    ) => new(
+        key,
+        from,
+        to,
+        [new JourneyOracleWindow(first, end)],
+        [new JourneyOracleSection(new JourneyOracleWindow(first, end), duration, 0, 1)]);
 
     private static GraphJourneyNodeFacts<string> Node(
         string key
@@ -698,14 +696,13 @@ public sealed class GraphJourneySearchTests
     private static GraphJourneyRequest Request(
         GraphJourneyObjective objective,
         bool exact = false
-    )
-        => new(
-            Utc(0),
-            exact
-                ? GraphJourneyStartMode.Exact
-                : GraphJourneyStartMode.AtOrAfter,
-            GraphJourneyWaitMode.Allowed,
-            objective);
+    ) => new(
+        Utc(0),
+        exact
+            ? GraphJourneyStartMode.Exact
+            : GraphJourneyStartMode.AtOrAfter,
+        GraphJourneyWaitMode.Allowed,
+        objective);
 
     private static GraphQueryOptions Measured() => new() { MaxRetainedSearchStates = 100_000 };
 

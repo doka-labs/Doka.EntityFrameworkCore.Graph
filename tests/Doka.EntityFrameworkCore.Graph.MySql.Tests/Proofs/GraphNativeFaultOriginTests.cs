@@ -542,7 +542,7 @@ public sealed class GraphNativeFaultOriginTests
     /// <summary>Rejects actual commands redirected outside a no-N marker before their native I/O.</summary>
     [Theory]
     [MemberData(nameof(RedirectionProfiles))]
-    public async Task ForeignCommandsAreRejectedBeforeNativeIOWithoutAllocatingAProofAuthority(
+    public async Task ForeignCommandsAreRejectedBeforeNativeIoWithoutAllocatingAProofAuthority(
         string target,
         string profile
     )

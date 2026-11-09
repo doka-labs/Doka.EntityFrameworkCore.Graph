@@ -1,5 +1,3 @@
-using Doka.Graph.Testing;
-
 namespace Doka.Graph.Providers.Tests;
 
 public sealed partial class ProviderStructuralComparisonTests

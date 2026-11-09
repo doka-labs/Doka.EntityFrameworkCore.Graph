@@ -721,13 +721,12 @@ internal sealed class MutationForwardingExecutor : GraphMutationExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull
-        => new(
-            GraphAddOutcome.AlreadyPresent,
-            new EdgeReference<TGraphKey, TNodeKey, TEdgeKey>(
-                request.Binding.Graph,
-                request.Key,
-                request.Structure.Source,
-                request.Structure.Target,
-                request.Binding.ResolveKind(request.Structure)));
+        where TEdgeKey : notnull => new(
+        GraphAddOutcome.AlreadyPresent,
+        new EdgeReference<TGraphKey, TNodeKey, TEdgeKey>(
+            request.Binding.Graph,
+            request.Key,
+            request.Structure.Source,
+            request.Structure.Target,
+            request.Binding.ResolveKind(request.Structure)));
 }

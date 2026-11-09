@@ -1,5 +1,3 @@
-using BenchmarkDotNet.Code;
-
 namespace Doka.EntityFrameworkCore.Graph.Benchmarks;
 
 /// <summary>Selects one declared parameter tuple per real method without replacing the BDN runner.</summary>

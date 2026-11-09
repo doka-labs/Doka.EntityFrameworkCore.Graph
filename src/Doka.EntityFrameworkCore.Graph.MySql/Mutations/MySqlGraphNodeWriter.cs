@@ -24,7 +24,7 @@ internal static partial class MySqlGraphNodeWriter
                 GraphEdgeMutationOperation.Ensure,
                 null,
                 null),
-            MySqlGraphEdgeWriter.Inspect<TGraphKey, TNodeKey, TEdgeKey>(
+            MySqlGraphEdgeWriter.Inspect<TGraphKey>(
                 binding,
                 GraphEdgeMutationOperation.Ensure,
                 null,

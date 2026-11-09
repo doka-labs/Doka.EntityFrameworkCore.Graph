@@ -126,7 +126,7 @@ internal static partial class MySqlGraphAdjacencyStore
     {
         protection.Validate();
 
-        if (protection.Descriptor.Adjacency is not { } adjacency)
+        if (protection.Descriptor.Adjacency is null)
         {
             return;
         }

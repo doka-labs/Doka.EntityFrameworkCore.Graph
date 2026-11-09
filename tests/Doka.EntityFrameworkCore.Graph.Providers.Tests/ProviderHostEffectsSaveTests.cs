@@ -138,11 +138,13 @@ public sealed class ProviderHostEffectsSaveTests
                 async (effects, currentCancellationToken) =>
                 {
                     _ = await effects.DirectEdges!.LongCountAsync(currentCancellationToken);
+
                     // WHY: The awaited mutation group joins this callback and any nested save before disposing the
                     // captured Host.
                     // ReSharper disable once AccessToDisposedClosure
                     var original = await host.Edges.SingleAsync(row => row.Id == 11, currentCancellationToken);
                     original.Target = 3;
+
                     // WHY: The awaited mutation group joins this callback and any nested save before disposing the
                     // captured Host.
                     // ReSharper disable once AccessToDisposedClosure
@@ -225,11 +227,13 @@ public sealed class ProviderHostEffectsSaveTests
                 async (effects, currentCancellationToken) =>
                 {
                     _ = await effects.DirectEdges!.LongCountAsync(currentCancellationToken);
+
                     // WHY: The awaited mutation group joins this callback and any nested save before disposing the
                     // captured Host.
                     // ReSharper disable once AccessToDisposedClosure
                     var node = await host.Nodes.SingleAsync(row => row.Id == 2, currentCancellationToken);
                     node.Revision++;
+
                     // WHY: The awaited mutation group joins this callback and any nested save before disposing the
                     // captured Host.
                     // ReSharper disable once AccessToDisposedClosure
@@ -248,6 +252,7 @@ public sealed class ProviderHostEffectsSaveTests
                         async saveCancellationToken =>
                         {
                             callbacks++;
+
                             // WHY: The awaited mutation group joins this callback and any nested save before disposing
                             // the captured Host.
                             // ReSharper disable once AccessToDisposedClosure

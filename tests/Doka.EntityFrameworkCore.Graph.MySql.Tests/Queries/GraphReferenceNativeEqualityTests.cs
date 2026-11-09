@@ -1,6 +1,3 @@
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Uses native SQL as the independent oracle for pure graph-instance reference comparison.</summary>

@@ -120,7 +120,7 @@ internal sealed class MySqlGraphPrivateProofPrincipalRead : IDisposable
                     GraphPrivateProofSchema.Opposite(actual, original.Key),
                     owner,
                     Resolve)
-                : MySqlGraphEndpointMembership.Match(key, source, owner, principal);
+                : GraphRelationalEndpointMembership.Match(key, source, owner, principal);
 
             var mapped = MySqlGraphSourceQuery.RemapObserved(population.Layout, principal, carrier, predicate);
             var participation = Expression.Lambda(

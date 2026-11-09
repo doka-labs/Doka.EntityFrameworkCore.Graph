@@ -10,4 +10,16 @@
     <!-- WHY: Preserve the already qualified PKCS security floor in the shipped SqlClient dependency graph. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" />
   </ItemGroup>
+  <ItemGroup Label="Topic partial nesting">
+    <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="Mutations/SqlServerGraphMutationDialect.*.cs">
+      <DependentUpon>SqlServerGraphMutationDialect.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/SqlServerGraphWorkspaceDialect.*.cs">
+      <DependentUpon>SqlServerGraphWorkspaceDialect.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/SqlServerGraphReadPlatform.*.cs">
+      <DependentUpon>SqlServerGraphReadPlatform.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
 </Project>

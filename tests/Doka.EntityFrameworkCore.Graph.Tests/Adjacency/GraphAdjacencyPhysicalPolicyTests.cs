@@ -14,17 +14,20 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         ulong number
     )
     {
+        // Arrange
         var probe = new CompactProbe { Reads = new Queue<ulong?>([number]) };
+        ulong? resolved = null;
+
+        // Act
         var error = await Record.ExceptionAsync(async () =>
         {
-            var result = await GraphAdjacencyMaintenance.ResolveCompactAsync(
+            resolved = await GraphAdjacencyMaintenance.ResolveCompactAsync(
                 new CompactRows(probe),
                 false,
                 CancellationToken.None);
-
-            Assert.Equal(number, result);
         });
 
+        // Assert
         if (number == 0)
         {
             Assert.IsType<InvalidOperationException>(error);
@@ -32,6 +35,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         else
         {
             Assert.Null(error);
+            Assert.Equal(number, resolved);
         }
 
         Assert.Equal(0, probe.Allocations);
@@ -40,9 +44,15 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [Fact]
     public async Task CompactMissingCoverageCannotAllocate()
     {
+        // Arrange
         var probe = new CompactProbe { Reads = new Queue<ulong?>([null]) };
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+
+        // Act
+        var capturedException = await Record.ExceptionAsync(async () =>
             await GraphAdjacencyMaintenance.ResolveCompactAsync(new CompactRows(probe), false, CancellationToken.None));
+
+        // Assert
+        Assert.IsType<InvalidOperationException>(capturedException);
 
         Assert.Equal(0, probe.Allocations);
     }
@@ -55,14 +65,19 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         ulong? stored
     )
     {
+        // Arrange
         var probe = new CompactProbe
         {
             Reads = new Queue<ulong?>([null, stored]),
             Allocation = new GraphAdjacencyCompactAllocation(7, null),
         };
 
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        // Act
+        var capturedException = await Record.ExceptionAsync(async () =>
             await GraphAdjacencyMaintenance.ResolveCompactAsync(new CompactRows(probe), true, CancellationToken.None));
+
+        // Assert
+        Assert.IsType<InvalidOperationException>(capturedException);
 
         Assert.Equal(1, probe.Allocations);
     }
@@ -70,6 +85,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [Fact]
     public async Task CompactConflictRemainsAttachedToTheCorrelatedRead()
     {
+        // Arrange
         var conflict = new InvalidOperationException("native duplicate");
         var probe = new CompactProbe
         {
@@ -77,11 +93,13 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
             Allocation = new GraphAdjacencyCompactAllocation(null, conflict),
         };
 
+        // Act
         var actual = await GraphAdjacencyMaintenance.ResolveCompactAsync(
             new CompactRows(probe),
             true,
             CancellationToken.None);
 
+        // Assert
         Assert.Equal(ulong.MaxValue, actual);
         Assert.Same(conflict, probe.ObservedConflict);
     }
@@ -96,8 +114,11 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         bool accepted
     )
     {
+        // Arrange
         var intent = (GraphAdjacencyWithdrawalIntent)intentValue;
         var probe = new WithdrawalProbe { Removed = removed };
+
+        // Act
         var error = await Record.ExceptionAsync(async () =>
             await GraphAdjacencyMaintenance.WithdrawOriginalAsync<WithdrawalRows, int>(
                 new WithdrawalRows(probe),
@@ -107,6 +128,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
                 intent,
                 CancellationToken.None));
 
+        // Assert
         Assert.Equal(accepted, error is null);
         Assert.Equal(!accepted, probe.Deleted.Count == 1);
         Assert.Equal(intent is GraphAdjacencyWithdrawalIntent.ProtectedBeforeHost, probe.ProvedBefore);
@@ -115,13 +137,17 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [Fact]
     public async Task RetainedOwnerReferencePreventsCompactMapDeletion()
     {
+        // Arrange
         var probe = new WithdrawalProbe { Referenced = true };
+
+        // Act
         await GraphAdjacencyMaintenance.WithdrawOriginalAsync<WithdrawalRows, int>(
             new WithdrawalRows(probe),
             GraphAdjacencyGenerationParticipation.Complete,
             GraphAdjacencyWithdrawalIntent.ProtectedBeforeHost,
             CancellationToken.None);
 
+        // Assert
         Assert.Equal([GraphAdjacencyTableRole.MultiArc, GraphAdjacencyTableRole.MultiOwner], probe.Deleted);
     }
 
@@ -132,13 +158,19 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         int proofValue
     )
     {
+        // Arrange
         var probe = new WithdrawalProbe { Proof = (GraphAdjacencyEffectProof)proofValue };
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+
+        // Act
+        var capturedException = await Record.ExceptionAsync(async () =>
             await GraphAdjacencyMaintenance.WithdrawOriginalAsync<WithdrawalRows, int>(
                 new WithdrawalRows(probe),
                 GraphAdjacencyGenerationParticipation.Complete,
                 GraphAdjacencyWithdrawalIntent.PreparedAfterHost,
                 CancellationToken.None));
+
+        // Assert
+        Assert.IsType<InvalidOperationException>(capturedException);
 
         Assert.Equal([GraphAdjacencyTableRole.MultiArc], probe.Deleted);
     }
@@ -150,13 +182,17 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         bool complete
     )
     {
+        // Arrange
         var probe = new OnlineProbe { Complete = complete };
+
+        // Act
         await GraphAdjacencyMaintenance.ExecuteOnlinePhaseAsync(
             new OnlineRows(probe),
             Observation(GraphOnlineRebuildStage.Activated),
             GraphRebuildPhaseKind.Cleanup,
             CancellationToken.None);
 
+        // Assert
         Assert.Equal(
             complete
                 ? s_completeCleanup
@@ -167,21 +203,28 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [Fact]
     public async Task AbortWithdrawsTargetBeforeDeletingAndPublishesOneReceipt()
     {
+        // Arrange
         var probe = new OnlineProbe();
+
+        // Act
         await GraphAdjacencyMaintenance.ExecuteOnlinePhaseAsync(
             new OnlineRows(probe),
             Observation(GraphOnlineRebuildStage.Capturing),
             GraphRebuildPhaseKind.Abort,
             CancellationToken.None);
 
+        // Assert
         Assert.Equal(["Aborted", "delete-target", "revision:4"], probe.Calls);
     }
 
     [Fact]
     public async Task FailedActivationCannotAdvanceReceipt()
     {
+        // Arrange
         var failure = new InvalidOperationException("activation barrier");
         var probe = new OnlineProbe { Failure = failure };
+
+        // Act
         var error = await Record.ExceptionAsync(async () =>
             await GraphAdjacencyMaintenance.ExecuteOnlinePhaseAsync(
                 new OnlineRows(probe),
@@ -189,6 +232,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
                 GraphRebuildPhaseKind.Activate,
                 CancellationToken.None));
 
+        // Assert
         Assert.Same(failure, error);
         Assert.Equal(["activate"], probe.Calls);
     }
@@ -196,13 +240,19 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [Fact]
     public async Task ForeignOwnershipCannotPerformAnyPhaseEffect()
     {
+        // Arrange
         var probe = new OnlineProbe();
-        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+
+        // Act
+        var capturedException = await Record.ExceptionAsync(async () =>
             await GraphAdjacencyMaintenance.ExecuteOnlinePhaseAsync(
                 new OnlineRows(probe),
                 Observation(GraphOnlineRebuildStage.Built) with { MatchesOperation = false },
                 GraphRebuildPhaseKind.Activate,
                 CancellationToken.None));
+
+        // Assert
+        Assert.IsType<InvalidOperationException>(capturedException);
 
         Assert.Empty(probe.Calls);
     }
@@ -214,11 +264,17 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         int removed
     )
     {
+        // Arrange
         var calls = new List<GraphAdjacencyTableRole>();
-        await Assert.ThrowsAsync<GraphMutationRejectedException>(async () =>
+
+        // Act
+        var capturedException = await Record.ExceptionAsync(async () =>
             await GraphAdjacencyMaintenance.CleanupOnlineAsync(
                 new CleanupRows(calls, removed),
                 CancellationToken.None));
+
+        // Assert
+        Assert.IsType<GraphMutationRejectedException>(capturedException);
 
         Assert.Equal([GraphAdjacencyTableRole.SimpleArc], calls);
     }
@@ -226,11 +282,15 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
     [Fact]
     public async Task ExhaustedCleanupBatchCannotDeleteOwnersInTheSamePhase()
     {
+        // Arrange
         var calls = new List<GraphAdjacencyTableRole>();
+
+        // Act
         var complete = await GraphAdjacencyMaintenance.CleanupOnlineAsync(
             new CleanupRows(calls, 64),
             CancellationToken.None);
 
+        // Assert
         Assert.False(complete);
         Assert.Equal([GraphAdjacencyTableRole.SimpleArc], calls);
     }
@@ -244,7 +304,14 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         bool accepted
     )
     {
-        Assert.Equal(accepted, GraphAdjacencyMaintenance.TryNextOnlineRevision(previous, ulong.MaxValue, out var next));
+        // Arrange
+        const ulong maximum = ulong.MaxValue;
+
+        // Act
+        var actual = GraphAdjacencyMaintenance.TryNextOnlineRevision(previous, maximum, out var next);
+
+        // Assert
+        Assert.Equal(accepted, actual);
         Assert.Equal(
             accepted
                 ? previous + 1
@@ -262,9 +329,14 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         uint orientations
     )
     {
-        var failure = Assert.Throws<GraphMutationRejectedException>(() => GraphAdjacencyMaintenance.RequireContribution(
-            new GraphAdjacencyContributionEvidence(owner, count, orientations),
-            2));
+        // Arrange
+        var evidence = new GraphAdjacencyContributionEvidence(owner, count, orientations);
+
+        // Act
+        var captured = Record.Exception(() => GraphAdjacencyMaintenance.RequireContribution(evidence, 2));
+
+        // Assert
+        var failure = Assert.IsType<GraphMutationRejectedException>(captured);
 
         Assert.Equal(GraphMutationRejectionReason.StateInvariantViolation, failure.Reason);
     }
@@ -280,13 +352,17 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         bool accepted
     )
     {
+        // Arrange
         var evidence = default(GraphAdjacencyContributionEvidence);
+
+        // Act
         var failure = Record.Exception(() => evidence = GraphAdjacencyMaintenance.ObservePublication(
             evidence,
             new GraphAdjacencyPublishedRow(inserted, (GraphAdjacencyEffectProof)proofValue),
             null,
             2));
 
+        // Assert
         Assert.Equal(accepted, failure is null && evidence.Owner);
     }
 
@@ -299,8 +375,14 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         ulong maximum
     )
     {
-        Assert.Throws<GraphMutationRejectedException>(() =>
-            GraphAdjacencyMaintenance.RequireGenerationCounter(next, maximum));
+        // Arrange
+        var validate = () => GraphAdjacencyMaintenance.RequireGenerationCounter(next, maximum);
+
+        // Act
+        var failure = Record.Exception(validate);
+
+        // Assert
+        Assert.IsType<GraphMutationRejectedException>(failure);
     }
 
     [Theory]
@@ -310,8 +392,15 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         ulong retained
     )
     {
-        Assert.Throws<GraphMutationRejectedException>(() =>
-            GraphAdjacencyMaintenance.RequireAllocationAfterRetained(retained, 3));
+        // Arrange
+        const ulong allocation = 3;
+
+        // Act
+        var failure = Record.Exception(() =>
+            GraphAdjacencyMaintenance.RequireAllocationAfterRetained(retained, allocation));
+
+        // Assert
+        Assert.IsType<GraphMutationRejectedException>(failure);
     }
 
     private static GraphOnlineRebuildObservation Observation(
@@ -356,6 +445,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             _probe.ObservedConflict = conflict;
+
             return ValueTask.FromResult(_probe.Reads.Dequeue());
         }
 
@@ -365,6 +455,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             _probe.Allocations++;
+
             return ValueTask.FromResult(_probe.Allocation);
         }
 
@@ -415,6 +506,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         )
         {
             _probe.ProvedBefore = true;
+
             return ValueTask.FromResult(
                 new GraphAdjacencyContributionProof(
                     2,
@@ -438,6 +530,7 @@ public sealed class GraphAdjacencyPhysicalPolicyTests
         )
         {
             _probe.Deleted.Add(role);
+
             return ValueTask.FromResult(
                 new GraphAdjacencyDeleteEvidence(
                     role is GraphAdjacencyTableRole.MultiArc

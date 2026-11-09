@@ -58,4 +58,32 @@
     <Compile Include="../Shared/MySql/NativeGraphDefinitions.cs" Link="Fixtures/NativeGraphDefinitions.cs" />
     <Compile Include="../Shared/MySql/NativeHostModels.cs" Link="Fixtures/NativeHostModels.cs" />
   </ItemGroup>
+  <ItemGroup Label="Topic partial nesting">
+    <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="Adjacency/GraphAdjacencyComparisonTests.*.cs">
+      <DependentUpon>GraphAdjacencyComparisonTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Adjacency/GraphDerivedReadEligibilityTests.*.cs">
+      <DependentUpon>GraphDerivedReadEligibilityTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Journeys/GraphJourneyNativeTests.*.cs">
+      <DependentUpon>GraphJourneyNativeTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Maintenance/GraphOnlineRebuildTests.*.cs">
+      <DependentUpon>GraphOnlineRebuildTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/GraphPrivateInstanceProofSchemaTests.*.cs">
+      <DependentUpon>GraphPrivateInstanceProofSchemaTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphReachabilityBackendTests.*.cs">
+      <DependentUpon>GraphReachabilityBackendTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/GraphSetCandidateTests.*.cs">
+      <DependentUpon>GraphSetCandidateTests.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup Label="Shared native assembly declarations">
+    <!-- WHY: Both native test assemblies keep the same shared fixture and parallelization contract. -->
+    <Compile Include="../Shared/MySql/Properties/AssemblyInfo.cs" Link="Properties/AssemblyInfo.cs" />
+  </ItemGroup>
 </Project>

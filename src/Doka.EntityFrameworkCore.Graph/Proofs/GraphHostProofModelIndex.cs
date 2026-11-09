@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Indexes finite selected proof footprints once per actual model, without write permission.</summary>
@@ -57,10 +55,9 @@ internal sealed class GraphHostProofModelIndex
     /// <summary>Adds feature owners only for an explicitly controlled save on this actual model.</summary>
     internal GraphHostProofModelIndex WithFeatureCapture(
         IReadOnlyList<GraphModelDescriptor> definitions
-    )
-        => definitions.Any(definition => definition.Sources.Any(HasFeatures))
-            ? Create(definitions, null, this, true)
-            : this;
+    ) => definitions.Any(definition => definition.Sources.Any(HasFeatures))
+        ? Create(definitions, null, this, true)
+        : this;
 
     /// <summary>Requires the original model authority even when a requested capture adds source admission.</summary>
     internal bool BelongsTo(

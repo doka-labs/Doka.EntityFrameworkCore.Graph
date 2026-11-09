@@ -25,15 +25,14 @@ internal abstract partial class GraphRelationalSetProducer<TGraphKey, TNodeKey, 
         Expression edge,
         Expression row,
         string prefix
-    )
-        => EndpointEquals(
-            endpoint,
-            edge,
-            index => Field(
-                row,
-                prefix
-                + index
-                    .ToString(CultureInfo.InvariantCulture)));
+    ) => EndpointEquals(
+        endpoint,
+        edge,
+        index => Field(
+            row,
+            prefix
+            + index
+                .ToString(CultureInfo.InvariantCulture)));
 
     private Expression EndpointEquals(
         GraphKeyDescriptor endpoint,

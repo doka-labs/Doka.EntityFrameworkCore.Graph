@@ -1,6 +1,3 @@
-using Doka.Graph.Testing.Containers;
-using Xunit.Sdk;
-
 namespace Doka.EntityFrameworkCore.Graph.Benchmarks.Tests;
 
 /// <summary>Checks both actual benchmark server owners without building generated benchmark workloads.</summary>

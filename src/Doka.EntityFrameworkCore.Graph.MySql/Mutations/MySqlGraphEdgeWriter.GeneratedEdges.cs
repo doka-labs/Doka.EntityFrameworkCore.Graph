@@ -100,7 +100,7 @@ internal static partial class MySqlGraphEdgeWriter
             var to = Canonical<TNodeKey>(endpoints.To);
             var key = binding.Descriptor.IsMultigraph
                 ? Canonical<TEdgeKey>(original)
-                : MySqlGraphSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(from, to, endpoints.Kind);
+                : GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(from, to, endpoints.Kind);
 
             reference = new EdgeReference<TGraphKey, TNodeKey, TEdgeKey>(binding.Graph, key, from, to, endpoints.Kind);
         }

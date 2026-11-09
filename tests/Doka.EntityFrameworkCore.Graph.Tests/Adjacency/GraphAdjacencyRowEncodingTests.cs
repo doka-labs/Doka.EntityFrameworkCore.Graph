@@ -150,17 +150,17 @@ public sealed class GraphAdjacencyRowEncodingTests
         var values = new Dictionary<IProperty, object?>();
         var expectedFrom = compact switch
         {
-            true when orientation == 0 => (object)17UL,
-            true => (object)29UL,
-            false when orientation == 0 => (object)11L,
+            true when orientation == 0 => 17UL,
+            true => 29UL,
+            false when orientation == 0 => 11L,
             false => (object)31L,
         };
 
         var expectedTo = compact switch
         {
-            true when orientation == 0 => (object)29UL,
-            true => (object)17UL,
-            false when orientation == 0 => (object)31L,
+            true when orientation == 0 => 29UL,
+            true => 17UL,
+            false when orientation == 0 => 31L,
             false => (object)11L,
         };
 

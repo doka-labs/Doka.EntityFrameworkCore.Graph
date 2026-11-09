@@ -128,6 +128,7 @@ internal static partial class MySqlGraphEdgeWriter
                     locators,
                     Own,
                     cancellationToken)
+
                 // WHY: ReadGeneratedBatchAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
                 // ReSharper disable once RedundantWithCancellation

@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 public sealed class GraphResultBasisSchemaTests
 {
     [Fact]
-    public void VarcharToCharCopyDoesNotQualifyEvenWhenCLRAndDeclaredWidthMatch()
+    public void VarcharToCharCopyDoesNotQualifyEvenWhenClrAndDeclaredWidthMatch()
     {
         // Arrange
         var source = new Column("VARCHAR", typeof(string), 80);

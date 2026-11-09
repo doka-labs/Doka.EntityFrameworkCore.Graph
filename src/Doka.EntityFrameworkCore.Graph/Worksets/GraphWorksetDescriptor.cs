@@ -54,7 +54,9 @@ internal sealed class GraphWorksetDescriptor
 
     /// <summary>Gets only the four mapped tables owned by ordinary node worksets.</summary>
     internal IEnumerable<IEntityType> NodeStorageEntities => new[]
-    { OwnerEntityName, VisitedEntityName, CurrentEntityName, NextEntityName }
+        {
+            OwnerEntityName, VisitedEntityName, CurrentEntityName, NextEntityName,
+        }
         .Select(Model.FindEntityType)
         .OfType<IEntityType>();
 

@@ -484,8 +484,8 @@ internal sealed class GraphRelationalSetTable : GraphRelationalSetStorage
     ) => true switch
     {
         _ when property.ClrType.IsEnum => Enum.ToObject(property.ClrType, 0),
-        _ when property.ClrType == typeof(long) => (object)0L,
-        _ => (object)0,
+        _ when property.ClrType == typeof(long) => 0L,
+        _ => 0,
     };
 
     /// <summary>Builds a unique native frontier and optionally excludes already discovered native tuples.</summary>

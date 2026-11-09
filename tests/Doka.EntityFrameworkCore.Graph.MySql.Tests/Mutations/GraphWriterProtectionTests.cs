@@ -1,5 +1,3 @@
-using System.Runtime.ExceptionServices;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Qualifies native writer protection without publishing a production mutation protocol.</summary>
@@ -86,7 +84,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV13 proves retained clustered-row protection using unindexed writes and an orphan delete.</summary>
     [Theory]
     [MemberData(nameof(RowLocks))]
-    public async Task RV13AdmittedPayloadProjectionProtectsThePhysicalRowUntilHostEnd(
+    public async Task Rv13AdmittedPayloadProjectionProtectsThePhysicalRowUntilHostEnd(
         string target,
         string isolation,
         bool updateLock,
@@ -218,7 +216,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV13 distinguishes an actual covering-secondary plan from a complete payload lock.</summary>
     [Theory]
     [MemberData(nameof(IsolationProfiles))]
-    public async Task RV13CoveringSecondaryShareControlRecordsItsActualClusteredWriteConflict(
+    public async Task Rv13CoveringSecondaryShareControlRecordsItsActualClusteredWriteConflict(
         string target,
         string isolation
     )
@@ -341,7 +339,7 @@ public sealed class GraphWriterProtectionTests
     /// savepoint.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RV14SnapshotConflictRollsBackTheHostSentinelAndCannotBeRecoveredBySavepoint(
+    public async Task Rv14SnapshotConflictRollsBackTheHostSentinelAndCannotBeRecoveredBySavepoint(
         string target
     )
     {
@@ -466,7 +464,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV15 separates statement-local1062 from full rollback and observes retained row locks.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RV15DuplicateStatementIsSavepointRecoverableButRetainsTheAcquiredRowLock(
+    public async Task Rv15DuplicateStatementIsSavepointRecoverableButRetainsTheAcquiredRowLock(
         string target
     )
     {
@@ -618,7 +616,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV16 checks both rule-admission directions through ordinary and mapped RC statements.</summary>
     [Theory]
     [MemberData(nameof(BooleanCases))]
-    public async Task RV16RCStatementsSeeNewCommittedNodeAndNestedRuleValues(
+    public async Task Rv16RcStatementsSeeNewCommittedNodeAndNestedRuleValues(
         string target,
         bool becomesEnabled
     )
@@ -718,7 +716,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV16 proves that a locked node does not protect independent Rules absence under RC.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RV16RCNodeLockDoesNotPreventACommittedRulePhantomBetweenStatements(
+    public async Task Rv16RcNodeLockDoesNotPreventACommittedRulePhantomBetweenStatements(
         string target
     )
     {
@@ -773,7 +771,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV17 observes implicit Serializable protection in a separate nested Rules query block.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RV17SerializableNestedEXISTSHoldsTheRuleAgainstALaterPayloadUpdate(
+    public async Task Rv17SerializableNestedExistsHoldsTheRuleAgainstALaterPayloadUpdate(
         string target
     )
     {
@@ -869,7 +867,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV17 observes real next-key/range protection for nested Rules NOT EXISTS.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RV17SerializableNOTEXISTSBlocksANewRuleUntilTheHostReleasesItsRange(
+    public async Task Rv17SerializableNotexistsBlocksANewRuleUntilTheHostReleasesItsRange(
         string target
     )
     {
@@ -955,7 +953,7 @@ public sealed class GraphWriterProtectionTests
     /// <summary>RV18 separates compatible barriers and exclusive contention while retaining an old RR view.</summary>
     [Theory]
     [MemberData(nameof(BooleanCases))]
-    public async Task RV18BarrierLifetimeDoesNotRefreshOldRRAndSeparatesSharedFromExclusiveAccess(
+    public async Task Rv18BarrierLifetimeDoesNotRefreshOldRrAndSeparatesSharedFromExclusiveAccess(
         string target,
         bool exclusive
     )
@@ -1160,6 +1158,7 @@ public sealed class GraphWriterProtectionTests
                     try
                     {
                         return await WriterReadBasisFixture.ReadLockWaitAsync(
+
                             // WHY: The finally block releases and joins the observation task before this observer
                             // context is disposed.
                             // ReSharper disable once AccessToDisposedClosure
@@ -1261,6 +1260,7 @@ public sealed class GraphWriterProtectionTests
                     await finishRead.Task.WaitAsync(callbackCancellationToken);
 
                     return await WriterReadBasisFixture.ReadLockWaitAsync(
+
                         // WHY: The finally block releases and joins the observation task before this observer context
                         // is disposed.
                         // ReSharper disable once AccessToDisposedClosure
@@ -1485,13 +1485,12 @@ public sealed class GraphWriterProtectionTests
     private static Task<int> InsertOrphanRuleAsync(
         WriterReadBasisContext context,
         CancellationToken cancellationToken
-    )
-        => context.Database.ExecuteSqlInterpolatedAsync(
-            $"""
-            INSERT INTO `WriterRules` (`StorageId`,`GraphId`,`NodeStorageId`,`TenantId`,`Enabled`,`Deleted`,
-                `Version`,`Payload`) VALUES ({2001L},{7L},{105L},{2L},{true},{false},{1L},{"inserted-rule"})
-            """,
-            cancellationToken);
+    ) => context.Database.ExecuteSqlInterpolatedAsync(
+        $"""
+        INSERT INTO `WriterRules` (`StorageId`,`GraphId`,`NodeStorageId`,`TenantId`,`Enabled`,`Deleted`,
+            `Version`,`Payload`) VALUES ({2001L},{7L},{105L},{2L},{true},{false},{1L},{"inserted-rule"})
+        """,
+        cancellationToken);
 
     private static Task<string> ReadBarrierAsync(
         WriterReadBasisContext context,

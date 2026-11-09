@@ -1,5 +1,3 @@
-using Doka.EntityFrameworkCore.Graph.MySql;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed class GraphHostProofRegistrationTests

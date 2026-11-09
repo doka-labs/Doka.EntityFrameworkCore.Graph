@@ -58,8 +58,7 @@ internal abstract class GraphRelationalWorkspaceDialect
     internal virtual string CreateCopiedResultBasisSql(
         string quotedName,
         string emptySelect
-    )
-        => throw new InvalidOperationException("The native provider has no qualified copied result basis.");
+    ) => throw new InvalidOperationException("The native provider has no qualified copied result basis.");
 
     /// <summary>Qualifies a complete lookup tuple without narrowing any copied native value domain.</summary>
     internal virtual bool CanIndexLookup(

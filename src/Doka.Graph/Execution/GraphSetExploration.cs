@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.Graph;
 
 /// <summary>Owns already produced set values and distinguishes a complete set from an exploratory subset.</summary>

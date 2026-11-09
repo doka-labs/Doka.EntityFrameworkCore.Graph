@@ -71,6 +71,7 @@ internal static class MySqlGraphValueReader
                     TypeCode.UInt64 => checked((ulong)integer),
                     TypeCode.Decimal => integer,
                     TypeCode.Boolean when integer is 0 or 1 => integer == 1,
+
                     // WHY: Boolean accepts only its guarded binary domain; other codes are not integer transports.
                     TypeCode.Boolean
                         or TypeCode.Empty

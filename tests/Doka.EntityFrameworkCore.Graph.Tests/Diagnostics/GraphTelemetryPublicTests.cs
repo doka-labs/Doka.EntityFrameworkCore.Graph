@@ -6,7 +6,7 @@ public sealed class GraphTelemetryPublicTests
 {
     /// <summary>Attaching a listener changes no commands and never exports mapping or Host payloads.</summary>
     [Fact]
-    public async Task ListenerDoesNotChangePublicMembershipSQLOrDiscloseGraphValues()
+    public async Task ListenerDoesNotChangePublicMembershipSqlOrDiscloseGraphValues()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;

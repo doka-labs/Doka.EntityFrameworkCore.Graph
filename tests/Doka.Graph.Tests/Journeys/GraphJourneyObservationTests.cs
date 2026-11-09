@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace Doka.Graph.Tests;
 
 /// <summary>Exercises actual journey owners and failures with explicitly requested operation observations.</summary>
@@ -1109,17 +1107,15 @@ public sealed class GraphJourneyObservationTests
     private static GraphQueryOptions Measured(
         long transitions = 1000,
         long retained = 4096
-    )
-        => new()
-        {
-            MaxExaminedTransitions = transitions,
-            MaxRetainedSearchStates = retained,
-        };
+    ) => new()
+    {
+        MaxExaminedTransitions = transitions,
+        MaxRetainedSearchStates = retained,
+    };
 
     private static GraphJourneyRequest Exact(
         GraphJourneyObjective objective = GraphJourneyObjective.EarliestArrival
-    )
-        => new(Utc(0), GraphJourneyStartMode.Exact, GraphJourneyWaitMode.Forbidden, objective);
+    ) => new(Utc(0), GraphJourneyStartMode.Exact, GraphJourneyWaitMode.Forbidden, objective);
 
     private static GraphJourneyTraversal<string, string, int> Traversal(
         GraphJourneyReadSourceFixture<string> source,
@@ -1139,21 +1135,19 @@ public sealed class GraphJourneyObservationTests
 
     private static GraphJourneyReadSourceFixture<string> TwoHop(
         IGraphJourneyAvailabilitySource? middle = null
-    )
-        => new(
-            [Node("S"), Node("V", middle), Node("T")],
-            [
-                new JourneyTestEdge<string>(11, "S", "V", TimeSpan.FromTicks(1)),
-                new JourneyTestEdge<string>(12, "V", "T", TimeSpan.FromTicks(1)),
-            ]);
+    ) => new(
+        [Node("S"), Node("V", middle), Node("T")],
+        [
+            new JourneyTestEdge<string>(11, "S", "V", TimeSpan.FromTicks(1)),
+            new JourneyTestEdge<string>(12, "V", "T", TimeSpan.FromTicks(1)),
+        ]);
 
-    private static JourneyOracleGraph TwoHopLiteral()
-        => new(
-            [
-                new JourneyOracleNode("S"), new JourneyOracleNode("V", [new JourneyOracleWindow(0, 10)]),
-                new JourneyOracleNode("T"),
-            ],
-            [LiteralEdge(11, "S", "V", 0, 1), LiteralEdge(12, "V", "T", 1, 2)]);
+    private static JourneyOracleGraph TwoHopLiteral() => new(
+        [
+            new JourneyOracleNode("S"), new JourneyOracleNode("V", [new JourneyOracleWindow(0, 10)]),
+            new JourneyOracleNode("T"),
+        ],
+        [LiteralEdge(11, "S", "V", 0, 1), LiteralEdge(12, "V", "T", 1, 2)]);
 
     private static JourneyOracleEdge LiteralEdge(
         int key,
@@ -1161,13 +1155,12 @@ public sealed class GraphJourneyObservationTests
         string to,
         long departure,
         long arrival
-    )
-        => new(
-            key,
-            from,
-            to,
-            [new JourneyOracleWindow(departure, departure + 1)],
-            [new JourneyOracleSection(new JourneyOracleWindow(departure, departure + 1), arrival - departure, 0, 1)]);
+    ) => new(
+        key,
+        from,
+        to,
+        [new JourneyOracleWindow(departure, departure + 1)],
+        [new JourneyOracleSection(new JourneyOracleWindow(departure, departure + 1), arrival - departure, 0, 1)]);
 
     private static void AssertTwoHopResult(
         GraphJourneyResult<string, string, int> result,
@@ -1224,29 +1217,28 @@ public sealed class GraphJourneyObservationTests
         string point,
         GraphExecutionObservations.Snapshot final,
         GraphExecutionScope execution
-    )
-        => _output.WriteLine(
-            JsonSerializer.Serialize(
-                new
-                {
-                    point,
-                    final.IsValid,
-                    final.Invalidity,
-                    final.ObservedRetained,
-                    final.ObservedPeak,
-                    final.Acquired,
-                    final.Released,
-                    final.RecordingOperations,
-                    final.CapturedSnapshots,
-                    final.PeakRoleCellsCopied,
-                    final.SnapshotEntriesCopied,
-                    execution.ExaminedTransitions,
-                    note =
-                        "Logical global peak uses simultaneous roles; capacities are slots "
-                        + "and numeric widths are encoding. "
-                        + "Clock snapshot reads are test observation work; "
-                        + "no CPU or physical-byte threshold is asserted.",
-                }));
+    ) => _output.WriteLine(
+        JsonSerializer.Serialize(
+            new
+            {
+                point,
+                final.IsValid,
+                final.Invalidity,
+                final.ObservedRetained,
+                final.ObservedPeak,
+                final.Acquired,
+                final.Released,
+                final.RecordingOperations,
+                final.CapturedSnapshots,
+                final.PeakRoleCellsCopied,
+                final.SnapshotEntriesCopied,
+                execution.ExaminedTransitions,
+                note =
+                    "Logical global peak uses simultaneous roles; capacities are slots "
+                    + "and numeric widths are encoding. "
+                    + "Clock snapshot reads are test observation work; "
+                    + "no CPU or physical-byte threshold is asserted.",
+            }));
 
     private static GraphJourneyReadSourceFixture<string> Chain(
         int edges
@@ -1286,17 +1278,15 @@ public sealed class GraphJourneyObservationTests
 
     private static GraphJourneyReadSourceFixture<string> ScanSource(
         AvailabilityRecorder target
-    )
-        => new([Node("S"), Node("T", target)], [new JourneyTestEdge<string>(11, "S", "T", TimeSpan.FromTicks(1))]);
+    ) => new([Node("S"), Node("T", target)], [new JourneyTestEdge<string>(11, "S", "T", TimeSpan.FromTicks(1))]);
 
-    private static GraphJourneyRequest ScanRequest()
-        => new(
-            Utc(0),
-            GraphJourneyStartMode.AtOrAfter,
-            GraphJourneyWaitMode.Allowed,
-            GraphJourneyObjective.EarliestArrival,
-            latestFirstDeparture: Utc(2047),
-            latestArrival: Utc(2048));
+    private static GraphJourneyRequest ScanRequest() => new(
+        Utc(0),
+        GraphJourneyStartMode.AtOrAfter,
+        GraphJourneyWaitMode.Allowed,
+        GraphJourneyObjective.EarliestArrival,
+        latestFirstDeparture: Utc(2047),
+        latestArrival: Utc(2048));
 
     private static void AssertScanStoppedInsideFirstBatch(
         GraphJourneyReadSourceFixture<string> source,

@@ -1,6 +1,3 @@
-using System.Data.Common;
-using Microsoft.Data.SqlClient;
-
 namespace Doka.EntityFrameworkCore.Graph.SqlServer;
 
 /// <summary>Names an explicit configured SQL Server route without credentials or resolved aliases.</summary>

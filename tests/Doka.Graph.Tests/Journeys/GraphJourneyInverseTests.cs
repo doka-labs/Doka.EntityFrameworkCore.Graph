@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices;
-
 namespace Doka.Graph.Tests;
 
 public sealed class GraphJourneyInverseTests

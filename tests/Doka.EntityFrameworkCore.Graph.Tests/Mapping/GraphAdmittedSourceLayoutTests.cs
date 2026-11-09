@@ -166,6 +166,7 @@ public sealed class GraphAdmittedSourceLayoutTests
         var sourceFailure = Record.Exception(() => GraphSourceScope.RequiresOwnerImage(
             definition,
             children[0]
+
                 // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
                 // ReSharper disable once AccessToDisposedClosure
                 .Rebind(context.Model)));

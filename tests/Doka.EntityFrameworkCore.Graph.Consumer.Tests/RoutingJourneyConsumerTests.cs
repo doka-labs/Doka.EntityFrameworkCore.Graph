@@ -358,7 +358,7 @@ public sealed partial class RoutingJourneyConsumerTests
     /// <summary>Allows declared nonFIFO profiles and minimizes over delayed first departures.</summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task NonFIFOProfileChangesTheBestDepartureWithoutChangingExactDeparture(
+    public async Task NonFifoProfileChangesTheBestDepartureWithoutChangingExactDeparture(
         string target
     )
     {

@@ -112,7 +112,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             .ConfigureAwait(false);
 
         _boundary.BeforeEffect();
-        _unverifiedDispatch = true;
+        UnverifiedDispatch = true;
         var output = new Dictionary<IProperty, object?>(returning.Length);
 
         await using (var reader = await command
@@ -148,7 +148,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         await CaptureBeforeAsync(source, locator, null, cancellationToken)
             .ConfigureAwait(false);
 
-        _unverifiedDispatch = false;
+        UnverifiedDispatch = false;
 
         // WHY: RETURNING/OUTPUT can precede an AFTER trigger. Validate the actual stored locator
         // before publishing a reference; a moved or removed identity is not a usable insertion receipt.
@@ -241,7 +241,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             .ConfigureAwait(false);
 
         _boundary.BeforeEffect();
-        _unverifiedDispatch = true;
+        UnverifiedDispatch = true;
         var count = 0;
         await using (var reader = await command
             .ExecuteReaderAsync(cancellationToken)
@@ -292,7 +292,7 @@ internal sealed partial class GraphRelationalDbMutationStore
         }
 
         Validate(cancellationToken);
-        _unverifiedDispatch = false;
+        UnverifiedDispatch = false;
 
         return count;
     }

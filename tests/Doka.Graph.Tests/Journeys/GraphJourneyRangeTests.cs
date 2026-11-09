@@ -1390,10 +1390,9 @@ public sealed class GraphJourneyRangeTests
     private static GraphJourneyReadSourceFixture<string> Direct(
         TimeSpan duration,
         IGraphJourneyAvailabilitySource? availability = null
-    )
-        => new(
-            [Node("S"), Node("T")],
-            [new JourneyTestEdge<string>(11, "S", "T", duration, Availability: availability)]);
+    ) => new(
+        [Node("S"), Node("T")],
+        [new JourneyTestEdge<string>(11, "S", "T", duration, Availability: availability)]);
 
     private static JourneyTestEdge<string> Edge(
         int key,
@@ -1402,31 +1401,27 @@ public sealed class GraphJourneyRangeTests
         long duration,
         long first,
         long end
-    )
-        => new(
-            key,
-            from,
-            to,
-            TimeSpan.FromTicks(duration),
-            Availability: new JourneyLiteralAvailability([new GraphJourneyTemporalRange(first, end)]));
+    ) => new(
+        key,
+        from,
+        to,
+        TimeSpan.FromTicks(duration),
+        Availability: new JourneyLiteralAvailability([new GraphJourneyTemporalRange(first, end)]));
 
     private static GraphJourneyNodeFacts<string> Node(
         string key,
         IGraphJourneyAvailabilitySource? availability = null
-    )
-        => GraphJourneyReadSourceFixture<string>.Node(key, availability);
+    ) => GraphJourneyReadSourceFixture<string>.Node(key, availability);
 
     private static GraphJourneyRequest Request(
         long reference,
         GraphJourneyStartMode start,
         GraphJourneyObjective objective
-    )
-        => new(Utc(reference), start, GraphJourneyWaitMode.Allowed, objective);
+    ) => new(Utc(reference), start, GraphJourneyWaitMode.Allowed, objective);
 
     private static GraphJourneyTraversal<string, string, int> Traversal(
         GraphJourneyReadSourceFixture<string> source
-    )
-        => new(source);
+    ) => new(source);
 
     private static GraphQueryOptions Measured() => new() { MaxRetainedSearchStates = 10_000 };
 

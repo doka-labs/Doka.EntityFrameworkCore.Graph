@@ -1,7 +1,3 @@
-using System.Data;
-using Microsoft.Data.Sqlite;
-using SQLitePCL;
-
 namespace Doka.EntityFrameworkCore.Graph.Sqlite;
 
 /// <summary>Qualifies the loaded SQLite library, actual handle and native transaction state.</summary>

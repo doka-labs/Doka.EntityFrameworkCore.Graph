@@ -1,6 +1,3 @@
-using System.Data;
-using Microsoft.Data.SqlClient;
-
 namespace Doka.EntityFrameworkCore.Graph.SqlServer;
 
 /// <summary>Supplies bounded SQL Server transaction, lock and native OUTPUT behavior.</summary>

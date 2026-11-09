@@ -176,12 +176,11 @@ public sealed class GraphSimpleTemporalHostSaveTests
 
     private static string Encode(
         SimpleEdgeKey<long> key
-    )
-        => key.Second.ToString(CultureInfo.InvariantCulture)
-            + ":"
-            + key.First.ToString(CultureInfo.InvariantCulture)
-            + ":"
-            + ((int)key.Kind).ToString(CultureInfo.InvariantCulture);
+    ) => key.Second.ToString(CultureInfo.InvariantCulture)
+        + ":"
+        + key.First.ToString(CultureInfo.InvariantCulture)
+        + ":"
+        + ((int)key.Kind).ToString(CultureInfo.InvariantCulture);
 
     private static SimpleEdgeKey<long> Decode(
         string value

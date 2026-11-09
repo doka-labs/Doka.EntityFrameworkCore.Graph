@@ -217,7 +217,7 @@ public sealed class GraphFeatureReadTests
     /// <summary>Composes actual temporal receipts while rejecting an unrelated same-context SQL root.</summary>
     [Theory]
     [MemberData(nameof(Cases))]
-    public async Task TemporalResultReceiptsPreserveNativeCompositionWithoutAcceptingUnknownHostSQL(
+    public async Task TemporalResultReceiptsPreserveNativeCompositionWithoutAcceptingUnknownHostSql(
         string target,
         bool scoped
     )

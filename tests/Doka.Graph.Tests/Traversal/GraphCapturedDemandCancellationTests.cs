@@ -77,6 +77,7 @@ public sealed class GraphCapturedDemandCancellationTests
                 ? cancellationToken =>
                 {
                     observedCancellationToken = cancellationToken;
+
                     // WHY: The awaited search completes this read-pause callback before the demand cancellation source
                     // is disposed.
                     // ReSharper disable once AccessToDisposedClosure

@@ -22,10 +22,9 @@ internal abstract partial class GraphRelationalMutationExecutor : GraphMutationE
         GraphEdgeMutationOperation operation,
         string? dataName,
         Type? dataType
-    )
-        => new(
-            GraphSupportStatus.Conditional,
-            [new GraphSupportRequirement("CompatibleProtectedNativeHostMutationTransactionRequired")]);
+    ) => new(
+        GraphSupportStatus.Conditional,
+        [new GraphSupportRequirement("CompatibleProtectedNativeHostMutationTransactionRequired")]);
 
     /// <summary>Runs an actual mutation or borrows the current awaited group's original native owner.</summary>
     internal Task<TResult> RunAsync<TGraphKey, TResult>(

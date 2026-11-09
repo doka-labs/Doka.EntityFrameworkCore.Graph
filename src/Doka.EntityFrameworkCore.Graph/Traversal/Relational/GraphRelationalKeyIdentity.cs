@@ -45,15 +45,36 @@ internal static partial class GraphRelationalCanonicalIdentity
 /// <summary>Resolves overlapping source aliases using complete mapped physical correspondence.</summary>
 internal static class GraphRelationalPhysicalIdentity
 {
+    // WHY: Cache one noncapturing selector; provider-specific table discovery stays outside shared identity policy.
+    private static readonly Func<IEntityType, StoreObjectIdentifier[]> s_physicalTables = MappedTables;
+
+    /// <summary>Gets the cached qualified table selector used by the shared correspondence policies.</summary>
+    internal static Func<IEntityType, StoreObjectIdentifier[]> TableSelector => s_physicalTables;
+
     /// <summary>Returns native equality over every actual primary coordinate, or false for different tables.</summary>
     internal static Expression Same(
         GraphSourceDescriptor first,
         Expression left,
         GraphSourceDescriptor second,
         Expression right
+    ) => Same(first, left, second, right, s_physicalTables);
+
+    /// <summary>Compares complete physical locators using the caller's qualified native table discovery.</summary>
+    /// <param name="first">The first actual source.</param>
+    /// <param name="left">Its qualified row expression.</param>
+    /// <param name="second">The second actual source.</param>
+    /// <param name="right">Its qualified row expression.</param>
+    /// <param name="physicalTables">Qualified table discovery, invoked only when source metadata differs.</param>
+    /// <returns>Native primary-coordinate equality, or false when the selected physical tables differ.</returns>
+    internal static Expression Same(
+        GraphSourceDescriptor first,
+        Expression left,
+        GraphSourceDescriptor second,
+        Expression right,
+        Func<IEntityType, StoreObjectIdentifier[]> physicalTables
     )
     {
-        var correspondence = Correspondence(first, second);
+        var correspondence = Correspondence(first, second, physicalTables);
 
         if (correspondence is null)
         {
@@ -82,6 +103,17 @@ internal static class GraphRelationalPhysicalIdentity
     internal static IReadOnlyList<(IProperty First, IProperty Second)>? Correspondence(
         GraphSourceDescriptor first,
         GraphSourceDescriptor second
+    ) => Correspondence(first, second, s_physicalTables);
+
+    /// <summary>Resolves complete primary correspondence from the caller's qualified physical table facts.</summary>
+    /// <param name="first">The first actual source.</param>
+    /// <param name="second">The second actual source.</param>
+    /// <param name="physicalTables">Qualified table discovery, invoked only when source metadata differs.</param>
+    /// <returns>Actual property pairs, or null when the selected physical tables differ.</returns>
+    internal static IReadOnlyList<(IProperty First, IProperty Second)>? Correspondence(
+        GraphSourceDescriptor first,
+        GraphSourceDescriptor second,
+        Func<IEntityType, StoreObjectIdentifier[]> physicalTables
     )
     {
         var firstKey = first.Metadata.FindPrimaryKey()
@@ -99,19 +131,9 @@ internal static class GraphRelationalPhysicalIdentity
                 .ToArray();
         }
 
-        var firstTables = first
-            .Metadata
-            .GetTableMappings()
-            .Select(mapping => StoreObjectIdentifier.Table(mapping.Table.Name, mapping.Table.Schema))
-            .Distinct()
-            .ToArray();
-
-        var secondTables = second
-            .Metadata
-            .GetTableMappings()
-            .Select(mapping => StoreObjectIdentifier.Table(mapping.Table.Name, mapping.Table.Schema))
-            .Distinct()
-            .ToArray();
+        // WHY: Equal metadata already returned above; never enumerate provider tables for that common fast path.
+        var firstTables = physicalTables(first.Metadata);
+        var secondTables = physicalTables(second.Metadata);
 
         if (firstTables.Length != 1
             || secondTables.Length != 1)
@@ -157,6 +179,14 @@ internal static class GraphRelationalPhysicalIdentity
         return result;
     }
 
+    private static StoreObjectIdentifier[] MappedTables(
+        IEntityType metadata
+    ) => metadata
+        .GetTableMappings()
+        .Select(mapping => StoreObjectIdentifier.Table(mapping.Table.Name, mapping.Table.Schema))
+        .Distinct()
+        .ToArray();
+
     private static GraphQueryException Unqualified(
         string message
     ) => new(GraphQueryFailureReason.QualificationUndetermined, message);
@@ -200,6 +230,21 @@ internal static class GraphRelationalEndpointMembership
         GraphKeyDescriptor endpoint,
         Expression edge,
         Func<GraphSourceDescriptor, IQueryable> rootFactory
+    ) => Bind(sources, endpoint, edge, rootFactory, GraphRelationalPhysicalIdentity.TableSelector);
+
+    /// <summary>Applies the shared claim policy using actual source roots and provider table facts.</summary>
+    /// <param name="sources">Candidate sources in their existing declared order.</param>
+    /// <param name="endpoint">The selected complete endpoint binding.</param>
+    /// <param name="edge">The actual edge row expression.</param>
+    /// <param name="rootFactory">The caller's existing qualified source-root supplier.</param>
+    /// <param name="physicalTables">The cached provider-specific physical table selector.</param>
+    /// <returns>Native existence and absent, one, or ambiguous claim expressions.</returns>
+    internal static (Expression Exists, Expression Claims) Bind(
+        IReadOnlyList<GraphSourceDescriptor> sources,
+        GraphKeyDescriptor endpoint,
+        Expression edge,
+        Func<GraphSourceDescriptor, IQueryable> rootFactory,
+        Func<IEntityType, StoreObjectIdentifier[]> physicalTables
     )
     {
         var selected = new List<(GraphSourceDescriptor Source, IQueryable Root)>();
@@ -246,6 +291,8 @@ internal static class GraphRelationalEndpointMembership
 
         Expression ambiguous = Expression.Constant(false);
 
+        // WHY: Include same-source pairs because one alias can match distinct physical principals;
+        // complete primary-key comparison excludes pairing a physical row with itself.
         for (var firstIndex = 0; firstIndex < selected.Count; firstIndex++)
         {
             var first = selected[firstIndex];
@@ -260,7 +307,8 @@ internal static class GraphRelationalEndpointMembership
                         first.Source,
                         left,
                         second.Source,
-                        right));
+                        right,
+                        physicalTables));
 
                 var other = GraphRelationalSourceQuery.Any(second.Root, Expression.Lambda(different, right));
                 ambiguous = Expression.OrElse(
@@ -283,6 +331,21 @@ internal static class GraphRelationalEndpointMembership
         GraphSourceDescriptor anchor,
         Expression row,
         Func<GraphSourceDescriptor, IQueryable> rootFactory
+    ) => DifferentClaim(sources, anchor, row, rootFactory, GraphRelationalPhysicalIdentity.TableSelector);
+
+    /// <summary>Applies shared ambiguity rules using actual source roots and provider table facts.</summary>
+    /// <param name="sources">Candidate sources in their existing declared order.</param>
+    /// <param name="anchor">The actual physical source of the anchor row.</param>
+    /// <param name="row">The qualified anchor row expression.</param>
+    /// <param name="rootFactory">The caller's existing qualified source-root supplier.</param>
+    /// <param name="physicalTables">The cached provider-specific physical table selector.</param>
+    /// <returns>A native witness of a matching claim by a different complete physical principal.</returns>
+    internal static Expression DifferentClaim(
+        IReadOnlyList<GraphSourceDescriptor> sources,
+        GraphSourceDescriptor anchor,
+        Expression row,
+        Func<GraphSourceDescriptor, IQueryable> rootFactory,
+        Func<IEntityType, StoreObjectIdentifier[]> physicalTables
     )
     {
         Expression ambiguous = Expression.Constant(false);
@@ -302,7 +365,7 @@ internal static class GraphRelationalEndpointMembership
             var other = Expression.Parameter(root.ElementType, "otherPrincipal");
             var predicate = Expression.AndAlso(
                 Match(anchor.Key!, source, row, other),
-                Expression.Not(GraphRelationalPhysicalIdentity.Same(anchor, row, source, other)));
+                Expression.Not(GraphRelationalPhysicalIdentity.Same(anchor, row, source, other, physicalTables)));
 
             ambiguous = Expression.OrElse(
                 ambiguous,

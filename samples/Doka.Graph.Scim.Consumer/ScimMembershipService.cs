@@ -132,6 +132,7 @@ public sealed class ScimMembershipService
 
                     await foreach (var batch in effects.DirectEdges!
                         .ReadBatchesAsync(256, callbackCancellationToken)
+
                         // WHY: ReadBatchesAsync already receives the same token;
                         // keep the enumeration cancellation contract explicit.
                         // ReSharper disable once RedundantWithCancellation
@@ -243,6 +244,7 @@ public sealed class ScimMembershipService
         await foreach (var batch in changes
             .Select(pair => pair.Source.Key)
             .ReadBatchesAsync(256, cancellationToken)
+
             // WHY: ReadBatchesAsync already receives the same token;
             // keep the enumeration cancellation contract explicit.
             // ReSharper disable once RedundantWithCancellation

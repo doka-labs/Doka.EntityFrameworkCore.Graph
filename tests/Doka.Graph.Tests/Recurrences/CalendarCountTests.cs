@@ -55,7 +55,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task RC003RemovingMarchDoesNotRefillWithJuly()
+    public async Task Rc003RemovingMarchDoesNotRefillWithJuly()
     {
         // Arrange
         var rule = Monthly(GraphMissingDay.Skip);
@@ -132,7 +132,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task RC005BothFoldWindowsBelongToTheSameLogicalCountUnit()
+    public async Task Rc005BothFoldWindowsBelongToTheSameLogicalCountUnit()
     {
         // Arrange
         var midnight = CalendarTestFixtures.Utc(2026, 10, 25);
@@ -274,7 +274,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task RC008MixedSelectedPartnerErrorCannotPublishAPartialSourceOccurrence()
+    public async Task Rc008MixedSelectedPartnerErrorCannotPublishAPartialSourceOccurrence()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 7, 1);
@@ -316,7 +316,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task RC007FirstEntirelyOmittedPositionDoesNotConsumeCount()
+    public async Task Rc007FirstEntirelyOmittedPositionDoesNotConsumeCount()
     {
         // Arrange
         var rule = CalendarTestFixtures.Prepare(
@@ -344,7 +344,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task RC009UnionHappensAfterTheTwoUtcOccurrencesAreSelected()
+    public async Task Rc009UnionHappensAfterTheTwoUtcOccurrencesAreSelected()
     {
         // Arrange
         var rule = GraphRecurrencePreparation.Prepare(
@@ -370,7 +370,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task RC010DistinctOriginalDatesCountTwiceBeforeTheirIdenticalUtcWindowsAreUnited()
+    public async Task Rc010DistinctOriginalDatesCountTwiceBeforeTheirIdenticalUtcWindowsAreUnited()
     {
         // Arrange
         var zone = CalendarTestFixtures.Forward28HourJump();
@@ -400,7 +400,7 @@ public sealed class CalendarCountTests
     [Theory]
     [InlineData(5, 1)]
     [InlineData(7, 0)]
-    public async Task RC011CountStartsAtTheRuleAnchorForEveryIndependentQuery(
+    public async Task Rc011CountStartsAtTheRuleAnchorForEveryIndependentQuery(
         int month,
         int expected
     )
@@ -426,7 +426,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task RC012UtcCountAlsoDoesNotRefillAnExcludedSecondDay()
+    public async Task Rc012UtcCountAlsoDoesNotRefillAnExcludedSecondDay()
     {
         // Arrange
         var rule = GraphRecurrencePreparation.Prepare(
@@ -464,7 +464,7 @@ public sealed class CalendarCountTests
     [InlineData(0L)]
     [InlineData(-1L)]
     [InlineData(null)]
-    public void RC013CountIsPositiveWhenSetAndOptionalOtherwise(
+    public void Rc013CountIsPositiveWhenSetAndOptionalOtherwise(
         long? count
     )
     {
@@ -493,7 +493,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task RC014FiniteEmptyCoverageDoesNotSearchUnneededFutureToFillCount()
+    public async Task Rc014FiniteEmptyCoverageDoesNotSearchUnneededFutureToFillCount()
     {
         // Arrange
         var rule = CalendarTestFixtures.Prepare(
@@ -517,7 +517,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task RC016CountExhaustionDoesNotInspectALaterMissingDayError()
+    public async Task Rc016CountExhaustionDoesNotInspectALaterMissingDayError()
     {
         // Arrange
         var rule = CalendarTestFixtures.Prepare(
@@ -546,7 +546,7 @@ public sealed class CalendarCountTests
     }
 
     [Fact]
-    public async Task RC017IndependentRulesKeepIndependentCountPrefixes()
+    public async Task Rc017IndependentRulesKeepIndependentCountPrefixes()
     {
         // Arrange
         var zone = CalendarTestFixtures.UtcZone();
@@ -597,13 +597,12 @@ public sealed class CalendarCountTests
 
     private static PreparedCalendarRecurrence Monthly(
         GraphMissingDay policy
-    )
-        => CalendarTestFixtures.Prepare(
-            CalendarTestFixtures.UtcZone(),
-            CalendarTestFixtures.Utc(2026, 1, 1),
-            CalendarTestFixtures.Boundaries(9, 0, 10, 0),
-            new GraphCalendarPattern.Monthly(1, 31, policy),
-            bounds: new GraphRecurrenceBounds(3, null, null));
+    ) => CalendarTestFixtures.Prepare(
+        CalendarTestFixtures.UtcZone(),
+        CalendarTestFixtures.Utc(2026, 1, 1),
+        CalendarTestFixtures.Boundaries(9, 0, 10, 0),
+        new GraphCalendarPattern.Monthly(1, 31, policy),
+        bounds: new GraphRecurrenceBounds(3, null, null));
 
     private static CalendarZoneSnapshot MixedPartnerZone(
         DateTime day

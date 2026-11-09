@@ -612,6 +612,7 @@ public sealed class GraphNativeEndpointColumnDomainTests
     )
     {
         using var observation = frame.BeginNativeScalarObservation(cancellationToken);
+
         return await MySqlGraphNativeColumnFacts
             .ReadProtectedAsync(
                 frame,

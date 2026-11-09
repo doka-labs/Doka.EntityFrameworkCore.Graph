@@ -3,7 +3,7 @@ namespace Doka.Graph.Tests;
 public sealed class CalendarClockGapTests
 {
     [Fact]
-    public void GAP001ExplicitSkipProducesNoBoundary()
+    public void Gap001ExplicitSkipProducesNoBoundary()
     {
         // Arrange
         var snapshot = CalendarZonePreparation.Capture(CalendarReferenceOracle.Seasonal());
@@ -62,7 +62,7 @@ public sealed class CalendarClockGapTests
     }
 
     [Fact]
-    public void GAP004ExplicitGapErrorRetainsDistinctReason()
+    public void Gap004ExplicitGapErrorRetainsDistinctReason()
     {
         // Arrange
         var snapshot = CalendarZonePreparation.Capture(CalendarReferenceOracle.Seasonal());
@@ -86,7 +86,7 @@ public sealed class CalendarClockGapTests
     }
 
     [Fact]
-    public void GAP005ThirtyMinuteGapUsesActualWidth()
+    public void Gap005ThirtyMinuteGapUsesActualWidth()
     {
         // Arrange
         var snapshot = CalendarZonePreparation.Capture(CalendarReferenceOracle.Seasonal(60, 30));
@@ -125,7 +125,7 @@ public sealed class CalendarClockGapTests
     [InlineData(GraphClockGap.ShiftForward)]
     [InlineData(GraphClockGap.FirstValidAfter)]
     [InlineData(GraphClockGap.Error)]
-    public void GAP006UniqueClockIgnoresGapPolicy(
+    public void Gap006UniqueClockIgnoresGapPolicy(
         GraphClockGap policy
     )
     {
@@ -162,7 +162,7 @@ public sealed class CalendarClockGapTests
     }
 
     [Fact]
-    public void GAP007ResolvingAGapDoesNotChangeTheFollowingLocalPatternClock()
+    public void Gap007ResolvingAGapDoesNotChangeTheFollowingLocalPatternClock()
     {
         // Arrange
         var snapshot = CalendarZonePreparation.Capture(CalendarReferenceOracle.Seasonal());

@@ -161,6 +161,7 @@ public sealed class GraphEffectSet<T>
         var result = new List<T>();
 
         await foreach (var batch in ReadBatchesAsync(256, cancellationToken)
+
             // WHY: ReadBatchesAsync already receives the same token;
             // keep the enumeration cancellation contract explicit.
             // ReSharper disable once RedundantWithCancellation

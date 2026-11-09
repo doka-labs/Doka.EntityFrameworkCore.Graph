@@ -1,12 +1,3 @@
-using Doka.Graph.Consumer.Tests;
-using Xunit.Sdk;
-using Xunit.v3;
-
-[assembly: AssemblyFixture(typeof(ConsumerDatabaseFixture))]
-[assembly: Parallelization(
-    Mode = ParallelMode.All,
-    Algorithm = ParallelAlgorithm.Conservative)]
-
 namespace Doka.Graph.Consumer.Tests;
 
 /// <summary>Shares pinned servers while isolating every public consumer case in its own database.</summary>

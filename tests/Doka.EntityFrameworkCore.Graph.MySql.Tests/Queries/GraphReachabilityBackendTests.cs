@@ -271,7 +271,7 @@ public sealed partial class GraphReachabilityBackendTests
     /// <param name="profile">The one mapping or request condition under inspection.</param>
     [Theory]
     [MemberData(nameof(ExclusionProfiles))]
-    public async Task NativeRecursionExclusionsKeepARealWorksetRouteAndHonestNoIOInspection(
+    public async Task NativeRecursionExclusionsKeepARealWorksetRouteAndHonestNoIoInspection(
         string target,
         string profile
     )
@@ -388,7 +388,7 @@ public sealed partial class GraphReachabilityBackendTests
     /// <param name="target">The selected MariaDB target.</param>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task OpaqueAdmissionTranslationIsConditionalAndInspectionInvokesNoUserCodeOrIO(
+    public async Task OpaqueAdmissionTranslationIsConditionalAndInspectionInvokesNoUserCodeOrIo(
         string target
     )
     {
@@ -704,7 +704,7 @@ public sealed partial class GraphReachabilityBackendTests
     /// <param name="wrongScope">Whether the dangling address exists only in another graph scope.</param>
     [Theory]
     [MemberData(nameof(IntegrityCases))]
-    public async Task RealDanglingAndWrongScopeOriginalsFailIntegrityDespiteIntactFKMetadata(
+    public async Task RealDanglingAndWrongScopeOriginalsFailIntegrityDespiteIntactFkMetadata(
         string target,
         bool wrongScope
     )

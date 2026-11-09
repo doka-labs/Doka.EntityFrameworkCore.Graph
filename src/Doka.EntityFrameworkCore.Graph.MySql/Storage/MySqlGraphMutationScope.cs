@@ -193,7 +193,8 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
     internal MySqlGraphHostProofAuthority.FrameRegistration? NativeFrame { get; private set; }
 
     internal IReadOnlyList<MySqlGraphWriteProtection.ProtectedRow> LifecycleRetirementRows => _lifecycleRetirements
-        ?.Rows ?? Array.Empty<MySqlGraphWriteProtection.ProtectedRow>();
+            ?.Rows
+        ?? Array.Empty<MySqlGraphWriteProtection.ProtectedRow>();
 
     /// <summary>Gets this unit's private marker name, including for explicit missing-marker diagnostics.</summary>
     internal string MarkerName { get; }
@@ -1025,8 +1026,8 @@ internal sealed class MySqlGraphMutationScope : IGraphRelationalMutationScope<My
     private MySqlGraphHostProofAuthority.MarkerObservation ObserveMarker() => NativeFrame?.ObserveMarker() ?? default;
 
     private MySqlGraphNativeMarkerDiagnostics MarkerDiagnostics() => Lease
-        .Context.GetService<IDiagnosticsLogger<DbLoggerCategory.Database.Transaction>>()
-        as MySqlGraphNativeMarkerDiagnostics
+                .Context.GetService<IDiagnosticsLogger<DbLoggerCategory.Database.Transaction>>()
+            as MySqlGraphNativeMarkerDiagnostics
         ?? throw new InvalidOperationException("The actual native marker diagnostics are unavailable.");
 
     /// <summary>Validates the complete captured binding envelope during same-lease cleanup observation.</summary>

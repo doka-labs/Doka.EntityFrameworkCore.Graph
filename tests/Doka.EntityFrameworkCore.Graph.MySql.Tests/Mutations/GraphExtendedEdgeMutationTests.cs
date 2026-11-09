@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Verifies extended mutations against independent authoritative native rows.</summary>
@@ -1057,8 +1055,7 @@ public sealed class GraphExtendedEdgeMutationTests
 
         public IAsyncEnumerator<EdgeInput<long>> GetAsyncEnumerator(
             CancellationToken cancellationToken
-        )
-            => this;
+        ) => this;
 
         public EdgeInput<long> Current => new(1L, 2L);
 

@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices;
-
 namespace Doka.Graph;
 
 /// <summary>Owns one bounded native query for a qualified true target tail, never a wide reached state.</summary>

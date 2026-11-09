@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 /// <summary>Exercises finite coverage binding without executing a database operation or minting a permit.</summary>
@@ -615,7 +613,7 @@ public sealed class GraphHostReadProofMappingTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void SharedDependencyRootsRequireTheExactSelectedEFName(
+    public void SharedDependencyRootsRequireTheExactSelectedEfName(
         bool named
     )
     {
@@ -655,7 +653,7 @@ public sealed class GraphHostReadProofMappingTests
     /// Resolves explicit actual names even when existing roles used their ordinary implicit root overload.
     /// </summary>
     [Fact]
-    public void ExplicitActualEFRootNamesReferenceExistingImplicitSourcePaths()
+    public void ExplicitActualEfRootNamesReferenceExistingImplicitSourcePaths()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -839,7 +837,7 @@ public sealed class GraphHostReadProofMappingTests
 
     /// <summary>Indexes propagated generated domains and real table-sharing aliases without an entry scan.</summary>
     [Fact]
-    public void SharedWriterAliasesKeepTheActualDomainSlotsAndGeneratedFKOutputs()
+    public void SharedWriterAliasesKeepTheActualDomainSlotsAndGeneratedFkOutputs()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -1348,7 +1346,7 @@ public sealed class GraphHostReadProofMappingTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ExistingStructuralFixedKeyIsAdmittedByTheActualMappedEFAuthority(
+    public void ExistingStructuralFixedKeyIsAdmittedByTheActualMappedEfAuthority(
         bool coverage
     )
     {

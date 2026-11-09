@@ -202,7 +202,7 @@ public sealed class ProviderFamilyTreeConsumerTests
     /// <summary>Endpoint identity supports idempotent direct creation without an additional edge ID.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task ParentageCreationUsesNativeGUIDsAndTheCompleteStructuralKey(
+    public async Task ParentageCreationUsesNativeGuiDsAndTheCompleteStructuralKey(
         string target
     )
     {

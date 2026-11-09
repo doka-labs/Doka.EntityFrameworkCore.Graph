@@ -1,6 +1,3 @@
-using Doka.EntityFrameworkCore.Graph.Sqlite;
-using Microsoft.Data.Sqlite;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 /// <summary>Proves native Int64 completion/count contracts without creating billions of fixture rows.</summary>

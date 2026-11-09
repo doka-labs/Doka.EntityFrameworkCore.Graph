@@ -19,7 +19,7 @@ public sealed class ProviderScimHostSaveFootprintTests
     /// <summary>Unrelated members do not increase native work for the same local add, no-op or rollback.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task LocalSCIMHostChangeUsesPopulationIndependentNativeWork(
+    public async Task LocalScimHostChangeUsesPopulationIndependentNativeWork(
         string target
     )
     {

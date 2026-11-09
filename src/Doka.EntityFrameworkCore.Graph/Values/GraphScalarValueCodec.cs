@@ -129,6 +129,7 @@ internal static class GraphScalarValueCodec
         }
 
         _ = TypeTag(value.GetType());
+
         return value is byte[] bytes
             ? bytes.ToArray()
             : value;

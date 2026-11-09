@@ -58,8 +58,8 @@ internal abstract partial class GraphQueryExecutor
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
-        where TCost : struct
-        => new(GraphSupportStatus.Unsupported, [new GraphSupportRequirement("NativeCostExecutorRequired")]);
+        where TCost : struct => new(GraphSupportStatus.Unsupported,
+        [new GraphSupportRequirement("NativeCostExecutorRequired")]);
 
     protected virtual Task<TResult> ExecuteCostCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TCost, TResult>(
         GraphCostRequest<TGraphKey, TNodeKey, TEdgeKey, TCost> request,
@@ -68,8 +68,7 @@ internal abstract partial class GraphQueryExecutor
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
-        where TCost : struct
-        => throw new GraphQueryException(
-            GraphQueryFailureReason.UnsupportedCombination,
-            "The provider does not implement the selected exact-cost terminal.");
+        where TCost : struct => throw new GraphQueryException(
+        GraphQueryFailureReason.UnsupportedCombination,
+        "The provider does not implement the selected exact-cost terminal.");
 }

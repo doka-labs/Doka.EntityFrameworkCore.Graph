@@ -175,6 +175,7 @@ public sealed class GraphRelationalSetScanPositionTests
             edge);
 
         var joined = current
+
             // WHY: Both query translations consume this expression before the captured context is disposed.
             // ReSharper disable once AccessToDisposedClosure
             .SelectMany(_ => context.Set<BasicEdge>(), selector)

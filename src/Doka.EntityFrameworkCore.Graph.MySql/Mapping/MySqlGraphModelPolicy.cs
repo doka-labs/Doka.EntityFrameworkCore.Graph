@@ -1387,15 +1387,14 @@ internal sealed class MySqlGraphModelPolicy : IGraphProviderModelPolicy
     /// <summary>Identifies physical text domains independently of their model or wire CLR type.</summary>
     private static bool HasCharacterStorage(
         RelationalTypeMapping mapping
-    )
-        => MySqlGraphIdentityFacts.ScalarTypeNameBase(mapping) is "char"
-            or "varchar"
-            or "tinytext"
-            or "text"
-            or "mediumtext"
-            or "longtext"
-            or "enum"
-            or "set";
+    ) => MySqlGraphIdentityFacts.ScalarTypeNameBase(mapping) is "char"
+        or "varchar"
+        or "tinytext"
+        or "text"
+        or "mediumtext"
+        or "longtext"
+        or "enum"
+        or "set";
 
     private void QualifyHostForeignKey(
         IConventionForeignKey foreignKey

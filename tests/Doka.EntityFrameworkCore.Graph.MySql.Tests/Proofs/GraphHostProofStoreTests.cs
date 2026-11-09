@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Exercises the one native proof resolver used by protection and controlled Host saves.</summary>
@@ -21,6 +19,43 @@ public sealed class GraphHostProofStoreTests
 
     /// <summary>Uses every selected native profile without changing its Host defaults.</summary>
     public static TheoryData<string> Targets => GraphHostProofSaveTests.Targets;
+
+    /// <summary>Preserves the configured Host equality under emitted and interpreted expression execution.</summary>
+    /// <param name="equal">Whether the independently allocated byte arrays have equal contents.</param>
+    /// <param name="interpreted">Whether to interpret the configured expression instead of emitting code.</param>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void BinaryOwnerComparerPreservesBytewiseEqualityAcrossExecutionModes(
+        bool equal,
+        bool interpreted
+    )
+    {
+        // Arrange
+        var model = new ModelBuilder();
+        ConfigureBinaryOwner(model);
+        var comparer = model
+                .Entity<BinaryOwner>()
+                .Property(row => row.Revision)
+                .Metadata
+                .GetValueComparer()
+            ?? throw new InvalidOperationException("The configured binary owner comparer is missing.");
+
+        var expression = (Expression<Func<byte[], byte[], bool>>)comparer.EqualsExpression;
+        byte[] first = [1, 2];
+        byte[] second = equal
+            ? [1, 2]
+            : [1, 3];
+
+        // Act
+        var actual = expression
+            .Compile(preferInterpretation: interpreted)(first, second);
+
+        // Assert
+        Assert.Equal(equal, actual);
+    }
 
     /// <summary>Uses actual column equality and complete stored addresses for opaque stamps.</summary>
     [Theory]
@@ -348,21 +383,27 @@ public sealed class GraphHostProofStoreTests
         var protectedProofs = read.Observations.Count;
         var sameOperand = ReferenceEquals(protection.GraphKey, read.GraphOperand);
         var edgeSource = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
+
         // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var wrongSource = Record.Exception(() => read.ValidateCurrent(scope, edgeSource));
         using var otherGuard = new MySqlGraphNativeProofGuard(scope);
+
         // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var wrongGuard = Record.Exception(() => protection.ValidateSourceGuard(
+
             // ReSharper disable once AccessToDisposedClosure
             scope,
+
             // ReSharper disable once AccessToDisposedClosure
             otherGuard));
+
         otherGuard.Dispose();
         var heldPage = Record.Exception(guard.SealSourceBefore);
         page.Dispose();
         guard.SealSourceBefore();
+
         // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var currentRead = Record.Exception(() => read.ValidateCurrent(scope, source));
@@ -376,6 +417,7 @@ public sealed class GraphHostProofStoreTests
         guard.Complete(scope);
         protection.Dispose();
         guard.Dispose();
+
         // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var expired = Record.Exception(() => read.ValidateCurrent(scope, source));
@@ -678,10 +720,11 @@ public sealed class GraphHostProofStoreTests
             .Property(row => row.Revision)
             .HasColumnType("varbinary(32)");
 
+        // WHY: Pin Enumerable so C# 14 cannot insert Span conversions that the expression interpreter rejects.
         revision.Metadata.SetValueComparer(
             new ValueComparer<byte[]>(
                 (first, second) => ReferenceEquals(first, second)
-                    || (first != null && second != null && first.SequenceEqual(second)),
+                    || (first != null && second != null && Enumerable.SequenceEqual(first, second)),
                 value => value.Length,
                 value => value));
     }

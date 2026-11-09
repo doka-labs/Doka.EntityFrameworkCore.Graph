@@ -370,6 +370,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                     null,
                     cancellationToken,
                     maximumRows: 2)
+
                 // WHY: ReadRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
                 // ReSharper disable once RedundantWithCancellation

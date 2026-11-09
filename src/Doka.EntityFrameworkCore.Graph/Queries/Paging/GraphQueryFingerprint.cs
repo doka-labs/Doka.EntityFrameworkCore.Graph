@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Produces a process-independent semantic binding without serializing arbitrary CLR objects.</summary>
@@ -105,6 +103,7 @@ internal static class GraphQueryFingerprint
             _writer.WriteStringValue(node.Type.FullName);
             var result = base.Visit(node);
             _writer.WriteEndArray();
+
             return result;
         }
 
@@ -127,6 +126,7 @@ internal static class GraphQueryFingerprint
             }
 
             _writer.WriteNumberValue(ordinal);
+
             return node;
         }
 
@@ -226,6 +226,7 @@ internal static class GraphQueryFingerprint
                 ?.GetValue(node) as IReadOnlyEntityType;
 
             _writer.WriteStringValue(entityType?.Name);
+
             return base.VisitExtension(node);
         }
 
@@ -242,6 +243,7 @@ internal static class GraphQueryFingerprint
                 case MemberExpression { Member: FieldInfo { IsStatic: true } staticField, Expression: null }:
                     _ = GraphScalarValueCodec.TypeTag(staticField.FieldType);
                     value = staticField.GetValue(null);
+
                     return true;
                 case MemberExpression { Member: FieldInfo field, Expression: { } owner }
                     when TryReadCaptured(owner, out var target):
@@ -277,6 +279,7 @@ internal static class GraphQueryFingerprint
                         .FullName);
 
                 _writer.WriteStringValue(Convert.ToString(value, CultureInfo.InvariantCulture));
+
                 return;
             }
 
@@ -333,6 +336,7 @@ internal static class GraphQueryFingerprint
                     }
 
                     _writer.WriteEndArray();
+
                     return;
                 }
 

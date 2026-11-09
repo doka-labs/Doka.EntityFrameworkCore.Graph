@@ -1371,7 +1371,7 @@ internal static class MySqlGraphWorksetQuery
                         var anchor = _workset.Compose(value.Anchor);
                         var key = arc is MySqlGraphEdgeRow<TNodeKey, TEdgeKey> multi
                             ? multi.Key
-                            : MySqlGraphSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(
+                            : GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(
                                 arc.Source,
                                 arc.Target,
                                 arc.Kind);

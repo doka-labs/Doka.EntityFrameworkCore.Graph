@@ -2,8 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed class GraphTemporaryWorksetTests
 {
-    private static readonly string[] s_expectedStringCaseCASE = new[] { "Case", "CASE" };
-    private static readonly string[] s_expectedStringCASECase = new[] { "CASE", "Case" };
+    private static readonly string[] s_caseDistinctInputs = new[] { "Case", "CASE" };
+    private static readonly string[] s_expectedOrdinalCaseValues = new[] { "CASE", "Case" };
     private static readonly string[] s_expectedStringOperationIdG0Sequence = new[] { "OperationId", "G0", "Sequence" };
 
     private readonly GraphDatabaseFixture _fixture;
@@ -64,6 +64,7 @@ public sealed class GraphTemporaryWorksetTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -93,6 +94,7 @@ public sealed class GraphTemporaryWorksetTests
         Exception? activeError;
         using var observation = database.Probe.Observe();
 
+        // Act
         await workset.SeedAsync(1, cancellationToken);
         using (var first = await workset.ReadCurrentAsync(2, cancellationToken))
         {
@@ -110,6 +112,7 @@ public sealed class GraphTemporaryWorksetTests
         var complete = await workset.AdvanceAsync(cancellationToken);
         await workset.DisposeAsync();
 
+        // Assert
         Assert.Equal(new long[] { 1 }, rounds[0]);
         Assert.IsType<InvalidOperationException>(activeError);
         Assert.Null(firstEnd);
@@ -140,6 +143,7 @@ public sealed class GraphTemporaryWorksetTests
         int count
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -180,6 +184,7 @@ public sealed class GraphTemporaryWorksetTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var added = await workset.AddNextBatchAsync(keys, cancellationToken);
         var batchCommands = database.Probe.Commands;
         var advanced = await workset.AdvanceAsync(cancellationToken);
@@ -187,6 +192,7 @@ public sealed class GraphTemporaryWorksetTests
         var duplicates = await workset.AddNextBatchAsync(keys, cancellationToken);
         await workset.DisposeAsync();
 
+        // Assert
         Assert.Equal(new long[] { 1 }, seed);
         Assert.Equal(count, added);
         Assert.True(advanced);
@@ -210,6 +216,7 @@ public sealed class GraphTemporaryWorksetTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -255,6 +262,8 @@ public sealed class GraphTemporaryWorksetTests
 
         await workset.SeedAsync(new NativeCode("Caf\u00e9"), cancellationToken);
         var initial = await DrainAsync(workset, 4, cancellationToken);
+
+        // Act
         var added = await workset.AddNextBatchAsync(
             new NativeCode[]
             {
@@ -266,6 +275,7 @@ public sealed class GraphTemporaryWorksetTests
         var current = await DrainAsync(workset, 4, cancellationToken);
         await workset.DisposeAsync();
 
+        // Assert
         Assert.Equal(new[] { new NativeCode("Caf\u00e9") }, initial);
         Assert.Equal(1, added);
         Assert.True(advanced);
@@ -280,6 +290,7 @@ public sealed class GraphTemporaryWorksetTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -305,6 +316,7 @@ public sealed class GraphTemporaryWorksetTests
         var operationIds = new List<Guid>();
         var values = new List<long[]>();
 
+        // Act
         foreach (var key in new long[] { 11, 22 })
         {
             var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, cancellationToken);
@@ -321,6 +333,7 @@ public sealed class GraphTemporaryWorksetTests
             await workset.DisposeAsync();
         }
 
+        // Assert
         Assert.Equal(new long[] { 11 }, values[0]);
         Assert.Equal(new long[] { 22 }, values[1]);
         Assert.NotEqual(operationIds[0], operationIds[1]);
@@ -340,10 +353,11 @@ public sealed class GraphTemporaryWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task TemporaryCREATEAndDROPDoNotCommitTheHostsPendingSentinel(
+    public async Task TemporaryCreateAndDropDoNotCommitTheHostsPendingSentinel(
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -375,6 +389,7 @@ public sealed class GraphTemporaryWorksetTests
         var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
         using var observation = database.Probe.Observe();
 
+        // Act
         var workset = await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, cancellationToken);
         await workset.SeedAsync(1, cancellationToken);
         await workset.DisposeAsync();
@@ -390,6 +405,7 @@ public sealed class GraphTemporaryWorksetTests
             .Set<NativeNode>()
             .AnyAsync(row => row.Id == 999, cancellationToken);
 
+        // Assert
         Assert.False(visibleBeforeRollback);
         Assert.False(visibleAfterRollback);
         Assert.True(hostStillOwnsTransaction);
@@ -419,6 +435,7 @@ public sealed class GraphTemporaryWorksetTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -445,6 +462,7 @@ public sealed class GraphTemporaryWorksetTests
         await using var session = await MySqlGraphSession.OpenAsync(binding, execution, true, cancellationToken);
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(async () =>
             await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, cancellationToken));
 
@@ -457,6 +475,7 @@ public sealed class GraphTemporaryWorksetTests
             await ExecuteHostAsync(context, $$"""DROP TEMPORARY TABLE {{collision}}""", cancellationToken);
         }
 
+        // Assert
         Assert.True(interceptor.Triggered);
         var failures = Assert
             .IsType<AggregateException>(error)
@@ -486,11 +505,12 @@ public sealed class GraphTemporaryWorksetTests
 
     [Theory]
     [MemberData(nameof(GraphSessionCleanupTests.CompletionFaults), MemberType = typeof(GraphSessionCleanupTests))]
-    public async Task NativeCompletedCREATEIsOwnedAndCleanedWhenTheHostCompletionCallbackThrows(
+    public async Task NativeCompletedCreateIsOwnedAndCleanedWhenTheHostCompletionCallbackThrows(
         string target,
         bool nativeTimeout
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -518,11 +538,12 @@ public sealed class GraphTemporaryWorksetTests
         var originalThread = ((MySqlConnection)context.Database.GetDbConnection()).ServerThread;
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(async () =>
             await MySqlGraphTemporaryWorkset<long>.CreateAsync(session, 7L, cancellationToken));
 
         var failedCommands = database.Probe.Commands;
-        var table = Assert.IsType<string>(interceptor.Table);
+        var table = interceptor.Table;
         var gone = await Record.ExceptionAsync(async () =>
             await ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{table}}""", cancellationToken));
 
@@ -535,6 +556,8 @@ public sealed class GraphTemporaryWorksetTests
 
         await next.DisposeAsync();
 
+        // Assert
+        Assert.IsType<string>(table);
         Assert.True(interceptor.Triggered);
         Assert.Same(interceptor.Failure, error);
         Assert.Equal(0, interceptor.NativeCount);
@@ -581,6 +604,7 @@ public sealed class GraphTemporaryWorksetTests
         bool reset
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -592,6 +616,7 @@ public sealed class GraphTemporaryWorksetTests
         string table;
         int originalThread;
 
+        // Act
         await using (var first = database.CreateContext(pooling: true, reset: reset))
         {
             await using var transaction = await first.Database.BeginTransactionAsync(
@@ -623,6 +648,7 @@ public sealed class GraphTemporaryWorksetTests
 
         await second.Database.CloseConnectionAsync();
 
+        // Assert
         Assert.Equal(originalThread, rerentedThread);
         Assert.Equal(
             1146,
@@ -638,6 +664,7 @@ public sealed class GraphTemporaryWorksetTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -668,12 +695,14 @@ public sealed class GraphTemporaryWorksetTests
         await workset.SeedAsync(11, canceled.Token);
         using var observation = database.Probe.Observe();
 
+        // Act
         canceled.Cancel();
         var error = await Record.ExceptionAsync(async () => await workset.ReadCurrentAsync(1, canceled.Token));
         await workset.DisposeAsync();
         var gone = await Record.ExceptionAsync(async () =>
             await ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{table}}""", cancellationToken));
 
+        // Assert
         Assert.IsAssignableFrom<OperationCanceledException>(error);
         Assert.Equal(
             1146,
@@ -700,6 +729,7 @@ public sealed class GraphTemporaryWorksetTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -729,6 +759,7 @@ public sealed class GraphTemporaryWorksetTests
         await workset.SeedAsync(1, cancellationToken);
         using var observation = database.Probe.Observe();
 
+        // Act
         var duplicateCount = await workset.AddNextBatchAsync(new long[] { 1 }, cancellationToken);
         var error = await Record.ExceptionAsync(async () =>
             await workset.AddNextBatchAsync(new long[] { 2 }, cancellationToken));
@@ -742,6 +773,7 @@ public sealed class GraphTemporaryWorksetTests
 
         await workset.DisposeAsync();
 
+        // Assert
         Assert.Equal(0, duplicateCount);
         Assert.Equal(
             GraphBudgetKind.RetainedSearchStates,
@@ -766,6 +798,7 @@ public sealed class GraphTemporaryWorksetTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -822,15 +855,17 @@ public sealed class GraphTemporaryWorksetTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(async () =>
-            await workset.AddNextBatchAsync(s_expectedStringCaseCASE, cancellationToken));
+            await workset.AddNextBatchAsync(s_caseDistinctInputs, cancellationToken));
 
         var commands = database.Probe.Commands;
         var rows = await ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{native.VisitedTable}}""", cancellationToken);
         await workset.DisposeAsync();
 
+        // Assert
         Assert.Equal("latin1_bin", Assert.IsType<string>(collation));
-        Assert.Equal(s_expectedStringCASECase, originals.Order(StringComparer.Ordinal));
+        Assert.Equal(s_expectedOrdinalCaseValues, originals.Order(StringComparer.Ordinal));
         Assert.Equal(
             GraphBudgetKind.RetainedSearchStates,
             Assert.IsType<GraphBudgetExceededException>(error)
@@ -859,7 +894,7 @@ public sealed class GraphTemporaryWorksetTests
     /// <param name="target">The selected native database target.</param>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task FittingFullHostUTF8KeyUsesSequenceIdentityWhenCompleteHelperPKExceedsBudget(
+    public async Task FittingFullHostUtf8KeyUsesSequenceIdentityWhenCompleteHelperPkExceedsBudget(
         string target
     )
     {

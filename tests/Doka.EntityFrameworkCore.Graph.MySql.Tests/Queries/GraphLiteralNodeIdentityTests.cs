@@ -643,7 +643,7 @@ public sealed class GraphLiteralNodeIdentityTests
             ? (byte)1
             : (byte)0;
 
-        long? fromTenant = variant switch
+        var fromTenant = variant switch
         {
             "all-null" => null,
             _ => (long?)(variant switch
@@ -657,7 +657,7 @@ public sealed class GraphLiteralNodeIdentityTests
             ? null
             : 9;
 
-        Guid? fromId = variant switch
+        var fromId = variant switch
         {
             "all-null" => null,
             _ => (Guid?)(variant switch

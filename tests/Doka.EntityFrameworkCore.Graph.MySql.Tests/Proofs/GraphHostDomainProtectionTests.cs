@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Exercises real Host proof-owner locks and separate ordinary/current observations.</summary>
 public sealed class GraphHostDomainProtectionTests
 {
-    private static readonly string[] s_expectedStringONOFF10 = new[] { "ON", "OFF", "1", "0" };
+    private static readonly string[] s_expectedStringOnoff10 = new[] { "ON", "OFF", "1", "0" };
     private static readonly bool[] s_expectedBoolTrueFalse = new[] { true, false };
     private static readonly bool[] s_expectedBoolTrueFalseFalseTrue = new[] { true, false, false, true };
 
@@ -494,7 +494,7 @@ public sealed class GraphHostDomainProtectionTests
 
         if (nativeSnapshot is not null)
         {
-            Assert.Contains(nativeSnapshot, s_expectedStringONOFF10);
+            Assert.Contains(nativeSnapshot, s_expectedStringOnoff10);
         }
 
         Assert.Equal(IsolationLevel.RepeatableRead, hostIsolation);
@@ -756,6 +756,7 @@ public sealed class GraphHostDomainProtectionTests
                     // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
                     // ReSharper disable once AccessToDisposedClosure
                     scope.BindHostDefinitions(callerOwned);
+
                     // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
                     // ReSharper disable once AccessToDisposedClosure
                     scope.BindHostDefinitions([primary, secondary]);
@@ -764,6 +765,7 @@ public sealed class GraphHostDomainProtectionTests
                     // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
                     // ReSharper disable once AccessToDisposedClosure
                     scope.BindHostDefinitions(callerOwned);
+
                     // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
                     // ReSharper disable once AccessToDisposedClosure
                     scope.RequireHostBinding(replacement);
@@ -777,6 +779,7 @@ public sealed class GraphHostDomainProtectionTests
                     // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
                     // ReSharper disable once AccessToDisposedClosure
                     scope.Boundary.RecordPossibleEffect();
+
                     // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
                     // ReSharper disable once AccessToDisposedClosure
                     scope.BindHostDefinitions(callerOwned);
@@ -786,9 +789,11 @@ public sealed class GraphHostDomainProtectionTests
                     // ReSharper disable once AccessToDisposedClosure
                     scope.BindHostDefinitions(callerOwned);
                     callerOwned[0] = replacement;
+
                     // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
                     // ReSharper disable once AccessToDisposedClosure
                     scope.RequireHostBinding(primary);
+
                     // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
                     // ReSharper disable once AccessToDisposedClosure
                     scope.RequireHostBinding(replacement);
@@ -1831,6 +1836,7 @@ public sealed class GraphHostDomainProtectionTests
             ?? throw new InvalidOperationException("The original native epoch has no usable cleanup witness.");
 
         var result = await protection.ReconcileRollbackAsync(scope, boundary, witness, cancellationToken);
+
         // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var forward = Record.Exception(() => protection.Validate());
@@ -2000,6 +2006,7 @@ public sealed class GraphHostDomainProtectionTests
 
         // Act
         var result = await protection.ReconcileRollbackAsync(scope, boundary, witness, cancellationToken);
+
         // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var forward = Record.Exception(() => protection.Validate());

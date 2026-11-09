@@ -6,6 +6,7 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public void RequestInterpretationPreservesRequestTicksAndUsesTheExistingPolicyOnce()
     {
+        // Arrange
         var conversions = 0;
         var policy = new GraphTimePolicy(
             GraphTimePrecision.Microseconds,
@@ -17,6 +18,7 @@ public sealed class GraphJourneyContractTests
                 return Utc(value.Ticks + 100);
             });
 
+        // Act
         var request = new GraphJourneyRequest(
             new DateTime(5, DateTimeKind.Unspecified),
             GraphJourneyStartMode.AtOrAfter,
@@ -27,6 +29,7 @@ public sealed class GraphJourneyContractTests
             latestArrival: new DateTime(10, DateTimeKind.Unspecified),
             timePolicy: policy);
 
+        // Assert
         Assert.Equal(Utc(105), request.ReferenceTimeUtc);
         Assert.Equal(Utc(108), request.LatestFirstDepartureUtc);
         Assert.Equal(Utc(110), request.LatestArrivalUtc);
@@ -41,8 +44,10 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public void IndependentDeadlinesMayPrecedeReadinessWithoutAConfigurationErrorOrHiddenHorizon()
     {
+        // Arrange
         var reference = Utc(10);
 
+        // Act
         var bounded = new GraphJourneyRequest(
             reference,
             GraphJourneyStartMode.Exact,
@@ -57,6 +62,7 @@ public sealed class GraphJourneyContractTests
             GraphJourneyWaitMode.Allowed,
             GraphJourneyObjective.EarliestArrival);
 
+        // Assert
         Assert.Equal(Utc(0), bounded.LatestFirstDepartureUtc);
         Assert.Equal(Utc(9), bounded.LatestArrivalUtc);
         Assert.Null(unbounded.LatestFirstDepartureUtc);
@@ -74,6 +80,7 @@ public sealed class GraphJourneyContractTests
         string field
     )
     {
+        // Arrange
         var start = field == "start"
             ? (GraphJourneyStartMode)91
             : GraphJourneyStartMode.Exact;
@@ -90,6 +97,7 @@ public sealed class GraphJourneyContractTests
             ? (GraphEdgeAvailabilityRule)91
             : GraphEdgeAvailabilityRule.AtDeparture;
 
+        // Act
         var error = Record.Exception(() => new GraphJourneyRequest(
             Utc(0),
             start,
@@ -97,6 +105,7 @@ public sealed class GraphJourneyContractTests
             objective,
             edgeAvailabilityRule: edge));
 
+        // Assert
         Assert.IsType<ArgumentOutOfRangeException>(error);
     }
 
@@ -107,8 +116,10 @@ public sealed class GraphJourneyContractTests
         bool total
     )
     {
+        // Arrange
         var negative = TimeSpan.FromTicks(-1);
 
+        // Act
         var error = Record.Exception(() => new GraphJourneyRequest(
             Utc(0),
             GraphJourneyStartMode.Exact,
@@ -121,6 +132,7 @@ public sealed class GraphJourneyContractTests
                 ? negative
                 : null));
 
+        // Assert
         Assert.Equal(
             total
                 ? "maximumTotalWait"
@@ -132,10 +144,13 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public void ZeroEdgeWitnessHasReferenceArrivalAndNoActualDeparture()
     {
+        // Arrange
         var start = new NodeReference<string, string>(new GraphReference<string>("g"), "S");
 
+        // Act
         var journey = new GraphJourney<string, string, int>(start, Utc(10), []);
 
+        // Assert
         Assert.Equal(start, journey.Start);
         Assert.Equal(start, journey.End);
         Assert.Equal(Utc(10), journey.ArrivalUtc);
@@ -149,12 +164,14 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public void TimedWitnessPreservesOriginalOrientationFirstDepartureAndCumulativeVisitWaiting()
     {
+        // Arrange
         var graph = new GraphReference<string>("g");
         var start = new NodeReference<string, string>(graph, "S");
         var first = new GraphStep<string, string, int>(graph, "S", "B", 11, EdgeKind.Directed, false);
         var returned = new GraphStep<string, string, int>(graph, "B", "S", 12, EdgeKind.Undirected, true);
         var final = new GraphStep<string, string, int>(graph, "S", "T", 13, EdgeKind.Directed, false);
 
+        // Act
         var journey = new GraphJourney<string, string, int>(
             start,
             Utc(0),
@@ -164,6 +181,7 @@ public sealed class GraphJourneyContractTests
                 new GraphJourneyStep<string, string, int>(final, Utc(13), Utc(15), Utc(16)),
             ]);
 
+        // Assert
         Assert.Equal(Utc(10), journey.FirstDepartureUtc);
         Assert.Equal(Utc(16), journey.ArrivalUtc);
         Assert.Equal(TimeSpan.FromTicks(10), journey.InitialDelay);
@@ -188,10 +206,13 @@ public sealed class GraphJourneyContractTests
         bool optimal
     )
     {
+        // Arrange
         var journey = Witness();
 
+        // Act
         var result = new GraphJourneyResult<string, string, int>(objective, true, journey);
 
+        // Assert
         Assert.Equal(objective, result.Objective);
         Assert.Equal(GraphJourneyOutcome.Found, result.Outcome);
         Assert.Same(journey, result.Journey);
@@ -202,10 +223,13 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public void ExistenceCanCompleteWithoutMandatoryWitnessReconstruction()
     {
+        // Arrange
         var objective = GraphJourneyObjective.Existence;
 
+        // Act
         var result = new GraphJourneyResult<string, string, int>(objective, true);
 
+        // Assert
         Assert.True(result.Exists);
         Assert.Null(result.Journey);
         Assert.False(result.IsOptimal);
@@ -214,13 +238,16 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public void IncompleteExplorationRetainsOnlyACompleteValidIncumbentWithoutClaimingOptimality()
     {
+        // Arrange
         var incumbent = Witness();
 
+        // Act
         var exploration = new GraphJourneyExploration<string, string, int>(
             null,
             GraphStopReason.TransitionLimit,
             incumbent);
 
+        // Assert
         Assert.False(exploration.IsComplete);
         Assert.Null(exploration.Result);
         Assert.Same(incumbent, exploration.Incumbent);
@@ -234,8 +261,10 @@ public sealed class GraphJourneyContractTests
         bool completed
     )
     {
+        // Arrange
         var result = new GraphJourneyResult<string, string, int>(GraphJourneyObjective.Any, false);
 
+        // Act
         var error = Record.Exception(() => new GraphJourneyExploration<string, string, int>(
             completed
                 ? null
@@ -244,6 +273,7 @@ public sealed class GraphJourneyContractTests
                 ? GraphStopReason.Completed
                 : GraphStopReason.RetainedStateLimit));
 
+        // Assert
         Assert.IsType<ArgumentException>(error);
     }
 
@@ -254,10 +284,13 @@ public sealed class GraphJourneyContractTests
         GraphJourneyFailureReason reason
     )
     {
+        // Arrange
         var duration = new GraphDurationException(GraphDurationFailureReason.NotRepresentable);
 
+        // Act
         var journey = new GraphJourneyException(reason);
 
+        // Assert
         Assert.Equal(GraphErrorCode.ResultNotRepresentable, journey.Code);
         Assert.Equal(reason, journey.JourneyReason);
         Assert.Equal(GraphErrorCode.ResultNotRepresentable, duration.Code);
@@ -266,13 +299,16 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public void TrueFiniteKAndLargerFiniteBoundsAreNeverReconstructedAsInfinity()
     {
+        // Arrange
         var k = (BigInteger)DateTime.MaxValue.Ticks + 1;
         var beyond = k * k;
 
+        // Act
         var finite = new GraphJourneyTemporalRange(null, k);
         var extended = new GraphJourneyTemporalRange(-beyond, beyond);
         var infinite = new GraphJourneyTemporalRange(null, null);
 
+        // Assert
         Assert.False(finite.IsUnbounded);
         Assert.Equal(k, finite.EndExclusive);
         Assert.True(finite.Contains(k - 1));
@@ -286,12 +322,15 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public void DemandCompletionAndGlobalSourceExhaustionAreDistinctProofs()
     {
+        // Arrange
         var demand = new GraphTickRange(3, 10);
 
+        // Act
         var covered = new GraphJourneyTemporalCoverage(demand, 10, true);
         var incomplete = new GraphJourneyTemporalCoverage(demand, 5, false, true);
         var invalid = Record.Exception(() => new GraphJourneyTemporalCoverage(demand, 5, true));
 
+        // Assert
         Assert.True(covered.IsComplete);
         Assert.False(covered.IsSourceExhausted);
         Assert.False(incomplete.IsComplete);
@@ -303,6 +342,7 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public async Task TemporalProjectionsAreBoundedOwnedAndUnchargedUntilAnActualAttempt()
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var source = new GraphJourneyReadSourceFixture<string>(
             [Node("S"), Node("A"), Node("B"), Node("T")],
@@ -314,6 +354,8 @@ public sealed class GraphJourneyContractTests
 
         var execution = Scope();
         execution.Retain(1);
+
+        // Act
         var cursor = await source.OpenJourneyEdgesAsync(
             "S",
             GraphTraversalDirection.Forward,
@@ -335,6 +377,7 @@ public sealed class GraphJourneyContractTests
         await cursor.DisposeAsync();
         execution.Release(1);
 
+        // Assert
         Assert.Equal(2, firstCount);
         Assert.Equal(1, secondCount);
         Assert.Null(end);
@@ -354,6 +397,7 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public async Task BothSourceProtocolsShareCanonicalIdentityAndIndependentlyOwnedLiteralInputs()
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         GraphJourneyNodeFacts<string>[] nodes = [Node("S"), Node("T")];
         JourneyTestEdge<string>[] edges = [new(11, "S", "T", TimeSpan.Zero)];
@@ -364,6 +408,7 @@ public sealed class GraphJourneyContractTests
 
         var execution = Scope();
 
+        // Act
         nodes[0] = Node("changed");
         edges[0] = new JourneyTestEdge<string>(99, "changed", "T", TimeSpan.FromTicks(50));
         var structural = await source.InspectNodeAsync("s", execution, cancellationToken);
@@ -384,6 +429,7 @@ public sealed class GraphJourneyContractTests
         await cursor.DisposeAsync();
         execution.Release(1);
 
+        // Assert
         Assert.Equal("S", structural.CanonicalKey);
         Assert.Equal(structural.CanonicalKey, temporal.Inspection.CanonicalKey);
         Assert.Same(StringComparer.OrdinalIgnoreCase, source.NodeComparer);
@@ -395,6 +441,7 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public async Task StructuralSearchDoesNotConsumeOptionalEmptyAvailabilityOrInvalidDurationData()
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var availability = new JourneyLiteralAvailability([]);
         var source = new GraphJourneyReadSourceFixture<string>(
@@ -403,6 +450,7 @@ public sealed class GraphJourneyContractTests
 
         var traversal = new GraphTraversal<string, string, int>(source);
 
+        // Act
         var reachable = await traversal.CanReachAsync(
             "S",
             "T",
@@ -410,6 +458,7 @@ public sealed class GraphJourneyContractTests
             options: default,
             cancellationToken: cancellationToken);
 
+        // Assert
         Assert.True(reachable);
         Assert.Equal(0, source.JourneyInspectCalls);
         Assert.Equal(0, source.JourneyOpenCalls);
@@ -420,15 +469,18 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public void TranslationCertificateCoversTheCompleteDefinitionAndPermitsRelativeVisitConstraints()
     {
+        // Arrange
         var nodes = new[]
         {
             Node("S", minimumTransfer: TimeSpan.FromTicks(3)), Node("T", maximumStay: TimeSpan.FromTicks(3)),
         };
 
+        // Act
         var source = new GraphJourneyReadSourceFixture<string>(
             nodes,
             [new JourneyTestEdge<string>(11, "S", "T", TimeSpan.FromTicks(1))]);
 
+        // Assert
         Assert.True(source.IsTimeTranslationInvariant);
         Assert.Equal(0, source.JourneyReadCalls);
     }
@@ -442,6 +494,7 @@ public sealed class GraphJourneyContractTests
         string role
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var availability = new JourneyLiteralAvailability(
             role == "empty"
@@ -484,6 +537,8 @@ public sealed class GraphJourneyContractTests
 
         var execution = Scope();
         execution.Retain(1);
+
+        // Act
         var cursor = await source.OpenJourneyEdgesAsync(
             "S",
             GraphTraversalDirection.Forward,
@@ -498,6 +553,7 @@ public sealed class GraphJourneyContractTests
         await cursor.DisposeAsync();
         execution.Release(1);
 
+        // Assert
         Assert.Equal(TimeSpan.FromTicks(1), firstDuration);
         Assert.False(source.IsTimeTranslationInvariant);
         Assert.Equal(0, availability.OpenCalls);
@@ -508,6 +564,7 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public async Task DurationProjectionRetainsTrueDomainAndPhaseInsteadOfUsingTheDemandStart()
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var source = new JourneyLiteralDurations(
         [
@@ -519,6 +576,8 @@ public sealed class GraphJourneyContractTests
 
         var execution = Scope();
         execution.Retain(1);
+
+        // Act
         var cursor = await source.OpenAsync(new GraphTickRange(102, 104), execution, cancellationToken);
 
         var batch = await cursor.ReadAsync(1, cancellationToken)
@@ -533,6 +592,7 @@ public sealed class GraphJourneyContractTests
         var raw = contribution.Function.Intercept
             + contribution.Function.ChangeTicks * (102 - contribution.OriginShift);
 
+        // Assert
         Assert.Equal((BigInteger)100, contribution.Domain.StartInclusive);
         Assert.Equal((BigInteger)110, contribution.Domain.EndExclusive);
         Assert.Equal(100, contribution.OriginShift);
@@ -551,6 +611,7 @@ public sealed class GraphJourneyContractTests
         bool duration
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var execution = Scope();
         var availability = new JourneyLiteralAvailability(
@@ -570,6 +631,7 @@ public sealed class GraphJourneyContractTests
         var starts = new List<BigInteger?>();
         var complete = new List<bool>();
 
+        // Act
         foreach (var demand in new[] { new GraphTickRange(100, 101), new GraphTickRange(0, 1) })
         {
             execution.Retain(1);
@@ -602,6 +664,7 @@ public sealed class GraphJourneyContractTests
             execution.Release(1);
         }
 
+        // Assert
         Assert.Equal(new BigInteger?[] { 100, 0 }, starts);
         Assert.All(complete, value => Assert.True(value));
         Assert.Equal(
@@ -619,9 +682,11 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public void FailedProjectionValidationCompensatesThePendingRecordBeforeDisposal()
     {
+        // Arrange
         var execution = Scope();
         var batch = new GraphDurationContributionBatch(execution, 1);
 
+        // Act
         // WHY: Record.Exception completes this callback before batch is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => batch.Append(0, 1, new GraphDurationFunction(0, 0, 0), 0));
@@ -629,6 +694,7 @@ public sealed class GraphJourneyContractTests
         var committed = batch.Count;
         batch.Dispose();
 
+        // Assert
         Assert.Equal(
             GraphDurationFailureReason.InvalidRate,
             Assert.IsType<GraphDurationException>(error)
@@ -642,6 +708,7 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public async Task CancellationDuringProjectionDoesNotCancelRequiredCursorRelease()
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         using var canceled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var source = new GraphJourneyReadSourceFixture<string>(
@@ -656,10 +723,12 @@ public sealed class GraphJourneyContractTests
             execution,
             canceled.Token);
 
+        // Act
         var error = await Record.ExceptionAsync(async () => await cursor.ReadAsync(canceled.Token));
         await cursor.DisposeAsync();
         execution.Release(1);
 
+        // Assert
         Assert.IsAssignableFrom<OperationCanceledException>(error);
         Assert.Equal(0, source.LiveJourneyCursors);
         Assert.False(source.ReaderOpen);
@@ -669,6 +738,7 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public async Task ProjectionAndCleanupFailuresRetainBothOriginalObjectsAndReleaseTheCursor()
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var primary = new InvalidOperationException("literal read failure");
         var cleanup = new InvalidOperationException("literal cleanup failure");
@@ -688,10 +758,12 @@ public sealed class GraphJourneyContractTests
             execution,
             cancellationToken);
 
+        // Act
         var error = await Record.ExceptionAsync(async () => await cursor.ReadAsync(cancellationToken));
         var combined = await GraphReadCleanup.CaptureAsync(cursor, error);
         execution.Release(1);
 
+        // Assert
         var failures = Assert.IsType<AggregateException>(combined);
         Assert.Collection(
             failures.InnerExceptions,
@@ -704,8 +776,9 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public async Task APartialAvailabilityBatchDoesNotClaimDemandOrSourceEOF()
+    public async Task APartialAvailabilityBatchDoesNotClaimDemandOrSourceEof()
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var source =
             new JourneyLiteralAvailability([new GraphJourneyTemporalRange(0, 1), new GraphJourneyTemporalRange(2, 3)]);
@@ -714,6 +787,7 @@ public sealed class GraphJourneyContractTests
         execution.Retain(1);
         var cursor = await source.OpenAsync(new GraphTickRange(0, 4), execution, cancellationToken);
 
+        // Act
         var first = await cursor.ReadAsync(1, cancellationToken);
         var firstCount = first?.Count;
         var firstWindow = first is { Count: > 0 }
@@ -737,6 +811,7 @@ public sealed class GraphJourneyContractTests
         await cursor.DisposeAsync();
         execution.Release(1);
 
+        // Assert
         Assert.NotNull(first);
         Assert.Equal(1, firstCount);
         Assert.Equal((BigInteger)0, firstWindow?.StartInclusive);
@@ -761,6 +836,7 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public async Task AnOperationallyFullFiniteKWindowCannotSupplyTheUnboundedTranslationFact()
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var source =
             new JourneyLiteralAvailability([new GraphJourneyTemporalRange(0, GraphTickRange.MaximumExclusive)]);
@@ -772,6 +848,8 @@ public sealed class GraphJourneyContractTests
         var execution = Scope();
         execution.Retain(1);
         var demand = new GraphTickRange(DateTime.MaxValue.Ticks, GraphTickRange.MaximumExclusive);
+
+        // Act
         var cursor = await source.OpenAsync(demand, execution, cancellationToken);
 
         var batch = await cursor.ReadAsync(1, cancellationToken)
@@ -782,6 +860,7 @@ public sealed class GraphJourneyContractTests
         await cursor.DisposeAsync();
         execution.Release(1);
 
+        // Assert
         Assert.Equal((BigInteger)GraphTickRange.MaximumExclusive, window.EndExclusive);
         Assert.False(window.IsUnbounded);
         Assert.False(source.IsUnbounded);
@@ -792,6 +871,7 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public async Task ZeroWorkAllowsRawProjectionButBlocksTheActualArcAttemptBeforeAdmission()
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var source = new GraphJourneyReadSourceFixture<string>(
             [Node("S"), Node("T")],
@@ -812,6 +892,7 @@ public sealed class GraphJourneyContractTests
             execution,
             cancellationToken);
 
+        // Act
         var batch = await cursor.ReadAsync(cancellationToken)
             ?? throw new InvalidOperationException("The unexamined projection is absent.");
 
@@ -829,6 +910,7 @@ public sealed class GraphJourneyContractTests
         await cursor.DisposeAsync();
         execution.Release(1);
 
+        // Assert
         Assert.Equal(0, projectedWork);
         Assert.Equal(
             GraphBudgetKind.ExaminedTransitions,
@@ -841,8 +923,9 @@ public sealed class GraphJourneyContractTests
     }
 
     [Fact]
-    public async Task APartialDurationBatchRetainsEachActualContributionBeforeDemandEOF()
+    public async Task APartialDurationBatchRetainsEachActualContributionBeforeDemandEof()
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var source = new JourneyLiteralDurations(
         [
@@ -854,6 +937,7 @@ public sealed class GraphJourneyContractTests
         execution.Retain(1);
         var cursor = await source.OpenAsync(new GraphTickRange(0, 4), execution, cancellationToken);
 
+        // Act
         var first = await cursor.ReadAsync(1, cancellationToken);
         var firstCount = first?.Count;
         var firstRow = first is { Count: > 0 }
@@ -877,6 +961,7 @@ public sealed class GraphJourneyContractTests
         await cursor.DisposeAsync();
         execution.Release(1);
 
+        // Assert
         Assert.NotNull(first);
         Assert.Equal(1, firstCount);
         Assert.Equal((BigInteger)0, firstRow?.Domain.StartInclusive);
@@ -910,6 +995,7 @@ public sealed class GraphJourneyContractTests
         bool contributions
     )
     {
+        // Arrange
         var source = new JourneyLiteralDurations(
         [
             new GraphDurationContribution(
@@ -937,9 +1023,11 @@ public sealed class GraphJourneyContractTests
 
         var execution = Scope();
 
+        // Act
         execution.AcquireTransition();
         var error = Record.Exception(facts.ValidateDurationSelection);
 
+        // Assert
         Assert.Null(error);
         Assert.Equal(
             contributions
@@ -964,6 +1052,7 @@ public sealed class GraphJourneyContractTests
         long contributionTicks
     )
     {
+        // Arrange
         var source = new JourneyLiteralDurations(
         [
             new GraphDurationContribution(
@@ -987,9 +1076,11 @@ public sealed class GraphJourneyContractTests
 
         var execution = Scope();
 
+        // Act
         execution.AcquireTransition();
         var error = Record.Exception(facts.ValidateDurationSelection);
 
+        // Assert
         var conflict = Assert.IsType<GraphDurationException>(error);
         Assert.Equal(GraphDurationFailureReason.ConflictingSources, conflict.DurationReason);
         Assert.Equal(GraphErrorCode.InvalidData, conflict.Code);
@@ -1003,6 +1094,7 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public void MissingDurationStaysRawValidUntilADepartureActuallyRequiresAValue()
     {
+        // Arrange
         var facts = new GraphJourneyEdgeFacts<string, int>(
             new GraphArc<string, int>(
                 "T",
@@ -1017,9 +1109,11 @@ public sealed class GraphJourneyContractTests
 
         var execution = Scope();
 
+        // Act
         execution.AcquireTransition();
         var error = Record.Exception(facts.ValidateDurationSelection);
 
+        // Assert
         Assert.Null(error);
         Assert.Null(facts.ConstantDuration);
         Assert.Null(facts.DurationSource);
@@ -1033,6 +1127,7 @@ public sealed class GraphJourneyContractTests
         long workLimit
     )
     {
+        // Arrange
         var source = new JourneyLiteralDurations(
         [
             new GraphDurationContribution(
@@ -1053,6 +1148,7 @@ public sealed class GraphJourneyContractTests
         var selectionCalls = 0;
         var rules = new GraphRules(GraphKind.Directed, true, true);
 
+        // Act
         batch.Append(
             "T",
             11,
@@ -1085,6 +1181,7 @@ public sealed class GraphJourneyContractTests
 
         batch.Dispose();
 
+        // Assert
         Assert.Equal(0, projectedWork);
         Assert.Equal(workLimit, execution.ExaminedTransitions);
         Assert.Equal(workLimit, selectionCalls);
@@ -1110,6 +1207,7 @@ public sealed class GraphJourneyContractTests
     [Fact]
     public void ASingleNegativeConstantRetainsTheExistingValueFailureAfterSourceSelection()
     {
+        // Arrange
         var negative = TimeSpan.FromTicks(-1);
         var facts = new GraphJourneyEdgeFacts<string, int>(
             new GraphArc<string, int>(
@@ -1125,10 +1223,12 @@ public sealed class GraphJourneyContractTests
 
         var execution = Scope();
 
+        // Act
         execution.AcquireTransition();
         var selectionError = Record.Exception(facts.ValidateDurationSelection);
         var valueError = Record.Exception(() => GraphDurationArithmetic.Constant(negative));
 
+        // Assert
         Assert.Null(selectionError);
         Assert.Equal(negative, facts.ConstantDuration);
         Assert.Equal(

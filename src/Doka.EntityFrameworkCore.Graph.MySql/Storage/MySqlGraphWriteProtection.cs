@@ -3409,6 +3409,7 @@ internal sealed partial class MySqlGraphWriteProtection : IDisposable
 
         var from = Parts(source.SourceKey!, "from");
         var to = Parts(source.TargetKey!, "to");
+
         return new StoredOriginalSql(
             this,
             table,

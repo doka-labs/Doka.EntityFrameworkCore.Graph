@@ -65,6 +65,7 @@ public sealed class GraphGlobalFilterTests
         bool expected
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -153,6 +154,7 @@ public sealed class GraphGlobalFilterTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var reachable = await context
             .Graph<NativeDirectedGraph>()
             .InGraph(7)
@@ -165,6 +167,7 @@ public sealed class GraphGlobalFilterTests
             .Structural()
             .ContainsNodeAsync(otherTenantNode, cancellationToken);
 
+        // Assert
         Assert.Equal(expected, reachable);
         Assert.False(hidden);
         Assert.Same(cachedModel, context.Model);
@@ -194,6 +197,7 @@ public sealed class GraphGlobalFilterTests
         bool myIsam
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -252,12 +256,14 @@ public sealed class GraphGlobalFilterTests
         var answer = false;
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(async () => answer = await context
             .Graph<NativeDirectedGraph>()
             .InGraph(7)
             .Structural()
             .CanReachAsync(1, 2, cancellationToken));
 
+        // Assert
         if (myIsam)
         {
             var qualification = Assert.IsType<GraphQueryException>(error);

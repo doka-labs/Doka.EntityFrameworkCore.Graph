@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.Graph;
 
 /// <summary>Owns an immutable structural path independently of disposed read buffers and later queries.</summary>

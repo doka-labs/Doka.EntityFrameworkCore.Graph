@@ -9,13 +9,12 @@ internal static partial class MySqlGraphEdgeWriter
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
-        where TCost : struct
-        => MySqlGraphMutationBoundaryRunner.RunAsync(
-            new DataUnit<TGraphKey, TNodeKey, TEdgeKey, TCost>(
-                request.Operation,
-                (source, execution) => CostClaims(source, execution, request.Name, request.Signed, request.Value),
-                cancellationToken),
-            cancellationToken);
+        where TCost : struct => MySqlGraphMutationBoundaryRunner.RunAsync(
+        new DataUnit<TGraphKey, TNodeKey, TEdgeKey, TCost>(
+            request.Operation,
+            (source, execution) => CostClaims(source, execution, request.Name, request.Signed, request.Value),
+            cancellationToken),
+        cancellationToken);
 
     private static GraphMutationValues.Claims CostClaims<TCost>(
         GraphSourceDescriptor source,

@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Checks productive direct/staged bulk input and old-view reconstruction on joint native targets.</summary>

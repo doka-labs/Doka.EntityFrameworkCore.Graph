@@ -60,7 +60,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
                     ],
                     Policy);
 
-            var after = Combine(before, input, operation);
+            var after = GraphTemporalWriteValues.CombineAvailability(before, input, operation);
 
             if (after.Count > 1
                 || (after.Count == 0 && presence is null))
@@ -70,7 +70,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
                     "The single-interval mapping cannot represent the requested disconnected or absent coverage.");
             }
 
-            if (!Same(before, after))
+            if (!GraphTemporalWriteValues.SameAvailability(before, after))
             {
                 var assignments = new Dictionary<IProperty, object?>();
                 Put(
@@ -125,6 +125,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
 
                 await foreach (var row in GraphTemporalRows
                     .ReadOwnedAsync(_store, source, _owner, cancellationToken)
+
                     // WHY: ReadOwnedAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
                     // ReSharper disable once RedundantWithCancellation
@@ -163,14 +164,14 @@ internal sealed partial class GraphRelationalTemporalWritePlan
 
             if (start is null)
             {
-                var after = Combine(
+                var after = GraphTemporalWriteValues.CombineAvailability(
                     beforeOwned,
                     operation is GraphAvailabilityMutationOperation.Extend
                         ? input.Except(host)
                         : input,
                     operation);
 
-                if (!Same(beforeOwned, after))
+                if (!GraphTemporalWriteValues.SameAvailability(beforeOwned, after))
                 {
                     if (writable.Length != 1)
                     {
@@ -241,6 +242,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
     {
         await foreach (var row in GraphTemporalRows
             .ReadOwnedAsync(_store, source, _owner, cancellationToken)
+
             // WHY: ReadOwnedAsync already receives the same token;
             // keep the enumeration cancellation contract explicit.
             // ReSharper disable once RedundantWithCancellation
@@ -323,6 +325,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
         {
             await foreach (var row in GraphTemporalRows
                 .ReadOwnedAsync(_store, source, rule, cancellationToken)
+
                 // WHY: ReadOwnedAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
                 // ReSharper disable once RedundantWithCancellation

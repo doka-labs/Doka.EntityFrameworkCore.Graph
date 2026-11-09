@@ -1,5 +1,3 @@
-using Doka.Graph.Testing.Containers;
-
 namespace Doka.Graph.Samples;
 
 /// <summary>Owns a new isolated schema and, by default, its disposable MariaDB server.</summary>

@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Exercises cleanup failures on real readers at the five native workset observation boundaries.</summary>
@@ -226,7 +224,7 @@ public sealed class GraphWorksetReaderCleanupTests
     /// fails.</summary>
     [Theory]
     [MemberData(nameof(WarningFailures))]
-    public async Task PostDMLWarningFailurePreservesTheExistingAbortAndSessionDiscardBoundary(
+    public async Task PostDmlWarningFailurePreservesTheExistingAbortAndSessionDiscardBoundary(
         string target,
         string schedule
     )

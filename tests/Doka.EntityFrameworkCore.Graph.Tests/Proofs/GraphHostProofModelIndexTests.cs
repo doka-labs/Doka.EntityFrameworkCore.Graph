@@ -1,7 +1,3 @@
-using System.Collections;
-using System.Text.Json.Nodes;
-using Doka.EntityFrameworkCore.Graph.MySql;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed class GraphHostProofModelIndexTests
@@ -47,9 +43,11 @@ public sealed class GraphHostProofModelIndexTests
 
         // Act
         var failure = Record.Exception(() => GraphHostProofSavePlan.Create(
+
             // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
             // ReSharper disable once AccessToDisposedClosure
             GraphContextRental.Capture(second,
+
                 // ReSharper disable once AccessToDisposedClosure
                 second.Model),
             capture,
@@ -182,7 +180,7 @@ public sealed class GraphHostProofModelIndexTests
     }
 
     [Fact]
-    public void AnEntityWithTheSameCLRTypeFromAnotherActualModelIsNotAnIndexEntry()
+    public void AnEntityWithTheSameClrTypeFromAnotherActualModelIsNotAnIndexEntry()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
@@ -398,7 +396,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void FamilySQLIsStableAcrossSourceDeclarationOrder(
+    public void FamilySqlIsStableAcrossSourceDeclarationOrder(
         bool correlated
     )
     {
@@ -459,7 +457,9 @@ public sealed class GraphHostProofModelIndexTests
         Assert.Equal("utf8mb4_unicode_ci", property.GetCollation());
         Assert.Equal(
             expected.StartsWith("char", StringComparison.Ordinal),
-            property.GetColumnType().StartsWith("char", StringComparison.Ordinal));
+            property
+                .GetColumnType()
+                .StartsWith("char", StringComparison.Ordinal));
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
@@ -746,6 +746,7 @@ public sealed class GraphHostProofModelIndexTests
 
         // Act
         var ordinary = GraphModelMapping.Get(baseline.Model, typeof(RangeGraph<string>));
+
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => requested.Model);
@@ -939,7 +940,7 @@ public sealed class GraphHostProofModelIndexTests
     [InlineData("enum('a') CHARACTER SET utf8mb4", "enum('b') CHARACTER SET utf8mb4")]
     [InlineData("enum('a') COLLATE utf8mb4_bin", "enum('b') COLLATE utf8mb4_unicode_ci")]
     [InlineData("enum('a') CHARACTER SET binary COLLATE binary", "enum('b') CHARACTER SET binary COLLATE binary")]
-    public void UnqualifiedOrIncompatibleFiniteNativeDomainsFailBeforeIO(
+    public void UnqualifiedOrIncompatibleFiniteNativeDomainsFailBeforeIo(
         string first,
         string second
     )
@@ -970,7 +971,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData("enum('a')", "enum('A')", "enum('a')")]
     [InlineData("set('a','b')", "set('b','a')", "set('a','b')")]
-    public async Task GeneratedModelsKeepTheActualFiniteFamilyVARCHARAndNativeDomain(
+    public async Task GeneratedModelsKeepTheActualFiniteFamilyVarcharAndNativeDomain(
         string first,
         string second,
         string canonical
@@ -1020,7 +1021,7 @@ public sealed class GraphHostProofModelIndexTests
     [Theory]
     [InlineData(300)]
     [InlineData(767)]
-    public void FiniteCapacityKeepsMariaDBValuesWithoutAnArtificial255CharacterCeiling(
+    public void FiniteCapacityKeepsMariaDbValuesWithoutAnArtificial255CharacterCeiling(
         int count
     )
     {
@@ -1092,6 +1093,7 @@ public sealed class GraphHostProofModelIndexTests
 
         // Act
         var accepted = GraphModelMapping.Get(baseline.Model, typeof(RangeGraph<string>));
+
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => requested.Model);
@@ -2518,16 +2520,14 @@ public sealed class GraphHostProofModelIndexTests
         public static bool BytesEqual(
             byte[]? left,
             byte[]? right
-        )
-            => StructuralComparisons.StructuralEqualityComparer.Equals(
-                left,
-                right);
+        ) => StructuralComparisons.StructuralEqualityComparer.Equals(
+            left,
+            right);
 
         /// <summary>Hashes the complete bytes with the same structural equality contract.</summary>
         public static int BytesHash(
             byte[] value
-        )
-            => StructuralComparisons.StructuralEqualityComparer.GetHashCode(value);
+        ) => StructuralComparisons.StructuralEqualityComparer.GetHashCode(value);
     }
 
     public sealed class UnselectedGraph : GraphAccess<Guid, Guid, Guid> { }

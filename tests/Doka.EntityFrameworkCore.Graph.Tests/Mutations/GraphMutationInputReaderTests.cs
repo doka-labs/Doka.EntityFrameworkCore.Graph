@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 /// <summary>Checks scalar input acknowledgement ownership independently of native driver behavior.</summary>

@@ -253,7 +253,7 @@ public sealed class ProviderIdentityContractTests
     /// <summary>Compares graph aliases with an independent SQL oracle under explicit native collations.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task NativeAliasAndWorkspaceEqualityMatchTheIndependentSQLOracle(
+    public async Task NativeAliasAndWorkspaceEqualityMatchTheIndependentSqlOracle(
         string target
     )
     {
@@ -401,7 +401,7 @@ public sealed class ProviderIdentityContractTests
     /// <summary>Rejects nontranslatable caller predicates without invoking their bodies or returning results.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CallerPredicateWithoutSQLTranslationNeverFallsBackToLocalExecution(
+    public async Task CallerPredicateWithoutSqlTranslationNeverFallsBackToLocalExecution(
         string target
     )
     {
@@ -449,17 +449,16 @@ public sealed class ProviderIdentityContractTests
         ProviderDatabase database,
         string locator,
         IdentitySeekProbe probe
-    )
-        => locator switch
-        {
-            "guid" => database.CreateContext<SeekIdentityContext<Guid>>(options =>
-                new SeekIdentityContext<Guid>(options, probe)),
-            "binary" => database.CreateContext<SeekIdentityContext<byte[]>>(options =>
-                new SeekIdentityContext<byte[]>(options, probe)),
-            "text" => database.CreateContext<SeekIdentityContext<string>>(options =>
-                new SeekIdentityContext<string>(options, probe)),
-            _ => throw new ArgumentOutOfRangeException(nameof(locator)),
-        };
+    ) => locator switch
+    {
+        "guid" => database.CreateContext<SeekIdentityContext<Guid>>(options =>
+            new SeekIdentityContext<Guid>(options, probe)),
+        "binary" => database.CreateContext<SeekIdentityContext<byte[]>>(options =>
+            new SeekIdentityContext<byte[]>(options, probe)),
+        "text" => database.CreateContext<SeekIdentityContext<string>>(options =>
+            new SeekIdentityContext<string>(options, probe)),
+        _ => throw new ArgumentOutOfRangeException(nameof(locator)),
+    };
 
     private static Task SeedSeekAsync(
         DbContext context,

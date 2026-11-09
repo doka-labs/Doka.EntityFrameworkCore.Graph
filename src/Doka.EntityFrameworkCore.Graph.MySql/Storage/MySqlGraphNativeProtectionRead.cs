@@ -1,5 +1,3 @@
-using System.Collections.ObjectModel;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Owns one actual locking-table reader and its one-use native participation receipt.</summary>

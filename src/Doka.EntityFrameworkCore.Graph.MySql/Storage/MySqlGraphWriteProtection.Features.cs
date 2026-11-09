@@ -25,9 +25,8 @@ internal sealed partial class MySqlGraphWriteProtection
         GraphSourceDescriptor child,
         object owner,
         CancellationToken cancellationToken
-    )
-        => (_features ?? throw Invariant("The actual affected feature closure was not selected."))
-            .AcquireOwnerRangeAsync(child, owner, cancellationToken);
+    ) => (_features ?? throw Invariant("The actual affected feature closure was not selected."))
+        .AcquireOwnerRangeAsync(child, owner, cancellationToken);
 
     /// <summary>Protects every actual contribution of this owner before feature writes may dispatch.</summary>
     internal async ValueTask PrepareOwnerFeaturesAsync(

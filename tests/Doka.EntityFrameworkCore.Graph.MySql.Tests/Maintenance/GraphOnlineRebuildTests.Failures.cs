@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphOnlineRebuildTests

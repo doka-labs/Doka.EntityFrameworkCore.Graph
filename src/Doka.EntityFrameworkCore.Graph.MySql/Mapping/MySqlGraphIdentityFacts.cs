@@ -322,8 +322,8 @@ internal static class MySqlGraphIdentityFacts
             var size = mapping.Size ?? DeclaredSize(mapping.StoreType);
             var characterWidth = true switch
             {
-                _ when characterWidths is null => (int?)(4),
-                _ when characterWidths.TryGetValue(property, out var bytes) => (int?)(bytes),
+                _ when characterWidths is null => 4,
+                _ when characterWidths.TryGetValue(property, out var bytes) => bytes,
                 _ => (int?)null,
             };
 

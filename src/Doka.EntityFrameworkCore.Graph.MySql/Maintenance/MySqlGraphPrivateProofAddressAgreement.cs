@@ -184,7 +184,7 @@ internal static class MySqlGraphPrivateProofAddressAgreement
 
                     var principal = Principal(key);
                     var root = PrincipalRows(key);
-                    var match = MySqlGraphEndpointMembership.Match(key, principal, row, root.Row);
+                    var match = GraphRelationalEndpointMembership.Match(key, principal, row, root.Row);
                     var principalValue = component.Property is { } mapped
                         ? MySqlGraphProjection.Property(root.Row, mapped)
                         : MySqlGraphProjection.Component(component, root.Row);

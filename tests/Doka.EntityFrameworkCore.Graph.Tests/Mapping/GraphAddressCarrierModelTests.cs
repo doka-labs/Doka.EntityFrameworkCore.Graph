@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 /// <summary>Checks finite physical-address metadata without opening a database.</summary>
@@ -218,7 +216,7 @@ public sealed class GraphAddressCarrierModelTests
 
     /// <summary>Preserves selected-leaf origins and physical NULL semantics.</summary>
     [Fact]
-    public void TPHLeafCarriersKeepTheActualDeclaringPropertyAndLiftRequiredNativeNullableFields()
+    public void TphLeafCarriersKeepTheActualDeclaringPropertyAndLiftRequiredNativeNullableFields()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();

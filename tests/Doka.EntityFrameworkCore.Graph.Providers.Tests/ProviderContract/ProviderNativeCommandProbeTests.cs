@@ -15,7 +15,7 @@ public sealed class ProviderNativeCommandProbeTests
     /// <summary>Counts real DDL, write, read and cleanup operations beyond the EF interceptor surface.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task NativeProbeObservesEFAndDirectADOIncludingCleanup(
+    public async Task NativeProbeObservesEfAndDirectAdoIncludingCleanup(
         string target
     )
     {

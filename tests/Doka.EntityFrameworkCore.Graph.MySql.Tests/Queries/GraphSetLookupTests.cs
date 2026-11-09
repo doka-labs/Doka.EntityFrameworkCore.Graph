@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed class GraphSetLookupTests
 {
     private static readonly bool[] s_expectedBoolTrueTrueFalseFalse = new[] { true, true, false, false };
-    private static readonly string[] s_expectedStringAB = new[] { "A", "B" };
+    private static readonly string[] s_expectedStringAb = new[] { "A", "B" };
     private readonly GraphDatabaseFixture _fixture;
 
     /// <summary>Initializes the service with the borrowed Host context.</summary>
@@ -558,7 +558,7 @@ public sealed class GraphSetLookupTests
             .Range(1, 128)
             .Select(index => new object?[] { 1, "node" + index.ToString(CultureInfo.InvariantCulture) })
             .ToArray(),
-        _ => s_expectedStringAB
+        _ => s_expectedStringAb
             .Select(suffix => new object?[]
             {
                 new string(

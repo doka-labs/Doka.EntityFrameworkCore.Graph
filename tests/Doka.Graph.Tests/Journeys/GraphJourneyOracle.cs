@@ -1,5 +1,3 @@
-using System.Collections.ObjectModel;
-
 namespace Doka.Graph.Tests;
 
 /// <summary>Describes one finite, half-open literal window without normalizing its position or width.</summary>
@@ -718,14 +716,17 @@ public sealed class GraphJourneyOracleSelfTests
         int hops
     )
     {
+        // Arrange
         var graph = new JourneyOracleGraph(
             [new JourneyOracleNode("S"), new JourneyOracleNode("B"), new JourneyOracleNode("T")],
             [Edge(11, "S", "B", 0, 1, 2), Edge(12, "B", "T", 2, 3, 2), Edge(13, "S", "T", 5, 6, 1)]);
 
         var request = Request(objective, GraphJourneyStartMode.AtOrAfter);
 
+        // Act
         var actual = GraphJourneyOracle.Solve(graph, "S", "T", request);
 
+        // Assert
         Assert.NotNull(actual);
         Assert.Equal(arrival, actual.ArrivalTicks);
         Assert.Equal(duration, actual.DurationTicks);
@@ -737,6 +738,7 @@ public sealed class GraphJourneyOracleSelfTests
     [Fact]
     public void APositiveReturnCanReachALaterOpeningWithoutResettingFirstDeparture()
     {
+        // Arrange
         var graph = new JourneyOracleGraph(
             [new JourneyOracleNode("S"), new JourneyOracleNode("B"), new JourneyOracleNode("T")],
             [
@@ -746,8 +748,10 @@ public sealed class GraphJourneyOracleSelfTests
 
         var request = Request(GraphJourneyObjective.Fastest);
 
+        // Act
         var actual = GraphJourneyOracle.Solve(graph, "S", "T", request);
 
+        // Assert
         Assert.NotNull(actual);
         Assert.Equal(2, actual.ArrivalTicks);
         Assert.Equal(0, actual.FirstDepartureTicks);
@@ -762,6 +766,7 @@ public sealed class GraphJourneyOracleSelfTests
     [Fact]
     public void SameArrivalPrefixesWithDifferentTotalWaitHaveDifferentFutures()
     {
+        // Arrange
         var graph = new JourneyOracleGraph(
             [
                 new JourneyOracleNode("S"), new JourneyOracleNode("B"), new JourneyOracleNode("C"),
@@ -779,8 +784,10 @@ public sealed class GraphJourneyOracleSelfTests
             GraphJourneyObjective.Fastest,
             maximumTotalWait: TimeSpan.FromTicks(1));
 
+        // Act
         var actual = GraphJourneyOracle.Solve(graph, "S", "T", request);
 
+        // Assert
         Assert.NotNull(actual);
         Assert.Equal(2, actual.ArrivalTicks);
         Assert.Equal(BigInteger.One, actual.TotalWaitingTicks);
@@ -792,6 +799,7 @@ public sealed class GraphJourneyOracleSelfTests
     [Fact]
     public void SameArrivalPrefixesKeepTheFirstDepartureNeededByFastest()
     {
+        // Arrange
         var domain = new JourneyOracleWindow(0, 2);
         var graph = new JourneyOracleGraph(
             [new JourneyOracleNode("S"), new JourneyOracleNode("B"), new JourneyOracleNode("T")],
@@ -802,8 +810,10 @@ public sealed class GraphJourneyOracleSelfTests
 
         var request = Request(GraphJourneyObjective.Fastest, GraphJourneyStartMode.AtOrAfter);
 
+        // Act
         var actual = GraphJourneyOracle.Solve(graph, "S", "T", request);
 
+        // Assert
         Assert.NotNull(actual);
         Assert.Equal(3, actual.ArrivalTicks);
         Assert.Equal(1, actual.FirstDepartureTicks);
@@ -819,6 +829,7 @@ public sealed class GraphJourneyOracleSelfTests
         bool gap
     )
     {
+        // Arrange
         var graph = new JourneyOracleGraph(
             [
                 new JourneyOracleNode("S"), new JourneyOracleNode(
@@ -840,8 +851,10 @@ public sealed class GraphJourneyOracleSelfTests
             GraphJourneyWaitMode.Allowed,
             GraphJourneyObjective.EarliestArrival);
 
+        // Act
         var actual = GraphJourneyOracle.Solve(graph, "S", "T", request);
 
+        // Assert
         Assert.Equal(!gap, actual is not null);
     }
 
@@ -853,12 +866,14 @@ public sealed class GraphJourneyOracleSelfTests
         bool reverse
     )
     {
+        // Arrange
         var graph = new JourneyOracleGraph(
             [new JourneyOracleNode("S"), new JourneyOracleNode("T")],
             [Edge(11, "S", "T", 0, 1, 1)]);
 
         var request = Request(GraphJourneyObjective.EarliestArrival);
 
+        // Act
         var actual = GraphJourneyOracle.Solve(
             graph,
             "T",
@@ -868,6 +883,7 @@ public sealed class GraphJourneyOracleSelfTests
                 ? GraphTraversalDirection.Reverse
                 : GraphTraversalDirection.Forward);
 
+        // Assert
         Assert.Equal(reverse, actual is not null);
 
         if (actual is not null)
@@ -881,6 +897,7 @@ public sealed class GraphJourneyOracleSelfTests
     [Fact]
     public void MixedParallelOriginalsKeepTheirOwnIdentityAndOrientation()
     {
+        // Arrange
         var faster = Edge(12, "T", "S", 0, 1, 1) with { Kind = EdgeKind.Undirected };
         var graph = new JourneyOracleGraph(
             [new JourneyOracleNode("S"), new JourneyOracleNode("T")],
@@ -889,8 +906,10 @@ public sealed class GraphJourneyOracleSelfTests
 
         var request = Request(GraphJourneyObjective.EarliestArrival);
 
+        // Act
         var actual = GraphJourneyOracle.Solve(graph, "S", "T", request);
 
+        // Assert
         Assert.NotNull(actual);
         Assert.Equal(BigInteger.One, actual.ArrivalTicks);
         Assert.Equal(12, actual.Steps[0].EdgeKey);
@@ -901,6 +920,7 @@ public sealed class GraphJourneyOracleSelfTests
     [Fact]
     public void RawRationalsAreCeiledOncePerActualEdge()
     {
+        // Arrange
         var first = new JourneyOracleWindow(0, 1);
         var second = new JourneyOracleWindow(1, 2);
         var graph = new JourneyOracleGraph(
@@ -912,8 +932,10 @@ public sealed class GraphJourneyOracleSelfTests
 
         var request = Request(GraphJourneyObjective.Fastest);
 
+        // Act
         var actual = GraphJourneyOracle.Solve(graph, "S", "T", request);
 
+        // Assert
         Assert.NotNull(actual);
         Assert.Equal(2, actual.ArrivalTicks);
         Assert.Equal(2, actual.DurationTicks);
@@ -928,6 +950,7 @@ public sealed class GraphJourneyOracleSelfTests
         bool negative
     )
     {
+        // Arrange
         var domain = new JourneyOracleWindow(0, 1);
         JourneyOracleSection[] sections = negative
             ? [new JourneyOracleSection(domain, -1, 0, 2)]
@@ -939,8 +962,10 @@ public sealed class GraphJourneyOracleSelfTests
 
         var request = Request(GraphJourneyObjective.EarliestArrival);
 
+        // Act
         var error = Record.Exception(() => GraphJourneyOracle.Solve(graph, "S", "T", request));
 
+        // Assert
         var failure = Assert.IsType<InvalidOperationException>(error);
         Assert.Contains(
             negative
@@ -953,6 +978,7 @@ public sealed class GraphJourneyOracleSelfTests
     [Fact]
     public void AZeroEdgeAnswerHasNoActualDeparture()
     {
+        // Arrange
         var graph = new JourneyOracleGraph([new JourneyOracleNode("S", [new JourneyOracleWindow(0, 3)])], []);
         var request = new GraphJourneyRequest(
             Utc(2),
@@ -962,8 +988,10 @@ public sealed class GraphJourneyOracleSelfTests
             latestFirstDeparture: Utc(1),
             latestArrival: Utc(2));
 
+        // Act
         var actual = GraphJourneyOracle.Solve(graph, "S", "S", request);
 
+        // Assert
         Assert.NotNull(actual);
         Assert.Null(actual.FirstDepartureTicks);
         Assert.Equal(2, actual.ArrivalTicks);
@@ -985,6 +1013,7 @@ public sealed class GraphJourneyOracleSelfTests
         bool exists
     )
     {
+        // Arrange
         var graph = new JourneyOracleGraph(
             [new JourneyOracleNode("S"), new JourneyOracleNode("T")],
             [Edge(11, "S", "T", 0, 1, duration)]);
@@ -998,8 +1027,10 @@ public sealed class GraphJourneyOracleSelfTests
                 ? GraphEdgeAvailabilityRule.Throughout
                 : GraphEdgeAvailabilityRule.AtDeparture);
 
+        // Act
         var actual = GraphJourneyOracle.Solve(graph, "S", "T", request);
 
+        // Assert
         Assert.Equal(exists, actual is not null);
     }
 
@@ -1011,6 +1042,7 @@ public sealed class GraphJourneyOracleSelfTests
         bool targetCloses
     )
     {
+        // Arrange
         var graph = new JourneyOracleGraph(
             [
                 new JourneyOracleNode("S"), new JourneyOracleNode(
@@ -1028,8 +1060,10 @@ public sealed class GraphJourneyOracleSelfTests
             GraphJourneyObjective.EarliestArrival,
             edgeAvailabilityRule: GraphEdgeAvailabilityRule.Throughout);
 
+        // Act
         var actual = GraphJourneyOracle.Solve(graph, "S", "T", request);
 
+        // Assert
         Assert.Equal(!targetCloses, actual is not null);
     }
 
@@ -1044,6 +1078,7 @@ public sealed class GraphJourneyOracleSelfTests
         bool exists
     )
     {
+        // Arrange
         var graph = new JourneyOracleGraph(
             [new JourneyOracleNode("S"), new JourneyOracleNode("T")],
             [Edge(11, "S", "T", 2, 3, 1)]);
@@ -1056,8 +1091,10 @@ public sealed class GraphJourneyOracleSelfTests
             latestFirstDeparture: Utc(departureLimit),
             latestArrival: Utc(arrivalLimit));
 
+        // Act
         var actual = GraphJourneyOracle.Solve(graph, "S", "T", request);
 
+        // Assert
         Assert.Equal(exists, actual is not null);
     }
 
@@ -1065,6 +1102,7 @@ public sealed class GraphJourneyOracleSelfTests
     [Fact]
     public void ABetterPrimaryValueBeatsFewerHopsAndThenHopsBreakATimeTie()
     {
+        // Arrange
         var domain = new JourneyOracleWindow(0, 2);
         var graph = new JourneyOracleGraph(
             [
@@ -1079,8 +1117,10 @@ public sealed class GraphJourneyOracleSelfTests
 
         var request = Request(GraphJourneyObjective.EarliestArrival);
 
+        // Act
         var actual = GraphJourneyOracle.Solve(graph, "S", "T", request);
 
+        // Assert
         Assert.NotNull(actual);
         Assert.Equal(2, actual.ArrivalTicks);
         Assert.Equal(2, actual.HopCount);

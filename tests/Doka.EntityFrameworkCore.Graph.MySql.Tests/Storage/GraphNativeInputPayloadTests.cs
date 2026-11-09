@@ -1,5 +1,3 @@
-using System.Buffers.Binary;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Exercises the finite data-only native input format independently of producer authority.</summary>
@@ -44,6 +42,117 @@ public sealed class GraphNativeInputPayloadTests
         TimeOnly.MaxValue,
         TimeSpan.MinValue,
     };
+
+    /// <summary>Gets individually executed corrupt payload headers, lengths, tags and primitive values.</summary>
+    public static TheoryData<byte[]> MalformedPayloads
+    {
+        get
+        {
+            var payload = Capture(123L)
+                .WriteInputPayload(MaximumBytes);
+
+            var malformed = new List<byte[]>();
+
+            foreach (var offset in new[]
+                {
+                    0,
+                    4,
+                    8,
+                    12,
+                    16,
+                    20,
+                    32,
+                    36,
+                })
+            {
+                var changed = payload.ToArray();
+                PutInt32(changed, offset, int.MaxValue);
+                malformed.Add(changed);
+            }
+
+            foreach (var offset in new[] { 32, 36 })
+            {
+                var changed = payload.ToArray();
+                PutInt32(changed, offset, -1);
+                malformed.Add(changed);
+            }
+
+            var invalidNullable = payload.ToArray();
+            invalidNullable[28] = 2;
+            malformed.Add(invalidNullable);
+            var invalidKind = payload.ToArray();
+            invalidKind[31] = byte.MaxValue;
+            malformed.Add(invalidKind);
+            var incoherentTypes = payload.ToArray();
+            PutInt32(incoherentTypes, 12, (int)DbType.Int32);
+            malformed.Add(incoherentTypes);
+            var trailing = new byte[payload.Length + 1];
+            payload.CopyTo(trailing, 0);
+            PutInt32(trailing, 8, trailing.Length);
+            PutInt32(trailing, 36, 9);
+            malformed.Add(trailing);
+            malformed.Add(ChangeValueWord(true, 2));
+            malformed.Add(ChangeValueWord((byte)1, 256));
+            malformed.Add(ChangeValueWord('a', 65536));
+            malformed.Add(ChangeValueWord(1F, 1L << 32));
+            malformed.Add(ChangeValueWord(DateOnly.MinValue, -1));
+            malformed.Add(ChangeValueWord(TimeOnly.MinValue, TimeSpan.TicksPerDay));
+            malformed.Add(ChangeValueWord(DateTime.MinValue, -1));
+            var invalidKindDate = Capture(DateTime.UtcNow)
+                .WriteInputPayload(MaximumBytes);
+
+            PutWord(invalidKindDate, ValueOffset(invalidKindDate) + 8, 3);
+            malformed.Add(invalidKindDate);
+            var invalidOffset = Capture(DateTimeOffset.UtcNow)
+                .WriteInputPayload(MaximumBytes);
+
+            PutWord(invalidOffset, ValueOffset(invalidOffset) + 8, TimeSpan.TicksPerDay);
+            malformed.Add(invalidOffset);
+            var invalidDecimal = Capture(1M)
+                .WriteInputPayload(MaximumBytes);
+
+            PutInt32(invalidDecimal, ValueOffset(invalidDecimal) + 12, 1);
+            malformed.Add(invalidDecimal);
+            var oddText = Capture("a")
+                .WriteInputPayload(MaximumBytes);
+
+            Array.Resize(ref oddText, oddText.Length - 1);
+            PutInt32(oddText, 8, oddText.Length);
+            PutInt32(oddText, 36, 1);
+            malformed.Add(oddText);
+
+            var cases = new TheoryData<byte[]>();
+
+            // WHY: Each prepared corruption becomes an independent case in its original adversarial order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < malformed.Count; index++)
+            {
+                cases.Add(malformed[index]);
+            }
+
+            return cases;
+        }
+    }
+
+    /// <summary>Gets every truncated length of the fixed valid integer payload.</summary>
+    public static TheoryData<int> TruncatedLengths
+    {
+        get
+        {
+            var payload = Capture(123L)
+                .WriteInputPayload(MaximumBytes);
+
+            var cases = new TheoryData<int>();
+
+            // WHY: Every shorter prefix is a distinct finite malformed input.
+            for (var length = 0; length < payload.Length; length++)
+            {
+                cases.Add(length);
+            }
+
+            return cases;
+        }
+    }
 
     /// <summary>Preserves exact native facets and values while detaching caller and replay buffers.</summary>
     [Theory]
@@ -93,57 +202,113 @@ public sealed class GraphNativeInputPayloadTests
         Assert.Equal(parameter.Scale, replay.Scale);
         AssertExactValue(expected, replay.Value);
         Assert.True(captured.Matches(replay));
+    }
 
-        if (replay.Value is byte[] replayBytes)
+    /// <summary>Replaying one parameter cannot mutate the retained input used by another replay.</summary>
+    /// <param name="value">The accepted native value variant.</param>
+    [Theory]
+    [MemberData(nameof(Values))]
+    public void ReplayedPayloadCannotMutateItsRetainedInput(
+        object? value
+    )
+    {
+        // Arrange
+        var expected = value is byte[] binary
+            ? binary.ToArray()
+            : value;
+
+        var payload = Capture(value)
+            .WriteInputPayload(MaximumBytes);
+
+        var restored = MySqlGraphNativeParameter.ReadInputPayload(payload, MaximumBytes);
+
+        // Act
+        var first = restored.CreateNativeParameter();
+
+        if (first.Value is byte[] bytes)
         {
-            Array.Fill(replayBytes, (byte)88);
+            Array.Fill(bytes, (byte)88);
         }
         else
         {
-            replay.Value = "poison";
+            first.Value = "poison";
         }
 
-        AssertExactValue(
-            expected,
-            restored.CreateNativeParameter()
-                .Value);
+        var second = restored.CreateNativeParameter();
 
-        var renamed = MySqlGraphNativeParameter.ReplayParameter(
-            restored.RetainInputValue(),
-            "@replayed");
+        // Assert
+        AssertExactValue(expected, second.Value);
+    }
 
+    /// <summary>A retained native input can be replayed with the explicitly requested parameter name.</summary>
+    /// <param name="value">The accepted native value variant.</param>
+    [Theory]
+    [MemberData(nameof(Values))]
+    public void RetainedInputReplaysWithItsRequestedName(
+        object? value
+    )
+    {
+        // Arrange
+        var expected = value is byte[] binary
+            ? binary.ToArray()
+            : value;
+
+        var payload = Capture(value)
+            .WriteInputPayload(MaximumBytes);
+
+        var restored = MySqlGraphNativeParameter.ReadInputPayload(payload, MaximumBytes);
+        var prior = restored.CreateNativeParameter();
+
+        if (prior.Value is byte[] priorBytes)
+        {
+            Array.Fill(priorBytes, (byte)88);
+        }
+        else
+        {
+            prior.Value = "poison";
+        }
+
+        // Act
+        // WHY: Retention must remain independent of a previously created parameter that the Host has changed.
+        var input = restored.RetainInputValue();
+        var renamed = MySqlGraphNativeParameter.ReplayParameter(input, "@replayed");
+
+        // Assert
         Assert.NotNull(renamed);
         Assert.Equal("@replayed", renamed.ParameterName);
         AssertExactValue(expected, renamed.Value);
     }
 
-    /// <summary>Keeps distinct actual driver types, directions and nullability without value inference.</summary>
-    [Fact]
-    public void PayloadRestoresActualNativeFacetsWithoutValueInference()
+    /// <summary>Keeps each actual driver type, direction and nullability without value inference.</summary>
+    /// <param name="nativeType">The independently selected actual driver type.</param>
+    [Theory]
+    [InlineData(MySqlDbType.UInt64)]
+    [InlineData(MySqlDbType.VarBinary)]
+    [InlineData(MySqlDbType.VarString)]
+    public void PayloadRestoresActualNativeFacetsWithoutValueInference(
+        MySqlDbType nativeType
+    )
     {
-        foreach (var nativeType in new[] { MySqlDbType.UInt64, MySqlDbType.VarBinary, MySqlDbType.VarString })
-        {
-            // Arrange
-            var parameter = Parameter(DBNull.Value);
-            parameter.MySqlDbType = nativeType;
-            parameter.Direction = ParameterDirection.InputOutput;
-            parameter.IsNullable = false;
-            parameter.Size = 317;
-            var captured = MySqlGraphNativeParameter.CaptureNative(parameter);
+        // Arrange
+        var parameter = Parameter(DBNull.Value);
+        parameter.MySqlDbType = nativeType;
+        parameter.Direction = ParameterDirection.InputOutput;
+        parameter.IsNullable = false;
+        parameter.Size = 317;
+        var captured = MySqlGraphNativeParameter.CaptureNative(parameter);
 
-            // Act
-            var payload = captured.WriteInputPayload(MaximumBytes);
-            var restored = MySqlGraphNativeParameter.ReadInputPayload(payload, MaximumBytes);
-            var replay = restored.CreateNativeParameter();
+        // Act
+        var payload = captured.WriteInputPayload(MaximumBytes);
+        var restored = MySqlGraphNativeParameter.ReadInputPayload(payload, MaximumBytes);
+        var replay = restored.CreateNativeParameter();
 
-            // Assert
-            Assert.Equal(parameter.DbType, replay.DbType);
-            Assert.Equal(nativeType, replay.MySqlDbType);
-            Assert.Equal(ParameterDirection.InputOutput, replay.Direction);
-            Assert.False(replay.IsNullable);
-            Assert.Equal(317, replay.Size);
-            Assert.True(captured.Matches(replay));
-        }
+        // Assert
+        Assert.Equal(parameter.DbType, replay.DbType);
+        Assert.Equal(nativeType, replay.MySqlDbType);
+        Assert.Equal(ParameterDirection.InputOutput, replay.Direction);
+        Assert.False(replay.IsNullable);
+        Assert.Equal(317, replay.Size);
+        Assert.True(captured.Matches(replay));
     }
 
     /// <summary>Preserves the full driver Size facet independently of the bounded payload allocation.</summary>
@@ -171,133 +336,97 @@ public sealed class GraphNativeInputPayloadTests
         Assert.True(captured.Matches(replay));
     }
 
-    /// <summary>Rejects corrupt lengths, tags, versions, enums and primitive representations before replay.</summary>
-    [Fact]
-    public void MalformedAndTruncatedPayloadsAreRejectedWithBoundedAllocations()
+    /// <summary>Rejects each corrupt header or representation before native replay.</summary>
+    /// <param name="payload">One independently prepared malformed payload.</param>
+    [Theory]
+    [MemberData(nameof(MalformedPayloads))]
+    public void MalformedPayloadIsRejectedBeforeReplay(
+        byte[] payload
+    )
+    {
+        // Arrange: The data provider supplies one independently prepared corrupt payload.
+
+        // Act
+        var failure = Record.Exception(() => MySqlGraphNativeParameter.ReadInputPayload(payload, Array.MaxLength));
+
+        // Assert
+        Assert.IsType<GraphMutationRejectedException>(failure);
+    }
+
+    /// <summary>Rejects each shorter prefix without treating it as a complete accepted payload.</summary>
+    /// <param name="length">The independently selected shorter input length.</param>
+    [Theory]
+    [MemberData(nameof(TruncatedLengths))]
+    public void TruncatedPayloadIsRejectedBeforeReplay(
+        int length
+    )
     {
         // Arrange
         var payload = Capture(123L)
             .WriteInputPayload(MaximumBytes);
 
-        var malformed = new List<byte[]>();
+        var truncated = payload
+            .AsSpan(0, length)
+            .ToArray();
 
-        foreach (var offset in new[]
-            {
-                0,
-                4,
-                8,
-                12,
-                16,
-                20,
-                32,
-                36,
-            })
-        {
-            var changed = payload.ToArray();
-            PutInt32(changed, offset, int.MaxValue);
-            malformed.Add(changed);
-        }
+        // Act
+        var failure = Record.Exception(() => MySqlGraphNativeParameter.ReadInputPayload(truncated, MaximumBytes));
 
-        foreach (var offset in new[] { 32, 36 })
-        {
-            var changed = payload.ToArray();
-            PutInt32(changed, offset, -1);
-            malformed.Add(changed);
-        }
-
-        var invalidNullable = payload.ToArray();
-        invalidNullable[28] = 2;
-        malformed.Add(invalidNullable);
-        var invalidKind = payload.ToArray();
-        invalidKind[31] = byte.MaxValue;
-        malformed.Add(invalidKind);
-        var incoherentTypes = payload.ToArray();
-        PutInt32(incoherentTypes, 12, (int)DbType.Int32);
-        malformed.Add(incoherentTypes);
-        var trailing = new byte[payload.Length + 1];
-        payload.CopyTo(trailing, 0);
-        PutInt32(trailing, 8, trailing.Length);
-        PutInt32(trailing, 36, 9);
-        malformed.Add(trailing);
-        malformed.Add(ChangeValueWord(true, 2));
-        malformed.Add(ChangeValueWord((byte)1, 256));
-        malformed.Add(ChangeValueWord('a', 65536));
-        malformed.Add(ChangeValueWord(1F, 1L << 32));
-        malformed.Add(ChangeValueWord(DateOnly.MinValue, -1));
-        malformed.Add(ChangeValueWord(TimeOnly.MinValue, TimeSpan.TicksPerDay));
-        malformed.Add(ChangeValueWord(DateTime.MinValue, -1));
-        var invalidKindDate = Capture(DateTime.UtcNow)
-            .WriteInputPayload(MaximumBytes);
-
-        PutWord(invalidKindDate, ValueOffset(invalidKindDate) + 8, 3);
-        malformed.Add(invalidKindDate);
-        var invalidOffset = Capture(DateTimeOffset.UtcNow)
-            .WriteInputPayload(MaximumBytes);
-
-        PutWord(invalidOffset, ValueOffset(invalidOffset) + 8, TimeSpan.TicksPerDay);
-        malformed.Add(invalidOffset);
-        var invalidDecimal = Capture(1M)
-            .WriteInputPayload(MaximumBytes);
-
-        PutInt32(invalidDecimal, ValueOffset(invalidDecimal) + 12, 1);
-        malformed.Add(invalidDecimal);
-        var oddText = Capture("a")
-            .WriteInputPayload(MaximumBytes);
-
-        Array.Resize(ref oddText, oddText.Length - 1);
-        PutInt32(oddText, 8, oddText.Length);
-        PutInt32(oddText, 36, 1);
-        malformed.Add(oddText);
-
-        // Act / Assert
-        // WHY: Check every prepared malformed payload without changing the adversarial case order.
-        // ReSharper disable once ForCanBeConvertedToForeach
-        for (var payloadIndex = 0; payloadIndex < malformed.Count; payloadIndex++)
-        {
-            var changed = malformed[payloadIndex];
-            Assert.Throws<GraphMutationRejectedException>(() =>
-                MySqlGraphNativeParameter.ReadInputPayload(changed, Array.MaxLength));
-        }
-
-        for (var length = 0; length < payload.Length; length++)
-        {
-            var truncated = payload
-                .AsSpan(0, length)
-                .ToArray();
-
-            Assert.Throws<GraphMutationRejectedException>(() =>
-                MySqlGraphNativeParameter.ReadInputPayload(truncated, MaximumBytes));
-        }
+        // Assert
+        Assert.IsType<GraphMutationRejectedException>(failure);
     }
 
-    /// <summary>Requires the caller's actual buffer bound and never expands the existing accepted family.</summary>
+    /// <summary>Rejects each independently invalid bound or unsupported input before native replay.</summary>
+    /// <param name="scenario">The invalid operation contract tested by this case.</param>
+    /// <param name="expectedFailure">The exact established rejection type.</param>
+    [Theory]
+    [InlineData("write-too-small", typeof(GraphMutationRejectedException))]
+    [InlineData("read-too-small", typeof(GraphMutationRejectedException))]
+    [InlineData("write-zero", typeof(ArgumentOutOfRangeException))]
+    [InlineData("read-over-capacity", typeof(ArgumentOutOfRangeException))]
+    [InlineData("unsupported-object", typeof(GraphMutationRejectedException))]
+    [InlineData("unsupported-memory", typeof(GraphMutationRejectedException))]
+    public void InvalidPayloadContractRejectsBeforeReplay(
+        string scenario,
+        Type expectedFailure
+    )
+    {
+        // Arrange
+        var captured = Capture(new byte[128]);
+        var payload = captured.WriteInputPayload(MaximumBytes);
+        Action operation = scenario switch
+        {
+            "write-too-small" => () => captured.WriteInputPayload(payload.Length - 1),
+            "read-too-small" => () => MySqlGraphNativeParameter.ReadInputPayload(payload, payload.Length - 1),
+            "write-zero" => () => captured.WriteInputPayload(0),
+            "read-over-capacity" => () => MySqlGraphNativeParameter.ReadInputPayload(payload, Array.MaxLength + 1),
+            "unsupported-object" => () => Capture(new object())
+                .WriteInputPayload(MaximumBytes),
+            "unsupported-memory" => () => Capture(new ReadOnlyMemory<byte>([1, 2, 3]))
+                .WriteInputPayload(MaximumBytes),
+            _ => throw new ArgumentOutOfRangeException(nameof(scenario)),
+        };
+
+        // Act
+        var failure = Record.Exception(operation);
+
+        // Assert
+        Assert.IsType(expectedFailure, failure);
+    }
+
+    /// <summary>A payload exactly fitting the caller's finite bound remains accepted.</summary>
     [Fact]
-    public void PayloadBoundsAndUnsupportedValuesFailBeforeAllocationOrReplay()
+    public void PayloadAcceptsItsExactBufferBound()
     {
         // Arrange
         var captured = Capture(new byte[128]);
         var payload = captured.WriteInputPayload(MaximumBytes);
 
-        // Act / Assert
-        Assert.Throws<GraphMutationRejectedException>(() => captured.WriteInputPayload(payload.Length - 1));
-        Assert.Throws<GraphMutationRejectedException>(() =>
-            MySqlGraphNativeParameter.ReadInputPayload(payload, payload.Length - 1));
+        // Act
+        var exact = captured.WriteInputPayload(payload.Length);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => captured.WriteInputPayload(0));
-        Assert.Throws<ArgumentOutOfRangeException>(() =>
-            MySqlGraphNativeParameter.ReadInputPayload(payload, Array.MaxLength + 1));
-
-        Assert.Throws<GraphMutationRejectedException>(() => Capture(new object())
-            .WriteInputPayload(MaximumBytes));
-
-        Assert.Throws<GraphMutationRejectedException>(() =>
-            Capture(new ReadOnlyMemory<byte>([1, 2, 3]))
-                .WriteInputPayload(MaximumBytes));
-
-        Assert.Equal(
-            payload.Length,
-            captured.WriteInputPayload(payload.Length)
-                .Length);
+        // Assert
+        Assert.Equal(payload.Length, exact.Length);
     }
 
     /// <summary>Clones an ordinary mapped binary value independently of subsequent Host mutations.</summary>

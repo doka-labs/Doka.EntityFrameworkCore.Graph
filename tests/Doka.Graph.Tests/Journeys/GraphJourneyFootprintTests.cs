@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace Doka.Graph.Tests;
 
 public sealed class GraphJourneyFootprintTests
@@ -404,30 +402,29 @@ public sealed class GraphJourneyFootprintTests
         GraphJourneyFootprintFixtures.Scene scene,
         GraphJourneyFootprintFixtures.TerminalRun run,
         GraphExecutionObservations.Snapshot? gate = null
-    )
-        => Write(
-            _output,
-            new Report(
-                family,
-                run.Mode.ToString(),
-                "actual-terminal",
-                scene.Input,
-                run.Diagnostics,
-                run.Io,
-                run.FinalRetained,
-                run.Examined,
-                scene.Source.Inner.LastExecution?.PeakRetainedRecords,
-                new
-                {
-                    outcome = run.Result?.Outcome.ToString(),
-                    optimal = run.Result?.IsOptimal,
-                    witness = WitnessData(run.Result?.Journey),
-                    complete = run.Exploration?.IsComplete,
-                    stop = run.Exploration?.StopReason.ToString(),
-                    incumbent = WitnessData(run.Exploration?.Incumbent),
-                    failure = ErrorData(run.Error, scene.Failure),
-                },
-                new Stages(null, null, gate)));
+    ) => Write(
+        _output,
+        new Report(
+            family,
+            run.Mode.ToString(),
+            "actual-terminal",
+            scene.Input,
+            run.Diagnostics,
+            run.Io,
+            run.FinalRetained,
+            run.Examined,
+            scene.Source.Inner.LastExecution?.PeakRetainedRecords,
+            new
+            {
+                outcome = run.Result?.Outcome.ToString(),
+                optimal = run.Result?.IsOptimal,
+                witness = WitnessData(run.Result?.Journey),
+                complete = run.Exploration?.IsComplete,
+                stop = run.Exploration?.StopReason.ToString(),
+                incumbent = WitnessData(run.Exploration?.Incumbent),
+                failure = ErrorData(run.Error, scene.Failure),
+            },
+            new Stages(null, null, gate)));
 
     private static void AssertEquivalent(
         GraphJourneyFootprintFixtures.TerminalRun reference,

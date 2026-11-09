@@ -207,7 +207,7 @@ public sealed class ProviderHostMaintenanceTests
     /// <summary>Detects delete/recreate incarnation changes even when the logical key and data are identical.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task PrivateIncarnationsPreventABAConditionalWrites(
+    public async Task PrivateIncarnationsPreventAbaConditionalWrites(
         string target
     )
     {

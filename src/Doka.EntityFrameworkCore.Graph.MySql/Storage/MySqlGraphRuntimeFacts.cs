@@ -242,7 +242,7 @@ internal sealed partial class MySqlGraphRuntimeFacts
 
         try
         {
-            return await ReadAsync(
+            return await ReadMetadataCommandAsync(
                     TransactionStateSql(lease),
                     failure => nativeFailure = failure,
                     operationCancellationToken: cancellationToken)
@@ -255,13 +255,13 @@ internal sealed partial class MySqlGraphRuntimeFacts
         {
             // WHY: Only the sealed metadata producer's actual ADO error can qualify the missing
             // private marker. An Executing/Error callback throwing or replacing 1305 remains a failure.
-            return await ReadAsync(MySqlInactiveTransactionStateSql,
+            return await ReadMetadataCommandAsync(MySqlInactiveTransactionStateSql,
                     null,
                     operationCancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
 
-        ValueTask<(RelationalDataReader Reader, MySqlDataReader? NativeReader)> ReadAsync(
+        ValueTask<(RelationalDataReader Reader, MySqlDataReader? NativeReader)> ReadMetadataCommandAsync(
             string sql,
             Action<MySqlGraphNativeCommandFailure>? failed,
             CancellationToken operationCancellationToken

@@ -12,7 +12,8 @@ internal static class GraphGeneratedBatchQualification
         var definition = binding.Descriptor;
         var index = GraphModelMapping.GetHostProofIndex(binding.Context.Model);
 
-        return definition is { IsMultigraph: true, Adjacency: null, HostReadProofs.Count: 0, PrivateInstanceProofs: null }
+        return definition is
+                { IsMultigraph: true, Adjacency: null, HostReadProofs.Count: 0, PrivateInstanceProofs: null }
             && versionPreconditions == 0
             && definition.Sources.Count(source => source.Kind is GraphSourceKind.Edge) == 1
             && definition.Sources.All(source => source.PrivateProofs is null

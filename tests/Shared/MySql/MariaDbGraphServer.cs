@@ -1,6 +1,3 @@
-using Docker.DotNet.Models;
-using Doka.Graph.Testing.Containers;
-using DotNet.Testcontainers.Configurations;
 using Version = System.Version;
 
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;

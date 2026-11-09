@@ -1,5 +1,3 @@
-using Doka.EntityFrameworkCore.Graph.MySql;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Registers graph model integration inside the native Doka MySQL and MariaDB options callback.</summary>

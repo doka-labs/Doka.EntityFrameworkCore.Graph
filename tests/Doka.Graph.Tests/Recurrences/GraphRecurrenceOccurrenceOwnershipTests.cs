@@ -39,6 +39,7 @@ public sealed class GraphRecurrenceOccurrenceOwnershipTests
             while (selector.HasOccurrenceFor(TestContext.Current.CancellationToken))
             {
                 execution.Retain(1);
+
                 // WHY: Record.Exception completes this callback before selector is disposed.
                 // ReSharper disable once AccessToDisposedClosure
                 selector.ReadOccurrenceFor(TestContext.Current.CancellationToken);
@@ -160,6 +161,7 @@ public sealed class GraphRecurrenceOccurrenceOwnershipTests
 
         // Act
         cancellation.Cancel();
+
         // WHY: Record.Exception completes this callback before selector is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => selector.HasOccurrenceFor(TestContext.Current.CancellationToken));

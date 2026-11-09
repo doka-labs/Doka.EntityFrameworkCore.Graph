@@ -33,8 +33,7 @@ internal sealed class CalendarPatternCursor
     /// <summary>Gets a lower date for the next position without evaluating a missing-day error.</summary>
     internal bool TryPeekLowerDate(
         out DateTime date
-    )
-        => TryGetDate(false, out date, out _);
+    ) => TryGetDate(false, out date, out _);
 
     /// <summary>Consumes one original pattern position, separating omitted dates from axis exhaustion.</summary>
     internal bool TryReadDate(

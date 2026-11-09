@@ -6,7 +6,7 @@ public sealed class GraphPairGuardConcurrencyTests
     private const string FirstName = "r\u00e9sum\u00e9 ";
     private const string SecondName = "target";
     private static readonly string[] s_expectedStringGraphTenantStorageId = new[] { "Graph", "Tenant", "StorageId" };
-    private static readonly ulong[] s_expectedUlong1UL2UL3UL = new[] { 1UL, 2UL, 3UL };
+    private static readonly ulong[] s_expectedUlong1Ul2Ul3Ul = new[] { 1UL, 2UL, 3UL };
 
     private static readonly string[] s_expectedStringGraphTenantFromStorageId =
         new[] { "Graph", "Tenant", "FromStorageId" };
@@ -1300,7 +1300,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task AnIndependentlyChangingRuleRequiresItsRealHostProofBeforeSourceOrEffectIO(
+    public async Task AnIndependentlyChangingRuleRequiresItsRealHostProofBeforeSourceOrEffectIo(
         string target
     )
     {
@@ -1406,7 +1406,7 @@ public sealed class GraphPairGuardConcurrencyTests
         await frame.DisposeAsync();
 
         // Assert
-        Assert.Equal(s_expectedUlong1UL2UL3UL, generations);
+        Assert.Equal(s_expectedUlong1Ul2Ul3Ul, generations);
         Assert.Equal(2UL, active);
         Assert.Equal(3UL, targetGeneration);
         Assert.Equal(4L, next);
@@ -2718,7 +2718,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
     [Theory]
     [MemberData(nameof(AbsentPairGenerations))]
-    public async Task AnAbsentPairHasItsOwnNativePrimaryGapEvenWithRealFKParents(
+    public async Task AnAbsentPairHasItsOwnNativePrimaryGapEvenWithRealFkParents(
         string target,
         string layout,
         ulong generation
@@ -4242,10 +4242,10 @@ public sealed class GraphPairGuardConcurrencyTests
         context,
         $$"""
         SELECT COUNT(*) FROM {{
-                context
-                    .GetService<ISqlGenerationHelper>()
-                    .DelimitIdentifier(table)
-            }} WHERE `Graph` = 7 AND `Tenant` = 1
+            context
+                .GetService<ISqlGenerationHelper>()
+                .DelimitIdentifier(table)
+        }} WHERE `Graph` = 7 AND `Tenant` = 1
         """,
         cancellationToken);
 
@@ -4910,8 +4910,7 @@ public sealed class GraphPairGuardConcurrencyTests
             ConnectionEventData eventData,
             InterceptionResult result,
             CancellationToken cancellationToken
-        )
-            => throw Reject();
+        ) => throw Reject();
 
         private InvalidOperationException Reject()
         {

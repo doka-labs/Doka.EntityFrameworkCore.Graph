@@ -1,15 +1,3 @@
-using Doka.Graph.Providers.Tests;
-using Doka.Graph.Testing;
-using Doka.Graph.Testing.Containers;
-using DotNet.Testcontainers.Configurations;
-using Xunit.Sdk;
-using Xunit.v3;
-
-[assembly: AssemblyFixture(typeof(ProviderDatabaseFixture))]
-[assembly: Parallelization(
-    Mode = ParallelMode.All,
-    Algorithm = ParallelAlgorithm.Conservative)]
-
 namespace Doka.Graph.Providers.Tests;
 
 /// <summary>

@@ -1,7 +1,3 @@
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore.Query;
-using SQLitePCL;
-
 namespace Doka.EntityFrameworkCore.Graph.Sqlite;
 
 /// <summary>Preserves native temporary-table scope and coordinate collation for shared workspaces.</summary>

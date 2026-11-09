@@ -169,7 +169,7 @@ public sealed class GraphNativeQualificationGapTests
 
     [Theory]
     [MemberData(nameof(ProjectionCases))]
-    public async Task HasEntityUsesItsOwnEFFilterAndScopeWithoutAnotherGraphsParticipationPredicate(
+    public async Task HasEntityUsesItsOwnEfFilterAndScopeWithoutAnotherGraphsParticipationPredicate(
         string target,
         long middle,
         bool expected
@@ -275,6 +275,7 @@ public sealed class GraphNativeQualificationGapTests
         }
 
         var services = new ServiceCollection();
+
         // WHY: The local provider and all pooled rentals are disposed before the enclosing database.
         // ReSharper disable once AccessToDisposedClosure
         services.AddDbContextPool<QualificationContext>(options => database.ConfigureOptions(options, false, true), 1);

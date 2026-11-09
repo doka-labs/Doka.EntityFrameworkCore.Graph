@@ -1,6 +1,6 @@
 # Engineering Standards
 
-As of November 8, 2026.
+As of November 9, 2026.
 
 ## Contents
 
@@ -54,6 +54,12 @@ IDE suggestions: preserve exact types, storage, ownership, cancellation,
 and query contracts while choosing clear modern syntax. They document
 verified equivalents and narrowly scoped exceptions; adopting a preference
 does not authorize unrelated runtime, dependency, or workflow changes.
+
+The November 9, 2026 additions clarify topic-partial nesting and explicit
+assembly declarations. They keep IDE organization discoverable without
+per-file maintenance or changes to compilation, metadata ownership, or
+the library's service-registration role. They also clarify preserving
+interpretable expression trees when C# 14 can select a span overload.
 
 ## Language and Preserved Contracts
 
@@ -189,6 +195,23 @@ are maintained in their clearly bounded area used by all consumers;
 slices do not copy them. Provider and EF boundaries remain intact.
 This organization introduces neither new package boundaries nor a
 class per task or an additional dispatch framework.
+
+Topic partials remain discoverable under their owning main source file in
+the IDE. Use one `Compile Update` wildcard per genuine partial family with
+`DependentUpon` naming the existing main file, rather than one item per
+current topic file. Do not include files a second time or group unrelated
+types merely because their filenames share a prefix. Linked shared sources
+retain their actual consuming-project paths and logical folder ownership.
+The metadata changes navigation, not compilation order or runtime ownership.
+
+Explicit assembly declarations belong in `Properties/AssemblyInfo.cs` for
+their actual consuming assembly. Shared declarations have one authoritative
+source linked into their consumers; they are not copied into parallel owners.
+SDK-generated package/version metadata remains configured through the SDK.
+An assembly file does not justify inventing attributes or registering a
+service category the library does not implement. Existing friend-assembly,
+test-fixture, parallelization, and design-time metadata retain their exact
+contracts when their declarations are moved.
 
 ## Functional and Data-Oriented Programming Style
 
@@ -335,6 +358,14 @@ and target platform remain authoritative.
   hardware or system load remain excluded.
 
 ### Collection Expressions and Slice Storage
+
+Expression trees retain their required execution modes. Where interpretation
+is required, do not introduce ref-struct/span conversions through overload
+resolution. Bind the intended non-span overload explicitly, for example
+`Enumerable.SequenceEqual` for an array comparer, and verify the actual
+configured expression with interpretation as well as emitted code. Static
+invocation is appropriate when extension-call syntax would select a different
+overload; the span and extension preferences do not override this contract.
 
 Initialized `Span<T>` and `ReadOnlySpan<T>` values use collection expressions
 when concrete storage, lifetime, initialization, copying, and allocation
@@ -1298,3 +1329,8 @@ uninspected implementation.
   (primary source; retrieved 2026-11-08).
 - [JetBrains: Relational pattern simplification](https://www.jetbrains.com/help/resharper/RedundantIsBeforeRelationalPattern.html)
   (primary source; retrieved 2026-11-08).
+
+### Source for the November 9, 2026 Expression-Tree Clarification
+
+- [Microsoft: C# 14 overload resolution with span parameters](https://learn.microsoft.com/en-us/dotnet/core/compatibility/core-libraries/10.0/csharp-overload-resolution)
+  (primary source; retrieved 2026-11-09).

@@ -21,7 +21,7 @@ public sealed class GraphNativeInstalledStageOracleTests
     /// <summary>Tests changed represented values despite unchanged domain facts and native affected counts.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task TriggerRewriteSurvivesColumnIndexFKChecksAndNativeAffectedCount(
+    public async Task TriggerRewriteSurvivesColumnIndexFkChecksAndNativeAffectedCount(
         string target
     )
     {

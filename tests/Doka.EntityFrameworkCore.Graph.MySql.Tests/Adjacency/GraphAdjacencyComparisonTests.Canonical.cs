@@ -183,7 +183,7 @@ public sealed partial class GraphAdjacencyComparisonTests
     /// <summary>Proves native rejection of a reversed EF original independently of Graph deduplication.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task CanonicalNativeConstraintRejectsReversedEFOriginalsIndependentlyOfGraphDedup(
+    public async Task CanonicalNativeConstraintRejectsReversedEfOriginalsIndependentlyOfGraphDedup(
         string target
     )
     {

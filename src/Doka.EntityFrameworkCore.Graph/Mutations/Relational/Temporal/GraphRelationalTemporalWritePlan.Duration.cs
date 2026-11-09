@@ -70,6 +70,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
 
                 await foreach (var row in GraphTemporalRows
                     .ReadOwnedAsync(_store, source, _owner, cancellationToken)
+
                     // WHY: ReadOwnedAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
                     // ReSharper disable once RedundantWithCancellation
@@ -96,7 +97,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan
                 Policy,
                 (read.Flags & GraphRoleFlags.RequireFifo) != 0);
 
-            if (Equivalent(existing, profile!))
+            if (GraphTemporalWriteValues.EquivalentDuration(existing, profile!))
             {
                 return;
             }
@@ -161,27 +162,5 @@ internal sealed partial class GraphRelationalTemporalWritePlan
         {
             Release(captured);
         }
-    }
-
-    private static bool Equivalent(
-        GraphDurationProfile left,
-        GraphDurationProfile right
-    )
-    {
-        if (left.Count != right.Count)
-        {
-            return false;
-        }
-
-        for (var index = 0; index < left.Count; index++)
-        {
-            if (left.GetWindow(index) != right.GetWindow(index)
-                || left.PreparedSections[index].Function != right.PreparedSections[index].Function)
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 }

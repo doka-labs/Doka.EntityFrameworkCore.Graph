@@ -44,15 +44,16 @@ internal static class GraphResultBasisRepeatability
             Expression node
         )
         {
-            if (node is SqlExpression scalar and not (ColumnExpression
-                    or SqlConstantExpression
-                    or SqlParameterExpression
-                    or CollateExpression
-                    or CaseExpression
-                    or InExpression
-                    or ExistsExpression
-                    or DistinctExpression
-                    or RowValueExpression))
+            if (node is SqlExpression scalar
+                and not (ColumnExpression
+                or SqlConstantExpression
+                or SqlParameterExpression
+                or CollateExpression
+                or CaseExpression
+                or InExpression
+                or ExistsExpression
+                or DistinctExpression
+                or RowValueExpression))
             {
                 var safe = scalar switch
                 {

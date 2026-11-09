@@ -1,5 +1,3 @@
-using Doka.EntityFrameworkCore.Graph.Sqlite;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Registers graph integration on the native Sqlite provider builder.</summary>
@@ -12,8 +10,7 @@ public static class SqliteGraphOptionsBuilderExtensions
     /// <exception cref="InvalidOperationException">A conflicting graph provider is already registered.</exception>
     public static SqliteDbContextOptionsBuilder UseGraphs(
         this SqliteDbContextOptionsBuilder optionsBuilder
-    )
-        => Register(optionsBuilder, null);
+    ) => Register(optionsBuilder, null);
 
     /// <summary>Overlays explicit query defaults and hard Host limits on the native graph registration.</summary>
     /// <param name="optionsBuilder">The existing native provider options builder.</param>

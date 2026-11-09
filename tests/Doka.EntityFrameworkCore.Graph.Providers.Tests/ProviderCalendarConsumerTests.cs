@@ -174,7 +174,7 @@ public sealed class ProviderCalendarConsumerTests
     /// <summary>Explicit gap/fold policies and rule-local exceptions select literal UTC service departures.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task CalendarDSTRulesAndExceptionsSelectExactNativeRoutingServiceDepartures(
+    public async Task CalendarDstRulesAndExceptionsSelectExactNativeRoutingServiceDepartures(
         string target
     )
     {

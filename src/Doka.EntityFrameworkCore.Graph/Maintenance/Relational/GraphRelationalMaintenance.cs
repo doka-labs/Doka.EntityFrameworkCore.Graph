@@ -49,6 +49,7 @@ internal static class GraphRelationalMaintenance
 
                 await foreach (var row in store
                     .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+
                     // WHY: ReadScanRowsAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
                     // ReSharper disable once RedundantWithCancellation
@@ -81,6 +82,7 @@ internal static class GraphRelationalMaintenance
             await GraphRelationalVersions
                 .InspectAsync(
                     store,
+
                     // WHY: InspectAsync awaits every issue callback before this using scope releases findings.
                     // ReSharper disable once AccessToDisposedClosure
                     message => findings.Add(GraphValidationCode.VersionProof, message),
@@ -161,6 +163,7 @@ internal static class GraphRelationalMaintenance
                         store.GraphKey,
                         GraphRelationalAdjacencyState.Scope(store, source),
                         cancellationToken)
+
                     // WHY: ReadScanRowsAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
                     // ReSharper disable once RedundantWithCancellation
@@ -268,6 +271,7 @@ internal static class GraphRelationalMaintenance
 
             await foreach (var row in store
                 .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+
                 // WHY: ReadScanRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
                 // ReSharper disable once RedundantWithCancellation
@@ -398,6 +402,7 @@ internal static class GraphRelationalMaintenance
 
             await foreach (var generation in GraphRelationalAdjacencyState
                 .GenerationsAsync(store, cancellationToken)
+
                 // WHY: GenerationsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
                 // ReSharper disable once RedundantWithCancellation
@@ -445,6 +450,7 @@ internal static class GraphRelationalMaintenance
 
             await foreach (var row in store
                 .ReadScanRowsAsync(source, store.GraphKey, null, cancellationToken)
+
                 // WHY: ReadScanRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
                 // ReSharper disable once RedundantWithCancellation
@@ -542,6 +548,7 @@ internal static class GraphRelationalMaintenance
                     key,
                     predicates,
                     cancellationToken)
+
                 // WHY: ReadRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
                 // ReSharper disable once RedundantWithCancellation

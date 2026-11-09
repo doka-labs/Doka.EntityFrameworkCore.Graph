@@ -47,7 +47,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             throw Invariant("The native set population did not preserve its complete source and endpoint witnesses.");
         }
 
-        _unverifiedDispatch = false;
+        UnverifiedDispatch = false;
 
         return checked(count * 2);
     }
@@ -116,7 +116,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             Validate(cancellationToken);
         }
 
-        _unverifiedDispatch = false;
+        UnverifiedDispatch = false;
 
         return true;
     }
@@ -224,7 +224,7 @@ internal sealed partial class GraphRelationalDbMutationStore
             .ConfigureAwait(false);
 
         _boundary.BeforeEffect();
-        _unverifiedDispatch = true;
+        UnverifiedDispatch = true;
 
         // WHY: Complete native before-images cover set effects without a growing client row journal.
         // Affected counts are not publication evidence; the exact anti-join check follows population.

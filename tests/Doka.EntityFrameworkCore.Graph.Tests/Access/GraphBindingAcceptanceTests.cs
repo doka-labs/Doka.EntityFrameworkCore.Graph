@@ -5,9 +5,14 @@ public sealed class GraphBindingAcceptanceTests
     [Fact]
     public void DirectlyConstructedAccessIsRejected()
     {
+        // Arrange
         var access = new BasicGraph();
 
-        var error = Assert.Throws<InvalidOperationException>(() => access.InGraph(Guid.Empty));
+        // Act
+        var capturedError = Record.Exception(() => access.InGraph(Guid.Empty));
+
+        // Assert
+        var error = Assert.IsType<InvalidOperationException>(capturedError);
 
         Assert.Contains("Graph<TAccess>", error.Message, StringComparison.Ordinal);
     }
@@ -15,10 +20,12 @@ public sealed class GraphBindingAcceptanceTests
     [Fact]
     public void AccessAndScopeBorrowTheSameHostAndCopiedReferenceIsPure()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         var context = fixture.Create(MappingDefinitions.ConfigureBasic);
         var key = Guid.NewGuid();
 
+        // Act
         var access = context.Graph<BasicGraph>();
         var scope = access.InGraph(key);
         var copied = scope.Reference;
@@ -28,6 +35,7 @@ public sealed class GraphBindingAcceptanceTests
         var disposedAccessError = Record.Exception(() => access.InGraph(key));
         var disposedScopeError = Record.Exception(() => scope.Reference);
 
+        // Assert
         Assert.Same(context, borrowed);
         Assert.Equal(key, copied.Key);
         Assert.NotEqual(new GraphReference<Guid>(key), copied);
@@ -40,6 +48,7 @@ public sealed class GraphBindingAcceptanceTests
     [Fact]
     public void PoolReturnAndRerentalCannotReviveStaleAccessOrScope()
     {
+        // Arrange
         var guard = new OfflineConnectionGuard();
         var services = new ServiceCollection();
         services.AddDbContextPool<MappingContext>(options => OfflineModelFixture.Configure(options, guard), 1);
@@ -50,6 +59,7 @@ public sealed class GraphBindingAcceptanceTests
         var scope = access.InGraph(Guid.Empty);
         var copied = scope.Reference;
 
+        // Act
         firstLease.Dispose();
         var returnedAccessError = Record.Exception(() => access.InGraph(Guid.Empty));
         var returnedScopeError = Record.Exception(() => scope.Reference);
@@ -62,6 +72,7 @@ public sealed class GraphBindingAcceptanceTests
             .InGraph(Guid.Empty)
             .Reference;
 
+        // Assert
         Assert.Same(first, second);
         Assert.IsType<ObjectDisposedException>(returnedAccessError);
         Assert.IsType<ObjectDisposedException>(returnedScopeError);
@@ -75,6 +86,7 @@ public sealed class GraphBindingAcceptanceTests
     [Fact]
     public void ActualModelsWithTheSameContextAndAccessTypeHaveDistinctBindings()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var first = fixture.Create(MappingDefinitions.ConfigureBasic);
         using var second = fixture.Create(model =>
@@ -86,6 +98,7 @@ public sealed class GraphBindingAcceptanceTests
                 .HasColumnName("SecondNodeId");
         });
 
+        // Act
         var firstScope = first
             .Graph<BasicGraph>()
             .InGraph(Guid.Empty);
@@ -94,6 +107,7 @@ public sealed class GraphBindingAcceptanceTests
             .Graph<BasicGraph>()
             .InGraph(Guid.Empty);
 
+        // Assert
         Assert.NotSame(first.Model, second.Model);
         Assert.NotSame(firstScope.Binding.Descriptor, secondScope.Binding.Descriptor);
         Assert.Equal(

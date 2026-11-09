@@ -330,8 +330,8 @@ internal static partial class GraphAdjacencyMaintenance
     )
         where TAdapter : struct, IGraphAdjacencyWithdrawalRows<TState>
     {
-        if ((participation is GraphAdjacencyGenerationParticipation.Retiring)
-            != (intent is GraphAdjacencyWithdrawalIntent.Retiring))
+        if (participation is GraphAdjacencyGenerationParticipation.Retiring
+            != intent is GraphAdjacencyWithdrawalIntent.Retiring)
         {
             throw new InvalidOperationException("Retirement requires its explicit withdrawn-generation intent.");
         }

@@ -1,6 +1,3 @@
-using System.Data;
-using Microsoft.Data.SqlClient;
-
 namespace Doka.EntityFrameworkCore.Graph.SqlServer;
 
 /// <summary>Supplies bounded secondary-provider session facts without changing primary-provider behavior.</summary>

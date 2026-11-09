@@ -125,12 +125,11 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
     protected ValueTask VerifyFeatureProofsAsync(
         bool changed,
         CancellationToken cancellationToken
-    )
-        => VerifyProofsAsync(
-            changed
-                ? _affected
-                : null,
-            cancellationToken);
+    ) => VerifyProofsAsync(
+        changed
+            ? _affected
+            : null,
+        cancellationToken);
 
     protected async ValueTask VerifyLifecycleProofsAsync(
         bool changed,
@@ -195,7 +194,7 @@ internal abstract class MySqlGraphLifecycleUnit<TGraphKey, TResult> : MySqlGraph
                 var to = Canonical<TNodeKey>(endpoints.To);
                 var key = Binding.Descriptor.IsMultigraph
                     ? Canonical<TEdgeKey>(row)
-                    : MySqlGraphSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(from, to, endpoints.Kind);
+                    : GraphRelationalSimpleEdgeIdentity<TNodeKey, TEdgeKey>.Constructor(from, to, endpoints.Kind);
 
                 reference = new EdgeReference<TGraphKey, TNodeKey, TEdgeKey>(
                     OperationBinding.Graph,

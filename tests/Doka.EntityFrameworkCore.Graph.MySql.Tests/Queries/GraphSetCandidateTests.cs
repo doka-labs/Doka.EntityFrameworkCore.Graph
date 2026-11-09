@@ -6,7 +6,7 @@ public sealed partial class GraphSetCandidateTests
     private static readonly int[] s_expectedInt12 = new[] { 1, 2 };
     private static readonly int[] s_expectedInt01 = new[] { 0, 1 };
     private static readonly int[] s_expectedInt11 = new[] { 1, 1 };
-    private static readonly string[] s_expectedStringValueVALUE = new[] { "value  ", "VALUE" };
+    private static readonly string[] s_expectedStringValueValue = new[] { "value  ", "VALUE" };
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
 
@@ -394,7 +394,7 @@ public sealed partial class GraphSetCandidateTests
         var page = await query.ToPageAsync(new GraphPageRequest.Offset(4, 2, true), cancellationToken);
 
         // Assert
-        Assert.Equal(s_expectedStringValueVALUE, page.Items);
+        Assert.Equal(s_expectedStringValueValue, page.Items);
         Assert.Equal(6L, page.TotalCount);
         Assert.Empty(host.ChangeTracker.Entries());
         Assert.Same(transaction, host.Database.CurrentTransaction);

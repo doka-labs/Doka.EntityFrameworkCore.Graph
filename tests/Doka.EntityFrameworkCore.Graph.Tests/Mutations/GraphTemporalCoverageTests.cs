@@ -246,22 +246,20 @@ public sealed class GraphTemporalCoverageTests
 
     private static GraphRelationalFeatureDecoding.PreparedRecurrence Daily(
         GraphWindowSet? exceptions = null
-    )
-        => new(
-            GraphRecurrencePreparation.Prepare(
-                new GraphRecurrence.UtcPeriodic(
-                    new GraphTimeWindow(s_epoch, s_epoch.AddHours(1)),
-                    TimeSpan.FromDays(1),
-                    new GraphRecurrenceBounds(null, null, null)),
-                GraphTimePolicy.Ticks),
-            null,
-            exceptions ?? GraphWindowSet.Empty);
+    ) => new(
+        GraphRecurrencePreparation.Prepare(
+            new GraphRecurrence.UtcPeriodic(
+                new GraphTimeWindow(s_epoch, s_epoch.AddHours(1)),
+                TimeSpan.FromDays(1),
+                new GraphRecurrenceBounds(null, null, null)),
+            GraphTimePolicy.Ticks),
+        null,
+        exceptions ?? GraphWindowSet.Empty);
 
     private static GraphDurationProfile Constant(
         GraphTimeWindow window,
         int seconds
-    )
-        => GraphDurationProfile.Create([new GraphDurationSection.Constant(window, TimeSpan.FromSeconds(seconds))]);
+    ) => GraphDurationProfile.Create([new GraphDurationSection.Constant(window, TimeSpan.FromSeconds(seconds))]);
 
     private static GraphExecutionScope Execution() => new(
         new GraphQueryOptions

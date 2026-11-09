@@ -142,6 +142,7 @@ internal sealed partial class GraphRelationalDbMutationStore
                     cancellationToken,
                     additionalProperties,
                     maximumRows: 2)
+
                 // WHY: ReadRootAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
                 // ReSharper disable once RedundantWithCancellation

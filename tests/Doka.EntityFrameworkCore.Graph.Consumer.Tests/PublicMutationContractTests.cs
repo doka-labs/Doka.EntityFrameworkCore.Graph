@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace Doka.Graph.Consumer.Tests;
 
 /// <summary>Exercises persisted public mutation contracts from an assembly without friend access.</summary>

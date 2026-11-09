@@ -921,8 +921,7 @@ internal static class MySqlGraphHostProofStore
             Domain request,
             IEntityType metadata,
             GraphKeyDescriptor? key
-        )
-            => ForKey(request, metadata, key, null);
+        ) => ForKey(request, metadata, key, null);
 
         /// <summary>Binds auxiliary metadata without turning a missing graph column into an unscoped read.</summary>
         internal static Range ForSource(

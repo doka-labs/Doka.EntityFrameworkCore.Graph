@@ -209,7 +209,7 @@ internal sealed record GraphCreationPropertyDescriptor(
 
     /// <summary>Requires retained native storage for generated destinations or restricted insertion behavior.</summary>
     internal bool RequiresCapturedNativeStorage => NativeCreation
-        is { HasServerDefault: true } or { IsComputed: true } or { IsServerIdentity: true }
+            is { HasServerDefault: true } or { IsComputed: true } or { IsServerIdentity: true }
         || Property.ValueGenerated is not ValueGenerated.Never
         || NativeCreation is { BeforeSaveBehavior: not PropertySaveBehavior.Save };
 }

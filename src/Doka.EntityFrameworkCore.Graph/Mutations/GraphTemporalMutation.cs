@@ -66,8 +66,7 @@ public sealed class GraphAvailabilityMutation<TGraphKey, TNodeKey, TEdgeKey>
     public Task<GraphChangeReceipt> ReplaceAsync(
         GraphWindowSet windows,
         CancellationToken cancellationToken
-    )
-        => ExecuteAsync(GraphAvailabilityMutationOperation.Replace, windows, cancellationToken);
+    ) => ExecuteAsync(GraphAvailabilityMutationOperation.Replace, windows, cancellationToken);
 
     /// <summary>Adds coverage to graph-controlled windows while preserving recurrence contributions.</summary>
     /// <param name="windows">The coverage to add.</param>
@@ -76,8 +75,7 @@ public sealed class GraphAvailabilityMutation<TGraphKey, TNodeKey, TEdgeKey>
     public Task<GraphChangeReceipt> ExtendAsync(
         GraphWindowSet windows,
         CancellationToken cancellationToken
-    )
-        => ExecuteAsync(GraphAvailabilityMutationOperation.Extend, windows, cancellationToken);
+    ) => ExecuteAsync(GraphAvailabilityMutationOperation.Extend, windows, cancellationToken);
 
     /// <summary>Subtracts coverage, splitting representable windows without removing the owner.</summary>
     /// <param name="windows">The coverage to withdraw.</param>
@@ -86,8 +84,7 @@ public sealed class GraphAvailabilityMutation<TGraphKey, TNodeKey, TEdgeKey>
     public Task<GraphChangeReceipt> WithdrawAsync(
         GraphWindowSet windows,
         CancellationToken cancellationToken
-    )
-        => ExecuteAsync(GraphAvailabilityMutationOperation.Withdraw, windows, cancellationToken);
+    ) => ExecuteAsync(GraphAvailabilityMutationOperation.Withdraw, windows, cancellationToken);
 
     /// <summary>Inspects mapped storage and ownership without reading rows or opening a transaction.</summary>
     /// <param name="operation">The requested availability operation.</param>
@@ -185,8 +182,7 @@ public sealed class GraphEdgeDurationMutation<TGraphKey, TNodeKey, TEdgeKey>
     public Task<GraphChangeReceipt> ReplaceAsync(
         TimeSpan duration,
         CancellationToken cancellationToken
-    )
-        => ExecuteAsync(null, duration, cancellationToken);
+    ) => ExecuteAsync(null, duration, cancellationToken);
 
     /// <summary>Replaces graph-owned piecewise sections with the supplied complete profile.</summary>
     /// <param name="profile">The validated immutable constant or affine profile.</param>

@@ -98,7 +98,9 @@ public sealed class GraphDefaultOrderQueryTests
         using var observation = database.Probe.Observe();
 
         // Act
-        await foreach (var value in query.AsAsyncEnumerable(cancellationToken)
+        await foreach (var value in query
+            .AsAsyncEnumerable(cancellationToken)
+
             // WHY: AsAsyncEnumerable already receives the same token;
             // keep the enumeration cancellation contract explicit.
             // ReSharper disable once RedundantWithCancellation

@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Verifies native compact allocation independently of the later original-edge store.</summary>
@@ -591,7 +589,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(NodeLayouts))]
-    public async Task AForeignGenerationIsRejectedBeforeAnyCompactMapIO(
+    public async Task AForeignGenerationIsRejectedBeforeAnyCompactMapIo(
         string target,
         string layout,
         bool named
@@ -1126,7 +1124,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(AllocationModes))]
-    public async Task NativeNULLAndOmittedProductAllocationWorkUnderNOAUTOVALUEONZERO(
+    public async Task NativeNullAndOmittedProductAllocationWorkUnderNoautovalueonzero(
         string target,
         bool original,
         bool named,
@@ -1421,9 +1419,9 @@ public sealed class GraphCompactReferenceTests
         var row = Assert
             .IsType<MySqlGraphRows<object?[]>>(rows)[0];
 
+        // WHY: The interceptor matches the native point-read prefix verbatim; SELECT and FROM share one line.
         fault.ReadPrefix = $$"""
-            SELECT `{{(original ? "Original" : "Node")}}`
-            FROM {{Table(host, binding.Descriptor, Role(original))}}
+            SELECT `{{(original ? "Original" : "Node")}}` FROM {{Table(host, binding.Descriptor, Role(original))}}
             """;
 
         fault.Enabled = true;
@@ -1442,12 +1440,15 @@ public sealed class GraphCompactReferenceTests
                 cancellationToken);
         });
 
+        var observed = failure
+            ?? throw new InvalidOperationException("The armed compact-reader fault did not interrupt the point read.");
+
         var retainedAfter = execution.RetainedRecords;
         var secondaries = facts.CleanupFailures.ToArray();
         var beforePublisher = GraphFailures.Inspect(primary);
         var beforeCompensation = facts.PrimaryFailure;
         var nativeStillUsable = await ScalarAsync(host, "SELECT 1", cancellationToken);
-        await frame.CompensateAsync(failure!, cancellationToken);
+        await frame.CompensateAsync(observed, cancellationToken);
         await frame.DisposeAsync();
 
         // Assert
@@ -2696,7 +2697,7 @@ public sealed class GraphCompactReferenceTests
 
     [Theory]
     [MemberData(nameof(GeneratedRoles))]
-    public async Task DisposedActualRootsAreRejectedBeforeMapIOEvenWhileTheirOwnedBatchIsAlive(
+    public async Task DisposedActualRootsAreRejectedBeforeMapIoEvenWhileTheirOwnedBatchIsAlive(
         string target,
         bool original,
         bool named

@@ -321,7 +321,7 @@ public sealed class ProviderQueryTests
     /// <summary>Preserves each native NULL ordering through graph and Host projection seek boundaries.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task NativeNULLOrderSurvivesForwardAndBackwardSeekAfterProjection(
+    public async Task NativeNullOrderSurvivesForwardAndBackwardSeekAfterProjection(
         string target
     )
     {

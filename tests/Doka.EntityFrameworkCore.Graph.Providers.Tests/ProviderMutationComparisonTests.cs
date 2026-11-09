@@ -1,6 +1,3 @@
-using System.Collections;
-using System.Runtime.CompilerServices;
-
 namespace Doka.Graph.Providers.Tests;
 
 /// <summary>Compares complete mutation paths through native storage and the public effect consumers.</summary>
@@ -584,6 +581,7 @@ public sealed class ProviderMutationComparisonTests
 
         var selection = writer
             .ReachabilityDelta()
+
             // WHY: The awaited mutation group consumes this captured Host query before the Host scope is disposed.
             // ReSharper disable once AccessToDisposedClosure
             .Sources(node => host.Inputs.Any(row => row.Source == node.Key));

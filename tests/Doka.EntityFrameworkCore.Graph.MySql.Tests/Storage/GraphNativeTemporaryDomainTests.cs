@@ -391,7 +391,7 @@ public sealed class GraphNativeTemporaryDomainTests
     /// <summary>Rejects ALTER as a scratch-table strategy because it commits the active host transaction.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RemovingATemporaryENUMDefaultPreservesItsDomainButCommitsTheTransaction(
+    public async Task RemovingATemporaryEnumDefaultPreservesItsDomainButCommitsTheTransaction(
         string target
     )
     {
@@ -474,7 +474,7 @@ public sealed class GraphNativeTemporaryDomainTests
     /// <summary>Records MariaDB's privilege requirement and MySQL's genuine unsupported TYPE OF syntax.</summary>
     [Theory]
     [MemberData(nameof(LiteralModes))]
-    public async Task TemporaryFiniteTYPEOFReportsNativeSyntaxOrPrivilegeBoundary(
+    public async Task TemporaryFiniteTypeofReportsNativeSyntaxOrPrivilegeBoundary(
         string target,
         bool noBackslashEscapes
     )

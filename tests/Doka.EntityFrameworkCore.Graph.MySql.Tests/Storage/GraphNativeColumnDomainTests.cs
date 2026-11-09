@@ -202,7 +202,7 @@ public sealed class GraphNativeColumnDomainTests
     /// <summary>Distinguishes a declared FK comparison from private copied-column identity.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task PrincipalPrivateRelationAllowsVerifiedFKLengthDifferenceWithoutNativeIOPerUse(
+    public async Task PrincipalPrivateRelationAllowsVerifiedFkLengthDifferenceWithoutNativeIoPerUse(
         string target
     )
     {
@@ -530,7 +530,7 @@ public sealed class GraphNativeColumnDomainTests
     /// <summary>An authentic source scalar loan cannot qualify a private range, or vice versa.</summary>
     [Theory]
     [MemberData(nameof(LoanKinds))]
-    public async Task ProtectedReadRejectsTheWrongGenuineObservationKindBeforeCatalogIO(
+    public async Task ProtectedReadRejectsTheWrongGenuineObservationKindBeforeCatalogIo(
         string target,
         bool privateRead
     )
@@ -620,7 +620,7 @@ public sealed class GraphNativeColumnDomainTests
     /// <summary>A matching CLR type cannot replace the canonical schema use's actual observed property.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task ProtectedDomainDoesNotAuthorizeAnotherSameCLRProperty(
+    public async Task ProtectedDomainDoesNotAuthorizeAnotherSameClrProperty(
         string target
     )
     {
@@ -679,6 +679,7 @@ public sealed class GraphNativeColumnDomainTests
             failure = Record.Exception(() =>
             {
                 using var relation = MySqlGraphNativeColumnFacts.Relation.ForPrivateUse(
+
                     // WHY: Record.Exception completes this relation check before the frame and both column witnesses
                     // are disposed.
                     // ReSharper disable once AccessToDisposedClosure
@@ -687,10 +688,12 @@ public sealed class GraphNativeColumnDomainTests
                     binding,
                     coordinate,
                     use,
+
                     // WHY: Record.Exception completes this relation check before the frame and both column witnesses
                     // are disposed.
                     // ReSharper disable once AccessToDisposedClosure
                     source,
+
                     // WHY: Record.Exception completes this relation check before the frame and both column witnesses
                     // are disposed.
                     // ReSharper disable once AccessToDisposedClosure
@@ -779,8 +782,10 @@ public sealed class GraphNativeColumnDomainTests
         // disposed.
         // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => columns.RequireCurrent(
+
             // ReSharper disable once AccessToDisposedClosure
             otherFrame));
+
         columns.Dispose();
         range.Dispose();
         await frame.CompleteAsync(cancellationToken);

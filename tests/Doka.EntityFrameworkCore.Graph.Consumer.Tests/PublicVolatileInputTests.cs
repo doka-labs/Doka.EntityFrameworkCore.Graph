@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.Diagnostics;
-
 namespace Doka.Graph.Consumer.Tests;
 
 /// <summary>Qualifies native MySQL/MariaDB scalar-input semantics using only public Graph and EF APIs.</summary>

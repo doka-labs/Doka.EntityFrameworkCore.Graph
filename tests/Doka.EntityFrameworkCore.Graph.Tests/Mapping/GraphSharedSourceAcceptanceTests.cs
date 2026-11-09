@@ -10,7 +10,7 @@ public sealed class GraphSharedSourceAcceptanceTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void NamedMainSourcesBindTheSelectedEFRootsWithoutOpeningAConnection(
+    public void NamedMainSourcesBindTheSelectedEfRootsWithoutOpeningAConnection(
         bool hostNodes
     )
     {
@@ -338,7 +338,7 @@ public sealed class GraphSharedSourceAcceptanceTests
     [InlineData("recurrence")]
     [InlineData("exception")]
     [InlineData("segment")]
-    public void EveryNamedNestedFactoryResolvesItsExplicitRootInsteadOfAnotherCLRMatch(
+    public void EveryNamedNestedFactoryResolvesItsExplicitRootInsteadOfAnotherClrMatch(
         string missingFeature
     )
     {
@@ -359,7 +359,7 @@ public sealed class GraphSharedSourceAcceptanceTests
     }
 
     [Fact]
-    public async Task ActualGeneratedCompiledModelPreservesNamedSameCLRRootsAndRuntimeDesignParity()
+    public async Task ActualGeneratedCompiledModelPreservesNamedSameClrRootsAndRuntimeDesignParity()
     {
         // Arrange
         using var fixture = new OfflineModelFixture();

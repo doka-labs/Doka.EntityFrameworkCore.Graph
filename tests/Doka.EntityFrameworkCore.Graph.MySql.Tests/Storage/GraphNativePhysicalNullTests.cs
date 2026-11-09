@@ -24,7 +24,7 @@ public sealed class GraphNativePhysicalNullTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Columns))]
-    public async Task UnsupportedNativeNULLAndNonNULLRemainDistinct(
+    public async Task UnsupportedNativeNullAndNonNullRemainDistinct(
         string target,
         string column
     )
@@ -201,7 +201,7 @@ public sealed class GraphNativePhysicalNullTests
     /// <summary>Rejects NULL inspection outside the retained page's actual property and native owners.</summary>
     [Theory]
     [MemberData(nameof(Owners))]
-    public async Task NativeNULLObservationRequiresActualSelectedPropertyFrameAndLivePage(
+    public async Task NativeNullObservationRequiresActualSelectedPropertyFrameAndLivePage(
         string target,
         string mode
     )

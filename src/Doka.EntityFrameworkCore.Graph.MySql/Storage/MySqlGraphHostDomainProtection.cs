@@ -1498,7 +1498,22 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
                 var inputs = NativeBatch(frame, Request.Binding, addresses, offset, count);
                 var values = await ReadValuesAsync(
                         frame,
-                        () => BuildSnapshot(addresses, offset, count, header, anchors, canonical),
+
+                        // WHY: ReadValuesAsync prepares synchronously and fully materializes before
+                        // these loop coordinates or the retained header can change.
+                        () => BuildSnapshot(
+                            addresses,
+
+                            // ReSharper disable once AccessToModifiedClosure
+                            offset,
+
+                            // ReSharper disable once AccessToModifiedClosure
+                            count,
+
+                            // ReSharper disable once AccessToModifiedClosure
+                            header,
+                            anchors,
+                            canonical),
                         inputs,
                         cancellationToken)
                     .ConfigureAwait(false);
@@ -1583,6 +1598,10 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
                     {
                         var root = physicalAddress && nativeInputs is not null
                             ? rootFactory()
+
+                            // WHY: ReadValuesAsync consumes this preparation before the awaited page
+                            // completes; position changes only after that complete observation.
+                            // ReSharper disable once AccessToModifiedClosure
                             : MySqlGraphWriterSourceQuery.After(rootFactory(), frame, source, position);
 
                         var row = Expression.Parameter(root.ElementType, "ordinaryChild");

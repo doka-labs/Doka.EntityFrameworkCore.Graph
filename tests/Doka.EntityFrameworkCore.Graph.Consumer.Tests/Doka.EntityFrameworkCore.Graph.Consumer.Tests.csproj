@@ -18,4 +18,13 @@
              Link="NativeCleanupDiagnostics.cs" />
     <EmbeddedResource Include="../TestImages.Dockerfile" LogicalName="Doka.Graph.TestImages" />
   </ItemGroup>
+  <ItemGroup Label="Topic partial nesting">
+    <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="FamilyTreeConsumerTests.*.cs">
+      <DependentUpon>FamilyTreeConsumerTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="RoutingJourneyConsumerTests.*.cs">
+      <DependentUpon>RoutingJourneyConsumerTests.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
 </Project>

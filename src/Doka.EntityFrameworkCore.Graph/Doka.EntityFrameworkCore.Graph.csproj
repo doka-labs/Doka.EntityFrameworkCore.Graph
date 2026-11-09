@@ -5,15 +5,64 @@
     <Description>Typed graph mapping and host integration for Entity Framework Core.</Description>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Benchmarks" />
-
     <ProjectReference Include="../Doka.Graph/Doka.Graph.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
-    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.MySql" />
-    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Postgres" />
-    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Sqlite" />
-    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.SqlServer" />
-    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Tests" />
-    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.MySql.Tests" />
+  </ItemGroup>
+  <ItemGroup Label="Topic partial nesting">
+    <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="Adjacency/GraphAdjacencyMaintenance.*.cs">
+      <DependentUpon>GraphAdjacencyMaintenance.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mapping/Relational/GraphRelationalModelPolicy.*.cs">
+      <DependentUpon>GraphRelationalModelPolicy.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphMutationExecutor.*.cs">
+      <DependentUpon>GraphMutationExecutor.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/GraphMutationWriter.*.cs">
+      <DependentUpon>GraphMutationWriter.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/Relational/Adjacency/GraphRelationalAdjacencyState.*.cs">
+      <DependentUpon>GraphRelationalAdjacencyState.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/Relational/GraphRelationalMutationExecutor.*.cs">
+      <DependentUpon>GraphRelationalMutationExecutor.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/Relational/GraphRelationalMutationState.*.cs">
+      <DependentUpon>GraphRelationalMutationState.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/Relational/Temporal/GraphRelationalTemporalWritePlan.*.cs">
+      <DependentUpon>GraphRelationalTemporalWritePlan.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/Relational/GraphRelationalHostCommandDiagnostics.*.cs">
+      <DependentUpon>GraphRelationalHostCommandDiagnostics.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Proofs/Relational/GraphRelationalHostSaveWork.*.cs">
+      <DependentUpon>GraphRelationalHostSaveWork.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/Paging/GraphQueryPageBasis.*.cs">
+      <DependentUpon>GraphQueryPageBasis.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/Relational/GraphRelationalQueryExecutor.*.cs">
+      <DependentUpon>GraphRelationalQueryExecutor.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/Relational/Sets/GraphRelationalEfQueryExecutor.*.cs">
+      <DependentUpon>GraphRelationalEfQueryExecutor.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/Relational/Sets/GraphRelationalSetProducer.*.cs">
+      <DependentUpon>GraphRelationalSetProducer.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Reachability/Relational/GraphRelationalNodeWorkset.*.cs">
+      <DependentUpon>GraphRelationalNodeWorkset.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/Relational/Mutations/GraphRelationalDbMutationInputStage.*.cs">
+      <DependentUpon>GraphRelationalDbMutationInputStage.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/Relational/Mutations/GraphRelationalDbMutationStore.*.cs">
+      <DependentUpon>GraphRelationalDbMutationStore.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Traversal/Relational/GraphRelationalReadSource.*.cs">
+      <DependentUpon>GraphRelationalReadSource.cs</DependentUpon>
+    </Compile>
   </ItemGroup>
 </Project>

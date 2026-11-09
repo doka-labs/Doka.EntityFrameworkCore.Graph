@@ -1,5 +1,3 @@
-using System.Runtime.ExceptionServices;
-
 namespace Doka.Graph.Providers.Tests;
 
 /// <summary>Checks actual derived reads, corruption detection and explicit native rebuild recovery.</summary>
@@ -16,12 +14,16 @@ public sealed class ProviderAdjacencyContractTests
 
     /// <summary>Invalid stored ordinals remain captured Graph corruption rather than indexing failures.</summary>
     [Theory]
-    [InlineData("sqlite")]
-    [InlineData("sqlite-memory")]
+    [InlineData("sqlite", false)]
+    [InlineData("sqlite", true)]
+    [InlineData("sqlite-memory", false)]
+    [InlineData("sqlite-memory", true)]
     public async Task InvalidStoredOrientationIsReportedBeforeTupleComparison(
-        string target
+        string target,
+        bool validation
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
         await using var host = database.CreateContext();
@@ -49,7 +51,7 @@ public sealed class ProviderAdjacencyContractTests
 
         try
         {
-            Assert.Equal(1, await host.Database.ExecuteSqlRawAsync(update, cancellationToken));
+            var updatedRows = await host.Database.ExecuteSqlRawAsync(update, cancellationToken);
             var graph = ProviderSeed
                 .Scope(host)
                 .WithQueryOptions(
@@ -58,38 +60,50 @@ public sealed class ProviderAdjacencyContractTests
                         MaxExaminedTransitions = 100000,
                     });
 
-            var report = await graph
-                .Maintenance()
-                .ValidateAsync(
-                    new GraphValidationOptions
-                    {
-                        Areas = GraphValidationAreas.ConfiguredDerivedStructures,
-                    },
-                    cancellationToken);
+            GraphValidationReport<long, long, long>? report = null;
+            Exception? failure = null;
 
-            var failure = await Record.ExceptionAsync(() => graph
-                .Mutations()
-                .Edge(11)
-                .RemoveAsync(cancellationToken));
+            // Act
+            if (validation)
+            {
+                report = await graph
+                    .Maintenance()
+                    .ValidateAsync(
+                        new GraphValidationOptions { Areas = GraphValidationAreas.ConfiguredDerivedStructures },
+                        cancellationToken);
+            }
+            else
+            {
+                failure = await Record.ExceptionAsync(() => graph
+                    .Mutations()
+                    .Edge(11)
+                    .RemoveAsync(cancellationToken));
+            }
 
-            Assert.False(report.IsValid);
-            Assert.Contains(
-                report.FindingCounts,
-                count => count.Code is GraphValidationCode.DerivedState
-                    && count.Count.Value > 0);
+            var retained = await host
+                .Edges
+                .AsNoTracking()
+                .AnyAsync(edge => edge.Id == 11, cancellationToken);
 
-            Assert.Equal(
-                GraphMutationRejectionReason.StateInvariantViolation,
-                Assert.IsType<GraphMutationRejectedException>(failure)
-                    .Reason);
+            // Assert
+            Assert.Equal(1, updatedRows);
+            if (validation)
+            {
+                var actual = Assert.IsType<GraphValidationReport<long, long, long>>(report);
+                Assert.False(actual.IsValid);
+                Assert.Contains(actual.FindingCounts,
+                    count => count.Code is GraphValidationCode.DerivedState && count.Count.Value > 0);
+            }
+            else
+            {
+                Assert.Equal(GraphMutationRejectionReason.StateInvariantViolation,
+                    Assert.IsType<GraphMutationRejectedException>(failure)
+                        .Reason);
 
-            Assert.NotNull(GraphFailures.Inspect(failure));
-            Assert.True(
-                await host
-                    .Edges
-                    .AsNoTracking()
-                    .AnyAsync(edge => edge.Id == 11, cancellationToken));
+                Assert.NotNull(GraphFailures.Inspect(failure));
+            }
 
+            Assert.True(retained);
             Assert.Same(transaction, host.Database.CurrentTransaction);
         }
         catch (Exception failure)

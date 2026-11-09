@@ -1,6 +1,3 @@
-using System.Data.Common;
-using Npgsql;
-
 namespace Doka.EntityFrameworkCore.Graph.Postgres;
 
 /// <summary>Identifies one configured PostgreSQL route without resolving or retaining credentials.</summary>

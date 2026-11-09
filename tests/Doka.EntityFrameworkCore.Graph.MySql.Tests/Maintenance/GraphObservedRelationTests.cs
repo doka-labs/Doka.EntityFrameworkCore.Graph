@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Exercises real observed populations, scoped native counts and revoked borrowed dependencies.</summary>
 public sealed class GraphObservedRelationTests
 {
-    private static readonly string[] s_expectedStringNativeALPHANativeAlpha = new[] { "native:ALPHA", "native:alpha" };
+    private static readonly string[] s_expectedStringNativeAlphaNativeAlpha = new[] { "native:ALPHA", "native:alpha" };
     private readonly ITestOutputHelper _output;
     private readonly GraphDatabaseFixture _servers;
 
@@ -651,7 +651,7 @@ public sealed class GraphObservedRelationTests
     /// <summary>Counts native CI aliases separately and transports the original converted fields unchanged.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeCICanonicalCountsKeepBinaryPhysicalRowsAndExactCodecInputs(
+    public async Task NativeCiCanonicalCountsKeepBinaryPhysicalRowsAndExactCodecInputs(
         string target
     )
     {
@@ -973,7 +973,7 @@ public sealed class GraphObservedRelationTests
             Assert.DoesNotContain("observedSeed", sql, StringComparison.Ordinal);
         }
 
-        Assert.Equal(s_expectedStringNativeALPHANativeAlpha, raw.Order(StringComparer.Ordinal));
+        Assert.Equal(s_expectedStringNativeAlphaNativeAlpha, raw.Order(StringComparer.Ordinal));
         Assert.Equal(0, execution.RetainedRecords);
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);

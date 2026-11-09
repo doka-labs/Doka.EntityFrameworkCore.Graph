@@ -264,10 +264,10 @@ internal static partial class GraphAdjacencyMaintenance
         CancellationToken cancellationToken
     )
         where TRows : struct, IGraphAdjacencyOnlineCleanupRows => await CleanupOnlineRolesAsync(
-        rows,
-        OnlineBatchSize,
-        cancellationToken)
-        .ConfigureAwait(false)
+                rows,
+                OnlineBatchSize,
+                cancellationToken)
+            .ConfigureAwait(false)
         != 0;
 
     internal static async ValueTask<int> CleanupOnlineRolesAsync<TRows>(

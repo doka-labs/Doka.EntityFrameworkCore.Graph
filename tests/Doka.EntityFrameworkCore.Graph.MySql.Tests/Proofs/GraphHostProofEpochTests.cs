@@ -1,6 +1,3 @@
-using System.Collections;
-using Microsoft.EntityFrameworkCore.Update;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Exercises native lifecycle observations without claiming proof freshness or save permission.</summary>
@@ -180,7 +177,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RawNativeAttachmentStaysUnknownAcrossCompatibleEFWrappers(
+    public async Task RawNativeAttachmentStaysUnknownAcrossCompatibleEfWrappers(
         string target
     )
     {
@@ -292,7 +289,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(CompletionModes))]
-    public async Task WholeHostCompletionIsRejectedBeforeIOWhileTheFrameRemainsLive(
+    public async Task WholeHostCompletionIsRejectedBeforeIoWhileTheFrameRemainsLive(
         string target,
         bool commit,
         bool asynchronous
@@ -733,7 +730,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(ExecutionModes))]
-    public async Task TheActualNativeEFExecutorKeepsSwallowedSavepointFailuresInOrder(
+    public async Task TheActualNativeEfExecutorKeepsSwallowedSavepointFailuresInOrder(
         string target,
         bool asynchronous
     )
@@ -835,7 +832,7 @@ public sealed class GraphHostProofEpochTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ActualEFConnectionCloseRetiresTheExistingEpochAndRejectsItsMembership(
+    public async Task ActualEfConnectionCloseRetiresTheExistingEpochAndRejectsItsMembership(
         string target
     )
     {

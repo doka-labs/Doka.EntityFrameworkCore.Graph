@@ -73,6 +73,7 @@ public sealed class GraphWorksetModelTests
         bool installed
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -103,6 +104,7 @@ public sealed class GraphWorksetModelTests
         var design = ordinary.GetService<IDesignTimeModel>()
             .Model;
 
+        // Act
         var snapshotSource = services
             .GetRequiredService<IMigrationsCodeGeneratorSelector>()
             .Select("C#")
@@ -202,6 +204,7 @@ public sealed class GraphWorksetModelTests
             + "; compiled model exit="
             + compilation.ExitCode);
 
+        // Assert
         Assert.Equal(0, snapshotResult.ExitCode);
         Assert.Equal(0, compilation.ExitCode);
         Assert.Empty(differences);

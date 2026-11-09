@@ -26,10 +26,9 @@ internal static class GraphJourneyBoundaryAnalysis
         GraphExecutionObservations? observations = null
     )
         where TNodeKey : notnull
-        where TEdgeKey : notnull
-        => Least(
-            Find(in parent, request, in family, false, target, observations),
-            Find(in parent, request, in family, true, target, observations));
+        where TEdgeKey : notnull => Least(
+        Find(in parent, request, in family, false, target, observations),
+        Find(in parent, request, in family, true, target, observations));
 
     /// <summary>Computes a lifted minimum over native departures while keeping arrival arithmetic wide.</summary>
     internal static GraphJourneyPriority MinimumPriority<TNodeKey, TEdgeKey>(

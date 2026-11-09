@@ -1,5 +1,3 @@
-using System.Diagnostics.Metrics;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 /// <summary>Serializes listener-sensitive tests without changing production instrumentation.</summary>

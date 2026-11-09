@@ -115,7 +115,7 @@ internal static partial class MySqlGraphVersions
             await UsePrivateAsync(
                     protection,
                     row,
-                    async (binding, table, point, existing, operationCancellationToken) =>
+                    async (binding, table, _, existing, operationCancellationToken) =>
                     {
                         if (existing is null)
                         {
@@ -431,7 +431,6 @@ internal static partial class MySqlGraphVersions
     }
 
     private static List<MySqlGraphParameter> PointParameters(
-        MySqlGraphWriteProtection protection,
         GraphPrivateProofSchema.Binding binding,
         IReadOnlyList<object?> point
     )
@@ -470,7 +469,7 @@ internal static partial class MySqlGraphVersions
                 .Select(property => (object?)existing.ProviderOperand(0, property))
                 .ToArray();
 
-        var parameters = PointParameters(protection, binding, selected);
+        var parameters = PointParameters(binding, selected);
         var stamps = new Dictionary<IProperty, Guid>();
         var values = new List<string>();
         var columns = new List<string>();
@@ -572,7 +571,7 @@ internal static partial class MySqlGraphVersions
         CancellationToken cancellationToken
     )
     {
-        var parameters = PointParameters(protection, binding, point.Forward);
+        var parameters = PointParameters(binding, point.Forward);
         var match = string.Join(
             " AND ",
             binding.Address.Select((property, index) => $$"""

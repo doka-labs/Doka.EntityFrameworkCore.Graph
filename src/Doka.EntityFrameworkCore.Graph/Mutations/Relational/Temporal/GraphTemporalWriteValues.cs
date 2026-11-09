@@ -1,8 +1,53 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
-/// <summary>Encodes shared temporal assignments through the selected mapped scalar destinations.</summary>
+/// <summary>Owns shared temporal mutation rules and their mapped scalar assignments.</summary>
 internal static class GraphTemporalWriteValues
 {
+    /// <summary>Applies one explicit availability operation to the normalized coverage sets.</summary>
+
+    // WHY: Native and portable writers share these semantic decisions before applying row effects.
+    internal static GraphWindowSet CombineAvailability(
+        GraphWindowSet before,
+        GraphWindowSet input,
+        GraphAvailabilityMutationOperation operation
+    ) => operation switch
+    {
+        GraphAvailabilityMutationOperation.Replace => input,
+        GraphAvailabilityMutationOperation.Extend => before.Union(input),
+        GraphAvailabilityMutationOperation.Withdraw => before.Except(input),
+        _ => throw new ArgumentOutOfRangeException(nameof(operation)),
+    };
+
+    /// <summary>Compares normalized coverage in its existing window order.</summary>
+    internal static bool SameAvailability(
+        GraphWindowSet left,
+        GraphWindowSet right
+    ) => left.Windows.SequenceEqual(right.Windows);
+
+    /// <summary>Compares each exact duration function and its domain without a projected copy.</summary>
+    internal static bool EquivalentDuration(
+        GraphDurationProfile left,
+        GraphDurationProfile right
+    )
+    {
+        if (left.Count != right.Count)
+        {
+            return false;
+        }
+
+        // WHY: Corresponding section indices preserve exact domain/function pairing without allocating a projection.
+        for (var index = 0; index < left.Count; index++)
+        {
+            if (left.GetWindow(index) != right.GetWindow(index)
+                || left.PreparedSections[index].Function != right.PreparedSections[index].Function)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>Preserves Host exceptions on deactivation and refuses deletion of their owning rule.</summary>
     internal static bool ShouldDeleteExceptionOnClear(
         bool graphOwned,
@@ -19,6 +64,13 @@ internal static class GraphTemporalWriteValues
         return graphOwned;
     }
 
+    /// <summary>Writes one normalized duration section and the deterministic image of its inactive fields.</summary>
+    /// <param name="values">Pending scalar assignments, updated through their mapped property snapshots.</param>
+    /// <param name="source">The section source with explicitly mapped duration roles.</param>
+    /// <param name="profile">The prepared exact duration profile.</param>
+    /// <param name="index">The section to encode.</param>
+    /// <param name="policy">The temporal normalization policy.</param>
+    /// <param name="domain">An optional replacement domain; otherwise the section's original window.</param>
     internal static void AddSection(
         Dictionary<IProperty, object?> values,
         GraphSourceDescriptor source,
@@ -81,6 +133,10 @@ internal static class GraphTemporalWriteValues
         Put(values, source.Roles.Single(role => role.Kind is GraphRoleKind.DurationElapsed), function.ElapsedTicks);
     }
 
+    /// <summary>Snapshots one nullable-compatible mapped scalar into the pending assignments.</summary>
+    /// <param name="values">Assignments indexed by actual mapped properties.</param>
+    /// <param name="role">The destination role, which must select exactly one scalar property.</param>
+    /// <param name="value">The model value to validate and snapshot through that property's mapping contract.</param>
     internal static void Put(
         Dictionary<IProperty, object?> values,
         GraphRoleDescriptor role,
@@ -110,6 +166,7 @@ internal static class GraphTemporalWriteValues
         GraphExecutionScope execution
     )
     {
+        // WHY: Both profiles are ordered; one monotone replacement cursor checks Host ranges without rescanning.
         var next = 0;
 
         for (var index = 0; index < independent.Count; index++)

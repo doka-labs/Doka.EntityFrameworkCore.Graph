@@ -1,5 +1,3 @@
-using Doka.Graph.Testing.Containers;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Checks the actual native fixture's cached client after real container startup.</summary>

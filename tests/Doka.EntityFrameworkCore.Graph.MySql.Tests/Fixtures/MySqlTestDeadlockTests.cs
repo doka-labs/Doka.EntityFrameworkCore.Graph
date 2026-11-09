@@ -1,5 +1,3 @@
-using Xunit.Sdk;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Checks that fixture preparation cannot depend on its host-held conflict record.</summary>

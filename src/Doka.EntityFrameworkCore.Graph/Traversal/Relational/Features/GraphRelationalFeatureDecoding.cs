@@ -149,14 +149,17 @@ internal static class GraphRelationalFeatureDecoding
                 GraphRecurrencePreparation.Prepare(periodic, policy),
                 null,
                 exceptions),
+
             // WHY: Host-supplied public records can contain runtime nulls despite their annotations;
             // these boundary checks must retain rejection before calendar preparation.
             GraphRecurrence.Calendar
                 {
                     // ReSharper disable once RedundantAlwaysMatchSubpattern
                     Pattern: not null,
+
                     // ReSharper disable once RedundantAlwaysMatchSubpattern
                     Window: not null,
+
                     // ReSharper disable once RedundantAlwaysMatchSubpattern
                     ClockResolution: not null,
                     TimeZoneId.Length: > 0,

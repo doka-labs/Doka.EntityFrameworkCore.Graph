@@ -1,0 +1,7 @@
+[assembly: InternalsVisibleTo("Doka.EntityFrameworkCore.Graph.Benchmarks")]
+[assembly: InternalsVisibleTo("Doka.EntityFrameworkCore.Graph.MySql")]
+[assembly: InternalsVisibleTo("Doka.EntityFrameworkCore.Graph.Postgres")]
+[assembly: InternalsVisibleTo("Doka.EntityFrameworkCore.Graph.Sqlite")]
+[assembly: InternalsVisibleTo("Doka.EntityFrameworkCore.Graph.SqlServer")]
+[assembly: InternalsVisibleTo("Doka.EntityFrameworkCore.Graph.Tests")]
+[assembly: InternalsVisibleTo("Doka.EntityFrameworkCore.Graph.MySql.Tests")]

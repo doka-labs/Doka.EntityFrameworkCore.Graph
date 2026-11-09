@@ -45,8 +45,7 @@ internal static class GraphJourneyTickIntervals
         BigInteger numerator,
         BigInteger denominator,
         GraphExecutionObservations? observations = null
-    )
-        => -Floor(-numerator, denominator, observations);
+    ) => -Floor(-numerator, denominator, observations);
 
     /// <summary>Intersects alpha*s&lt;=beta, including negative and zero slopes.</summary>
     internal static bool Restrict(

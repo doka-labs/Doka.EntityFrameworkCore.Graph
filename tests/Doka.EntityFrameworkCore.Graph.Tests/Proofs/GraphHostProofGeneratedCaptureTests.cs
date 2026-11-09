@@ -2,6 +2,44 @@ namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed class GraphHostProofGeneratedCaptureTests
 {
+    /// <summary>Preserves the actual shallow Host comparer's equality under both expression execution modes.</summary>
+    /// <param name="equal">Whether the independently allocated byte arrays have equal contents.</param>
+    /// <param name="interpreted">Whether to interpret the configured expression instead of emitting code.</param>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void BinaryPayloadComparerPreservesBytewiseEqualityAcrossExecutionModes(
+        bool equal,
+        bool interpreted
+    )
+    {
+        // Arrange
+        using var fixture = new HostProofTestFixture(configure: ConfigureBinarySnapshots);
+        var comparer = fixture
+                .Context
+                .Model
+                .FindEntityType(typeof(BasicEdge))
+                ?.FindProperty(nameof(BasicEdge.BinaryPayload))
+                ?.GetValueComparer()
+            ?? throw new InvalidOperationException("The configured binary payload comparer is missing.");
+
+        var expression = (Expression<Func<byte[]?, byte[]?, bool>>)comparer.EqualsExpression;
+        byte[] first = [1, 2];
+        byte[] second = equal
+            ? [1, 2]
+            : [1, 3];
+
+        // Act
+        var actual = expression
+            .Compile(preferInterpretation: interpreted)(first, second);
+
+        // Assert
+        Assert.Equal(equal, actual);
+        Assert.Equal(0, fixture.Guard.OpenAttempts);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -482,7 +520,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
             : null;
 
         // Act
-        var known = new GraphHostProofOutputSlot(call.Node, selected, GraphValue.Specified<object?>(value));
+        var known = new GraphHostProofOutputSlot(call.Node, selected, GraphValue.Specified(value));
         var unknown = new GraphHostProofOutputSlot(call.Node, selected);
 
         // Assert
@@ -882,6 +920,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
         ModelBuilder model
     )
     {
+        // WHY: Pin Enumerable so C# 14 cannot insert Span conversions that the expression interpreter rejects.
         model
             .Entity<BasicEdge>()
             .Property(row => row.BinaryPayload)
@@ -890,7 +929,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
                 new ValueComparer<byte[]?>(
                     (left, right) => left == null
                         ? right == null
-                        : right != null && left.SequenceEqual(right),
+                        : right != null && Enumerable.SequenceEqual(left, right),
                     value => value == null
                         ? 0
                         : value.Length,

@@ -1,7 +1,5 @@
-using Docker.DotNet;
-using Docker.DotNet.Handler.Abstractions;
-
 // WHY: Linked consumers import different namespaces, including a second Version type in Docker models.
+
 using DockerAuthentication = DotNet.Testcontainers.Configurations.IDockerEndpointAuthenticationConfiguration;
 using RuntimeVersion = System.Version;
 

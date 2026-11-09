@@ -99,11 +99,11 @@ internal class CalendarOccurrenceCursor : IDisposable
         {
             _ when future >= _coverage.EndExclusive
                 || (_rule.Bounds.LastWindowStartUtc is { } last && future > last.Ticks) => pending,
-            _ => (Int128?)(true switch
+            _ => true switch
             {
                 _ when pending is { } earlier => Int128.Min(earlier, future),
                 _ => future,
-            }),
+            },
         };
     }
 

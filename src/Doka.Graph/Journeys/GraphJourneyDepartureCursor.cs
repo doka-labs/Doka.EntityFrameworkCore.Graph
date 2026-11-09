@@ -722,8 +722,7 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
 
     private BigInteger Arrival(
         long departure
-    )
-        => departure + GraphDurationArithmetic.EvaluateTicks(_function.Function, departure, _function.OriginShift);
+    ) => departure + GraphDurationArithmetic.EvaluateTicks(_function.Function, departure, _function.OriginShift);
 
     /// <summary>Consumes a piece's fused target credit once across ordinary and tail-domain analyses.</summary>
     private void AcquireTargetAnalysis()
@@ -769,10 +768,9 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
         return BoundaryFamily(BoundaryThrough(throughout, _edgeWindow));
     }
 
-    private GraphJourneyPriority? FutureMinimum()
-        => _pieceLast < _domain.Last
-            ? LowerAt(_pieceLast + 1, _pieceLast + 1)
-            : null;
+    private GraphJourneyPriority? FutureMinimum() => _pieceLast < _domain.Last
+        ? LowerAt(_pieceLast + 1, _pieceLast + 1)
+        : null;
 
     private bool ShouldReleaseWide()
     {
@@ -906,8 +904,7 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
             : hops + 1;
     }
 
-    private void UpdatePriority()
-        => Priority = LowerAt(_position, _position);
+    private void UpdatePriority() => Priority = LowerAt(_position, _position);
 
     private GraphJourneyPriority LowerAt(
         long departure,
@@ -1370,8 +1367,7 @@ internal sealed class GraphJourneyDepartureCursor<TNodeKey, TEdgeKey> : GraphJou
     private static bool Contains(
         GraphTickRange range,
         long instant
-    )
-        => instant >= range.StartInclusive && instant < range.EndExclusive;
+    ) => instant >= range.StartInclusive && instant < range.EndExclusive;
 
     private long NextStart(
         List<GraphJourneyTemporalRange> windows,

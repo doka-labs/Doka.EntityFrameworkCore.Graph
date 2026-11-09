@@ -419,11 +419,11 @@ public sealed class GraphNativeMetadataOriginTests
     ) => true switch
     {
         _ when !nativeFacts.IsMariaDb => null,
-        _ => (long?)(true switch
+        _ => true switch
         {
             _ when nativeFacts.VersionText.StartsWith("10.11.", StringComparison.Ordinal) => 0L,
             _ => 1L,
-        }),
+        },
     };
 
     /// <summary>Observes the real shadow while preserving an engine's absent catalog status.</summary>

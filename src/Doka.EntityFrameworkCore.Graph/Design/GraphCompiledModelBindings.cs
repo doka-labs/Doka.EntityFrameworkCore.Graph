@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Reconstructs the closed declarative profile against a caller-known access and actual EF model.</summary>
@@ -306,7 +304,7 @@ internal static class GraphCompiledModelBindings
             or KeyNotFoundException
             or IndexOutOfRangeException
             or ArgumentException
-            or (InvalidOperationException and not GraphMappingException))
+            or InvalidOperationException and not GraphMappingException)
         {
             throw Invalid("The graph manifest does not satisfy its closed primitive grammar: " + exception.Message);
         }

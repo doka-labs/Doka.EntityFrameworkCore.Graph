@@ -46,6 +46,7 @@ public sealed class GraphSessionCleanupTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -101,9 +102,11 @@ public sealed class GraphSessionCleanupTests
             // WHY: The native row helper reserves its one container in addition to the one retained result.
             .WithQueryOptions(new GraphQueryOptions { MaxRetainedSearchStates = 2 });
 
+        // Act
         var error = await Record.ExceptionAsync(() => scope.ContainsNodeAsync(11, cancellationToken));
         await using var replacementCleanup = replacement;
 
+        // Assert
         Assert.True(interceptor.Triggered);
         Assert.Equal(
             GraphQueryFailureReason.SessionChanged,
@@ -127,6 +130,7 @@ public sealed class GraphSessionCleanupTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -211,12 +215,14 @@ public sealed class GraphSessionCleanupTests
                 fresh.Key, closeStates.ToArray(), deferredCleanupError);
         }
 
+        // Act
         var baseline = await ObserveRentalAsync(cleanupBeforeObservation: false,
             operationCancellationToken: cancellationToken);
 
         var subject = await ObserveRentalAsync(cleanupBeforeObservation: true,
             operationCancellationToken: cancellationToken);
 
+        // Assert
         Assert.Same(baseline.First, baseline.Second);
         Assert.Same(subject.First, subject.Second);
         Assert.NotEqual(baseline.FirstRental, baseline.SecondRental);
@@ -243,6 +249,7 @@ public sealed class GraphSessionCleanupTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -300,6 +307,7 @@ public sealed class GraphSessionCleanupTests
         Volatile.Write(ref s_invalidConstructorCalls, 0);
         using var observation = database.Probe.Observe();
 
+        // Act
         var sourcePresent = await scope.ContainsNodeAsync(source, cancellationToken);
         var targetPresent = await scope.ContainsNodeAsync(targetKey, cancellationToken);
         var error = await Record.ExceptionAsync(() => scope
@@ -308,6 +316,7 @@ public sealed class GraphSessionCleanupTests
 
         var invalidCalls = Volatile.Read(ref s_invalidConstructorCalls);
 
+        // Assert
         Assert.True(sourcePresent);
         Assert.True(targetPresent);
         Assert.Equal(

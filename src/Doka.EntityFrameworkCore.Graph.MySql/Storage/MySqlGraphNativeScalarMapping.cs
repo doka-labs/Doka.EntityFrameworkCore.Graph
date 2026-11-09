@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Binds an observed native carrier without reapplying its property's Host model converter.</summary>
@@ -31,6 +29,7 @@ internal static class MySqlGraphNativeScalarMapping
             _ when actualWireType == typeof(byte[]) => Create<byte[]>(mapping, DbType.Binary),
             _ when actualWireType == typeof(Guid) => Create<Guid>(mapping, DbType.Guid),
             _ when actualWireType == typeof(TimeSpan) => Create<TimeSpan>(mapping, DbType.Time),
+
             // WHY: Object-coded native carriers were qualified above; these remaining codes have no wire mapping.
             TypeCode.Empty or TypeCode.Object or TypeCode.DBNull or TypeCode.Boolean or TypeCode.Char
                 => throw UnsupportedCarrier(),

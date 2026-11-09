@@ -136,7 +136,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                     ],
                     policy);
 
-            var after = Combine(before, input, operation);
+            var after = GraphTemporalWriteValues.CombineAvailability(before, input, operation);
 
             if (after.Count > 1)
             {
@@ -153,7 +153,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                     "An empty single interval requires an explicit mapped presence destination.");
             }
 
-            if (!Same(before, after))
+            if (!GraphTemporalWriteValues.SameAvailability(before, after))
             {
                 var assignments = new Dictionary<IProperty, object?>();
                 Put(
@@ -252,14 +252,14 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
 
             if (start is null)
             {
-                var after = Combine(
+                var after = GraphTemporalWriteValues.CombineAvailability(
                     beforeOwned,
                     operation is GraphAvailabilityMutationOperation.Extend
                         ? input.Except(independent)
                         : input,
                     operation);
 
-                if (!Same(beforeOwned, after))
+                if (!GraphTemporalWriteValues.SameAvailability(beforeOwned, after))
                 {
                     if (mutable.Length != 1)
                     {
@@ -601,7 +601,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                 policy,
                 (read.Flags & GraphRoleFlags.RequireFifo) != 0);
 
-            if (Equivalent(existing, profile!))
+            if (GraphTemporalWriteValues.EquivalentDuration(existing, profile!))
             {
                 return;
             }
@@ -755,7 +755,7 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
                 endpoints.To.Source.Key!,
                 endpoints.To.Root.Components(endpoints.To.Source.Key!, endpoints.To.Values));
 
-            owner = MySqlGraphCanonicalIdentity.CreateSimpleKey(key.CanonicalType, from, to, endpoints.Kind);
+            owner = GraphRelationalCanonicalIdentity.CreateSimpleKey(key.CanonicalType, from, to, endpoints.Kind);
         }
         else
         {
@@ -798,36 +798,33 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
 
     private static IProperty[] FeatureProperties(
         GraphSourceDescriptor source
-    )
-        => MySqlGraphWriteProtection
-            .MaintenanceScope
-            .RequiredProperties(source)
-            .Concat(MySqlGraphSourceQuery.Locator(source))
-            .Concat(
-                source
-                    .Roles
-                    .SelectMany(role => role.Properties)
-                    .Select(property => property.Metadata))
-            .Distinct()
-            .ToArray();
+    ) => MySqlGraphWriteProtection
+        .MaintenanceScope
+        .RequiredProperties(source)
+        .Concat(MySqlGraphSourceQuery.Locator(source))
+        .Concat(
+            source
+                .Roles
+                .SelectMany(role => role.Properties)
+                .Select(property => property.Metadata))
+        .Distinct()
+        .ToArray();
 
     private static Dictionary<IProperty, object?> Row(
         MySqlGraphWriteProtection.CurrentPage page,
         int ordinal
-    )
-        => FeatureProperties(page.Source)
-            .ToDictionary(
-                property => property,
-                property => MySqlGraphProjection.Snapshot(
-                    property,
-                    page.Root.Value(page[ordinal], property)));
+    ) => FeatureProperties(page.Source)
+        .ToDictionary(
+            property => property,
+            property => MySqlGraphProjection.Snapshot(
+                property,
+                page.Root.Value(page[ordinal], property)));
 
     private static void Put(
         Dictionary<IProperty, object?> values,
         GraphRoleDescriptor role,
         object? value
-    )
-        => GraphTemporalWriteValues.Put(values, role, value);
+    ) => GraphTemporalWriteValues.Put(values, role, value);
 
     private GraphMutationValues.Claims Claims(
         IReadOnlyDictionary<IProperty, object?> values
@@ -1029,45 +1026,6 @@ internal sealed class MySqlGraphTemporalWritePlan : IDisposable
             .ConfigureAwait(false);
 
         GraphReadCleanup.Throw(failure);
-    }
-
-    private static GraphWindowSet Combine(
-        GraphWindowSet before,
-        GraphWindowSet input,
-        GraphAvailabilityMutationOperation operation
-    ) => operation switch
-    {
-        GraphAvailabilityMutationOperation.Replace => input,
-        GraphAvailabilityMutationOperation.Extend => before.Union(input),
-        GraphAvailabilityMutationOperation.Withdraw => before.Except(input),
-        _ => throw new ArgumentOutOfRangeException(nameof(operation)),
-    };
-
-    private static bool Same(
-        GraphWindowSet left,
-        GraphWindowSet right
-    ) => left.Windows.SequenceEqual(right.Windows);
-
-    private static bool Equivalent(
-        GraphDurationProfile left,
-        GraphDurationProfile right
-    )
-    {
-        if (left.Count != right.Count)
-        {
-            return false;
-        }
-
-        for (var index = 0; index < left.Count; index++)
-        {
-            if (left.GetWindow(index) != right.GetWindow(index)
-                || left.PreparedSections[index].Function != right.PreparedSections[index].Function)
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     private static GraphMutationRejectedException Invalid(

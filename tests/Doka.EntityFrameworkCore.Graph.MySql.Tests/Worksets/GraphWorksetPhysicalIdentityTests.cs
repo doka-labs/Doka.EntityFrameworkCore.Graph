@@ -16,7 +16,7 @@ public sealed class GraphWorksetPhysicalIdentityTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PropertyLatin1BinaryCollationOverridesUtf8mb4ModelDefaultsInTemporaryIdentity(
+    public async Task PropertyLatin1BinaryCollationOverridesUtf8Mb4ModelDefaultsInTemporaryIdentity(
         string target
     )
     {

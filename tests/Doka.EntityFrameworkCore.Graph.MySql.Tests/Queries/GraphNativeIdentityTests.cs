@@ -84,6 +84,7 @@ public sealed class GraphNativeIdentityTests
         bool expected
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -105,12 +106,14 @@ public sealed class GraphNativeIdentityTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var route = await scope
             .PathsBetween(new NativeNodeKey(2, "a"), new NativeNodeKey(9, "b"))
             .ShortestAsync(cancellationToken);
 
         var wrongKind = await scope.ContainsNodeAsync(new NativeNodeKey(9, "a"), cancellationToken);
 
+        // Assert
         Assert.Equal(
             expected
                 ? GraphPathOutcome.Found
@@ -142,6 +145,7 @@ public sealed class GraphNativeIdentityTests
         string requestedSource
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -188,11 +192,13 @@ public sealed class GraphNativeIdentityTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var exists = await scope.ContainsNodeAsync(new NativeCode(requestedSource), cancellationToken);
         var result = await scope
             .PathsBetween(new NativeCode(requestedSource), new NativeCode("FIN"))
             .ShortestAsync(cancellationToken);
 
+        // Assert
         Assert.True(exists);
         Assert.Equal(GraphPathOutcome.Found, result.Outcome);
         var path = Assert.IsType<GraphPath<long, NativeCode, SimpleEdgeKey<NativeCode>>>(result.Path);
@@ -216,6 +222,7 @@ public sealed class GraphNativeIdentityTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         var first = Guid.Parse("11111111-1111-1111-1111-111111111111");
         var middle = Guid.Parse("22222222-2222-2222-2222-222222222222");
@@ -280,6 +287,7 @@ public sealed class GraphNativeIdentityTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var result = await context
             .Graph<NativeJoinedGraph>()
             .InGraph(7)
@@ -291,6 +299,7 @@ public sealed class GraphNativeIdentityTests
             .GetForeignKeys()
             .ToArray();
 
+        // Assert
         Assert.Equal(GraphPathOutcome.Found, result.Outcome);
         var path = Assert.IsType<GraphPath<long, Guid, SimpleEdgeKey<Guid>>>(result.Path);
         Assert.Equal(2, path.Count);
@@ -326,6 +335,7 @@ public sealed class GraphNativeIdentityTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -388,11 +398,13 @@ public sealed class GraphNativeIdentityTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var excluded = await scope.ContainsNodeAsync(33, cancellationToken);
         var route = await scope
             .PathsBetween(11, 22)
             .ShortestAsync(cancellationToken);
 
+        // Assert
         Assert.False(excluded);
         Assert.Equal(GraphPathOutcome.Found, route.Outcome);
         var path = Assert.IsType<GraphPath<long, long, SimpleEdgeKey<long>>>(route.Path);
@@ -421,6 +433,7 @@ public sealed class GraphNativeIdentityTests
         bool field
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -475,6 +488,7 @@ public sealed class GraphNativeIdentityTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var result = await context
             .Graph<NativeDirectedGraph>()
             .InGraph(7)
@@ -482,6 +496,7 @@ public sealed class GraphNativeIdentityTests
             .PathsBetween(11, 22)
             .ShortestAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(GraphPathOutcome.Found, result.Outcome);
         var path = Assert.IsType<GraphPath<long, long, SimpleEdgeKey<long>>>(result.Path);
         Assert.Single(path);
@@ -509,6 +524,7 @@ public sealed class GraphNativeIdentityTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -548,12 +564,14 @@ public sealed class GraphNativeIdentityTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(() => context
             .Graph<NativeDirectedGraph>()
             .InGraph(7)
             .Structural()
             .ContainsNodeAsync(11, cancellationToken));
 
+        // Assert
         Assert.Equal(
             GraphQueryFailureReason.SourceIdentityConflict,
             Assert.IsType<GraphQueryException>(error)

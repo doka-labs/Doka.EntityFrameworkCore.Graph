@@ -110,6 +110,7 @@ public sealed class GraphNativeBudgetTests
         bool retainedStates
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -142,8 +143,10 @@ public sealed class GraphNativeBudgetTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(() => query.ExecuteAsync(cancellationToken));
 
+        // Assert
         var budget = Assert.IsType<GraphBudgetExceededException>(error);
         Assert.Equal(
             retainedStates
@@ -162,6 +165,7 @@ public sealed class GraphNativeBudgetTests
         bool retainedStates
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -189,8 +193,10 @@ public sealed class GraphNativeBudgetTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var result = await query.ExploreAsync(cancellationToken);
 
+        // Assert
         Assert.Null(result.IsReachable);
         Assert.False(result.IsComplete);
         Assert.Equal(
@@ -209,6 +215,7 @@ public sealed class GraphNativeBudgetTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -247,9 +254,11 @@ public sealed class GraphNativeBudgetTests
             .WithQueryOptions(new GraphQueryOptions { MaxExaminedTransitions = 1000 })
             .ReachabilityBetween(1, 4);
 
+        // Act
         var error = await Record.ExceptionAsync(() => limitedQuery.ExecuteAsync(cancellationToken));
         var reachable = await explicitQuery.ExecuteAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(
             GraphBudgetKind.ExaminedTransitions,
             Assert.IsType<GraphBudgetExceededException>(error)
@@ -264,10 +273,11 @@ public sealed class GraphNativeBudgetTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeIOConsumesTheExistingElapsedScopeAndCleansTheBorrowedHostView(
+    public async Task NativeIoConsumesTheExistingElapsedScopeAndCleansTheBorrowedHostView(
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -303,11 +313,13 @@ public sealed class GraphNativeBudgetTests
         var source = new MySqlGraphReadSource<long, long, SimpleEdgeKey<long>>(request);
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(async () =>
             await source.InspectNodeAsync(1, execution, cancellationToken));
 
         await source.DisposeAsync();
 
+        // Assert
         Assert.True(interceptor.Advanced);
         Assert.Equal(
             GraphBudgetKind.ElapsedTime,
@@ -336,6 +348,7 @@ public sealed class GraphNativeBudgetTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -378,6 +391,7 @@ public sealed class GraphNativeBudgetTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var batch = await cursor.ReadAsync(cancellationToken);
         var firstCount = batch?.Count ?? 0;
         var retainedAtPause = execution.RetainedRecords;
@@ -390,6 +404,7 @@ public sealed class GraphNativeBudgetTests
         await cursor.DisposeAsync();
         await source.DisposeAsync();
 
+        // Assert
         Assert.True(node.Exists);
         Assert.True(destination.Exists);
         Assert.Equal(2, firstCount);
@@ -417,6 +432,7 @@ public sealed class GraphNativeBudgetTests
         bool expected
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -449,8 +465,10 @@ public sealed class GraphNativeBudgetTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var result = await query.ExploreAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(expected, result.IsReachable);
         Assert.True(result.IsComplete);
         Assert.Equal(GraphStopReason.Completed, result.StopReason);
@@ -471,6 +489,7 @@ public sealed class GraphNativeBudgetTests
         bool duplicate
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -548,11 +567,13 @@ public sealed class GraphNativeBudgetTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(() => limited.CanReachAsync(1, 4, cancellationToken));
         var completed = await sufficient
             .ReachabilityBetween(1, 4)
             .ExploreAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(
             GraphBudgetKind.ExaminedTransitions,
             Assert.IsType<GraphBudgetExceededException>(error)
@@ -573,6 +594,7 @@ public sealed class GraphNativeBudgetTests
         string outcome
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -607,10 +629,12 @@ public sealed class GraphNativeBudgetTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var result = shortest
             ? await query.ExploreShortestAsync(cancellationToken)
             : await query.ExploreFindAsync(cancellationToken);
 
+        // Assert
         if (outcome == "unknown")
         {
             Assert.False(result.IsComplete);
@@ -655,6 +679,7 @@ public sealed class GraphNativeBudgetTests
         bool installed
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -692,6 +717,7 @@ public sealed class GraphNativeBudgetTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var answer = await query.CanReachAsync(1, 2, cancellationToken);
         var commands = database.Probe.Commands;
         var installedRows = 0L;
@@ -738,6 +764,7 @@ public sealed class GraphNativeBudgetTests
         var hostPreserved = ReferenceEquals(transaction, context.Database.CurrentTransaction);
         await transaction.RollbackAsync(cancellationToken);
 
+        // Assert
         Assert.True(answer);
         Assert.True(hostPreserved);
         Assert.False(committed);
@@ -778,6 +805,7 @@ public sealed class GraphNativeBudgetTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -807,9 +835,11 @@ public sealed class GraphNativeBudgetTests
         bool? answer = null;
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(async () =>
             answer = await query.CanReachAsync(1, 2, cancellationToken));
 
+        // Assert
         Assert.True(interceptor.Triggered);
         Assert.Null(answer);
         var failures = Assert.IsType<AggregateException>(error);
@@ -847,6 +877,7 @@ public sealed class GraphNativeBudgetTests
         string terminal
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -869,6 +900,7 @@ public sealed class GraphNativeBudgetTests
                 // database dispose.
                 // ReSharper disable once AccessToDisposedClosure
                 readersWhenCanceled = database.Probe.OpenReaders;
+
                 // WHY: The context and its awaited readers finish before this callback's cancellation source and
                 // database dispose.
                 // ReSharper disable once AccessToDisposedClosure
@@ -896,6 +928,7 @@ public sealed class GraphNativeBudgetTests
         object? result = null;
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(async () =>
         {
             switch (terminal)
@@ -944,6 +977,7 @@ public sealed class GraphNativeBudgetTests
 
         _output.WriteLine(error?.ToString() ?? "Exploration returned without cancellation.");
 
+        // Assert
         Assert.True(interceptor.Triggered);
         Assert.Equal(1, interceptor.ReadRows);
         Assert.True(interceptor.MatchedFieldCount >= 4);
@@ -1013,6 +1047,7 @@ public sealed class GraphNativeBudgetTests
         bool installed
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -1046,6 +1081,7 @@ public sealed class GraphNativeBudgetTests
         GraphReachabilityExploration? result = null;
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(async () => result = await query.ExploreAsync(canceled.Token));
         var commands = database.Probe.Commands;
         var installedRows = 0L;
@@ -1086,6 +1122,7 @@ public sealed class GraphNativeBudgetTests
 
         _output.WriteLine(error?.ToString() ?? "Exploration returned after the helper cancellation.");
 
+        // Assert
         Assert.True(interceptor.Triggered);
         Assert.Null(result);
         Assert.Equal(

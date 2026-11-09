@@ -1,6 +1,3 @@
-using System.Collections;
-using System.Diagnostics.CodeAnalysis;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Checks the shared native callback owner and exact source receipts on actual held leases.</summary>
@@ -625,8 +622,7 @@ public sealed class GraphNativeDiagnosticsSettlementTests
 
         protected override DbDataReader ExecuteDbDataReader(
             CommandBehavior behavior
-        )
-            => throw new InvalidOperationException();
+        ) => throw new InvalidOperationException();
 
         protected override void Dispose(
             bool disposing

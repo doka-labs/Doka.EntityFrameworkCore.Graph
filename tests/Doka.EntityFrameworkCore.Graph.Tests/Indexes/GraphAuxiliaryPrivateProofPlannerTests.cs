@@ -11,7 +11,7 @@ public sealed class GraphAuxiliaryPrivateProofPlannerTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void AuxiliaryPrivateOwnersUseCompletePhysicalPKAndActualDeclaredGraphOrigin(
+    public void AuxiliaryPrivateOwnersUseCompletePhysicalPkAndActualDeclaredGraphOrigin(
         bool scoped
     )
     {

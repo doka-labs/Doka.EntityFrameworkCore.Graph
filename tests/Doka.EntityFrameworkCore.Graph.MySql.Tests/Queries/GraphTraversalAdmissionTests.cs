@@ -106,6 +106,7 @@ public sealed class GraphTraversalAdmissionTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var first = await _fixture.CreateDatabaseAsync(
             target,
@@ -127,6 +128,7 @@ public sealed class GraphTraversalAdmissionTests
         await using var secondContext = second.CreateContext();
         using var firstObservation = first.Probe.Observe();
 
+        // Act
         var firstRows = await firstContext
             .Set<NativeNode>()
             .AsNoTracking()
@@ -146,6 +148,7 @@ public sealed class GraphTraversalAdmissionTests
                 .ToListAsync(cancellationToken);
         }
 
+        // Assert
         Assert.Single(firstRows);
         Assert.Single(secondRows);
         Assert.Equal(1, first.Probe.HostConstructions);
@@ -164,6 +167,7 @@ public sealed class GraphTraversalAdmissionTests
         string predicate
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -184,6 +188,8 @@ public sealed class GraphTraversalAdmissionTests
             .Structural();
 
         using var observation = database.Probe.Observe();
+
+        // Act
         var scope = predicate switch
         {
             "node-reference" => original.WhereTraversalNodes(node => node.Key != 2),
@@ -198,6 +204,7 @@ public sealed class GraphTraversalAdmissionTests
 
         var result = await query.ShortestAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(0, constructionCommands);
         Assert.Equal(GraphPathOutcome.Found, result.Outcome);
         var path = Assert.IsType<GraphPath<long, long, SimpleEdgeKey<long>>>(result.Path);
@@ -218,6 +225,7 @@ public sealed class GraphTraversalAdmissionTests
         GraphReferenceRole expectedRole
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -245,6 +253,8 @@ public sealed class GraphTraversalAdmissionTests
             : 4L;
 
         using var observation = database.Probe.Observe();
+
+        // Act
         var scope = context
             .Graph<NativeDirectedGraph>()
             .InGraph(graph)
@@ -257,6 +267,7 @@ public sealed class GraphTraversalAdmissionTests
         var error = await Record.ExceptionAsync(() => query.ExecuteAsync(cancellationToken));
         var commands = database.Probe.Commands;
 
+        // Assert
         Assert.Equal(0, constructionCommands);
         Assert.Equal(
             expectedRole,
@@ -282,6 +293,7 @@ public sealed class GraphTraversalAdmissionTests
         string operation
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -306,6 +318,7 @@ public sealed class GraphTraversalAdmissionTests
         bool? answer = null;
         GraphPathResult<long, long, SimpleEdgeKey<long>>? path = null;
 
+        // Act
         switch (operation)
         {
             case "contains":
@@ -322,6 +335,7 @@ public sealed class GraphTraversalAdmissionTests
                 break;
         }
 
+        // Assert
         if (operation == "shortest")
         {
             var result = Assert.IsType<GraphPathResult<long, long, SimpleEdgeKey<long>>>(path);
@@ -344,6 +358,7 @@ public sealed class GraphTraversalAdmissionTests
         string predicate
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -365,6 +380,8 @@ public sealed class GraphTraversalAdmissionTests
 
         var counter = new UntranslatedPredicateCounter();
         using var observation = database.Probe.Observe();
+
+        // Act
         var scope = predicate == "node"
             ? original.WhereTraversalNodes(node => counter.Accept(node.Key))
             : original.WhereTraversalEdges(edge => counter.Accept(edge.Source));
@@ -376,6 +393,7 @@ public sealed class GraphTraversalAdmissionTests
         var error = await Record.ExceptionAsync(() => query.ExecuteAsync(cancellationToken));
         var callbacks = counter.Calls;
 
+        // Assert
         Assert.Equal(0, constructionCommands);
         Assert.Equal(0, constructionCallbacks);
         var translation = Assert.IsType<InvalidOperationException>(error);
@@ -397,6 +415,7 @@ public sealed class GraphTraversalAdmissionTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -422,6 +441,7 @@ public sealed class GraphTraversalAdmissionTests
         bool first;
         IReadOnlyList<NativeCommandObservation> firstCommands;
 
+        // Act
         using (database.Probe.Observe())
         {
             first = await query.ExecuteAsync(cancellationToken);
@@ -438,6 +458,7 @@ public sealed class GraphTraversalAdmissionTests
             secondCommands = database.Probe.Commands;
         }
 
+        // Assert
         Assert.False(first);
         Assert.True(second);
 

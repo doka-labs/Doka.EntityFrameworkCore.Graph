@@ -116,6 +116,7 @@ public sealed class GraphWeightedArenaIntegrationTests
         var beforeRelease = execution.RetainedRecords;
         state.EndExpansion();
         var afterRelease = execution.RetainedRecords;
+
         // WHY: Record.Exception completes this callback before state is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var retired = Record.Exception(() => state.Node(old));
@@ -169,6 +170,7 @@ public sealed class GraphWeightedArenaIntegrationTests
 
         state.CompleteRound();
         var afterPublication = state.Current[1];
+
         // WHY: Record.Exception completes this callback before state is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var retired = Record.Exception(() => state.Node(old));

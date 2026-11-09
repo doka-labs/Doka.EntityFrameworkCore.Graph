@@ -218,7 +218,7 @@ public sealed class CalendarBoundsTests
     }
 
     [Fact]
-    public async Task RB014LaterExceptionFragmentKeepsItsOriginalOccurrenceStartDecision()
+    public async Task Rb014LaterExceptionFragmentKeepsItsOriginalOccurrenceStartDecision()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 10, 30);
@@ -285,7 +285,7 @@ public sealed class CalendarBoundsTests
     }
 
     [Fact]
-    public async Task RB016AdditionalBoundCannotConcealANeededGeneratedWindowFailure()
+    public async Task Rb016AdditionalBoundCannotConcealANeededGeneratedWindowFailure()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 3, 29);
@@ -324,7 +324,7 @@ public sealed class CalendarBoundsTests
     }
 
     [Fact]
-    public async Task RB017QueryAfterLastStartStillFindsAnEarlierLongWindow()
+    public async Task Rb017QueryAfterLastStartStillFindsAnEarlierLongWindow()
     {
         // Arrange
         var day = CalendarTestFixtures.Utc(2026, 10, 30);

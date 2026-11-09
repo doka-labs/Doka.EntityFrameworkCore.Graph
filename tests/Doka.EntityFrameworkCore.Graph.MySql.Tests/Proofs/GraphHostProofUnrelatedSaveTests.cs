@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Checks ordinary EF persistence against a nonempty actual selected-footprint index.</summary>
@@ -425,6 +423,7 @@ public sealed class GraphHostProofUnrelatedSaveTests
         // Act
         var error = asynchronous
             ? await Record.ExceptionAsync(() => context.SaveChangesAsync(cancellationToken))
+
             // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
             // ReSharper disable once AccessToDisposedClosure
             : Record.Exception(() => context.SaveChanges());

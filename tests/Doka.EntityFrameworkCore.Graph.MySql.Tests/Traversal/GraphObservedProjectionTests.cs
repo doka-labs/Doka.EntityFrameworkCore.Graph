@@ -103,7 +103,7 @@ public sealed class GraphObservedProjectionTests
             var root = CarrierRoot(context, layout);
             var original = Expression.Parameter(layout.Source.Metadata.ClrType, "originalPrincipal");
             var carrier = Expression.Parameter(root.ElementType, "observedPrincipal");
-            var predicate = MySqlGraphEndpointMembership.Match(layout.Endpoint, layout.Source, edge, original);
+            var predicate = GraphRelationalEndpointMembership.Match(layout.Endpoint, layout.Source, edge, original);
             root = MySqlGraphSourceQuery.Where(
                 root,
                 Expression.Lambda(
@@ -148,7 +148,7 @@ public sealed class GraphObservedProjectionTests
         var other = Expression.Parameter(typeof(Principal), "sameName");
         var row = Expression.Parameter(root.ElementType, "left");
         var right = Expression.Parameter(root.ElementType, "right");
-        var predicate = MySqlGraphCanonicalIdentity.Equal(
+        var predicate = GraphRelationalCanonicalIdentity.Equal(
             layout.Source.Key!,
             original,
             layout.Source.Key!,
@@ -198,6 +198,7 @@ public sealed class GraphObservedProjectionTests
             .OrderBy(value => value.StorageId)
             .Select(value => new ClaimCount(
                 value.StorageId,
+
                 // WHY: The EF expression is fully materialized by the awaited ToArrayAsync before this context is
                 // disposed.
                 // ReSharper disable once AccessToDisposedClosure
@@ -386,7 +387,7 @@ public sealed class GraphObservedProjectionTests
         var other = Expression.Parameter(second.Source.Metadata.ClrType, "principal");
         var row = Expression.Parameter(root.ElementType, "principal");
         var alias = Expression.Parameter(aliases.ElementType, "principal");
-        var predicate = MySqlGraphCanonicalIdentity.Equal(first.Source.Key!, original, second.Source.Key!, other);
+        var predicate = GraphRelationalCanonicalIdentity.Equal(first.Source.Key!, original, second.Source.Key!, other);
         predicate = MySqlGraphSourceQuery.RemapObserved(first, original, row, predicate);
         predicate = MySqlGraphSourceQuery.RemapObserved(second, other, alias, predicate);
         var matched = MySqlGraphSourceQuery.Where(aliases, Expression.Lambda(predicate, alias));

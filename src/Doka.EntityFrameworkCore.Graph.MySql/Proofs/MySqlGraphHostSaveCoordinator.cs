@@ -1284,14 +1284,14 @@ internal sealed class MySqlGraphHostSaveCoordinator : GraphHostSaveCoordinator
 
             _disposed = true;
             Exception? failure = null;
-            Dispose(_after);
-            Dispose(_before);
+            DisposeOwner(_after);
+            DisposeOwner(_before);
             failure = MySqlGraphMutationCleanup.Release(_scope.Boundary, _scope.Execution, _reserved, failure);
             GraphReadCleanup.Throw(failure);
 
             return;
 
-            void Dispose(
+            void DisposeOwner(
                 IDisposable? owner
             )
             {

@@ -8,10 +8,9 @@ internal abstract partial class GraphQueryExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull
-        => GraphQueryQualification.Combine(
-            GraphQueryQualification.Inspect(request),
-            QualifySetCore(request, operation));
+        where TEdgeKey : notnull => GraphQueryQualification.Combine(
+        GraphQueryQualification.Inspect(request),
+        QualifySetCore(request, operation));
 
     internal ValueTask<GraphQueryRelation<TResult>> OpenSetAsync<TGraphKey, TNodeKey, TEdgeKey, TResult>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
@@ -34,8 +33,8 @@ internal abstract partial class GraphQueryExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull
-        => new(GraphSupportStatus.Unsupported, [new GraphSupportRequirement("NativeSetExecutorRequired")]);
+        where TEdgeKey : notnull => new(GraphSupportStatus.Unsupported,
+        [new GraphSupportRequirement("NativeSetExecutorRequired")]);
 
     protected virtual ValueTask<GraphQueryRelation<TResult>> OpenSetCoreAsync<TGraphKey, TNodeKey, TEdgeKey, TResult>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
@@ -44,10 +43,9 @@ internal abstract partial class GraphQueryExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull
-        => throw new GraphQueryException(
-            GraphQueryFailureReason.UnsupportedCombination,
-            "The selected provider does not implement native graph result relations.");
+        where TEdgeKey : notnull => throw new GraphQueryException(
+        GraphQueryFailureReason.UnsupportedCombination,
+        "The selected provider does not implement native graph result relations.");
 }
 
 internal abstract partial class GraphQueryExecutor
@@ -59,10 +57,9 @@ internal abstract partial class GraphQueryExecutor
         where TGraphKey : notnull
         where TNodeKey : notnull
         where TEdgeKey : notnull
-        where TEntity : class
-        => throw new GraphQueryException(
-            GraphQueryFailureReason.UnsupportedCombination,
-            "The provider cannot project the explicitly requested mapped node entity type.");
+        where TEntity : class => throw new GraphQueryException(
+        GraphQueryFailureReason.UnsupportedCombination,
+        "The provider cannot project the explicitly requested mapped node entity type.");
 }
 
 internal abstract partial class GraphQueryExecutor
@@ -73,8 +70,8 @@ internal abstract partial class GraphQueryExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull
-        => new(GraphSupportStatus.Unsupported, [new GraphSupportRequirement("NativeHostCompositionRequired")]);
+        where TEdgeKey : notnull => new(GraphSupportStatus.Unsupported,
+        [new GraphSupportRequirement("NativeHostCompositionRequired")]);
 
     internal virtual ValueTask PrepareHostAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphSetRequest<TGraphKey, TNodeKey, TEdgeKey> request,
@@ -84,10 +81,9 @@ internal abstract partial class GraphQueryExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull
-        => throw new GraphQueryException(
-            GraphQueryFailureReason.UnsupportedCombination,
-            "The provider cannot prepare the composed Host source in the graph read view.");
+        where TEdgeKey : notnull => throw new GraphQueryException(
+        GraphQueryFailureReason.UnsupportedCombination,
+        "The provider cannot prepare the composed Host source in the graph read view.");
 }
 
 internal abstract partial class GraphQueryExecutor
@@ -100,10 +96,9 @@ internal abstract partial class GraphQueryExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull
-        => throw new GraphQueryException(
-            GraphQueryFailureReason.UnsupportedCombination,
-            "The provider cannot qualify the final result query in this graph read view.");
+        where TEdgeKey : notnull => throw new GraphQueryException(
+        GraphQueryFailureReason.UnsupportedCombination,
+        "The provider cannot qualify the final result query in this graph read view.");
 }
 
 internal abstract partial class GraphQueryExecutor
@@ -113,8 +108,7 @@ internal abstract partial class GraphQueryExecutor
     )
         where TGraphKey : notnull
         where TNodeKey : notnull
-        where TEdgeKey : notnull
-        => throw new GraphQueryException(
-            GraphQueryFailureReason.UnsupportedCombination,
-            "The provider cannot describe this result relation without opening its read view.");
+        where TEdgeKey : notnull => throw new GraphQueryException(
+        GraphQueryFailureReason.UnsupportedCombination,
+        "The provider cannot describe this result relation without opening its read view.");
 }

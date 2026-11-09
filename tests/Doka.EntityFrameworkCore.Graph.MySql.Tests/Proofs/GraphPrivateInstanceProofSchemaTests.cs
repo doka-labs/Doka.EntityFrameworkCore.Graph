@@ -6,7 +6,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed partial class GraphPrivateInstanceProofSchemaTests
 {
     private static readonly string[] s_expectedStringU0001F600Z = new[] { "\U0001F600", "z" };
-    private static readonly string[] s_expectedStringZU0001F600 = new[] { "z", "\U0001F600" };
+    private static readonly string[] s_expectedStringZu0001F600 = new[] { "z", "\U0001F600" };
 
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
@@ -714,7 +714,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
     /// <summary>Records catalog spelling and preserves prepared native values with their row oracle.</summary>
     [Theory]
     [MemberData(nameof(CatalogModeCases))]
-    public async Task FiniteCatalogRenderingObservesDDLAndCurrentModesWithoutGuessingADecoder(
+    public async Task FiniteCatalogRenderingObservesDdlAndCurrentModesWithoutGuessingADecoder(
         string target,
         bool ddlNoEscapes
     )
@@ -840,7 +840,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
     /// <summary>Admits actual UTF8MB4 finite values through the real installed-workset column gate.</summary>
     [Theory]
     [MemberData(nameof(CatalogModeCases))]
-    public async Task NonBMPFiniteSourcesAndTheirVARCHARFamilyPassActualOwnColumnAdmission(
+    public async Task NonBmpFiniteSourcesAndTheirVarcharFamilyPassActualOwnColumnAdmission(
         string target,
         bool ddlNoEscapes
     )
@@ -1105,7 +1105,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             stored.FirstSource);
 
         Assert.Equal("\U0001F600", stored.SecondSource);
-        Assert.Equal(s_expectedStringZU0001F600, stored.Values);
+        Assert.Equal(s_expectedStringZu0001F600, stored.Values);
         Assert.Equal(stored.SourceEquality, stored.StoredEquality);
         Assert.Equal(first, sourceProperty.GetColumnType());
         Assert.Equal("enum", columns[0].DataType);
@@ -1348,7 +1348,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     [Theory]
     [MemberData(nameof(FiniteDomainCases))]
-    public async Task ClosedNativeUnionCandidateExposesCaseAndSETOrderLossAgainstOrdinarySources(
+    public async Task ClosedNativeUnionCandidateExposesCaseAndSetOrderLossAgainstOrdinarySources(
         string target,
         string profile,
         string first,
@@ -1442,7 +1442,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     [Theory]
     [MemberData(nameof(FiniteDomainCases))]
-    public async Task ActualProductionVARCHARPreservesFiniteSourceValuesAndNativeEquality(
+    public async Task ActualProductionVarcharPreservesFiniteSourceValuesAndNativeEquality(
         string target,
         string profile,
         string first,
@@ -1524,7 +1524,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
     [Theory]
     [MemberData(nameof(DomainCases))]
-    public async Task GlobalDDLPreservesCompleteInstanceBranchesAndRejectsInvalidTuples(
+    public async Task GlobalDdlPreservesCompleteInstanceBranchesAndRejectsInvalidTuples(
         string target,
         string variant,
         byte kind,

@@ -700,7 +700,7 @@ public sealed class GraphHostAuxiliaryParticipationTests
     /// <summary>Does not replace an older ordinary parent with the current protected parent population.</summary>
     [Theory]
     [MemberData(nameof(HistoricalParentCases))]
-    public async Task HistoricalParentMembershipUsesTheOriginalRRViewAndHeader(
+    public async Task HistoricalParentMembershipUsesTheOriginalRrViewAndHeader(
         string target,
         bool deleted
     )

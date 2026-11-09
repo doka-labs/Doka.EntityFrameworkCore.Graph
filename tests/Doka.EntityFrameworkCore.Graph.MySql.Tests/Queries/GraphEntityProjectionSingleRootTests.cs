@@ -203,7 +203,7 @@ public sealed class GraphEntityProjectionSingleRootTests
     /// <param name="target">The selected native server profile.</param>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task OrdinaryEFControlRecordsTheNativeMariaDbNavigationAliasDefect(
+    public async Task OrdinaryEfControlRecordsTheNativeMariaDbNavigationAliasDefect(
         string target
     )
     {
@@ -264,7 +264,7 @@ public sealed class GraphEntityProjectionSingleRootTests
     /// <param name="target">The selected native server profile.</param>
     [Theory]
     [MemberData(nameof(SelectedTargets))]
-    public async Task OrdinaryEFSourceOwnedNavigationProjectionPreservesFiltersOrderAndEntities(
+    public async Task OrdinaryEfSourceOwnedNavigationProjectionPreservesFiltersOrderAndEntities(
         string target
     )
     {

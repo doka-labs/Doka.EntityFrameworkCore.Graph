@@ -5,26 +5,18 @@ internal sealed class MySqlGraphPagingComparisonPlugin : IMethodCallTranslatorPl
 {
     internal const string OffsetFunction = "__doka_graph_long_offset_1";
 
-    public MySqlGraphPagingComparisonPlugin(
-        ISqlExpressionFactory sql
-    )
+    /// <summary>Creates the native scalar-comparison translators.</summary>
+    public MySqlGraphPagingComparisonPlugin()
     {
-        Translators = [new Translator(sql)];
+        Translators = [new Translator()];
     }
 
+    /// <inheritdoc />
     public IEnumerable<IMethodCallTranslator> Translators { get; }
 
     private sealed class Translator : IMethodCallTranslator
     {
-        private readonly ISqlExpressionFactory _sql;
-
-        internal Translator(
-            ISqlExpressionFactory sql
-        )
-        {
-            _sql = sql;
-        }
-
+        /// <inheritdoc />
         public SqlExpression? Translate(
             SqlExpression? instance,
             MethodInfo method,

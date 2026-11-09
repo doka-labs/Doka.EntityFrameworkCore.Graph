@@ -1,5 +1,3 @@
-using System.Data.Common;
-
 namespace Doka.EntityFrameworkCore.Graph.SqlServer;
 
 internal sealed partial class SqlServerGraphReadPlatform

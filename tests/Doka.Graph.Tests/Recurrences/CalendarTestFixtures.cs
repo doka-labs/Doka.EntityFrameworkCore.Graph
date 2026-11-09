@@ -10,15 +10,14 @@ internal static class CalendarTestFixtures
         int hour = 0,
         int minute = 0,
         int second = 0
-    )
-        => new(
-            year,
-            month,
-            day,
-            hour,
-            minute,
-            second,
-            DateTimeKind.Utc);
+    ) => new(
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        second,
+        DateTimeKind.Utc);
 
     internal static DateTime Local(
         int year,
@@ -26,15 +25,14 @@ internal static class CalendarTestFixtures
         int day,
         int hour = 0,
         int minute = 0
-    )
-        => new(
-            year,
-            month,
-            day,
-            hour,
-            minute,
-            0,
-            DateTimeKind.Unspecified);
+    ) => new(
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        0,
+        DateTimeKind.Unspecified);
 
     internal static CalendarZoneSnapshot UtcZone() => new(TimeZoneInfo.Utc, 0, []);
 
@@ -207,6 +205,5 @@ internal static class CalendarTestFixtures
         int endMinute,
         int dayOffset = 0,
         GraphBoundaryPairing? pairing = null
-    )
-        => new(new TimeSpan(startHour, startMinute, 0), new TimeSpan(endHour, endMinute, 0), dayOffset, pairing);
+    ) => new(new TimeSpan(startHour, startMinute, 0), new TimeSpan(endHour, endMinute, 0), dayOffset, pairing);
 }

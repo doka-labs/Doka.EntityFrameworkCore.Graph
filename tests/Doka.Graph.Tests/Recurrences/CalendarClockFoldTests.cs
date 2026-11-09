@@ -76,7 +76,7 @@ public sealed class CalendarClockFoldTests
     }
 
     [Fact]
-    public void CF003BothRetainsExactlyTwoUtcOrderedCandidates()
+    public void Cf003BothRetainsExactlyTwoUtcOrderedCandidates()
     {
         // Arrange
         var snapshot = CalendarZonePreparation.Capture(CalendarReferenceOracle.Seasonal());
@@ -149,7 +149,7 @@ public sealed class CalendarClockFoldTests
     [InlineData(GraphClockFold.Later)]
     [InlineData(GraphClockFold.Both)]
     [InlineData(GraphClockFold.Error)]
-    public void CF005UniqueTimeIsPreservedForEveryFoldPolicy(
+    public void Cf005UniqueTimeIsPreservedForEveryFoldPolicy(
         GraphClockFold fold
     )
     {
@@ -186,7 +186,7 @@ public sealed class CalendarClockFoldTests
     }
 
     [Fact]
-    public void CF006ThirtyMinuteFoldHasNoHourAssumption()
+    public void Cf006ThirtyMinuteFoldHasNoHourAssumption()
     {
         // Arrange
         var snapshot = CalendarZonePreparation.Capture(CalendarReferenceOracle.Seasonal(90, 30));
@@ -233,7 +233,7 @@ public sealed class CalendarClockFoldTests
     [InlineData(false, true)]
     [InlineData(true, false)]
     [InlineData(true, true)]
-    public void CF009InlineCandidateSelectionIsIndependentOfOfferedOrder(
+    public void Cf009InlineCandidateSelectionIsIndependentOfOfferedOrder(
         bool reversed,
         bool later
     )

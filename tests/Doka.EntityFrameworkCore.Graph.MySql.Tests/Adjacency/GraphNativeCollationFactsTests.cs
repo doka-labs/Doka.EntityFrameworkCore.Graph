@@ -80,7 +80,7 @@ public sealed class GraphNativeCollationFactsTests
     /// <summary>Requires default binary Guid witnesses and Unicode columns to coexist with real FKs.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task DefaultBinaryGuidWitnessesPreserveNativeFKAndCharacterFacets(
+    public async Task DefaultBinaryGuidWitnessesPreserveNativeFkAndCharacterFacets(
         string target,
         string layout,
         bool named

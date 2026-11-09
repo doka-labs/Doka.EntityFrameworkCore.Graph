@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Owns actual physical ranges and bounded scalar pages on an existing mutation frame.</summary>

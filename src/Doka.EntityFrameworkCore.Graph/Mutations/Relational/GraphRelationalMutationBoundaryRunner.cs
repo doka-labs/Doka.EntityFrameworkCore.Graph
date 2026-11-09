@@ -1,5 +1,3 @@
-using System.Runtime.ExceptionServices;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Publishes one completed failure only after ordered native rollback and resource cleanup.</summary>
@@ -164,6 +162,8 @@ internal static class GraphRelationalMutationBoundaryRunner
     {
         try
         {
+            // WHY: Failure reconciliation must observe the actual final native state even when
+            // request cancellation has fired; that mandatory boundary witness cannot be abandoned.
             var witness = await scope
                 .CaptureWitnessAsync(CancellationToken.None)
                 .ConfigureAwait(false);
@@ -234,7 +234,7 @@ internal static class GraphRelationalMutationBoundaryRunner
                     || boundary is { MarkerCreationAttempted: false, MarkerCreated: false }
                     || boundary is { HasQualifiedRollbackMarker: true, MarkerReleased: true }) =>
                 GraphRollbackDisposition.NoRollbackNeededHostUsable,
-            _ => GraphRollbackDisposition.HostRollbackRequired
+            _ => GraphRollbackDisposition.HostRollbackRequired,
         };
     }
 

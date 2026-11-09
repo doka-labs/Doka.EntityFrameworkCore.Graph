@@ -195,6 +195,9 @@ internal static partial class MySqlGraphEdgeWriter
                     relation,
                     innerCancellationToken =>
                     {
+                        // WHY: The callback shares the flag revoked in finally; a snapshot would
+                        // incorrectly permit deferred effects after the callback's ownership ends.
+                        // ReSharper disable once AccessToModifiedClosure
                         ObjectDisposedException.ThrowIf(!active, stage);
                         stage.Frame.Validate(innerCancellationToken);
                     },
@@ -250,7 +253,11 @@ internal static partial class MySqlGraphEdgeWriter
                 borrowed: !stage.ReadsNativeSnapshots))
             {
                 await capture
-                    .CaptureAsync((index, operationCancellationToken) =>
+                    .CaptureAsync(
+
+                        // WHY: CaptureAsync awaits every callback before the outer batch count advances.
+                        // ReSharper disable once AccessToModifiedClosure
+                        (index, operationCancellationToken) =>
                             stage.ReadAsync(added + index, operationCancellationToken),
                         cancellationToken)
                     .ConfigureAwait(false);

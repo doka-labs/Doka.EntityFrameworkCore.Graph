@@ -102,6 +102,9 @@ Runtime locks/B/C/P/writer coverage and private/retained-generation producers re
 
 - 2026-11-03: Withdrew the invalid acceptance recorded above; status restored to proposed. Implementation and review-remediation authorization did not authorize formal decision acceptance. The prior entry is retained as history, not as valid approval. Dominic Kalkbrenner has not accepted this technical proposal.
 
+- 2026-11-08: Moved the repository contract reference into Implementation References;
+  retained the existing decision, recording date and proposed status.
+
 ### Implementation References
 
 The existing substrate owns these responsibilities; the new coverage implementation remains pending:
@@ -111,7 +114,8 @@ The existing substrate owns these responsibilities; the new coverage implementat
 - [Manifest generation](../../src/Doka.EntityFrameworkCore.Graph/Design/GraphManifestCodeGenerator.cs) and [runtime binding](../../src/Doka.EntityFrameworkCore.Graph/Design/GraphCompiledModelBindings.cs).
 - [Model-wide proof index](../../src/Doka.EntityFrameworkCore.Graph/Proofs/GraphHostProofModelIndex.cs).
 
+- [Accepted contract and acceptance groups](D-005-contract-and-acceptance-case-traceability.md).
+
 ### Sources
 
-- [Accepted contract and acceptance groups](D-005-contract-and-acceptance-case-traceability.md).
 - [EF Core IUpdateEntry at the qualified commit](https://github.com/dotnet/efcore/blob/4c96c90aa32d1d339911d82609f80200248c64f1/src/EFCore/Update/IUpdateEntry.cs) (primary source; retrieved 2026-11-03) supplies actual original/current entry property views; a coverage declaration does not replace native protection or writer qualification.

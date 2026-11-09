@@ -16,7 +16,7 @@ internal static class GraphRelationalMutationSelection
     private sealed class Selection
     {
         private readonly GraphModelDescriptor _definition;
-        private readonly object _gate = new();
+        private readonly Lock _gate = new();
 
         private readonly Dictionary<IEntityType, IReadOnlyList<IProperty>> _properties =
             new(ReferenceEqualityComparer.Instance);

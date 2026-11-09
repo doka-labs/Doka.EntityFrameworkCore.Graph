@@ -141,7 +141,7 @@ public sealed class GraphAvailabilitySourceTests
     }
 
     [Fact]
-    public async Task CompositeRejectsFalseDemandEOFAndReleasesAlreadyOpenedSources()
+    public async Task CompositeRejectsFalseDemandEofAndReleasesAlreadyOpenedSources()
     {
         // Arrange
         var invalid = new IncompleteSource();

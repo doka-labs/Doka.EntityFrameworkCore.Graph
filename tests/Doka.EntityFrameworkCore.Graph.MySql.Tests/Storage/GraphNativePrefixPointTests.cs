@@ -226,16 +226,20 @@ public sealed class GraphNativePrefixPointTests
                 // WHY: These rejection checks run inline before the range and either frame are disposed.
                 // ReSharper disable once AccessToDisposedClosure
                 failure = Record.Exception(() => range.PrefixPoint(
+
                     // ReSharper disable once AccessToDisposedClosure
-                    frame, other));
+                    frame,
+                    other));
             }
             else if (mode is "frame")
             {
                 // WHY: These rejection checks run inline before the range and either frame are disposed.
                 // ReSharper disable once AccessToDisposedClosure
                 failure = Record.Exception(() => range.PrefixPoint(
+
                     // ReSharper disable once AccessToDisposedClosure
-                    otherFrame, scope));
+                    otherFrame,
+                    scope));
             }
             else if (mode is "dispose")
             {
@@ -295,7 +299,7 @@ public sealed class GraphNativePrefixPointTests
     /// <summary>A native NULL predicate input cannot become a complete nonnull primary-key coordinate.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ConvertedNativeNULLPrefixCannotMintAPrimaryKeyPointInput(
+    public async Task ConvertedNativeNullPrefixCannotMintAPrimaryKeyPointInput(
         string target
     )
     {
@@ -334,8 +338,10 @@ public sealed class GraphNativePrefixPointTests
             // WHY: Record.Exception completes this native-prefix check inside the live range and frame scopes.
             // ReSharper disable once AccessToDisposedClosure
             failure = Record.Exception(() => range.PrefixPoint(
+
                 // ReSharper disable once AccessToDisposedClosure
-                frame, scope));
+                frame,
+                scope));
         }
 
         await frame.CompensateAsync(

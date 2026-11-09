@@ -1,4 +1,3 @@
-using System.Runtime.ExceptionServices;
 using ChildProcess = System.Diagnostics.Process;
 using ChildProcessStart = System.Diagnostics.ProcessStartInfo;
 using NativeContainerBuilder = DotNet.Testcontainers.Builders.ContainerBuilder;

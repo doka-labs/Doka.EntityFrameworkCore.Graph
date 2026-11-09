@@ -39,33 +39,29 @@ internal abstract class MySqlGraphCommandDiagnosticsForwarder : GraphRelationalC
         DbCommand command,
         DbCommandMethod method,
         Exception primary
-    )
-        => ExecutionObservation is { RequiresTypedCallbacks: true } observer
-            ? observer.RejectTypedCreation(command, primary)
-            : RejectOwnedCommand(command, primary);
+    ) => ExecutionObservation is { RequiresTypedCallbacks: true } observer
+        ? observer.RejectTypedCreation(command, primary)
+        : RejectOwnedCommand(command, primary);
 
     /// <summary>Preserves the original failure while releasing a newly rejected command.</summary>
     protected virtual Exception RejectOwnedCommand(
         DbCommand owner,
         Exception primary
-    )
-        => GraphReadCleanup.Capture(owner, primary)!;
+    ) => GraphReadCleanup.Capture(owner, primary)!;
 
     /// <summary>Preserves the original failure while releasing a newly rejected suppressed reader.</summary>
     protected virtual Exception RejectOwnedReader(
         DbDataReader owner,
         Exception primary
-    )
-        => GraphReadCleanup.Capture(owner, primary)!;
+    ) => GraphReadCleanup.Capture(owner, primary)!;
 
     /// <summary>Drains mandatory rejection cleanup without canceling an already transferred reader.</summary>
     protected virtual async ValueTask<Exception> RejectOwnedReaderAsync(
         DbDataReader owner,
         Exception primary
-    )
-        => (await GraphReadCleanup
-            .CaptureAsync(owner, primary)
-            .ConfigureAwait(false))!;
+    ) => (await GraphReadCleanup
+        .CaptureAsync(owner, primary)
+        .ConfigureAwait(false))!;
 
     /// <inheritdoc />
     public override InterceptionResult<DbCommand> CommandCreating(

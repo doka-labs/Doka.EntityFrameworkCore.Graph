@@ -1,8 +1,3 @@
-using System.Data;
-using System.Runtime.CompilerServices;
-using Microsoft.Data.Sqlite;
-using SQLitePCL;
-
 namespace Doka.EntityFrameworkCore.Graph.Sqlite;
 
 /// <summary>Uses SQLite's single native writer and typed RETURNING output within the Host transaction.</summary>

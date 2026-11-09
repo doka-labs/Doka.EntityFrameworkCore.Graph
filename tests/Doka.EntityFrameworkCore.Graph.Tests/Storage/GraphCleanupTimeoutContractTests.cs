@@ -1,7 +1,3 @@
-using System.Collections;
-using System.Diagnostics.CodeAnalysis;
-using Microsoft.Data.Sqlite;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 /// <summary>Checks Host timeout propagation and cancellation-independent completion without wallclock waits.</summary>

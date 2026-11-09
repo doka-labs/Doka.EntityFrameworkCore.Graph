@@ -1038,7 +1038,7 @@ public sealed class WriterReadBasisContext : DbContext
 {
     internal const string NamedNodeEntityName = "WriterRead.NamedNode";
     private readonly List<NativeCommandObservation> _nativeCommands = [];
-    private readonly object _nativeGate = new();
+    private readonly Lock _nativeGate = new();
     private int _nativeOpenReaders;
 
     /// <summary>Creates a context with immutable filter topology and runtime tenants outside the model key.</summary>

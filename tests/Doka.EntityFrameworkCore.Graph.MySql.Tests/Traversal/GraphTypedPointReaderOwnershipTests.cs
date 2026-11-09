@@ -590,25 +590,34 @@ public sealed class GraphTypedPointReaderOwnershipTests
         inputs.RequireSameSourcePage(next);
         inputs.Dependency.RequireCurrent(frame, binding.Descriptor);
         var wrongRow = Record.Exception(() =>
+
             // WHY: Record.Exception completes this dependency check before the captured frame and any captured page are
             // disposed.
             // ReSharper disable once AccessToDisposedClosure
-            MySqlGraphNativeReadDependency.ObserveSourceRow(frame, binding,
+            MySqlGraphNativeReadDependency.ObserveSourceRow(frame,
+                binding,
+
                 // ReSharper disable once AccessToDisposedClosure
-                page.NativePage, 2));
+                page.NativePage,
+                2));
 
         var wrongPage = Record.Exception(() => inputs.RequireSameSourcePage(foreignPage));
+
         // WHY: Record.Exception completes this dependency check before the captured frame and any captured page are
         // disposed.
         // ReSharper disable once AccessToDisposedClosure
         var wrongFrame = Record.Exception(() => inputs.Dependency.RequireCurrent(otherFrame, otherBinding.Descriptor));
         var unadmittedBinding = Record.Exception(() =>
+
             // WHY: Record.Exception completes this dependency check before the captured frame and any captured page are
             // disposed.
             // ReSharper disable once AccessToDisposedClosure
-            MySqlGraphNativeReadDependency.ObserveSourceRow(frame, equivalentBinding,
+            MySqlGraphNativeReadDependency.ObserveSourceRow(frame,
+                equivalentBinding,
+
                 // ReSharper disable once AccessToDisposedClosure
-                page.NativePage, 0));
+                page.NativePage,
+                0));
 
         using (var processing = frame.BeginNativeScalarObservation(cancellationToken))
         using (var rows = await MySqlGraphRows<long>.ReadDependencyAsync(
@@ -902,6 +911,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
 
         // Act
         view.RequireCurrent(frame, binding.Descriptor, source);
+
         // WHY: Record.Exception completes this revoked-view check while the captured frame remains owned.
         // ReSharper disable once AccessToDisposedClosure
         var wrongSource = Record.Exception(() => view.RequireCurrent(frame, binding.Descriptor, otherSource));
@@ -909,9 +919,11 @@ public sealed class GraphTypedPointReaderOwnershipTests
         detached.RequireCurrent(frame);
         var retained = MySqlGraphCommand.BindNativeParameter(bindingCommand, detached.Parameter(property, "retained"));
         root.Dispose();
+
         // WHY: Record.Exception completes this revoked-view check while the captured frame remains owned.
         // ReSharper disable once AccessToDisposedClosure
         var releasedView = Record.Exception(() => view.RequireCurrent(frame, binding.Descriptor, source));
+
         // WHY: Record.Exception completes this revoked-view check while the captured frame remains owned.
         // ReSharper disable once AccessToDisposedClosure
         var releasedOperand = Record.Exception(() => detached.RequireCurrent(frame));

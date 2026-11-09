@@ -1,6 +1,3 @@
-using System.Collections;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Exercises actual physical range protection and closed native scalar pages.</summary>
@@ -8,7 +5,7 @@ public sealed class GraphNativePhysicalSourceTests
 {
     private static readonly string[] s_expectedStringOneTwoThree = new[] { "one", "two", "three" };
     private static readonly string[] s_expectedStringLetterFaceGrin = new[] { "letter", "face", "grin" };
-    private static readonly char[] s_expectedCharAUD83DUD83D = new[] { 'A', '\uD83D', '\uD83D' };
+    private static readonly char[] s_expectedCharAud83Dud83D = new[] { 'A', '\uD83D', '\uD83D' };
     private static readonly bool[] s_expectedBoolFalseTrueTrue = new[] { false, true, true };
     private static readonly string[] s_expectedStringZeroTwoThree = new[] { "zero", "two", "three" };
     private static readonly string[] s_expectedStringInside = new[] { "inside" };
@@ -477,7 +474,7 @@ public sealed class GraphNativePhysicalSourceTests
     /// <summary>Drains the whole physical range while selecting only the leaf's intrinsic native type.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task SelectedTPHLeafPagesDoNotMaterializeSiblingNullableColumns(
+    public async Task SelectedTphLeafPagesDoNotMaterializeSiblingNullableColumns(
         string target
     )
     {
@@ -1621,7 +1618,7 @@ public sealed class GraphNativePhysicalSourceTests
         Assert.Null(failure);
         Assert.True(ended);
         Assert.Equal(s_expectedStringLetterFaceGrin, payloads);
-        Assert.Equal(s_expectedCharAUD83DUD83D, decoded);
+        Assert.Equal(s_expectedCharAud83Dud83D, decoded);
         var physical = database.Probe.Commands.Where(command => command.Sql.Contains(
             "FROM `PhysicalCharacterRows`",
             StringComparison.Ordinal));
@@ -3968,7 +3965,8 @@ public sealed class GraphNativePhysicalSourceTests
         internal int ManagedReads => _observations.Sum(observation => observation.ReadCalls);
 
         internal bool WrapperDisposed => _observations.Count
-            > 0 && _observations.All(observation => observation.Disposed);
+            > 0
+            && _observations.All(observation => observation.Disposed);
 
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
             DbCommand command,

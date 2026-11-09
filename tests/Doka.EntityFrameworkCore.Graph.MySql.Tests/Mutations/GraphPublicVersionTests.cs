@@ -187,7 +187,7 @@ public sealed class GraphPublicVersionTests
     /// <summary>Requires lossless actual ASCII comparison for imported canonical identity scalars.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NativeASCIIIdentityRoundtripNeverAliasesAnUnrepresentableTokenScalar(
+    public async Task NativeAsciiIdentityRoundtripNeverAliasesAnUnrepresentableTokenScalar(
         string target
     )
     {
@@ -296,7 +296,7 @@ public sealed class GraphPublicVersionTests
     /// <summary>Preserves native aliases and no-ops while rejecting stale proofs after real reinsertion.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ImportedEdgeProofChecksNativeAliasNoopStaleAndABA(
+    public async Task ImportedEdgeProofChecksNativeAliasNoopStaleAndAba(
         string target
     )
     {
@@ -535,7 +535,7 @@ public sealed class GraphPublicVersionTests
     /// <summary>Reads native node aliases and rejects old tokens across actual Host removal and readdition.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task NodeVersionPreservesNoopAndRejectsActualRemoveReaddABA(
+    public async Task NodeVersionPreservesNoopAndRejectsActualRemoveReaddAba(
         string target
     )
     {

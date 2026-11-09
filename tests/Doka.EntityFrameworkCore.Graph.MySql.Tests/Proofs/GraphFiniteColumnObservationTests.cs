@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Qualifies complete native finite domains through the productive catalog observation owner.</summary>
@@ -589,7 +587,7 @@ public sealed class GraphFiniteColumnObservationTests
     /// <summary>Blocks actual ALTER of the complete member count while the native observation is valid.</summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task ActualTableMetadataLockBlocksDomainALTERUntilTheHostBoundary(
+    public async Task ActualTableMetadataLockBlocksDomainAlterUntilTheHostBoundary(
         string target
     )
     {

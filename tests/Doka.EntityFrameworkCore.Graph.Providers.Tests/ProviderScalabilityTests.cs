@@ -1,5 +1,3 @@
-using Doka.Graph.Testing;
-
 namespace Doka.Graph.Providers.Tests;
 
 /// <summary>Measures a real large native PostgreSQL graph through the public operation surface.</summary>
@@ -74,7 +72,7 @@ public sealed class ProviderScalabilityTests
     [Theory(SkipTestWithoutData = true, Explicit = true)]
     [Trait("Lane", "Load")]
     [MemberData(nameof(ExplainTargets))]
-    public async Task Adjacency100kReportsNativeFirstAndContinuedBatchPlans(
+    public async Task Adjacency100KReportsNativeFirstAndContinuedBatchPlans(
         string target
     )
     {

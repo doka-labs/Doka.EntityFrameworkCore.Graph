@@ -1,6 +1,3 @@
-using System.Text.Json.Nodes;
-using Microsoft.EntityFrameworkCore.Migrations.Operations;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 /// <summary>Checks migration-managed observed storage without opening a database.</summary>

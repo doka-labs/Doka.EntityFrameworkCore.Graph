@@ -405,8 +405,8 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
     ) => true switch
     {
         _ when property.ClrType.IsEnum => Enum.ToObject(property.ClrType, 0),
-        _ when property.ClrType == typeof(long) => (object)0L,
-        _ => (object)0,
+        _ when property.ClrType == typeof(long) => 0L,
+        _ => 0,
     };
 
     internal override async ValueTask<long> CompactAsync(
@@ -991,7 +991,7 @@ internal sealed class MySqlGraphSetTable : GraphRelationalSetStorage
     /// <summary>Keeps simultaneous producers distinct while repeated execution shapes reuse native SQL.</summary>
     private sealed class ProducerSlots
     {
-        private readonly object _gate = new();
+        private readonly Lock _gate = new();
         private int _next;
 
         internal int Claim()

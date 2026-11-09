@@ -1927,25 +1927,23 @@ public sealed class GraphJourneyAcceptanceTests
     private static GraphJourneyNodeFacts<string> Node(
         string key,
         IGraphJourneyAvailabilitySource? availability = null
-    )
-        => GraphJourneyReadSourceFixture<string>.Node(key, availability);
+    ) => GraphJourneyReadSourceFixture<string>.Node(key, availability);
 
     private static GraphJourneyEdgeFacts<string, int> Facts(
         int key,
         string to,
         long duration
-    )
-        => new(
-            new GraphArc<string, int>(
-                to,
-                key,
-                EdgeKind.Directed,
-                false,
-                true,
-                true,
-                false),
-            Node(to),
-            TimeSpan.FromTicks(duration));
+    ) => new(
+        new GraphArc<string, int>(
+            to,
+            key,
+            EdgeKind.Directed,
+            false,
+            true,
+            true,
+            false),
+        Node(to),
+        TimeSpan.FromTicks(duration));
 
     private static DateTime Utc(
         long ticks

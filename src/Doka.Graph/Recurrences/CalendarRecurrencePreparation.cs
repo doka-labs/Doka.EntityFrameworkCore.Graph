@@ -82,7 +82,8 @@ internal static class CalendarRecurrencePreparation
                 && (int)weekly.Day is >= 0 and <= 6,
             GraphCalendarPattern.Monthly monthly => monthly is { IntervalMonths: > 0, Day: >= 1 and <= 31 }
                 && IsMissingDay(monthly.MissingDay),
-            GraphCalendarPattern.Yearly yearly => yearly is { IntervalYears: > 0, Month: >= 1 and <= 12, Day: >= 1 and <= 31 }
+            GraphCalendarPattern.Yearly yearly => yearly is
+                    { IntervalYears: > 0, Month: >= 1 and <= 12, Day: >= 1 and <= 31 }
                 && IsMissingDay(yearly.MissingDay),
             _ => false,
         };
@@ -133,7 +134,8 @@ internal static class CalendarRecurrencePreparation
                         nameof(boundaries.EndDayOffset));
                 }
 
-                if (boundaries.Pairing is { } and not (GraphBoundaryPairing.Outer or GraphBoundaryPairing.Corresponding))
+                if (boundaries.Pairing is { }
+                    and not (GraphBoundaryPairing.Outer or GraphBoundaryPairing.Corresponding))
                 {
                     throw Failure(
                         GraphRecurrenceFailureReason.InvalidClockPolicy,
@@ -176,8 +178,7 @@ internal static class CalendarRecurrencePreparation
     /// <summary>Recognizes only an explicit supported missing-day strategy.</summary>
     private static bool IsMissingDay(
         GraphMissingDay policy
-    )
-        => policy is GraphMissingDay.Skip or GraphMissingDay.LastDay or GraphMissingDay.Error;
+    ) => policy is GraphMissingDay.Skip or GraphMissingDay.LastDay or GraphMissingDay.Error;
 
     /// <summary>Creates definition failures without wrapping native zone or precision errors.</summary>
     private static GraphRecurrenceException Failure(

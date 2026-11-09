@@ -944,6 +944,7 @@ internal static class MySqlGraphSourceQuery
     private readonly struct Scalar<T>
     {
         /// <summary>Checks source correspondence before exposing a literal or mapped model scalar.</summary>
+        /// <remarks>The typed projector reflects this constructor before emitting its row-bound creation.</remarks>
         public Scalar(
             int ordinal,
             T value

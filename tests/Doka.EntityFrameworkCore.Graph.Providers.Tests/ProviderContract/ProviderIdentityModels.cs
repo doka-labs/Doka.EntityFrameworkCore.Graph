@@ -106,13 +106,12 @@ internal sealed class JoinedIdentityNode
     internal static JoinedIdentityNode Create(
         long storage,
         JoinedIdentityKey key
-    )
-        => new()
-        {
-            StorageId = storage,
-            Kind = key.Kind,
-            Id = key.Id,
-        };
+    ) => new()
+    {
+        StorageId = storage,
+        Kind = key.Kind,
+        Id = key.Id,
+    };
 }
 
 internal sealed class JoinedIdentityEdge
@@ -243,8 +242,7 @@ internal sealed class SeekIdentityContext<TLocator> : DbContext
 
     protected override void OnConfiguring(
         DbContextOptionsBuilder optionsBuilder
-    )
-        => optionsBuilder.AddInterceptors(_probe);
+    ) => optionsBuilder.AddInterceptors(_probe);
 
     protected override void OnModelCreating(
         ModelBuilder model

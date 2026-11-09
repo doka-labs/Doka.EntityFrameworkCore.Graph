@@ -45,4 +45,8 @@
     <None Include="$(NativeTestProjectDirectory)/LocalMariaDb123.runsettings"
           Link="LocalMariaDb123.runsettings" />
   </ItemGroup>
+  <ItemGroup Label="Shared native assembly declarations">
+    <!-- WHY: Both native test assemblies keep the same shared fixture and parallelization contract. -->
+    <Compile Include="../Shared/MySql/Properties/AssemblyInfo.cs" Link="Properties/AssemblyInfo.cs" />
+  </ItemGroup>
 </Project>

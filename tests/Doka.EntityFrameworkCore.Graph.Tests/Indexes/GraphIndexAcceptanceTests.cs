@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed class GraphIndexAcceptanceTests
@@ -185,6 +183,7 @@ public sealed class GraphIndexAcceptanceTests
     [Fact]
     public void InstanceOnlyParticipationFilterPreventsABlanketOwnedWindowKindCheck()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -193,12 +192,14 @@ public sealed class GraphIndexAcceptanceTests
                 .WhereSource(row => row.IsActive)));
         });
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<OwnerDirectedGraph>(context);
         var window = context
             .GetService<IDesignTimeModel>()
             .Model
             .FindEntityType(typeof(OwnerWindow))!;
 
+        // Assert
         Assert.DoesNotContain(
             window.GetCheckConstraints(),
             constraint =>
@@ -220,6 +221,7 @@ public sealed class GraphIndexAcceptanceTests
         bool writeOnlyData
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -237,6 +239,7 @@ public sealed class GraphIndexAcceptanceTests
             }
         });
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<BasicGraph>(context);
         var host = context
             .GetService<IDesignTimeModel>()
@@ -244,6 +247,7 @@ public sealed class GraphIndexAcceptanceTests
             .FindEntityType(typeof(BasicEdge))!
             .FindIndex("HostFullTextPayload")!;
 
+        // Assert
         Assert.True(Assert.IsType<bool>(host.FindAnnotation("Doka:MySql:FullTextIndex")!.Value));
         Assert.Equal(s_namesNote, Names(host.Properties));
         Assert.False(host.IsUnique);
@@ -280,6 +284,7 @@ public sealed class GraphIndexAcceptanceTests
     [Fact]
     public void FinalizedSourceModelReleasesTemporarySchemaOwnershipWhileTheModelStaysAlive()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         var field = typeof(GraphIndexOwnership).GetField("s_models", BindingFlags.NonPublic | BindingFlags.Static)!;
         var owners = (ConditionalWeakTable<
@@ -296,10 +301,12 @@ public sealed class GraphIndexAcceptanceTests
                     existedBeforeFinalization = owners.TryGetValue(model, out _);
                 })));
 
+        // Act
         _ = OfflineModelFixture.Descriptor<BasicGraph>(context);
         var design = context.GetService<IDesignTimeModel>()
             .Model;
 
+        // Assert
         Assert.True(existedBeforeFinalization);
         Assert.NotNull(source);
         Assert.Same(design, source);
@@ -316,9 +323,11 @@ public sealed class GraphIndexAcceptanceTests
         EdgeKind expected
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model => MappingDefinitions.ConfigureSimpleOwners(model, kind));
 
+        // Act
         _ = kind == GraphKind.Directed
             ? (object)context.Graph<OwnerDirectedGraph>()
             : context.Graph<OwnerUndirectedGraph>();
@@ -334,6 +343,7 @@ public sealed class GraphIndexAcceptanceTests
                 constraint.Name is { } name && name.StartsWith("DGCK_", StringComparison.Ordinal))
             .ToArray();
 
+        // Assert
         Assert.Single(constraints);
         Assert.Contains("edge_direction", constraints[0].Sql, StringComparison.Ordinal);
         Assert.Matches(
@@ -376,6 +386,7 @@ public sealed class GraphIndexAcceptanceTests
         bool hostFiltered
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model => MappingDefinitions.ConfigureSimpleOwners(
             model,
@@ -385,12 +396,14 @@ public sealed class GraphIndexAcceptanceTests
             graphOwned,
             hostFiltered));
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<OwnerDirectedGraph>(context);
         var window = context
             .GetService<IDesignTimeModel>()
             .Model
             .FindEntityType(typeof(OwnerWindow))!;
 
+        // Assert
         Assert.DoesNotContain(
             window.GetCheckConstraints(),
             constraint =>
@@ -403,9 +416,11 @@ public sealed class GraphIndexAcceptanceTests
     [Fact]
     public void MixedOwnerKeepsMappedDirectionAndRequiresOrientationQualification()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model => MappingDefinitions.ConfigureSimpleOwners(model, GraphKind.Mixed));
 
+        // Act
         _ = context.Graph<OwnerMixedGraph>();
         var design = context.GetService<IDesignTimeModel>()
             .Model;
@@ -418,6 +433,7 @@ public sealed class GraphIndexAcceptanceTests
             .Single(check =>
                 check.Name is { } name && name.StartsWith("DGCK_", StringComparison.Ordinal));
 
+        // Assert
         Assert.DoesNotContain(window.GetForeignKeys(), key => key.PrincipalEntityType == parent);
         Assert.Equal(
             "Direction",
@@ -434,14 +450,17 @@ public sealed class GraphIndexAcceptanceTests
     [Fact]
     public void JoinedSimpleWindowAndDurationOwnersKeepCanonicalLookupWithoutFakeStorageFKs()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(MappingDefinitions.ConfigureJoinedEndpoints);
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<JoinedSimpleGraph>(context);
         var window = OfflineModelFixture.Source<JoinedWindow>(descriptor);
         var duration = OfflineModelFixture.Source<JoinedDuration>(descriptor);
         var edge = context.Model.FindEntityType(typeof(JoinedEdge))!;
 
+        // Assert
         Assert.Contains(GraphSchemaIntegrityObligation.JoinBackedOwnerIntegrity, descriptor.IntegrityObligations);
         Assert.Equal(
             s_namesFirstSecondKind,
@@ -482,9 +501,11 @@ public sealed class GraphIndexAcceptanceTests
     [Fact]
     public void JoinedPublicGuidEndpointsUseScopedLongStorageFKsAndSeparateCanonicalUniqueness()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(MappingDefinitions.ConfigureJoinedEndpoints);
 
+        // Act
         _ = context.Graph<JoinedSimpleGraph>();
         _ = context.Graph<JoinedMultiGraph>();
         var node = context.Model.FindEntityType(typeof(JoinedNode))!;
@@ -497,6 +518,7 @@ public sealed class GraphIndexAcceptanceTests
         var ddl = context.Database.GenerateCreateScript();
         _output.WriteLine(ddl);
 
+        // Assert
         Assert.Equal(4, relationships.Length);
         Assert.Contains(
             relationships,
@@ -563,8 +585,9 @@ public sealed class GraphIndexAcceptanceTests
     }
 
     [Fact]
-    public void GlobalIdNavigationKeepsTheHostFKAndAddsCompleteGraphScopeConstraints()
+    public void GlobalIdNavigationKeepsTheHostFkAndAddsCompleteGraphScopeConstraints()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -601,6 +624,7 @@ public sealed class GraphIndexAcceptanceTests
             });
         });
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<BasicGraph>(context);
         var edge = OfflineModelFixture.Source<GlobalEndpointEdge>(descriptor);
         var node = context.Model.FindEntityType(typeof(BasicNode))!;
@@ -610,6 +634,7 @@ public sealed class GraphIndexAcceptanceTests
             .Where(key => key.PrincipalEntityType == node)
             .ToArray();
 
+        // Assert
         Assert.Equal(3, relationships.Length);
         Assert.Contains(
             relationships,
@@ -638,6 +663,7 @@ public sealed class GraphIndexAcceptanceTests
     [Fact]
     public void UniqueSupersetAloneDoesNotProveNodeIdentityEvenWithoutEndpointRelationships()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -665,9 +691,11 @@ public sealed class GraphIndexAcceptanceTests
             });
         });
 
+        // Act
         _ = context.Graph<BasicGraph>();
         var node = context.Model.FindEntityType(typeof(BasicNode))!;
 
+        // Assert
         Assert.DoesNotContain(
             node.GetKeys(),
             key =>
@@ -690,6 +718,7 @@ public sealed class GraphIndexAcceptanceTests
         bool incompatible
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -742,10 +771,12 @@ public sealed class GraphIndexAcceptanceTests
             });
         });
 
+        // Act
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => context.Graph<TextGraph>());
 
+        // Assert
         if (incompatible)
         {
             Assert.Equal(
@@ -774,6 +805,7 @@ public sealed class GraphIndexAcceptanceTests
     [Fact]
     public void UniqueSupersetDoesNotReplaceScopedIdentityOrAnActualPrincipalKey()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -806,6 +838,7 @@ public sealed class GraphIndexAcceptanceTests
             MappingDefinitions.DeclareBasic(model);
         });
 
+        // Act
         _ = context.Graph<BasicGraph>();
         var node = context.Model.FindEntityType(typeof(BasicNode))!;
         var edge = context.Model.FindEntityType(typeof(BasicEdge))!;
@@ -814,6 +847,7 @@ public sealed class GraphIndexAcceptanceTests
             .Where(key => key.PrincipalEntityType == node)
             .ToArray();
 
+        // Assert
         Assert.Contains(node.GetIndexes(), index => index.GetDatabaseName() == "HostSuperset" && index.IsUnique);
         Assert.Contains(node.GetIndexes(), index => index.GetDatabaseName() == "HostUniqueIndex" && index.IsUnique);
         Assert.Contains(
@@ -837,6 +871,7 @@ public sealed class GraphIndexAcceptanceTests
     [Fact]
     public void GloballyUniqueNodePrimaryKeyStillRequiresScopedEndpointForeignKeys()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -848,6 +883,7 @@ public sealed class GraphIndexAcceptanceTests
             MappingDefinitions.DeclareBasic(model);
         });
 
+        // Act
         _ = context.Graph<BasicGraph>();
         var edge = context.Model.FindEntityType(typeof(BasicEdge))!;
         var endpoints = edge
@@ -855,6 +891,7 @@ public sealed class GraphIndexAcceptanceTests
             .Where(key => key.PrincipalEntityType.ClrType == typeof(BasicNode))
             .ToArray();
 
+        // Assert
         Assert.Equal(2, endpoints.Length);
         Assert.All(
             endpoints,
@@ -870,6 +907,7 @@ public sealed class GraphIndexAcceptanceTests
     [Fact]
     public void QualifiedHostPathsAreReusedWithDistinctForwardReverseAndUniqueOrderSuffixes()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -916,10 +954,12 @@ public sealed class GraphIndexAcceptanceTests
             MappingDefinitions.DeclareBasic(model);
         });
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<BasicGraph>(context);
         var edge = context.Model.FindEntityType(typeof(BasicEdge))!;
         var node = context.Model.FindEntityType(typeof(BasicNode))!;
 
+        // Assert
         Assert.Contains(
             descriptor.NativeFacts!.Indexes,
             index => index is { Name: "HostForward", SupportsLeftPrefix: true, HasUnsupportedOptions: false });
@@ -950,6 +990,7 @@ public sealed class GraphIndexAcceptanceTests
         string variant
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -990,10 +1031,12 @@ public sealed class GraphIndexAcceptanceTests
             MappingDefinitions.DeclareBasic(model);
         });
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<BasicGraph>(context);
         var native = descriptor.NativeFacts!.Indexes.Single(index => index.Name == "UnqualifiedHostPath");
         var edge = context.Model.FindEntityType(typeof(BasicEdge))!;
 
+        // Assert
         Assert.False(native.SupportsLeftPrefix);
         Assert.NotNull(native.Reason);
         var replacements = edge
@@ -1025,6 +1068,7 @@ public sealed class GraphIndexAcceptanceTests
     [Fact]
     public void FilteredParticipationDoesNotAddUnconditionalHostIdentityConstraints()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -1032,10 +1076,12 @@ public sealed class GraphIndexAcceptanceTests
             model.HasGraph<BasicGraph>(graph => graph.Nodes<BasicNode>(node => node.WhereSource(row => row.IsActive)));
         });
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<BasicGraph>(context);
         var node = context.Model.FindEntityType(typeof(BasicNode))!;
         var edge = context.Model.FindEntityType(typeof(BasicEdge))!;
 
+        // Assert
         Assert.DoesNotContain(
             node.GetKeys(),
             key =>
@@ -1056,6 +1102,7 @@ public sealed class GraphIndexAcceptanceTests
     [Fact]
     public void ReconciliationRemovesOnlyUnchangedGraphObjectsAndRetainsAdoptedRenamedAndChangedIndexes()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
         var model = new ModelBuilder(
@@ -1120,9 +1167,11 @@ public sealed class GraphIndexAcceptanceTests
             .Skip(3)
             .ToArray();
 
+        // Act
         GraphIndexReconciler.Reconcile(plan with { Indexes = [] });
         GraphIndexReconciler.Reconcile(plan with { Indexes = [] });
 
+        // Assert
         Assert.True(owned.Length >= 4);
         Assert.True(adopted.IsInModel);
         Assert.True(renamed.IsInModel);
@@ -1137,15 +1186,18 @@ public sealed class GraphIndexAcceptanceTests
     }
 
     [Fact]
-    public void ActiveTemporalOwnerPathsAndNativeDDLAreCreatedWithoutDatabaseIO()
+    public void ActiveTemporalOwnerPathsAndNativeDdlAreCreatedWithoutDatabaseIo()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create();
 
+        // Act
         var ddl = context.Database.GenerateCreateScript();
         var model = context.Model;
         _output.WriteLine(ddl);
 
+        // Assert
         Assert.Contains("CREATE TABLE `FixedInstanceProofs`", ddl, StringComparison.Ordinal);
         Assert.Contains("CREATE TABLE `FixedNodeProofs`", ddl, StringComparison.Ordinal);
         Assert.Contains("FOREIGN KEY", ddl, StringComparison.Ordinal);

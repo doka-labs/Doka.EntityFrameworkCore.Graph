@@ -512,7 +512,7 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
     {
         var locator = GraphRelationalSourceQuery.Locator(source);
         var query = SelectAddresses(root, parameter, row, ownerOrdinal, locator, candidates);
-        var ordinal = Ordinal(parameter, row, ownerOrdinal, locator, candidates);
+        var ordinal = Ordinal(row, ownerOrdinal, locator, candidates);
         var values = new Expression[roles.Count];
 
         for (var index = 0; index < roles.Count; index++)
@@ -763,7 +763,6 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
     }
 
     private static Expression Ordinal(
-        ParameterExpression parameter,
         Expression row,
         Expression ownerOrdinal,
         IReadOnlyList<IProperty> locator,
@@ -825,7 +824,6 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
             _parameter = parameter;
             _row = row;
             _ordinal = GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>.Ordinal(
-                parameter,
                 row,
                 ownerOrdinal,
                 GraphRelationalSourceQuery.Locator(source),
@@ -879,7 +877,6 @@ internal sealed class GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdg
             }
 
             return GraphRelationalFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>.Ordinal(
-                Expression.Parameter(row.Type, "originalOwner"),
                 row,
                 Expression.Constant(-1),
                 GraphRelationalSourceQuery.Locator(Source),

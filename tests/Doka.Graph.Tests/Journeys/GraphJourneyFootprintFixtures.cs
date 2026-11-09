@@ -1606,12 +1606,12 @@ internal static class GraphJourneyFootprintFixtures
             {
                 Add(
                     ref _counts[offset
-                        + (stage switch
+                        + stage switch
                         {
                             CallStage.Open => 6,
                             CallStage.Read => 7,
                             _ => 8,
-                        })],
+                        }],
                     1);
             }
 

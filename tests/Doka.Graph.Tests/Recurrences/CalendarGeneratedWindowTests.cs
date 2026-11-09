@@ -173,7 +173,7 @@ public sealed class CalendarGeneratedWindowTests
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void GW009CoreExplicitUtcInputStillRejectsNonpositiveWindows(
+    public void Gw009CoreExplicitUtcInputStillRejectsNonpositiveWindows(
         long end
     )
     {
@@ -195,7 +195,7 @@ public sealed class CalendarGeneratedWindowTests
     [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
-    public void GW010IncompleteOrInvalidDefinitionCannotBecomeAnOmittedOccurrence(
+    public void Gw010IncompleteOrInvalidDefinitionCannotBecomeAnOmittedOccurrence(
         int form
     )
     {
@@ -240,7 +240,7 @@ public sealed class CalendarGeneratedWindowTests
     }
 
     [Fact]
-    public void GW011NeededOutOfAxisLocalBoundaryIsNeverSkipped()
+    public void Gw011NeededOutOfAxisLocalBoundaryIsNeverSkipped()
     {
         // Arrange
         var rule = CalendarTestFixtures.Prepare(
@@ -260,7 +260,7 @@ public sealed class CalendarGeneratedWindowTests
     }
 
     [Fact]
-    public void GW011ExplicitStrictStoredPrecisionFailureRemainsVisible()
+    public void Gw011ExplicitStrictStoredPrecisionFailureRemainsVisible()
     {
         // Arrange
         var raw = new GraphRecurrence.Calendar(

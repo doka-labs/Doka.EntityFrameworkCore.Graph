@@ -41,6 +41,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
         int reported
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database =
             await MaintenanceFixture.CreateAsync(_servers, target, "native", true, cancellationToken);
@@ -64,6 +65,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
         original.From = "lonely";
         probe.Enabled = true;
 
+        // Act
         var saved = await context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken);
 
         probe.Enabled = false;
@@ -71,6 +73,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
             .Maintenance()
             .ValidateAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(1, saved);
         Assert.True(probe.Completed > 0);
         Assert.True(probe.OwnerProofReads > 0);
@@ -85,6 +88,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database =
             await MaintenanceFixture.CreateAsync(_servers, target, "native", true, cancellationToken);
@@ -109,11 +113,14 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
         original.From = "lonely";
         probe.Enabled = true;
 
+        // Act
         var failure =
             await Record.ExceptionAsync(() =>
                 context.SaveGraphHostChangesAsync(context.SaveChangesAsync, cancellationToken));
 
         probe.Enabled = false;
+
+        // Assert
         Assert.Same(primary, failure);
         Assert.True(probe.Completed > 0);
         Assert.True(probe.OwnerProofReads > 0);
@@ -128,6 +135,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database =
             await MaintenanceFixture.CreateAsync(_servers, target, "native", true, cancellationToken);
@@ -143,6 +151,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
             .InGraph(7L)
             .Structural();
 
+        // Act
         var receipt = await graph.RebuildAsync(cancellationToken);
 
         probe.Enabled = false;
@@ -150,6 +159,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
             .Maintenance()
             .ValidateAsync(cancellationToken);
 
+        // Assert
         Assert.True(probe.Completed > 0);
         Assert.NotEmpty(receipt.Targets);
         Assert.True(report.IsValid);
@@ -163,6 +173,7 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database =
             await MaintenanceFixture.CreateAsync(_servers, target, "native", true, cancellationToken);
@@ -178,12 +189,15 @@ public sealed class GraphAdjacencyPublicationEvidenceTests
         await using var transaction =
             await context.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
 
+        // Act
         var failure = await Record.ExceptionAsync(() => context
             .Graph<MaintenanceFixture.NamedGraph>()
             .InGraph(7L)
             .RebuildAsync(cancellationToken));
 
         probe.Enabled = false;
+
+        // Assert
         Assert.Equal(
             GraphMutationRejectionReason.StateInvariantViolation,
             Assert.IsType<GraphMutationRejectedException>(failure)

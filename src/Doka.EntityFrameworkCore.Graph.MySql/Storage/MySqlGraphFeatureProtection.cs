@@ -17,8 +17,7 @@ internal static class MySqlGraphFeatureProtection
         MySqlGraphMutationScope frame,
         GraphBinding binding,
         object graphOperand
-    )
-        => Protection.Bounded(frame, binding, graphOperand);
+    ) => Protection.Bounded(frame, binding, graphOperand);
 
     /// <summary>Resolves all native domains of one frozen auxiliary owner input, including real absence.</summary>
     internal static ValueTask<DomainResolution> ResolveDomainsAsync(
@@ -162,23 +161,20 @@ internal static class MySqlGraphFeatureProtection
             GraphSourceDescriptor source,
             object owner,
             CancellationToken cancellationToken
-        )
-            => _owner.AcquireOwnerRangeAsync(source, owner, _graphOperand, cancellationToken);
+        ) => _owner.AcquireOwnerRangeAsync(source, owner, _graphOperand, cancellationToken);
 
         internal ValueTask<IReadOnlyList<MySqlGraphNativeProtectionRead.Prefix>> AcquireParentRangesAsync(
             GraphSourceDescriptor child,
             object owner,
             CancellationToken cancellationToken
-        )
-            => _owner.AcquireParentRangesAsync(child, owner, _graphOperand, cancellationToken);
+        ) => _owner.AcquireParentRangesAsync(child, owner, _graphOperand, cancellationToken);
 
         internal ValueTask<object> PotentialSimpleOwnerAsync(
             GraphSourceDescriptor source,
             Type keyType,
             Func<IProperty, object?> value,
             CancellationToken cancellationToken
-        )
-            => _owner.PotentialSimpleOwnerAsync(source, keyType, value, _graphOperand, cancellationToken);
+        ) => _owner.PotentialSimpleOwnerAsync(source, keyType, value, _graphOperand, cancellationToken);
 
         /// <summary>Requires the actual prepared source and unchanged native owner, never a matching Boolean.</summary>
         internal void RequireCurrent(
@@ -576,7 +572,7 @@ internal static class MySqlGraphFeatureProtection
                     : EdgeKind.Undirected;
             }
 
-            return MySqlGraphCanonicalIdentity.CreateSimpleKey(keyType, from, to, kind);
+            return GraphRelationalCanonicalIdentity.CreateSimpleKey(keyType, from, to, kind);
         }
 
         private async ValueTask<object> EndpointInputAsync(
@@ -894,7 +890,7 @@ internal static class MySqlGraphFeatureProtection
             if (parent.Kind is GraphSourceKind.Edge
                 && !Binding.Descriptor.IsMultigraph)
             {
-                var simple = MySqlGraphCanonicalIdentity.ReadSimpleKey(value);
+                var simple = GraphRelationalCanonicalIdentity.ReadSimpleKey(value);
                 await SimpleLookupAsync(
                         parent,
                         simple.First,
@@ -932,7 +928,7 @@ internal static class MySqlGraphFeatureProtection
                 return;
             }
 
-            var key = MySqlGraphCanonicalIdentity.ParentKey(parent)
+            var key = GraphRelationalCanonicalIdentity.ParentKey(parent)
                 ?? throw Invariant("A physical parent lost its canonical key.");
 
             await DirectLookupAsync(
@@ -1150,7 +1146,7 @@ internal static class MySqlGraphFeatureProtection
             if (parent.Kind is not GraphSourceKind.Edge
                 || Binding.Descriptor.IsMultigraph)
             {
-                var key = MySqlGraphCanonicalIdentity.ParentKey(parent)
+                var key = GraphRelationalCanonicalIdentity.ParentKey(parent)
                     ?? throw Invariant("A physical parent lost its complete canonical key.");
 
                 return MySqlGraphProjection.Compose(key, Parts(key, page, row));
@@ -1158,12 +1154,12 @@ internal static class MySqlGraphFeatureProtection
 
             var kind = true switch
             {
-                _ when parent.EdgeKind is null => (EdgeKind?)(true switch
+                _ when parent.EdgeKind is null => true switch
                 {
                     _ when Binding.Descriptor.Kind is GraphKind.Undirected => EdgeKind.Undirected,
                     _ => EdgeKind.Directed,
-                }),
-                _ when page.Comparison(row, 0) == page.Comparison(row, 1) => (EdgeKind?)null,
+                },
+                _ when page.Comparison(row, 0) == page.Comparison(row, 1) => null,
                 _ => (EdgeKind?)(true switch
                 {
                     _ when page.Comparison(row, 0) => EdgeKind.Directed,
@@ -1184,7 +1180,7 @@ internal static class MySqlGraphFeatureProtection
 
             return from is null || to is null
                 ? null
-                : MySqlGraphCanonicalIdentity.CreateSimpleKey(childKey.CanonicalType, from, to, kind.Value);
+                : GraphRelationalCanonicalIdentity.CreateSimpleKey(childKey.CanonicalType, from, to, kind.Value);
         }
 
         private async ValueTask<object?> ReadEndpointAsync(
@@ -1279,14 +1275,14 @@ internal static class MySqlGraphFeatureProtection
                 return null;
             }
 
-            var simple = MySqlGraphCanonicalIdentity.ReadSimpleKey(value);
+            var simple = GraphRelationalCanonicalIdentity.ReadSimpleKey(value);
 
             if (simple.Kind is not EdgeKind.Undirected)
             {
                 return null;
             }
 
-            var reverse = MySqlGraphCanonicalIdentity.CreateSimpleKey(
+            var reverse = GraphRelationalCanonicalIdentity.CreateSimpleKey(
                 key.CanonicalType,
                 simple.Second,
                 simple.First,
@@ -1438,7 +1434,7 @@ internal static class MySqlGraphFeatureProtection
 
             for (var index = 0; index < ordered.Length; index++)
             {
-                var component = MySqlGraphCanonicalIdentity.Component(key, ordering.Components[index].Path);
+                var component = GraphRelationalCanonicalIdentity.Component(key, ordering.Components[index].Path);
                 ordered[index] = parts[component.Index];
             }
 

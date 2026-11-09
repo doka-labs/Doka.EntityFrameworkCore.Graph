@@ -101,7 +101,7 @@ public sealed class GraphHostProofSaveTests
     /// <summary>Leaves ordinary unrelated EF persistence and its automatic transaction with the Host.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AnUnrelatedHostSaveKeepsNativeEFAutomaticTransactionBehavior(
+    public async Task AnUnrelatedHostSaveKeepsNativeEfAutomaticTransactionBehavior(
         string target
     )
     {

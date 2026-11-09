@@ -59,8 +59,7 @@ internal sealed class SqliteGraphModelPolicy
     /// <inheritdoc />
     protected override RelationalTypeMapping JoinAddressMappings(
         IReadOnlyList<RelationalTypeMapping> mappings
-    )
-        => GraphRelationalMappingFamily.RequireIdenticalStoreTypes(mappings);
+    ) => GraphRelationalMappingFamily.RequireIdenticalStoreTypes(mappings);
 
     /// <inheritdoc />
     protected override RelationalTypeMapping OperationalMapping(

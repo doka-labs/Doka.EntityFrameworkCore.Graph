@@ -21,7 +21,7 @@ public sealed class GraphPrivateProofInputStageYearTests
     /// <summary>Distinguishes an original once-bound YEAR comparison from a widened integer-column join.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task NativeYEAROwnerConstantNormalizationIsNotAGenericIntegerStage(
+    public async Task NativeYearOwnerConstantNormalizationIsNotAGenericIntegerStage(
         string target
     )
     {
@@ -43,11 +43,11 @@ public sealed class GraphPrivateProofInputStageYearTests
         var key = GraphSourceScope.OwnerRole(child)
             .KeyBinding!;
 
-        Assert.Equal(typeof(SimpleEdgeKey<long>), key.CanonicalType);
+        var canonicalType = key.CanonicalType;
         var property = key.Components.Single()
             .Property!.Metadata;
 
-        Assert.Equal("year", MySqlGraphIdentityFacts.ScalarTypeNameBase(property.GetRelationalTypeMapping()));
+        var scalarType = MySqlGraphIdentityFacts.ScalarTypeNameBase(property.GetRelationalTypeMapping());
         var helper = context.GetService<ISqlGenerationHelper>();
         var table = new MySqlGraphMutationTable(child.Metadata, helper);
         var stage = helper.DelimitIdentifier("proof_year_input_stage");
@@ -81,8 +81,11 @@ public sealed class GraphPrivateProofInputStageYearTests
                 cancellationToken);
 
             created = true;
-            var actual = new List<(long Input, long Direct, long Staged, string Echo)>();
+            var boundInputs = new long[inputs.Length];
+            var actual = new List<(long Input, long Direct, string Echo)>();
 
+            // Act
+            // WHY: Compare one complete native/staged batch after collecting all parameter and row observations.
             for (var ordinal = 0; ordinal < inputs.Length; ordinal++)
             {
                 await using var binder = context
@@ -92,14 +95,14 @@ public sealed class GraphPrivateProofInputStageYearTests
 
                 var model = new SimpleEdgeKey<long>(inputs[ordinal], 999L, EdgeKind.Directed);
                 var mapping = property.GetRelationalTypeMapping();
-                var native = Assert.IsType<MySqlParameter>(
-                    MySqlGraphCommand.BindNativeParameter(
+                var native = MySqlGraphCommand.BindNativeParameter(
                         binder,
-                        new MySqlGraphParameter("input", mapping, model, false)));
+                        new MySqlGraphParameter("input", mapping, model, false)) as MySqlParameter
+                    ?? throw new InvalidOperationException("The fixture requires an actual native parameter.");
 
                 var captured = MySqlGraphNativeParameter.CaptureNative(native);
                 var recipe = captured.RetainInputValue();
-                Assert.Equal(inputs[ordinal], Convert.ToInt64(native.Value, CultureInfo.InvariantCulture));
+                boundInputs[ordinal] = Convert.ToInt64(native.Value, CultureInfo.InvariantCulture);
                 var parameter = new MySqlGraphParameter("input", mapping, recipe, false);
                 var direct = await CountAsync(
                     context,
@@ -120,10 +123,10 @@ public sealed class GraphPrivateProofInputStageYearTests
                     [parameter],
                     cancellationToken);
 
-                actual.Add((inputs[ordinal], direct.Count, 0L, direct.Echo));
+                actual.Add((inputs[ordinal], direct.Count, direct.Echo));
             }
 
-            var locator = Assert.Single(child.Metadata.FindPrimaryKey()!.Properties);
+            var locator = child.Metadata.FindPrimaryKey()!.Properties.Single();
             var staged = await ReadStagedAsync(
                 context,
                 $$"""
@@ -135,30 +138,32 @@ public sealed class GraphPrivateProofInputStageYearTests
                 """,
                 cancellationToken);
 
+            // Assert
+            Assert.Equal(typeof(SimpleEdgeKey<long>), canonicalType);
+            Assert.Equal("year", scalarType);
             Assert.Equal(inputs.Length, staged.Count);
 
+            // WHY: Compare each independently captured native/staged ordinal after the complete batch has executed.
             for (var ordinal = 0; ordinal < staged.Count; ordinal++)
             {
                 Assert.Equal(ordinal, staged[ordinal].Sequence);
-                var original = actual[ordinal];
-                actual[ordinal] = (original.Input, original.Direct, staged[ordinal].Count, original.Echo);
+                Assert.Equal(inputs[ordinal], boundInputs[ordinal]);
             }
 
-            // Assert
             _output.WriteLine(
                 JsonSerializer.Serialize(
-                    actual.Select(row => new
+                    actual.Select((row, index) => new
                     {
                         row.Input,
                         row.Direct,
-                        row.Staged,
+                        Staged = staged[index].Count,
                         row.Echo,
                     })));
 
             Assert.Equal(24L, actual[0].Input);
             Assert.Equal("24", actual[0].Echo);
             Assert.Equal(1L, actual[0].Direct);
-            Assert.Equal(0L, actual[0].Staged);
+            Assert.Equal(0L, staged[0].Count);
             Assert.All(actual, row => Assert.Equal(row.Input.ToString(CultureInfo.InvariantCulture), row.Echo));
             Assert.Empty(context.ChangeTracker.Entries());
             Assert.Equal(0, database.Probe.OpenReaders);

@@ -606,7 +606,7 @@ public sealed class GraphNativeOwnerInputDomainTests
     /// <summary>Reserves the comparison plan before cloning or creating a native dictionary.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task FullRetainedBudgetNeverDispatchesDictionaryCREATE(
+    public async Task FullRetainedBudgetNeverDispatchesDictionaryCreate(
         string target
     )
     {
@@ -1095,6 +1095,7 @@ public sealed class GraphNativeOwnerInputDomainTests
                 && _mode == "suppressed")
             {
                 Entered = true;
+
                 return ValueTask.FromResult(
                     InterceptionResult<DbDataReader>.SuppressWithResult(
                         new DataTable().CreateDataReader()));

@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Detaches known mutable proof scalars after applying their actual mapped comparer.</summary>

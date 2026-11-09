@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.Query;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 /// <summary>Proves source qualification from actual EF preparation without executing a query.</summary>

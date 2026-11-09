@@ -207,7 +207,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
                     && !StringComparer.Ordinal.Equals(path, nodes.Path)
                         ? Expression.Constant(false)
                         : MySqlGraphProjection.Replace(
-                            MySqlGraphEndpointMembership.Match(endpoint, nodes, edge, principal),
+                            GraphRelationalEndpointMembership.Match(endpoint, nodes, edge, principal),
                             principal,
                             node);
             });
@@ -347,11 +347,11 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
                     feature,
                     MySqlGraphProjection.Split(key, identity));
 
-                var parts = MySqlGraphCanonicalIdentity.ReadSimpleKey(identity);
+                var parts = GraphRelationalCanonicalIdentity.ReadSimpleKey(identity);
 
                 if (parts.Kind is EdgeKind.Undirected)
                 {
-                    var reverse = MySqlGraphCanonicalIdentity.CreateSimpleKey(
+                    var reverse = GraphRelationalCanonicalIdentity.CreateSimpleKey(
                         key.CanonicalType,
                         parts.Second,
                         parts.First,
@@ -388,7 +388,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
         {
             match = Expression.AndAlso(
                 match,
-                MySqlGraphCanonicalIdentity.Equal(
+                GraphRelationalCanonicalIdentity.Equal(
                     childScope,
                     feature,
                     parentScope,
@@ -468,7 +468,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
     {
         var locator = MySqlGraphSourceQuery.Locator(source);
         var query = SelectAddresses(root, parameter, row, ownerOrdinal, locator, candidates);
-        var ordinal = Ordinal(parameter, row, ownerOrdinal, locator, candidates);
+        var ordinal = Ordinal(row, ownerOrdinal, locator, candidates);
         var shaping = new MySqlGraphSourceQuery.ScalarProjection(
             ordinal,
             _session.Context.GetService<ITypeMappingSource>());
@@ -585,7 +585,7 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
                 Expression.Constant(null, typeof(object)));
         }
 
-        var key = MySqlGraphCanonicalIdentity.ParentKey(source);
+        var key = GraphRelationalCanonicalIdentity.ParentKey(source);
 
         return key is null
             ? Expression.Constant(null, typeof(object))
@@ -708,7 +708,6 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
     }
 
     private static Expression Ordinal(
-        ParameterExpression parameter,
         Expression row,
         Expression ownerOrdinal,
         IReadOnlyList<IProperty> locator,
@@ -770,7 +769,6 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
             _parameter = parameter;
             _row = row;
             _ordinal = MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>.Ordinal(
-                parameter,
                 row,
                 ownerOrdinal,
                 MySqlGraphSourceQuery.Locator(source),
@@ -824,7 +822,6 @@ internal sealed class MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>
             }
 
             return MySqlGraphFeatureReadSource<TGraphKey, TNodeKey, TEdgeKey>.Ordinal(
-                Expression.Parameter(row.Type, "originalOwner"),
                 row,
                 Expression.Constant(-1),
                 MySqlGraphSourceQuery.Locator(Source),

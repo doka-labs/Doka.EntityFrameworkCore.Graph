@@ -81,6 +81,7 @@ internal static partial class GraphRelationalAdjacencyState
                     null,
                     cancellationToken,
                     maximumRows: 1)
+
                 // WHY: ReadRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
                 // ReSharper disable once RedundantWithCancellation

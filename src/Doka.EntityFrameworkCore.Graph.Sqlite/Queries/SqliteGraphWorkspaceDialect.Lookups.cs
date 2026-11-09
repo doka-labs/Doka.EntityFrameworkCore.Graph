@@ -1,6 +1,3 @@
-using Microsoft.Data.Sqlite;
-using SQLitePCL;
-
 namespace Doka.EntityFrameworkCore.Graph.Sqlite;
 
 internal sealed partial class SqliteGraphWorkspaceDialect

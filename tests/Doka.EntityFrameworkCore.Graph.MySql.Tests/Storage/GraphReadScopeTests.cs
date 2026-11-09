@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed class GraphReadScopeTests
@@ -65,6 +63,7 @@ public sealed class GraphReadScopeTests
         bool readCommitted
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -86,9 +85,11 @@ public sealed class GraphReadScopeTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var support = query.InspectSupport();
         var error = await Record.ExceptionAsync(() => query.ExecuteAsync(cancellationToken));
 
+        // Assert
         Assert.Equal(GraphSupportStatus.Conditional, support.Status);
         Assert.Equal(
             GraphQueryFailureReason.IncompatibleReadView,
@@ -105,6 +106,7 @@ public sealed class GraphReadScopeTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -166,6 +168,7 @@ public sealed class GraphReadScopeTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var ownWrite = await scope.CanReachAsync(1, 2, cancellationToken);
         var unflushed = await scope.CanReachAsync(1, 3, cancellationToken);
         var executedState = context.Entry(executed)
@@ -174,6 +177,7 @@ public sealed class GraphReadScopeTests
         var pendingState = context.Entry(pending)
             .State;
 
+        // Assert
         Assert.True(ownWrite);
         Assert.False(unflushed);
         Assert.Equal(EntityState.Deleted, executedState);
@@ -192,10 +196,11 @@ public sealed class GraphReadScopeTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task RepeatableViewDoesNotCombineOldABAndAtomicallyReplacedBCEdges(
+    public async Task RepeatableViewDoesNotCombineOldAbAndAtomicallyReplacedBcEdges(
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -245,6 +250,7 @@ public sealed class GraphReadScopeTests
             .InGraph(7)
             .Structural();
 
+        // Act
         var firstRead = await pinnedScope.ContainsNodeAsync(1, cancellationToken);
 
         await using (var writer = database.CreateContext())
@@ -281,6 +287,7 @@ public sealed class GraphReadScopeTests
         var newEdge = await freshScope.CanReachAsync(2, 3, cancellationToken);
         var newRoute = await freshScope.CanReachAsync(1, 3, cancellationToken);
 
+        // Assert
         Assert.True(firstRead);
         Assert.True(oldEdge);
         Assert.False(oldRoute);
@@ -298,6 +305,7 @@ public sealed class GraphReadScopeTests
         bool installed
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -354,6 +362,7 @@ public sealed class GraphReadScopeTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var running = query.ExecuteAsync(cancellationToken);
         var first = await Task
             .WhenAny(running, barrier.Reached)
@@ -432,6 +441,7 @@ public sealed class GraphReadScopeTests
         var answer = await running;
         var commands = database.Probe.Commands;
 
+        // Assert
         Assert.True(paused);
         Assert.Null(interleavingError);
         Assert.False(answer);
@@ -460,11 +470,12 @@ public sealed class GraphReadScopeTests
 
     [Theory]
     [MemberData(nameof(ViewCases))]
-    public async Task FinalEmptyCandidateAndZeroCapacityEOFRejectReplacedHostTransaction(
+    public async Task FinalEmptyCandidateAndZeroCapacityEofRejectReplacedHostTransaction(
         string target,
         bool zeroTransitions
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -525,6 +536,7 @@ public sealed class GraphReadScopeTests
                 })
             .ReachabilityBetween(1, 3);
 
+        // Act
         var error = await Record.ExceptionAsync(() => query.ExecuteAsync(cancellationToken));
         await using var replacementCleanup = replacement;
 
@@ -561,6 +573,7 @@ public sealed class GraphReadScopeTests
                     ?? "unset"));
         }
 
+        // Assert
         Assert.True(interceptor.Triggered);
 
         if (zeroTransitions)
@@ -625,11 +638,12 @@ public sealed class GraphReadScopeTests
 
     [Theory]
     [MemberData(nameof(ViewCases))]
-    public async Task HeldLogicalSessionRejectsContextOrSharedConnectionOverlapBeforeNativeIO(
+    public async Task HeldLogicalSessionRejectsContextOrSharedConnectionOverlapBeforeNativeIo(
         string target,
         bool sharedConnection
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -675,6 +689,7 @@ public sealed class GraphReadScopeTests
         var secondExecution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(async () =>
             await MySqlGraphReadScope.OpenAsync(rejectedBinding, secondExecution, true, cancellationToken));
 
@@ -694,6 +709,7 @@ public sealed class GraphReadScopeTests
             .Structural()
             .ContainsNodeAsync(1, cancellationToken);
 
+        // Assert
         Assert.Equal(
             GraphQueryFailureReason.OverlappingOperation,
             Assert.IsType<GraphQueryException>(error)
@@ -733,6 +749,7 @@ public sealed class GraphReadScopeTests
         bool installed
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -765,6 +782,7 @@ public sealed class GraphReadScopeTests
         bool selected;
         IReadOnlyList<NativeCommandObservation> selectCommands;
 
+        // Act
         using (database.Probe.Observe())
         {
             selected = await scope.CanReachAsync(1, 4, cancellationToken);
@@ -857,6 +875,7 @@ public sealed class GraphReadScopeTests
             }
         }
 
+        // Assert
         Assert.True(selected);
         Assert.Equal(1, Convert.ToInt32(selectOne, CultureInfo.InvariantCulture));
         Assert.Contains(selectCommands, command => command.Sql.Contains("WITH RECURSIVE", StringComparison.Ordinal));
@@ -932,6 +951,7 @@ public sealed class GraphReadScopeTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var firstDatabase = await _fixture.CreateDatabaseAsync(
             target,
@@ -985,6 +1005,7 @@ public sealed class GraphReadScopeTests
         var originalThread = connection.ServerThread;
         using var observation = firstDatabase.Probe.Observe();
 
+        // Act
         await connection.ChangeDatabaseAsync(secondDatabase.Name, cancellationToken);
         var changedDatabase = connection.Database;
         var changedThread = connection.ServerThread;
@@ -1003,6 +1024,7 @@ public sealed class GraphReadScopeTests
 
         _output.WriteLine(error?.ToString() ?? "The changed database was not rejected.");
 
+        // Assert
         Assert.True(originalNode.Exists);
         Assert.True(originalEdges > 0);
         Assert.Equal(0, otherEdges);

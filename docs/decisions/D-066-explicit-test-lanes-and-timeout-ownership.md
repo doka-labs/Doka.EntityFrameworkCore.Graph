@@ -175,8 +175,8 @@ between engine accounting and anonymous resident allocation. It does not set a
 Host environment variable or modify production Graph behavior. Fewer arenas
 can trade allocation concurrency for less retention, so actual complete
 lifetime qualification remains required. The supported startup parameter and
-concurrency rationale come from the versioned [GNU parameter documentation](https://sourceware.org/glibc/manual/2.39/html_node/Malloc-Tunable-Parameters.html)
-and [allocator description](https://sourceware.org/glibc/manual/2.39/html_node/The-GNU-Allocator.html).
+concurrency rationale come from the versioned GNU C Library 2.39 parameter
+and allocator documentation listed under Sources.
 Machine-specific memory samples are qualification evidence, not decision thresholds.
 
 Owned native containers also set soft and hard `nofile` to 16,384, request the
@@ -332,6 +332,10 @@ approval history remain unchanged; benchmark implementation is not acceptance.
   additional startup owners (option B). This accepts those specific choices;
   it does not change this record's overall proposed status.
 
+- 2026-11-08: Normalized source ownership and metadata to the mandatory MADR profile;
+  reverified the server, client and allocator primary sources on the actual retrieval date.
+  Existing recording dates, approval boundaries and proposed status remain unchanged.
+
 ### Implementation References
 
 - [Test execution guide](../testing.md) and [coverage ledger](../coverage.md).
@@ -355,23 +359,17 @@ approval history remain unchanged; benchmark implementation is not acceptance.
 - [xUnit VSTest runsettings and explicit selection](https://xunit.net/docs/config-runsettings) (primary source; retrieved 2026-11-03)
 - [Testcontainers 4.16.0 DockerContainer port-binding wait](https://github.com/testcontainers/testcontainers-dotnet/blob/4.16.0/src/Testcontainers/Containers/DockerContainer.cs) (primary source; retrieved 2026-11-03)
 
-### Additional primary sources for server and container ownership
-
-- [Docker request timeout options](https://github.com/testcontainers/Docker.DotNet/blob/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet.Handler.Abstractions/ClientOptions.cs),
-  [cancellation handling](https://github.com/testcontainers/Docker.DotNet/blob/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet/DockerClient.cs)
-  and [endpoint client cache](https://github.com/testcontainers/testcontainers-dotnet/blob/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Clients/DockerApiClient.cs)
-  (retrieved 2026-11-06).
-- [MySQL server variables](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html),
-  [InnoDB variables](https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html#sysvar_innodb_lock_wait_timeout)
-  and [MariaDB InnoDB variables](https://mariadb.com/docs/server/server-usage/storage-engines/innodb/innodb-system-variables#innodb_lock_wait_timeout)
-  (retrieved 2026-11-06).
-- [Docker memory and swap limits](https://docs.docker.com/engine/containers/resource_constraints/),
-  [PostgreSQL memory ownership](https://www.postgresql.org/docs/18/runtime-config-resource.html)
-  and [SQL Server Linux memory](https://learn.microsoft.com/en-us/sql/linux/configure/environment-variables?view=sql-server-ver17)
-  (retrieved 2026-11-06).
-
-- [Testcontainers public process platform configuration](https://github.com/testcontainers/testcontainers-dotnet/blob/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Configurations/TestcontainersSettings.cs)
-  and [platform contract](https://github.com/testcontainers/testcontainers-dotnet/blob/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Configurations/IOperatingSystem.cs)
-  (retrieved 2026-11-06).
-- [MySQL file descriptor requirements](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html#sysvar_open_files_limit)
-  (retrieved 2026-11-06).
+- [Docker request timeout options at the qualified commit](https://raw.githubusercontent.com/testcontainers/Docker.DotNet/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet.Handler.Abstractions/ClientOptions.cs) (primary source; retrieved 2026-11-08)
+- [Docker cancellation handling at the qualified commit](https://raw.githubusercontent.com/testcontainers/Docker.DotNet/1e4015a84fa48cbcfe9002ecc4e2cf14177edc2d/src/Docker.DotNet/DockerClient.cs) (primary source; retrieved 2026-11-08)
+- [Testcontainers endpoint client cache at the qualified commit](https://raw.githubusercontent.com/testcontainers/testcontainers-dotnet/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Clients/DockerApiClient.cs) (primary source; retrieved 2026-11-08)
+- [MySQL 8.4 server variables](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html) (primary source; retrieved 2026-11-08)
+- [MySQL 8.4 InnoDB lock timeout](https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html#sysvar_innodb_lock_wait_timeout) (primary source; retrieved 2026-11-08)
+- [MariaDB InnoDB lock timeout](https://mariadb.com/docs/server/server-usage/storage-engines/innodb/innodb-system-variables#innodb_lock_wait_timeout) (primary source; retrieved 2026-11-08)
+- [Docker memory and swap limits](https://docs.docker.com/engine/containers/resource_constraints/) (primary source; retrieved 2026-11-08)
+- [PostgreSQL 18 memory ownership](https://www.postgresql.org/docs/18/runtime-config-resource.html) (primary source; retrieved 2026-11-08)
+- [SQL Server Linux memory configuration](https://learn.microsoft.com/en-us/sql/linux/configure/environment-variables?view=sql-server-ver17) (primary source; retrieved 2026-11-08)
+- [Testcontainers public platform configuration at the qualified commit](https://raw.githubusercontent.com/testcontainers/testcontainers-dotnet/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Configurations/TestcontainersSettings.cs) (primary source; retrieved 2026-11-08)
+- [Testcontainers platform contract at the qualified commit](https://raw.githubusercontent.com/testcontainers/testcontainers-dotnet/df0f931ea92111ddd96f96fce22ff85b69a58f64/src/Testcontainers/Configurations/IOperatingSystem.cs) (primary source; retrieved 2026-11-08)
+- [MySQL 8.4 file descriptor requirements](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html#sysvar_open_files_limit) (primary source; retrieved 2026-11-08)
+- [GNU C Library 2.39 allocator arena parameter](https://sourceware.org/glibc/manual/2.39/html_node/Malloc-Tunable-Parameters.html) (primary source; retrieved 2026-11-08)
+- [GNU C Library 2.39 allocator concurrency](https://sourceware.org/glibc/manual/2.39/html_node/The-GNU-Allocator.html) (primary source; retrieved 2026-11-08)

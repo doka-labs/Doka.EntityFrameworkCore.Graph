@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.Graph;
 
 /// <summary>Owns full-key label publication and compensation without interpreting payload or priority.</summary>

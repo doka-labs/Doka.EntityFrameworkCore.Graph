@@ -1,5 +1,3 @@
-using Xunit.v3;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Checks fixture cancellation against the pinned framework's actual context transitions.</summary>

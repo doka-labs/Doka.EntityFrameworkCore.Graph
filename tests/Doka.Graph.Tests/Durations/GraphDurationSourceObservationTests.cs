@@ -529,18 +529,16 @@ public sealed class GraphDurationSourceObservationTests
         long ticks
     ) => new(new GraphTimeWindow(Utc(start), Utc(end)), TimeSpan.FromTicks(ticks));
 
-    private static GraphRecurringDurationSource MinimalUtcSource()
-        => new(
-            GraphDurationContributionTests.Template(Constant(0, 1, 1)),
-            GraphDurationContributionTests.Rule(0, 1, 2, 1001));
+    private static GraphRecurringDurationSource MinimalUtcSource() => new(
+        GraphDurationContributionTests.Template(Constant(0, 1, 1)),
+        GraphDurationContributionTests.Rule(0, 1, 2, 1001));
 
     private static GraphRecurringDurationSource CutSource(
         IGraphJourneyAvailabilitySource cuts
-    )
-        => new(
-            GraphDurationContributionTests.Template(Constant(0, 10, 1)),
-            GraphDurationContributionTests.Rule(0, 10, 20, 1),
-            cuts);
+    ) => new(
+        GraphDurationContributionTests.Template(Constant(0, 10, 1)),
+        GraphDurationContributionTests.Rule(0, 10, 20, 1),
+        cuts);
 
     private static async Task<(GraphDurationContribution[] Rows, GraphJourneyTemporalCoverage Coverage)> DrainAsync(
         IGraphDurationContributionSource source,

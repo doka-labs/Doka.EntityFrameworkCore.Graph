@@ -385,10 +385,9 @@ internal sealed class GraphJourneyAgenda<TNodeKey, TEdgeKey> : IAsyncDisposable
             private set;
         }
 
-        internal GraphJourneyPriority? Minimum
-            => Ordered is { } queue && queue.TryPeek(out _, out var priority)
-                ? priority
-                : null;
+        internal GraphJourneyPriority? Minimum => Ordered is { } queue && queue.TryPeek(out _, out var priority)
+            ? priority
+            : null;
 
         internal void PublishOrdered(
             PriorityQueue<GraphJourneyWork<TNodeKey, TEdgeKey>, GraphJourneyPriority> replacement

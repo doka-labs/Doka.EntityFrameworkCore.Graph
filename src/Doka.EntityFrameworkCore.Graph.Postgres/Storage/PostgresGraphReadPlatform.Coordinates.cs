@@ -1,5 +1,3 @@
-using System.Data.Common;
-
 namespace Doka.EntityFrameworkCore.Graph.Postgres;
 
 internal sealed partial class PostgresGraphReadPlatform

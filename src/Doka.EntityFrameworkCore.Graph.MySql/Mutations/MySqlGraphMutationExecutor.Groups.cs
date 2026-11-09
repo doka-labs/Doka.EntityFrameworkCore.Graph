@@ -10,7 +10,7 @@ internal sealed partial class MySqlGraphMutationExecutor
         bool direct
     ) => GraphQueryQualification.Combine(
         InspectCommon<TGraphKey, TNodeKey, TEdgeKey>(binding, GraphEdgeMutationOperation.Ensure, null, null),
-        MySqlGraphEdgeWriter.Inspect<TGraphKey, TNodeKey, TEdgeKey>(
+        MySqlGraphEdgeWriter.Inspect<TGraphKey>(
             binding,
             GraphEdgeMutationOperation.Ensure,
             null,

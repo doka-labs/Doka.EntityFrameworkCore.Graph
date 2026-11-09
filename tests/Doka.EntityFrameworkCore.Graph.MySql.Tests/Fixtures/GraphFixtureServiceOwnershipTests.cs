@@ -34,6 +34,7 @@ public sealed class GraphFixtureServiceOwnershipTests
         for (var index = 0; index < requests.Length; index++)
         {
             requests[index] = Task.Run(
+
                 // WHY: Task.WhenAll joins every context request before the database owner leaves this test.
                 // ReSharper disable once AccessToDisposedClosure
                 () => database

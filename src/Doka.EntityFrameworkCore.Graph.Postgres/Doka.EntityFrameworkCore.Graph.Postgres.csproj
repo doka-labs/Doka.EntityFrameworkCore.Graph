@@ -8,4 +8,16 @@
     <ProjectReference Include="../Doka.EntityFrameworkCore.Graph/Doka.EntityFrameworkCore.Graph.csproj" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
+  <ItemGroup Label="Topic partial nesting">
+    <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="Mutations/PostgresGraphMutationDialect.*.cs">
+      <DependentUpon>PostgresGraphMutationDialect.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Queries/PostgresGraphWorkspaceDialect.*.cs">
+      <DependentUpon>PostgresGraphWorkspaceDialect.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/PostgresGraphReadPlatform.*.cs">
+      <DependentUpon>PostgresGraphReadPlatform.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
 </Project>

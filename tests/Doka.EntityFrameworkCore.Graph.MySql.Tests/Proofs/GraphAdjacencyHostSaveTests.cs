@@ -573,7 +573,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// <summary>A Host delegate's failure keeps its identity while the coordinated saved prefix rolls back.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task AHostFailureAfterEFExecutionPreservesIdentityAndRollsBackBothRelations(
+    public async Task AHostFailureAfterEfExecutionPreservesIdentityAndRollsBackBothRelations(
         string target
     )
     {
@@ -839,7 +839,7 @@ public sealed class GraphAdjacencyHostSaveTests
     /// effect.</summary>
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task HostOriginalScopeMovePreservesEFImmutableKeyContractAndBothScopes(
+    public async Task HostOriginalScopeMovePreservesEfImmutableKeyContractAndBothScopes(
         string target
     )
     {

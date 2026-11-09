@@ -112,6 +112,7 @@ internal sealed partial class GraphRelationalHostSaveWork
                 // cannot depend on that node. Native endpoint predicates bound the impact to its degree.
                 await foreach (var row in store
                     .ReadScanRowsAsync(source, store.GraphKey, predicates, cancellationToken)
+
                     // WHY: ReadScanRowsAsync already receives the same token;
                     // keep the enumeration cancellation contract explicit.
                     // ReSharper disable once RedundantWithCancellation
@@ -408,6 +409,7 @@ internal sealed partial class GraphRelationalHostSaveWork
 
                         await foreach (var after in store
                             .ReadScanRowsAsync(edge, store.GraphKey, predicates, cancellationToken)
+
                             // WHY: ReadScanRowsAsync already receives the same token;
                             // keep the enumeration cancellation contract explicit.
                             // ReSharper disable once RedundantWithCancellation

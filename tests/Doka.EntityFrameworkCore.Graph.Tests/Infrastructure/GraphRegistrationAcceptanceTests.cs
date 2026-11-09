@@ -5,6 +5,7 @@ public sealed class GraphRegistrationAcceptanceTests
     [Fact]
     public void RepeatedPluginPreservesActualNativeInstancesAndBracketsNativeRuntimeConversionOnce()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
         var conventions = context
@@ -25,6 +26,7 @@ public sealed class GraphRegistrationAcceptanceTests
         var nativeRuntime = conventions.ModelFinalizedConventions.Single(convention =>
             convention is RuntimeModelConvention);
 
+        // Act
         var first = plugin.ModifyConventions(conventions);
         var second = plugin.ModifyConventions(conventions);
         var third = plugin.ModifyConventions(conventions);
@@ -41,6 +43,7 @@ public sealed class GraphRegistrationAcceptanceTests
         var publicationIndex = conventions.ModelFinalizedConventions.FindIndex(convention =>
             convention is GraphModelFinalizedConvention);
 
+        // Assert
         Assert.Same(conventions, first);
         Assert.Same(conventions, second);
         Assert.Same(conventions, third);
@@ -71,6 +74,7 @@ public sealed class GraphRegistrationAcceptanceTests
     [Fact]
     public void RemovingNativeRuntimeConversionFromAnAlreadyProcessedSetIsRejectedOnReapplication()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
         var conventions = context
@@ -87,7 +91,11 @@ public sealed class GraphRegistrationAcceptanceTests
 
         conventions.ModelFinalizedConventions.Remove(nativeRuntime);
 
-        var error = Assert.Throws<InvalidOperationException>(() => plugin.ModifyConventions(conventions));
+        // Act
+        var capturedError = Record.Exception(() => plugin.ModifyConventions(conventions));
+
+        // Assert
+        var error = Assert.IsType<InvalidOperationException>(capturedError);
 
         Assert.Contains("native EF runtime-model convention", error.Message, StringComparison.Ordinal);
         Assert.Single(
@@ -101,10 +109,12 @@ public sealed class GraphRegistrationAcceptanceTests
     [Fact]
     public void NativeRegistrationReturnsTheBuilderAndParameterlessCallsPreserveOptions()
     {
+        // Arrange
         var builder = new DbContextOptionsBuilder<MappingContext>();
         MySqlDbContextOptionsBuilder? native = null;
         MySqlDbContextOptionsBuilder? registered = null;
 
+        // Act
         builder.UseMySql(
             "Server=127.0.0.1;Database=Offline;UserID=offline;",
             MySqlServerVersion.MariaDb(new Version(11, 8, 0)),
@@ -121,6 +131,7 @@ public sealed class GraphRegistrationAcceptanceTests
 
         var extension = builder.Options.FindExtension<GraphOptionsExtension>();
 
+        // Assert
         Assert.Same(native, registered);
         Assert.NotNull(extension);
         Assert.Equal(200, extension.QueryDefaults!.MaxExaminedTransitions);
@@ -131,9 +142,12 @@ public sealed class GraphRegistrationAcceptanceTests
     [Fact]
     public void CallbackOverlaysOnlyNonnullDimensionsAndFailureKeepsTheTargetUnchanged()
     {
+        // Arrange
         var builder = new DbContextOptionsBuilder<MappingContext>();
         GraphOptionsExtension? beforeFailure = null;
+        Exception? callbackFailure = null;
 
+        // Act
         builder.UseMySql(
             "Server=127.0.0.1;Database=Offline;UserID=offline;",
             MySqlServerVersion.MariaDb(new Version(11, 8, 0)),
@@ -156,7 +170,7 @@ public sealed class GraphRegistrationAcceptanceTests
                     }));
 
                 beforeFailure = builder.Options.FindExtension<GraphOptionsExtension>();
-                Assert.Throws<CallbackFailure>(() => provider.UseGraphs(graph =>
+                callbackFailure = Record.Exception(() => provider.UseGraphs(graph =>
                 {
                     graph.QueryDefaults(new GraphQueryOptions { MaxExaminedTransitions = 1 });
                     graph.QueryLimits(new GraphQueryOptions { MaxRetainedSearchStates = 1 });
@@ -166,6 +180,8 @@ public sealed class GraphRegistrationAcceptanceTests
 
         var afterFailure = builder.Options.FindExtension<GraphOptionsExtension>();
 
+        // Assert
+        Assert.IsType<CallbackFailure>(callbackFailure);
         Assert.Same(beforeFailure, afterFailure);
         Assert.Equal(TimeSpan.FromSeconds(3), afterFailure!.QueryDefaults!.MaxElapsedTime);
         Assert.Equal(75, afterFailure.QueryDefaults.MaxExaminedTransitions);
@@ -175,6 +191,7 @@ public sealed class GraphRegistrationAcceptanceTests
     [Fact]
     public void ContextsSharingModelAndProviderKeepTheirOwnDefaultsAndHardLimits()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var first = fixture.Create(
             MappingDefinitions.ConfigureBasic,
@@ -198,6 +215,7 @@ public sealed class GraphRegistrationAcceptanceTests
                     })
                 .QueryLimits(new GraphQueryOptions { MaxExaminedTransitions = 7 }));
 
+        // Act
         var firstBinding = first
             .Graph<BasicGraph>()
             .InGraph(Guid.Empty)
@@ -208,6 +226,7 @@ public sealed class GraphRegistrationAcceptanceTests
             .InGraph(Guid.Empty)
             .Binding;
 
+        // Assert
         Assert.Same(first.Model, second.Model);
         Assert.Same(first.GetService<IModelSource>(), second.GetService<IModelSource>());
         Assert.Equal(70, firstBinding.QueryOptions.MaxExaminedTransitions);
@@ -220,6 +239,7 @@ public sealed class GraphRegistrationAcceptanceTests
     [Fact]
     public void OrdinaryHostFiltersUseCurrentTenantEvenWhenGraphDescriptorsAreShared()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var first = fixture.Create(MappingDefinitions.ConfigureBasic, hostFilters: true);
         first.TenantId = 101;
@@ -227,6 +247,7 @@ public sealed class GraphRegistrationAcceptanceTests
         using var second = fixture.Create(MappingDefinitions.ConfigureBasic, hostFilters: true, model: first.Model);
         second.TenantId = 202;
 
+        // Act
         var firstSql = first
             .Set<BasicNode>()
             .ToQueryString();
@@ -238,6 +259,7 @@ public sealed class GraphRegistrationAcceptanceTests
         var firstDescriptor = OfflineModelFixture.Descriptor<BasicGraph>(first);
         var secondDescriptor = OfflineModelFixture.Descriptor<BasicGraph>(second);
 
+        // Assert
         Assert.Same(first.Model, second.Model);
         Assert.Same(firstDescriptor, secondDescriptor);
         Assert.Contains("101", firstSql, StringComparison.Ordinal);
@@ -245,9 +267,15 @@ public sealed class GraphRegistrationAcceptanceTests
         Assert.NotEqual(firstSql, secondSql);
     }
 
-    [Fact]
-    public void MissingNativePolicyOrWrongActualProviderIsRejected()
+    /// <summary>Rejects each independently invalid native policy selection before execution.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MissingNativePolicyOrWrongActualProviderIsRejected(
+        bool wrongProvider
+    )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
         var options = context.GetService<IDbContextOptions>();
@@ -258,15 +286,21 @@ public sealed class GraphRegistrationAcceptanceTests
 
         var provider = context.GetService<IDatabaseProvider>();
 
-        var missing = Assert.Throws<InvalidOperationException>(() => extension.ResolvePolicy([], provider, options));
-        var wrong = Assert.Throws<InvalidOperationException>(() =>
-            extension.ResolvePolicy(actual, new ForeignDatabaseProvider(), options));
+        // Act
+        var captured = Record.Exception(() => extension.ResolvePolicy(
+            wrongProvider
+                ? actual
+                : [],
+            wrongProvider
+                ? new ForeignDatabaseProvider()
+                : provider,
+            options));
 
-        Assert.Contains("actual native", missing.Message, StringComparison.Ordinal);
-        Assert.Contains("actual native", wrong.Message, StringComparison.Ordinal);
+        // Assert
+        var error = Assert.IsType<InvalidOperationException>(captured);
+        Assert.Contains("actual native", error.Message, StringComparison.Ordinal);
         Assert.Single(actual);
-        Assert.Equal(
-            "Doka.EntityFrameworkCore.MySql",
+        Assert.Equal("Doka.EntityFrameworkCore.MySql",
             actual.Single()
                 .ProviderName);
     }
@@ -274,13 +308,18 @@ public sealed class GraphRegistrationAcceptanceTests
     [Fact]
     public void NegativeBudgetIsRejectedBeforeRegistrationIsPublished()
     {
+        // Arrange
         var builder = new DbContextOptionsBuilder<MappingContext>();
 
-        var error = Assert.Throws<ArgumentOutOfRangeException>(() => builder.UseMySql(
+        // Act
+        var capturedError = Record.Exception(() => builder.UseMySql(
             "Server=127.0.0.1;Database=Offline;UserID=offline;",
             MySqlServerVersion.MariaDb(new Version(11, 8, 0)),
             provider => provider.UseGraphs(graph =>
                 graph.QueryLimits(new GraphQueryOptions { MaxExaminedTransitions = -1 }))));
+
+        // Assert
+        var error = Assert.IsType<ArgumentOutOfRangeException>(capturedError);
 
         Assert.NotNull(error);
         Assert.Null(builder.Options.FindExtension<GraphOptionsExtension>());
@@ -289,10 +328,12 @@ public sealed class GraphRegistrationAcceptanceTests
     [Fact]
     public void NativeConventionServicesAreScopedIdempotentAndPreserveOtherPlugins()
     {
+        // Arrange
         var services = new ServiceCollection();
         services.AddScoped<IConventionSetPlugin, ForeignConventionPlugin>();
         var extension = NativeExtension();
 
+        // Act
         ((IDbContextOptionsExtension)extension).ApplyServices(services);
         ((IDbContextOptionsExtension)extension).ApplyServices(services);
 
@@ -300,6 +341,7 @@ public sealed class GraphRegistrationAcceptanceTests
             .Where(service => service.ServiceType == typeof(IConventionSetPlugin))
             .ToArray();
 
+        // Assert
         Assert.Equal(3, plugins.Length);
         Assert.All(plugins, service => Assert.Equal(ServiceLifetime.Scoped, service.Lifetime));
         Assert.Single(plugins, service => service.ImplementationType == typeof(ForeignConventionPlugin));
@@ -314,12 +356,17 @@ public sealed class GraphRegistrationAcceptanceTests
         ServiceLifetime lifetime
     )
     {
+        // Arrange
         var extension = NativeExtension();
         IServiceCollection services = new ServiceCollection();
         services.Add(new ServiceDescriptor(typeof(IConventionSetPlugin), extension.NativeConventionType!, lifetime));
 
-        var error = Assert.Throws<InvalidOperationException>(() =>
+        // Act
+        var capturedError = Record.Exception(() =>
             ((IDbContextOptionsExtension)extension).ApplyServices(services));
+
+        // Assert
+        var error = Assert.IsType<InvalidOperationException>(capturedError);
 
         Assert.Contains("must be scoped", error.Message, StringComparison.Ordinal);
         Assert.Single(services, service => service.ImplementationType == extension.NativeConventionType);
@@ -333,10 +380,15 @@ public sealed class GraphRegistrationAcceptanceTests
         Type type
     )
     {
+        // Arrange
         var extension = NativeExtension();
 
-        var error = Assert.Throws<ArgumentException>(() =>
+        // Act
+        var capturedError = Record.Exception(() =>
             new GraphOptionsExtension(extension.ProviderPolicyType, nativeConventionType: type));
+
+        // Assert
+        var error = Assert.IsType<ArgumentException>(capturedError);
 
         Assert.Equal("nativeConventionType", error.ParamName);
     }
@@ -344,14 +396,17 @@ public sealed class GraphRegistrationAcceptanceTests
     [Fact]
     public void HostBudgetOverlayPreservesNativeConventionAndServiceShape()
     {
+        // Arrange
         var extension = NativeExtension();
         var builder = new GraphOptionsBuilder(extension);
 
+        // Act
         var changed = builder
             .QueryDefaults(new GraphQueryOptions { MaxExaminedTransitions = 80 })
             .QueryLimits(new GraphQueryOptions { MaxRetainedSearchStates = 20 })
             .Build();
 
+        // Assert
         Assert.NotNull(extension.NativeConventionType);
         Assert.Equal(extension.NativeConventionType, changed.NativeConventionType);
         Assert.Equal(extension.QueryExecutorType, changed.QueryExecutorType);
@@ -365,6 +420,7 @@ public sealed class GraphRegistrationAcceptanceTests
     [Fact]
     public void NativeConventionChangesServiceIdentityAndHasDiagnosticShapeInformation()
     {
+        // Arrange
         var extension = NativeExtension();
         var withoutNative = new GraphOptionsExtension(
             extension.ProviderPolicyType,
@@ -373,9 +429,11 @@ public sealed class GraphRegistrationAcceptanceTests
 
         var debugInfo = new Dictionary<string, string>();
 
+        // Act
         extension.Info.PopulateDebugInfo(debugInfo);
         var sameServices = extension.Info.ShouldUseSameServiceProvider(withoutNative.Info);
 
+        // Assert
         Assert.False(sameServices);
         Assert.False(withoutNative.Info.ShouldUseSameServiceProvider(extension.Info));
         Assert.Equal(extension.NativeConventionType!.FullName, debugInfo["Doka:Graph:NativeConvention"]);

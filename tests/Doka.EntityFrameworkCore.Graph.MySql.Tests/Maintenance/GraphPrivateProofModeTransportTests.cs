@@ -41,7 +41,7 @@ public sealed class GraphPrivateProofModeTransportTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Modes))]
-    public async Task ActualParameterBytesAndPreparedInsertIsolateTheInstalledCHECK(
+    public async Task ActualParameterBytesAndPreparedInsertIsolateTheInstalledCheck(
         string target,
         string sqlMode
     )

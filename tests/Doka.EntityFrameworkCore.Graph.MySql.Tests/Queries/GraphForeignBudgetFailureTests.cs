@@ -23,6 +23,7 @@ public sealed class GraphForeignBudgetFailureTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -53,6 +54,7 @@ public sealed class GraphForeignBudgetFailureTests
         GraphReachabilityExploration? result = null;
         using var observation = database.Probe.Observe();
 
+        // Act
         var error = await Record.ExceptionAsync(async () => result = await original
             .ReachabilityBetween(1, 4)
             .ExploreAsync(cancellationToken));
@@ -76,6 +78,7 @@ public sealed class GraphForeignBudgetFailureTests
             + "; hostTransactionPreserved="
             + hostPreserved);
 
+        // Assert
         Assert.Same(captured, error);
         Assert.Equal(1, interceptor.ThrowCount);
         Assert.Null(result);

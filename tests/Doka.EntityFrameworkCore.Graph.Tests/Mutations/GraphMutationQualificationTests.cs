@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed class GraphMutationQualificationTests
@@ -978,12 +976,11 @@ public sealed class GraphMutationQualificationTests
 
         static void Configure(
             PropertyBuilder<string> property
-        )
-            => property.Metadata.SetValueComparer(
-                new ValueComparer<string>(
-                    (left, right) => CountingReferenceGraph.Compare(left, right),
-                    value => StringComparer.OrdinalIgnoreCase.GetHashCode(value),
-                    value => value));
+        ) => property.Metadata.SetValueComparer(
+            new ValueComparer<string>(
+                (left, right) => CountingReferenceGraph.Compare(left, right),
+                value => StringComparer.OrdinalIgnoreCase.GetHashCode(value),
+                value => value));
     }
 
     /// <summary>Provides observable callbacks solely to detect accidental execution during metadata inquiry.</summary>

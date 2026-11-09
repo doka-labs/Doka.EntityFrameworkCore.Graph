@@ -260,6 +260,8 @@ internal static class GraphPagingQuery
         T right
     ) => throw new InvalidOperationException("Native page comparison cannot be evaluated in the client process.");
 
+    /// <summary>Retains both ordered operands in a reflected native-comparison expression marker.</summary>
+    /// <remarks>The marker is selected by name and closed scalar type; client execution is prohibited.</remarks>
     private static bool NativeLessThan<T>(
         T left,
         T right

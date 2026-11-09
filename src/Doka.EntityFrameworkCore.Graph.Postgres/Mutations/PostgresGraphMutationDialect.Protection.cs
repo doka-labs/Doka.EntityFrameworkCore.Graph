@@ -1,5 +1,3 @@
-using System.Data.Common;
-
 namespace Doka.EntityFrameworkCore.Graph.Postgres;
 
 /// <summary>Separates shared local lifecycle admission from exclusive maintenance boundaries.</summary>

@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed class GraphInvalidModelTests
@@ -7,6 +5,7 @@ public sealed class GraphInvalidModelTests
     [Fact]
     public void LateRenameOfAnUnselectedOptionalUnindexedCaptionRemainsValid()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         var ranAfterCapture = false;
         using var context = fixture.Create(
@@ -28,8 +27,10 @@ public sealed class GraphInvalidModelTests
                     .SetColumnName("late_caption");
             })));
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<BasicGraph>(context);
 
+        // Assert
         Assert.True(ranAfterCapture);
         Assert.Equal(
             "late_caption",
@@ -49,6 +50,7 @@ public sealed class GraphInvalidModelTests
         string changed
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         var ranAfterCapture = false;
         var ownerField = typeof(GraphIndexOwnership).GetField(
@@ -107,10 +109,12 @@ public sealed class GraphInvalidModelTests
                 }
             })));
 
+        // Act
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => context.Model);
 
+        // Assert
         Assert.True(ranAfterCapture);
         Assert.Equal(
             GraphMappingFailureReason.ModelChangedAfterQualification,
@@ -145,6 +149,7 @@ public sealed class GraphInvalidModelTests
         string selected
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var captured = fixture.Create(MappingDefinitions.ConfigureBasic);
         var probe = new MappingCaptureProbe(captured);
@@ -195,10 +200,12 @@ public sealed class GraphInvalidModelTests
             }
         });
 
+        // Act
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => context.Model);
 
+        // Assert
         Assert.Equal(
             GraphMappingFailureReason.ContextCapture,
             Assert.IsType<GraphMappingException>(error)
@@ -212,6 +219,7 @@ public sealed class GraphInvalidModelTests
     [Fact]
     public void GeneratedFixedProofKeyConverterUsesTheSameContextCaptureGuard()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var captured = fixture.Create(MappingDefinitions.ConfigureBasic);
         var probe = new MappingCaptureProbe(captured);
@@ -224,10 +232,12 @@ public sealed class GraphInvalidModelTests
                     .Properties<FamilyId>()
                     .HaveConversion<CapturingFamilyIdConverter>());
 
+            // Act
             // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
             // ReSharper disable once AccessToDisposedClosure
             var error = Record.Exception(() => context.Model);
 
+            // Assert
             Assert.Equal(
                 GraphMappingFailureReason.ContextCapture,
                 Assert.IsType<GraphMappingException>(error)
@@ -250,18 +260,24 @@ public sealed class GraphInvalidModelTests
         GraphKind kind
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model => MappingDefinitions.ConfigureMalformedSimpleOwner(model, kind));
 
-        var error = Assert.Throws<GraphMappingException>(() => context.Model);
+        // Act
+        var capturedError = Record.Exception(() => context.Model);
+
+        // Assert
+        var error = Assert.IsType<GraphMappingException>(capturedError);
 
         Assert.Equal(GraphMappingFailureReason.InvalidModel, error.Reason);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
     [Fact]
-    public void ExplicitlyNullableNativeNodeIdentityIsRejectedEvenWithANonnullableCLRDeclaration()
+    public void ExplicitlyNullableNativeNodeIdentityIsRejectedEvenWithANonnullableClrDeclaration()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -287,7 +303,11 @@ public sealed class GraphInvalidModelTests
             });
         });
 
-        var error = Assert.Throws<GraphMappingException>(() => context.Model);
+        // Act
+        var capturedError = Record.Exception(() => context.Model);
+
+        // Assert
+        var error = Assert.IsType<GraphMappingException>(capturedError);
 
         Assert.Equal(GraphMappingFailureReason.CanonicalKeyTypeMismatch, error.Reason);
         Assert.Contains("nullable native component", error.Message, StringComparison.Ordinal);
@@ -297,6 +317,7 @@ public sealed class GraphInvalidModelTests
     [Fact]
     public void SelectedValueConverterCannotCaptureAContextInASharedGraphBinding()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var captured = fixture.Create(MappingDefinitions.ConfigureBasic);
         var converter = new ValueConverter<long, long>(value => value + captured.TenantId, value => value);
@@ -309,29 +330,47 @@ public sealed class GraphInvalidModelTests
                 .HasConversion(converter);
         });
 
-        var error = Assert.Throws<GraphMappingException>(() => context.Model);
+        // Act
+        var capturedError = Record.Exception(() => context.Model);
+
+        // Assert
+        var error = Assert.IsType<GraphMappingException>(capturedError);
 
         Assert.Equal(GraphMappingFailureReason.ContextCapture, error.Reason);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
     [Fact]
-    public void EFPropertyComponentGenericTypeMustMatchTheExistingShadowProperty()
+    public void EfPropertyComponentGenericTypeMustMatchTheExistingShadowProperty()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model => MappingDefinitions.ConfigureShadowComponents(
             model,
             wrongMappedType: true));
 
-        var error = Assert.Throws<GraphMappingException>(() => context.Model);
+        // Act
+        var capturedError = Record.Exception(() => context.Model);
+
+        // Assert
+        var error = Assert.IsType<GraphMappingException>(capturedError);
 
         Assert.Equal(GraphMappingFailureReason.CanonicalKeyTypeMismatch, error.Reason);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
-    [Fact]
-    public void CompositePartsRejectArbitraryCallsDynamicNamesWrongTargetsAndCanonicalEFPropertyCalls()
+    /// <summary>Rejects each unsupported component grammar before publishing model entities.</summary>
+    [Theory]
+    [InlineData("call")]
+    [InlineData("dynamic-name")]
+    [InlineData("wrong-target")]
+    [InlineData("canonical-split")]
+    [InlineData("canonical-compose")]
+    public void CompositePartsRejectArbitraryCallsDynamicNamesWrongTargetsAndCanonicalEfPropertyCalls(
+        string variant
+    )
     {
+        // Arrange
         var key = GraphKey.Components(
             (ResourceKey value) => new
             {
@@ -341,51 +380,51 @@ public sealed class GraphInvalidModelTests
             parts => new ResourceKey(parts.Kind, parts.LocalId));
 
         var model = new ModelBuilder();
-
-        var errors = new[]
+        Action declare = variant switch
         {
-            Record.Exception(() => model.HasGraph<ScimGraph>(graph => graph.Nodes<ResourceRow>(node => node
-                .HasNodeKey(
-                    key,
-                    row => new
-                    {
-                        Kind = ReadKind(row),
-                        row.LocalId,
-                    })))),
-            Record.Exception(() => model.HasGraph<ScimGraph>(graph => graph.Nodes<ResourceRow>(node => node
-                .HasNodeKey(
-                    key,
-                    row => new
-                    {
-                        Kind = EF.Property<byte>(row, row.SourceId.ToString()),
-                        row.LocalId,
-                    })))),
-            Record.Exception(() => model.HasGraph<ScimGraph>(graph => graph.Nodes<ResourceRow>(node => node
-                .HasNodeKey(
-                    key,
-                    row => new
-                    {
-                        Kind = EF.Property<byte>(new ResourceRow(), "Kind"),
-                        row.LocalId,
-                    })))),
-            Record.Exception(() => GraphKey.Components(
+            "call" => () => model.HasGraph<ScimGraph>(graph => graph.Nodes<ResourceRow>(node => node.HasNodeKey(
+                key,
+                row => new
+                {
+                    Kind = ReadKind(row),
+                    row.LocalId,
+                }))),
+            "dynamic-name" => () => model.HasGraph<ScimGraph>(graph => graph.Nodes<ResourceRow>(node => node.HasNodeKey(
+                key,
+                row => new
+                {
+                    Kind = EF.Property<byte>(row, row.SourceId.ToString()),
+                    row.LocalId,
+                }))),
+            "wrong-target" => () => model.HasGraph<ScimGraph>(graph => graph.Nodes<ResourceRow>(node => node.HasNodeKey(
+                key,
+                row => new
+                {
+                    Kind = EF.Property<byte>(new ResourceRow(), "Kind"),
+                    row.LocalId,
+                }))),
+            "canonical-split" => () => GraphKey.Components(
                 (ResourceKey value) => new
                 {
                     Kind = EF.Property<byte>(value, "Kind"),
                     value.LocalId,
                 },
-                parts => new ResourceKey(parts.Kind, parts.LocalId))),
-            Record.Exception(() => GraphKey.Components(
+                parts => new ResourceKey(parts.Kind, parts.LocalId)),
+            "canonical-compose" => () => GraphKey.Components(
                 (ResourceKey value) => new
                 {
                     value.Kind,
                     value.LocalId,
                 },
-                parts => new ResourceKey(EF.Property<byte>(parts, "Kind"), parts.LocalId))),
+                parts => new ResourceKey(EF.Property<byte>(parts, "Kind"), parts.LocalId)),
+            _ => throw new ArgumentOutOfRangeException(nameof(variant)),
         };
 
-        Assert.Equal(5, errors.Length);
-        Assert.All(errors, error => Assert.IsType<ArgumentException>(error));
+        // Act
+        var failure = Record.Exception(declare);
+
+        // Assert
+        Assert.IsType<ArgumentException>(failure);
         Assert.Empty(model.Model.GetEntityTypes());
     }
 
@@ -396,6 +435,7 @@ public sealed class GraphInvalidModelTests
         bool targetEndpoint
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -428,15 +468,20 @@ public sealed class GraphInvalidModelTests
             }
         });
 
-        var error = Assert.Throws<GraphMappingException>(() => context.Model);
+        // Act
+        var capturedError = Record.Exception(() => context.Model);
+
+        // Assert
+        var error = Assert.IsType<GraphMappingException>(capturedError);
 
         Assert.Equal(GraphMappingFailureReason.EndpointIdentityMismatch, error.Reason);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
     [Fact]
-    public void MistypedEFPropertyComponentIsRejectedWithoutCreatingAShadowProperty()
+    public void MistypedEfPropertyComponentIsRejectedWithoutCreatingAShadowProperty()
     {
+        // Arrange
         ModelBuilder? host = null;
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
@@ -445,7 +490,11 @@ public sealed class GraphInvalidModelTests
             MappingDefinitions.ConfigureShadowComponents(model, mistypedPart: true);
         });
 
-        var error = Assert.Throws<GraphMappingException>(() => context.Model);
+        // Act
+        var capturedError = Record.Exception(() => context.Model);
+
+        // Assert
+        var error = Assert.IsType<GraphMappingException>(capturedError);
 
         Assert.Equal(GraphMappingFailureReason.UnmappedProperty, error.Reason);
         Assert.Null(
@@ -466,6 +515,7 @@ public sealed class GraphInvalidModelTests
         bool hostDefault
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -485,10 +535,12 @@ public sealed class GraphInvalidModelTests
                 .Intervals<EdgeWindow>(window => window.WhereSource(row => row.Enabled)))));
         });
 
+        // Act
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var error = Record.Exception(() => context.Graph<RouteGraph>());
 
+        // Assert
         if (hostDefault)
         {
             Assert.Null(error);
@@ -514,6 +566,7 @@ public sealed class GraphInvalidModelTests
     [Fact]
     public void GraphSourceExpressionsRejectCapturedContexts()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var captured = fixture.Create(MappingDefinitions.ConfigureBasic);
         using var context = fixture.Create(model =>
@@ -523,7 +576,11 @@ public sealed class GraphInvalidModelTests
                 node.WhereSource(row => row.TenantId == captured.TenantId)));
         });
 
-        var error = Assert.Throws<GraphMappingException>(() => context.Model);
+        // Act
+        var capturedError = Record.Exception(() => context.Model);
+
+        // Assert
+        var error = Assert.IsType<GraphMappingException>(capturedError);
 
         Assert.Equal(GraphMappingFailureReason.ContextCapture, error.Reason);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
@@ -532,6 +589,7 @@ public sealed class GraphInvalidModelTests
     [Fact]
     public void GraphSourceExpressionsRejectCapturedModelBuildersWithoutAContextCapture()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(static model =>
         {
@@ -540,7 +598,11 @@ public sealed class GraphInvalidModelTests
                 .WhereSource(row => row.IsActive && model.Model.FindEntityType(typeof(BasicNode)) != null)));
         });
 
-        var error = Assert.Throws<GraphMappingException>(() => context.Model);
+        // Act
+        var capturedError = Record.Exception(() => context.Model);
+
+        // Assert
+        var error = Assert.IsType<GraphMappingException>(capturedError);
 
         Assert.Equal(GraphMappingFailureReason.ContextCapture, error.Reason);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
@@ -556,6 +618,7 @@ public sealed class GraphInvalidModelTests
         GraphMappingFailureReason expected
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -603,7 +666,11 @@ public sealed class GraphInvalidModelTests
             });
         });
 
-        var error = Assert.Throws<GraphMappingException>(() => context.Model);
+        // Act
+        var capturedError = Record.Exception(() => context.Model);
+
+        // Assert
+        var error = Assert.IsType<GraphMappingException>(capturedError);
 
         Assert.Equal(expected, error.Reason);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
@@ -613,11 +680,12 @@ public sealed class GraphInvalidModelTests
     [InlineData("canonical", "GX-MODEL-CANON")]
     [InlineData("private-conflict", "GX-PRIVATE-CONFLICT")]
     [InlineData("private-incomplete", "GX-PRIVATE-INCOMPLETE")]
-    public void CompileValidDeclarationsFailDistinguishedMappingInvariantsBeforeIO(
+    public void CompileValidDeclarationsFailDistinguishedMappingInvariantsBeforeIo(
         string variant,
         string expectedCode
     )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -655,36 +723,103 @@ public sealed class GraphInvalidModelTests
             }
         });
 
-        var error = Assert.Throws<GraphMappingException>(() => context.Model);
+        // Act
+        var capturedError = Record.Exception(() => context.Model);
+
+        // Assert
+        var error = Assert.IsType<GraphMappingException>(capturedError);
 
         Assert.Equal(expectedCode, error.DiagnosticCode);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
-    [Fact]
-    public void RepeatedIdenticalRolesAreIdempotentAndConflictingRolesAreRejected()
+    /// <summary>Retains each authoritative role after an identical or rejected replacement declaration.</summary>
+    [Theory]
+    [InlineData("same")]
+    [InlineData("node-key")]
+    [InlineData("kind")]
+    public void RepeatedIdenticalRolesAreIdempotentAndConflictingRolesAreRejected(
+        string variant
+    )
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
+        Exception? replacementFailure = null;
         using var context = fixture.Create(model =>
         {
             MappingDefinitions.ConfigureBasic(model);
             MappingDefinitions.DeclareBasic(model);
-            Assert.Throws<InvalidOperationException>(() => model.HasGraph<BasicGraph>(graph =>
-                graph.Nodes<BasicNode>(node => node.HasNodeKey(row => row.StorageId))));
-
-            Assert.Throws<InvalidOperationException>(() => model.HasGraph<BasicGraph>(graph => graph.IsUndirected()));
+            if (variant is "node-key")
+            {
+                replacementFailure = Record.Exception(() => model.HasGraph<BasicGraph>(graph =>
+                    graph.Nodes<BasicNode>(node => node.HasNodeKey(row => row.StorageId))));
+            }
+            else if (variant is "kind")
+            {
+                replacementFailure = Record.Exception(() => model.HasGraph<BasicGraph>(graph => graph.IsUndirected()));
+            }
         });
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<BasicGraph>(context);
 
+        // Assert
+        if (variant is "same")
+        {
+            Assert.Null(replacementFailure);
+        }
+        else
+        {
+            Assert.IsType<InvalidOperationException>(replacementFailure);
+        }
+
         Assert.Equal(3, descriptor.Sources.Count);
+        Assert.Equal("Id",
+            OfflineModelFixture.Source<BasicNode>(descriptor)
+                .Key!.Properties.Single()
+                .Name);
+
+        Assert.Equal(GraphKind.Directed, descriptor.Kind);
+    }
+
+    /// <summary>Preserves the same declaration owner after consecutive conflicting role replacements.</summary>
+    [Fact]
+    public void ConsecutiveConflictingRolesLeaveTheOriginalDefinitionUnchanged()
+    {
+        // Arrange
+        using var fixture = new OfflineModelFixture();
+        Exception? nodeKeyFailure = null;
+        Exception? graphKindFailure = null;
+        using var context = fixture.Create(model =>
+        {
+            MappingDefinitions.ConfigureBasic(model);
+            MappingDefinitions.DeclareBasic(model);
+
+            // WHY: Both failures must occur on this builder before finalization to verify consecutive recovery.
+            nodeKeyFailure = Record.Exception(() => model.HasGraph<BasicGraph>(graph =>
+                graph.Nodes<BasicNode>(node => node.HasNodeKey(row => row.StorageId))));
+
+            graphKindFailure = Record.Exception(() => model.HasGraph<BasicGraph>(graph => graph.IsUndirected()));
+        });
+
+        // Act
+        var descriptor = OfflineModelFixture.Descriptor<BasicGraph>(context);
+
+        // Assert
         Assert.Equal(
-            "Id",
-            OfflineModelFixture
-                .Source<BasicNode>(descriptor)
-                .Key!
-                .Properties
-                .Single()
+            "The graph role 'NodeKey' is already configured differently.",
+            Assert.IsType<InvalidOperationException>(nodeKeyFailure)
+                .Message);
+
+        Assert.Equal(
+            "A graph definition cannot select conflicting structural kinds.",
+            Assert.IsType<InvalidOperationException>(graphKindFailure)
+                .Message);
+
+        Assert.Equal(3, descriptor.Sources.Count);
+        Assert.Equal("Id",
+            OfflineModelFixture.Source<BasicNode>(descriptor)
+                .Key!.Properties.Single()
                 .Name);
 
         Assert.Equal(GraphKind.Directed, descriptor.Kind);
@@ -693,7 +828,9 @@ public sealed class GraphInvalidModelTests
     [Fact]
     public void FailedCallbackKeepsPriorNestedDataAndCostDeclarations()
     {
+        // Arrange
         var note = new GraphData<string?>("note");
+        Exception? callbackFailure = null;
         var cost = GraphCosts.Int64("hop");
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
@@ -703,7 +840,7 @@ public sealed class GraphInvalidModelTests
                 .HasData(note, data => data.Value(row => row.Note))
                 .Costs(cost, value => value.Constant(1))));
 
-            Assert.Throws<CallbackFailure>(() => model.HasGraph<BasicGraph>(graph =>
+            callbackFailure = Record.Exception(() => model.HasGraph<BasicGraph>(graph =>
             {
                 graph.Edges<BasicEdge>(edge => edge
                     .HasData(note, data => data.SetConstant(row => row.Kind, EdgeKind.Directed))
@@ -714,9 +851,12 @@ public sealed class GraphInvalidModelTests
             }));
         });
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<BasicGraph>(context);
         var edge = OfflineModelFixture.Source<BasicEdge>(descriptor);
 
+        // Assert
+        Assert.IsType<CallbackFailure>(callbackFailure);
         Assert.Equal(
             "Note",
             edge
@@ -740,6 +880,7 @@ public sealed class GraphInvalidModelTests
     [Fact]
     public void NamedPropertyConfiguredAfterDeclarationIsResolvedAtFinalization()
     {
+        // Arrange
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
         {
@@ -763,8 +904,10 @@ public sealed class GraphInvalidModelTests
                 .Property<long>("LateNodeId");
         });
 
+        // Act
         var descriptor = OfflineModelFixture.Descriptor<BasicGraph>(context);
 
+        // Assert
         Assert.Equal(
             "LateNodeId",
             OfflineModelFixture
@@ -784,6 +927,7 @@ public sealed class GraphInvalidModelTests
     [Fact]
     public void MistypedNamedRoleIsRejectedWithoutCreatingAProperty()
     {
+        // Arrange
         ModelBuilder? host = null;
         using var fixture = new OfflineModelFixture();
         using var context = fixture.Create(model =>
@@ -800,7 +944,11 @@ public sealed class GraphInvalidModelTests
             });
         });
 
-        var error = Assert.Throws<GraphMappingException>(() => context.Model);
+        // Act
+        var capturedError = Record.Exception(() => context.Model);
+
+        // Assert
+        var error = Assert.IsType<GraphMappingException>(capturedError);
 
         Assert.Equal(GraphMappingFailureReason.UnmappedProperty, error.Reason);
         Assert.Null(
@@ -809,35 +957,45 @@ public sealed class GraphInvalidModelTests
                 .FindProperty("NdoeId"));
     }
 
-    [Fact]
-    public void ComponentShapesSupportScalarAnonymousRecordAndTupleWithoutRunningConstructors()
+    /// <summary>Captures each supported component shape without invoking its composition constructor.</summary>
+    [Theory]
+    [InlineData("scalar")]
+    [InlineData("anonymous")]
+    [InlineData("record")]
+    [InlineData("tuple")]
+    [InlineData("throwing")]
+    public void ComponentShapesSupportScalarAnonymousRecordAndTupleWithoutRunningConstructors(
+        string shape
+    )
     {
-        var scalar = GraphKey.Components((PersonId key) => key.Value, value => new PersonId(value));
-        var anonymous = GraphKey.Components(
-            (ResourceKey key) => new
-            {
-                key.Kind,
-                key.LocalId,
-            },
-            parts => new ResourceKey(parts.Kind, parts.LocalId));
+        // Arrange
+        Func<object> create = shape switch
+        {
+            "scalar" => () => GraphKey.Components((PersonId key) => key.Value, value => new PersonId(value)),
+            "anonymous" => () => GraphKey.Components(
+                (ResourceKey key) => new
+                {
+                    key.Kind,
+                    key.LocalId,
+                },
+                parts => new ResourceKey(parts.Kind, parts.LocalId)),
+            "record" => () => GraphKey.Components(
+                (ResourceKey key) => new ResourceParts(key.Kind, key.LocalId),
+                parts => new ResourceKey(parts.Kind, parts.LocalId)),
+            "tuple" => () => GraphKey.Components(
+                (ResourceKey key) => new ValueTuple<byte, long>(key.Kind, key.LocalId),
+                parts => new ResourceKey(parts.Item1, parts.Item2)),
+            "throwing" => () => GraphKey.Components(
+                (ResourceKey key) => new ThrowingParts(key.Kind, key.LocalId),
+                parts => new ResourceKey(parts.Kind, parts.LocalId)),
+            _ => throw new ArgumentOutOfRangeException(nameof(shape)),
+        };
 
-        var record = GraphKey.Components(
-            (ResourceKey key) => new ResourceParts(key.Kind, key.LocalId),
-            parts => new ResourceKey(parts.Kind, parts.LocalId));
+        // Act
+        var result = create();
 
-        var tuple = GraphKey.Components(
-            (ResourceKey key) => new ValueTuple<byte, long>(key.Kind, key.LocalId),
-            parts => new ResourceKey(parts.Item1, parts.Item2));
-
-        var throwing = GraphKey.Components(
-            (ResourceKey key) => new ThrowingParts(key.Kind, key.LocalId),
-            parts => new ResourceKey(parts.Kind, parts.LocalId));
-
-        Assert.NotNull(scalar);
-        Assert.NotNull(anonymous);
-        Assert.NotNull(record);
-        Assert.NotNull(tuple);
-        Assert.NotNull(throwing);
+        // Assert
+        Assert.NotNull(result);
     }
 
     /// <summary>Rejects case-folded member ambiguity before any component constructor can execute.</summary>
@@ -856,43 +1014,96 @@ public sealed class GraphInvalidModelTests
         Assert.Contains("ambiguous", invalid.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
-    public void ComponentShapesRejectDuplicateMissingAndAmbiguousParts()
+    /// <summary>Reports the specific invalid component contract for each independently supplied shape.</summary>
+    [Theory]
+    [InlineData("repeat", "repeat")]
+    [InlineData("missing", "duplicate")]
+    [InlineData("ambiguous", "ambiguous")]
+    public void ComponentShapesRejectDuplicateMissingAndAmbiguousParts(
+        string variant,
+        string expected
+    )
     {
-        var duplicateError = Assert.Throws<ArgumentException>(() => GraphKey.Components(
-            (ScopeKey key) => new
-            {
-                First = key.TenantId,
-                Second = key.TenantId,
-            },
-            parts => new ScopeKey(parts.First, parts.Second)));
+        // Arrange
+        Action create = variant switch
+        {
+            "repeat" => () => GraphKey.Components(
+                (ScopeKey key) => new
+                {
+                    First = key.TenantId,
+                    Second = key.TenantId,
+                },
+                parts => new ScopeKey(parts.First, parts.Second)),
+            "missing" => () => GraphKey.Components(
+                (ScopeKey key) => new
+                {
+                    key.TenantId,
+                    key.SourceId,
+                },
+                parts => new ScopeKey(parts.TenantId, parts.TenantId)),
+            "ambiguous" => () => GraphKey.Components(
+                (ResourceKey key) => new AmbiguousParts(key.Kind, key.LocalId),
+                parts => new ResourceKey(parts.Kind, parts.LocalId)),
+            _ => throw new ArgumentOutOfRangeException(nameof(variant)),
+        };
 
-        var missingError = Assert.Throws<ArgumentException>(() => GraphKey.Components(
-            (ScopeKey key) => new
-            {
-                key.TenantId,
-                key.SourceId,
-            },
-            parts => new ScopeKey(parts.TenantId, parts.TenantId)));
+        // Act
+        var captured = Record.Exception(create);
 
-        var ambiguousError = Assert.Throws<ArgumentException>(() => GraphKey.Components(
-            (ResourceKey key) => new AmbiguousParts(key.Kind, key.LocalId),
-            parts => new ResourceKey(parts.Kind, parts.LocalId)));
-
-        Assert.Contains("repeat", duplicateError.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("duplicate", missingError.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("ambiguous", ambiguousError.Message, StringComparison.OrdinalIgnoreCase);
+        // Assert
+        var error = Assert.IsType<ArgumentException>(captured);
+        Assert.Contains(expected, error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
-    public void NonnegativeConstantsRejectNegativeValuesWhileSignedCostsAcceptThem()
+    /// <summary>Rejects each nonnegative contribution contract at its own declaration boundary.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void NonnegativeConstantsRejectNegativeValues(
+        bool duration
+    )
     {
+        // Arrange
+        var model = new ModelBuilder();
+        Action declare = duration
+            ? () => model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge.Durations(
+                new GraphDurations("negative"),
+                value => value.Constant(TimeSpan.FromTicks(-1)))))
+            : () => model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge.Costs(
+                GraphCosts.Int64("negative"),
+                value => value.Constant(-1))));
+
+        // Act
+        var failure = Record.Exception(declare);
+
+        // Assert
+        if (duration)
+        {
+            Assert.Equal(GraphDurationFailureReason.NegativeDuration,
+                Assert.IsType<GraphDurationException>(failure)
+                    .DurationReason);
+        }
+        else
+        {
+            Assert.Equal(GraphCostFailureReason.NegativeValue,
+                Assert.IsType<GraphCostContractException>(failure)
+                    .CostReason);
+        }
+    }
+
+    /// <summary>Rejected declarations leave the same builder able to publish signed costs.</summary>
+    [Fact]
+    public void RejectedNonnegativeDeclarationsDoNotPoisonSignedCosts()
+    {
+        // Arrange
         var model = new ModelBuilder();
 
-        var costError = Assert.Throws<GraphCostContractException>(() => model.HasGraph<BasicGraph>(graph =>
+        // Act
+        // WHY: Both rejected declarations precede success to exercise recovery of the same declaration owner.
+        var costFailure = Record.Exception(() => model.HasGraph<BasicGraph>(graph =>
             graph.Edges<BasicEdge>(edge => edge.Costs(GraphCosts.Int64("negative"), cost => cost.Constant(-1)))));
 
-        var durationError = Assert.Throws<GraphDurationException>(() => model.HasGraph<BasicGraph>(graph =>
+        var durationFailure = Record.Exception(() => model.HasGraph<BasicGraph>(graph =>
             graph.Edges<BasicEdge>(edge => edge.Durations(
                 new GraphDurations("negative"),
                 duration => duration.Constant(TimeSpan.FromTicks(-1))))));
@@ -901,8 +1112,15 @@ public sealed class GraphInvalidModelTests
             .Costs(GraphCosts.SignedInt64("signed-long"), cost => cost.Constant(-1))
             .Costs(GraphCosts.SignedDecimal("signed-decimal"), cost => cost.Constant(-0.5m))));
 
-        Assert.Equal(GraphCostFailureReason.NegativeValue, costError.CostReason);
-        Assert.Equal(GraphDurationFailureReason.NegativeDuration, durationError.DurationReason);
+        // Assert
+        Assert.Equal(GraphCostFailureReason.NegativeValue,
+            Assert.IsType<GraphCostContractException>(costFailure)
+                .CostReason);
+
+        Assert.Equal(GraphDurationFailureReason.NegativeDuration,
+            Assert.IsType<GraphDurationException>(durationFailure)
+                .DurationReason);
+
         Assert.Same(model, signed);
     }
 
@@ -928,6 +1146,9 @@ public sealed class GraphInvalidModelTests
         }
 
         public Guid Id { get; }
+
+        // WHY: Id and ID must coexist to exercise ordinal member ambiguity.
+        // ReSharper disable once InconsistentNaming
         public Guid ID { get; }
     }
 

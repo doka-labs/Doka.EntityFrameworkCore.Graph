@@ -317,7 +317,8 @@ internal static class GraphManifestCodeGenerator
 
         private object?[] Source(
             GraphSourceDescriptor source
-        ) => [
+        ) =>
+        [
             source.Path, source.Metadata.Name, (int)source.Kind, source.GraphOwned, source.OwnerPath,
             Key(source.GraphKey), Key(source.Key), Key(source.SourceKey), Key(source.TargetKey),
             Property(source.EdgeKind),
@@ -991,12 +992,12 @@ internal static class GraphManifestCodeGenerator
         {
             return _descriptor.PrivateInstanceProofs is null
                 ? null
-                : (_descriptor
+                : _descriptor
                     .Sources[0]
                     .Metadata
                     .Model
                     .FindEntityType(GraphConstraintReconciler.ProofEntityName(_descriptor.Identity, null))
-                    ?.FindProperty("GraphAddress0"));
+                    ?.FindProperty("GraphAddress0");
         }
 
         private object?[]? MappedConstant(

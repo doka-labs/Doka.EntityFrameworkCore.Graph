@@ -380,7 +380,7 @@ public sealed class GraphAdjacencyRebuildTests
     /// <summary>Captures actual schema SQL, FK mappings and native InnoDB details for every selected layout.</summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task ActualAdjacencyDDLPreservesCompleteNativeForeignKeyColumnCoherence(
+    public async Task ActualAdjacencyDdlPreservesCompleteNativeForeignKeyColumnCoherence(
         string target,
         string layout,
         bool named
@@ -496,6 +496,7 @@ public sealed class GraphAdjacencyRebuildTests
                             " | ",
                             Enumerable
                                 .Range(0, 6)
+
                                 // WHY: string.Join consumes this projection while the native column reader is still
                                 // open.
                                 // ReSharper disable once AccessToDisposedClosure

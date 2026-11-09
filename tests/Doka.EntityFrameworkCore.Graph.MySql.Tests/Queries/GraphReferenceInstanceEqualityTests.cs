@@ -1,6 +1,3 @@
-using Microsoft.EntityFrameworkCore.ChangeTracking;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed class GraphReferenceInstanceEqualityTests
@@ -166,7 +163,7 @@ public sealed class GraphReferenceInstanceEqualityTests
     }
 
     [Fact]
-    public void MissingQualifiedKeyTypeDoesNotFallBackToCLREquality()
+    public void MissingQualifiedKeyTypeDoesNotFallBackToClrEquality()
     {
         // Arrange
         using var context = GraphReferenceTestContexts.Create();

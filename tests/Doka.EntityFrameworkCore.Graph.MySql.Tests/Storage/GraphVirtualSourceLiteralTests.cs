@@ -1,5 +1,3 @@
-using System.Text.Json.Nodes;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Preserves native equality for virtual canonical coordinates in the shared source compiler.</summary>

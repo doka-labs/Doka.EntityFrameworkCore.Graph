@@ -286,11 +286,12 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV01 establishes a genuine old mapped read view using independently committed literal values.</summary>
     [Theory]
     [MemberData(nameof(SessionProfiles))]
-    public async Task RV01OrdinaryRRRemainsBeforeAfterAnExternalPayloadCommit(
+    public async Task Rv01OrdinaryRrRemainsBeforeAfterAnExternalPayloadCommit(
         string target,
         string profile
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = fixture.CreateContext();
@@ -315,6 +316,7 @@ public sealed class GraphWriterReadBasisTests
                     .Where(row => row.Enabled))
             .SingleAsync(cancellationToken);
 
+        // Act
         var changed = await CommitPayloadChangeAsync(fixture, cancellationToken);
         var currentOracle = await fixture.ReadFreshNodeAsync(
             7,
@@ -363,6 +365,7 @@ public sealed class GraphWriterReadBasisTests
             commands,
             []);
 
+        // Assert
         Assert.Equal(1, changed);
         Assert.Equal(BeforeRow(), before);
         Assert.Equal(BeforeRow(), repeated);
@@ -399,12 +402,13 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV02/03 visits the changed physical row independently of EF filter composition.</summary>
     [Theory]
     [MemberData(nameof(PhysicalLocks))]
-    public async Task RV02RV03DirectPhysicalLockReportsCurrentValuesOrTheExactSnapshotConflict(
+    public async Task Rv02Rv03DirectPhysicalLockReportsCurrentValuesOrTheExactSnapshotConflict(
         string target,
         string profile,
         bool update
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = fixture.CreateContext();
@@ -429,6 +433,7 @@ public sealed class GraphWriterReadBasisTests
                     .Where(row => row.Enabled))
             .SingleAsync(cancellationToken);
 
+        // Act
         var changed = await CommitPayloadChangeAsync(fixture, cancellationToken);
         var currentOracle = await fixture.ReadFreshNodeAsync(
             7,
@@ -487,6 +492,7 @@ public sealed class GraphWriterReadBasisTests
             commands,
             nativeCommands);
 
+        // Assert
         Assert.Equal(1, changed);
         Assert.Equal(BeforeRow(), before);
         Assert.Equal(AfterRow(), currentOracle);
@@ -563,13 +569,14 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV04 compares independent derived shapes against a separately committed oracle.</summary>
     [Theory]
     [MemberData(nameof(DerivedControls))]
-    public async Task RV04MappedLockingRootAndNativeDerivedControlDoNotAdmitAnOldPayload(
+    public async Task Rv04MappedLockingRootAndNativeDerivedControlDoNotAdmitAnOldPayload(
         string target,
         string profile,
         bool update,
         bool nativeDerived
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = fixture.CreateContext();
@@ -594,6 +601,7 @@ public sealed class GraphWriterReadBasisTests
                     .Where(row => row.Enabled))
             .SingleAsync(cancellationToken);
 
+        // Act
         var changed = await CommitPayloadChangeAsync(fixture, cancellationToken);
         var currentOracle = await fixture.ReadFreshNodeAsync(
             7,
@@ -680,6 +688,7 @@ public sealed class GraphWriterReadBasisTests
 
         _output.WriteLine("Qualification limit: flat root only; nested visibility and retained locks unproved.");
 
+        // Assert
         Assert.Equal(1, changed);
         Assert.Equal(BeforeRow(), before);
         Assert.Equal(AfterRow(), currentOracle);
@@ -734,6 +743,7 @@ public sealed class GraphWriterReadBasisTests
         Assert.Contains("FROM (", candidate.Sql, StringComparison.Ordinal);
         Assert.Contains(
             candidate.Parameters,
+
             // WHY: Equals retains object dispatch for captured values; a constant pattern restricts their type.
             // ReSharper disable once MergeIntoPattern
             parameter => parameter.Name.TrimStart('@') == "graph"
@@ -760,11 +770,12 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV18 tests stale visibility separately from the protection owner's barrier-lifetime schedule.</summary>
     [Theory]
     [MemberData(nameof(SessionProfiles))]
-    public async Task RV18LockingAnUnchangedBarrierAfterTheOldViewDoesNotRefreshOrdinaryEF(
+    public async Task Rv18LockingAnUnchangedBarrierAfterTheOldViewDoesNotRefreshOrdinaryEf(
         string target,
         string profile
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = fixture.CreateContext();
@@ -790,6 +801,8 @@ public sealed class GraphWriterReadBasisTests
             .SingleAsync(cancellationToken);
 
         await transaction.CreateSavepointAsync("writer_basis", cancellationToken);
+
+        // Act
         var changed = await CommitPayloadChangeAsync(fixture, cancellationToken);
         var currentOracle = await fixture.ReadFreshNodeAsync(
             7,
@@ -859,6 +872,7 @@ public sealed class GraphWriterReadBasisTests
             commands,
             nativeCommands);
 
+        // Assert
         Assert.Equal(1, changed);
         Assert.Equal("barrier-before", Assert.IsType<string>(lockedBarrier));
         Assert.Equal(BeforeRow(), before);
@@ -899,13 +913,14 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV05 visits noncovered predicate values on the exact bounded physical identity.</summary>
     [Theory]
     [MemberData(nameof(PredicateChanges))]
-    public async Task RV05CurrentRootAppliesBothDirectionsOfSourceSoftDeleteAndTenantChanges(
+    public async Task Rv05CurrentRootAppliesBothDirectionsOfSourceSoftDeleteAndTenantChanges(
         string target,
         string profile,
         string property,
         bool admittedAfter
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = fixture.CreateContext();
@@ -963,11 +978,11 @@ public sealed class GraphWriterReadBasisTests
                 : expectedBefore.Deleted,
             TenantId = property switch
             {
-                "Tenant" => (long)(admittedAfter switch
+                "Tenant" => admittedAfter switch
                 {
                     true => 1,
                     _ => 2,
-                }),
+                },
                 _ => expectedBefore.TenantId,
             },
             Version = 2,
@@ -994,6 +1009,7 @@ public sealed class GraphWriterReadBasisTests
 
         int changed;
 
+        // Act
         await using (var writer = fixture.CreateContext())
         await using (var write = await writer.Database.BeginTransactionAsync(cancellationToken))
         {
@@ -1048,6 +1064,7 @@ public sealed class GraphWriterReadBasisTests
             commands,
             []);
 
+        // Assert
         Assert.Equal(1, changed);
         Assert.Equal(expectedBefore, before);
         Assert.Equal(
@@ -1101,6 +1118,7 @@ public sealed class GraphWriterReadBasisTests
         string disabledFilter
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = fixture.CreateContext();
@@ -1124,6 +1142,7 @@ public sealed class GraphWriterReadBasisTests
         var beforeFacts = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
         using var observation = fixture.Probe.Observe();
 
+        // Act
         var allowed = await WriterReadBasisFixture
             .ProjectNodes(
                 WriterReadBasisFixture
@@ -1169,6 +1188,7 @@ public sealed class GraphWriterReadBasisTests
             commands,
             []);
 
+        // Assert
         Assert.Equal(
             disabledFilter == "Tenant"
                 ? new WriterReadRow(
@@ -1205,13 +1225,14 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV06 distinguishes changed incarnations from unchanged and already executed own writes.</summary>
     [Theory]
     [MemberData(nameof(IncarnationReads))]
-    public async Task RV06DeletedNewUnchangedAndOwnWrittenRowsKeepTheirDistinctNativeVisibility(
+    public async Task Rv06DeletedNewUnchangedAndOwnWrittenRowsKeepTheirDistinctNativeVisibility(
         string target,
         string profile,
         string change,
         string read
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         var extraId = WriterReadBasisFixture.InsertedNodeId;
@@ -1259,6 +1280,7 @@ public sealed class GraphWriterReadBasisTests
 
         var changed = 0;
 
+        // Act
         if (change == "own")
         {
             changed = await host
@@ -1382,6 +1404,7 @@ public sealed class GraphWriterReadBasisTests
             commands,
             nativeCommands);
 
+        // Assert
         var deletedBefore = new WriterReadRow(
             106,
             7,
@@ -1474,12 +1497,13 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV07 does not credit a successful physical key lock as refreshing the ordinary outer read.</summary>
     [Theory]
     [MemberData(nameof(KeyReadControls))]
-    public async Task RV07KeyLockThenOrdinaryReadAndMappedKeySemijoinRetainTheOldOuterPayload(
+    public async Task Rv07KeyLockThenOrdinaryReadAndMappedKeySemijoinRetainTheOldOuterPayload(
         string target,
         string profile,
         bool semijoin
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = fixture.CreateContext();
@@ -1502,6 +1526,7 @@ public sealed class GraphWriterReadBasisTests
                     WriterReadBasisFixture.PrimaryNodeId))
             .SingleAsync(cancellationToken);
 
+        // Act
         var changed = await CommitPayloadChangeAsync(fixture, cancellationToken);
         var oracle = await fixture.ReadFreshNodeAsync(7, WriterReadBasisFixture.PrimaryNodeId, cancellationToken);
         var nativeStart = host.NativeCommands.Count;
@@ -1584,6 +1609,7 @@ public sealed class GraphWriterReadBasisTests
         _output.WriteLine("physicalLocator=" + (locator?.ToString(CultureInfo.InvariantCulture) ?? "not-sampled"));
         _output.WriteLine("Qualification limit: key locking neither refreshes Q0 nor proves payload protection.");
 
+        // Assert
         Assert.Equal(1, changed);
         Assert.Equal(BeforeRow(), before);
         Assert.Equal(AfterRow(), oracle);
@@ -1648,13 +1674,14 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV08 exposes the independent old rule view while the physically unchanged node is locked.</summary>
     [Theory]
     [MemberData(nameof(RuleDependencies))]
-    public async Task RV08NodeLockAloneDoesNotRefreshExplicitGlobalOrNavigationRulePredicates(
+    public async Task Rv08NodeLockAloneDoesNotRefreshExplicitGlobalOrNavigationRulePredicates(
         string target,
         string profile,
         WriterReadFilterProfile filter,
         bool enabledAfter
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = fixture.CreateContext(filters: filter);
@@ -1708,6 +1735,7 @@ public sealed class GraphWriterReadBasisTests
             .Select(row => row.Enabled)
             .SingleAsync(cancellationToken);
 
+        // Act
         var changed = await CommitRuleChangeAsync(fixture, ruleId, enabledAfter, cancellationToken);
         var oracle = await fixture.ReadFreshNodeAsync(7, node, cancellationToken);
         bool freshRule;
@@ -1781,6 +1809,7 @@ public sealed class GraphWriterReadBasisTests
             + freshRule
             + "; qualification=unqualified: node locking does not prove dependency visibility/protection");
 
+        // Assert
         var expectedNode = enabledAfter
             ? new WriterReadRow(
                 102,
@@ -1831,12 +1860,13 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV08's native control locks the dependency's own query block without copying EF filters.</summary>
     [Theory]
     [MemberData(nameof(NativeRuleDirections))]
-    public async Task RV08ExplicitNativeRuleLockingHasItsOwnCurrentVisibilityAndConflictOutcome(
+    public async Task Rv08ExplicitNativeRuleLockingHasItsOwnCurrentVisibilityAndConflictOutcome(
         string target,
         string profile,
         bool enabledAfter
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = fixture.CreateContext();
@@ -1870,6 +1900,7 @@ public sealed class GraphWriterReadBasisTests
             .Select(row => row.Enabled)
             .SingleAsync(cancellationToken);
 
+        // Act
         var changed = await CommitRuleChangeAsync(fixture, ruleId, enabledAfter, cancellationToken);
         var oracle = await fixture.ReadFreshNodeAsync(7, node, cancellationToken);
         bool freshRule;
@@ -1947,6 +1978,7 @@ public sealed class GraphWriterReadBasisTests
 
         _output.WriteLine("oldRule=" + oldRule + "; selectedStorageId=" + selectedStorageId);
 
+        // Assert
         Assert.Equal(1, changed);
         Assert.Equal(before, oracle);
         Assert.Equal(!enabledAfter, oldRule);
@@ -1995,12 +2027,13 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV09 changes capture and context values after each preceding awaited execution completes.</summary>
     [Theory]
     [MemberData(nameof(RootKinds))]
-    public async Task RV09ReusedTypedAndNamedCurrentQueriesApplyNewCaptureAndContextValuesBetweenCalls(
+    public async Task Rv09ReusedTypedAndNamedCurrentQueriesApplyNewCaptureAndContextValuesBetweenCalls(
         string target,
         string profile,
         bool named
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var host = fixture.CreateContext();
@@ -2035,6 +2068,7 @@ public sealed class GraphWriterReadBasisTests
 
         using var observation = fixture.Probe.Observe();
 
+        // Act
         var first = await query.SingleOrDefaultAsync(cancellationToken);
         minimumVersion = 2;
         var changedCapture = await query.SingleOrDefaultAsync(cancellationToken);
@@ -2076,6 +2110,7 @@ public sealed class GraphWriterReadBasisTests
             commands,
             []);
 
+        // Assert
         Assert.Equal(BeforeRow(), first);
         Assert.Null(changedCapture);
         Assert.Null(changedContext);
@@ -2084,6 +2119,7 @@ public sealed class GraphWriterReadBasisTests
         Assert.All(reads, read => Assert.Equal(reads[0].Sql, read.Sql));
         Assert.Contains(
             reads[0].Parameters,
+
             // WHY: Equals retains object dispatch for captured values; a constant pattern restricts their type.
             // ReSharper disable once MergeIntoPattern
             parameter => parameter.Name.Contains(
@@ -2094,6 +2130,7 @@ public sealed class GraphWriterReadBasisTests
 
         Assert.Contains(
             reads[1].Parameters,
+
             // WHY: Equals retains object dispatch for captured values; a constant pattern restricts their type.
             // ReSharper disable once MergeIntoPattern
             parameter => parameter.Name.Contains(
@@ -2115,11 +2152,12 @@ public sealed class GraphWriterReadBasisTests
     /// <summary>RV09 uses one real EF compiled delegate with shared metadata and different runtime tenants.</summary>
     [Theory]
     [MemberData(nameof(SessionProfiles))]
-    public async Task RV09CompiledQueryDoesNotCaptureTheFirstContextTenantOrParameterValues(
+    public async Task Rv09CompiledQueryDoesNotCaptureTheFirstContextTenantOrParameterValues(
         string target,
         string profile
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await WriterReadBasisFixture.CreateAsync(_servers, target, cancellationToken);
         await using var first = fixture.CreateContext(tenant: 1);
@@ -2160,6 +2198,7 @@ public sealed class GraphWriterReadBasisTests
         var beforeFacts = await WriterReadBasisFixture.ReadSessionAsync(first, cancellationToken);
         using var observation = fixture.Probe.Observe();
 
+        // Act
         var firstRows = await ReadCompiledRowsAsync(
             compiled(first, 7, WriterReadBasisFixture.PrimaryNodeId, 1),
             cancellationToken);
@@ -2214,6 +2253,7 @@ public sealed class GraphWriterReadBasisTests
 
         _output.WriteLine("otherContext=" + SessionEvidence(otherFacts));
 
+        // Assert
         Assert.Equal(BeforeRow(), Assert.Single(firstRows));
         Assert.Empty(otherExcluded);
         Assert.Equal(

@@ -93,11 +93,11 @@ public sealed class SharedTableReadBasisTests
     /// <summary>
     /// Exercises runtime/generated compact maps for both shared-row populations and native decoys.
     /// </summary>
-    public static TheoryData<string, bool, bool, bool> CompactOriginalCases
+    public static TheoryData<string, bool, bool, string> CompactOriginalCases
     {
         get
         {
-            var cases = new TheoryData<string, bool, bool, bool>();
+            var cases = new TheoryData<string, bool, bool, string>();
 
             var selectedTargets = MariaDbTarget.Selected();
 
@@ -110,8 +110,10 @@ public sealed class SharedTableReadBasisTests
                 {
                     foreach (var generated in new[] { false, true })
                     {
-                        cases.Add(target.Alias, required, generated, false);
-                        cases.Add(target.Alias, required, generated, true);
+                        // WHY: Healthy aliases and damaged native witnesses are independent validation inputs.
+                        cases.Add(target.Alias, required, generated, "ordinary");
+                        cases.Add(target.Alias, required, generated, "decoded-alias");
+                        cases.Add(target.Alias, required, generated, "corrupt-witness");
                     }
                 }
             }
@@ -207,7 +209,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Genuine protected pages retain complete native PK positions and exact EF admission.</summary>
     [Theory]
     [MemberData(nameof(Shapes))]
-    public async Task SharedSourcesMatchOrdinaryEFAcrossNativePages(
+    public async Task SharedSourcesMatchOrdinaryEfAcrossNativePages(
         string target,
         bool required,
         bool principal,
@@ -476,17 +478,23 @@ public sealed class SharedTableReadBasisTests
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
-    /// <summary>Compact references preserve actual source PKs and reject a different valid-FK decoded alias.</summary>
+    /// <summary>Validates each independently selected healthy or corrupted compact native witness.</summary>
+    /// <param name="target">The selected native server.</param>
+    /// <param name="required">Whether the shared-row navigation is required.</param>
+    /// <param name="generated">Whether the query uses a generated model.</param>
+    /// <param name="variant">The ordinary, healthy decoded-alias, or corrupted native-witness fixture.</param>
     [Theory]
     [MemberData(nameof(CompactOriginalCases))]
     public async Task CompactOriginalMapsPreserveNativeIdentityAndCurrentWitness(
         string target,
         bool required,
         bool generated,
-        bool corrupt
+        string variant
     )
     {
         // Arrange
+        var corruptSource = variant is "decoded-alias" or "corrupt-witness";
+        var corruptWitness = variant is "corrupt-witness";
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(
             target,
@@ -545,7 +553,7 @@ public sealed class SharedTableReadBasisTests
         await context.Database.OpenConnectionAsync(cancellationToken);
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
-        if (corrupt)
+        if (corruptSource)
         {
             await MaintenanceFixture.ExecuteAsync(
                 context,
@@ -580,10 +588,8 @@ public sealed class SharedTableReadBasisTests
             .Graph<SharedGraph>()
             .InGraph(7L);
 
-        // Act
         var plan = await graph.PlanRebuildAsync(cancellationToken);
         await graph.RebuildAsync(cancellationToken);
-        var correct = await graph.ValidateAsync(cancellationToken);
         var count = await MaintenanceFixture.ScalarAsync(context,
             $$"""
             SELECT COUNT(*)
@@ -596,15 +602,12 @@ public sealed class SharedTableReadBasisTests
             $$"""SELECT {{physical}} FROM {{map.Address}} WHERE {{identity}}""",
             cancellationToken);
 
-        // Assert
-        Assert.Equal(GraphRebuildReadiness.Ready, plan.Readiness);
-        Assert.True(correct.IsValid);
-        Assert.Equal(expected.LongLength, count);
-        Assert.Equal(101L, native);
+        long[] decoded = [];
+        long? foreignKeys = null;
 
-        if (corrupt)
+        if (corruptSource)
         {
-            var decoded = await context
+            decoded = await context
                 .Set<Detail>()
                 .Where(row => row.GraphId == 7
                     && row.Id == 11
@@ -612,21 +615,48 @@ public sealed class SharedTableReadBasisTests
                 .OrderBy(row => row.Storage)
                 .Select(row => row.Storage)
                 .ToArrayAsync(cancellationToken);
+        }
 
-            Assert.Equal([100L, 100L], decoded);
+        // WHY: Prime the same graph/context before corruption so a cached successful report cannot hide native drift.
+        var priming = corruptWitness
+            ? await graph.ValidateAsync(cancellationToken)
+            : null;
+
+        if (corruptWitness)
+        {
             await transaction.CommitAsync(cancellationToken);
             await MaintenanceFixture.ExecuteAsync(
                 context,
                 $$"""UPDATE {{map.Address}} SET {{physical}}=102 WHERE {{identity}}""",
                 cancellationToken);
 
-            var foreignKeys =
+            foreignKeys =
                 await MaintenanceFixture.ScalarAsync(context, "SELECT @@FOREIGN_KEY_CHECKS", cancellationToken);
+        }
 
-            await using var verification = await context.Database.BeginTransactionAsync(cancellationToken);
-            var report = await graph.ValidateAsync(cancellationToken);
+        await using var verification = corruptWitness
+            ? await context.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+
+        // Act
+        var report = await graph.ValidateAsync(cancellationToken);
+
+        // Assert
+        Assert.Equal(GraphRebuildReadiness.Ready, plan.Readiness);
+        Assert.Equal(expected.LongLength, count);
+        Assert.Equal(101L, native);
+        Assert.Equal(!corruptWitness, report.IsValid);
+
+        if (corruptSource)
+        {
+            Assert.Equal([100L, 100L], decoded);
+        }
+
+        if (corruptWitness)
+        {
+            Assert.NotNull(priming);
+            Assert.True(priming.IsValid);
             Assert.Equal(1L, foreignKeys);
-            Assert.False(report.IsValid);
             Assert.Contains(report.Findings, finding => finding.Code is GraphValidationCode.DerivedState);
         }
 
@@ -1837,7 +1867,7 @@ public sealed class SharedTableReadBasisTests
     /// <summary>Nullable unshared columns contribute an OR group alongside the required-column conjunction.</summary>
     [Theory]
     [MemberData(nameof(Populations))]
-    public async Task NullableUnsharedPresenceMatchesTheOrdinaryEFSource(
+    public async Task NullableUnsharedPresenceMatchesTheOrdinaryEfSource(
         string target,
         bool configured
     )

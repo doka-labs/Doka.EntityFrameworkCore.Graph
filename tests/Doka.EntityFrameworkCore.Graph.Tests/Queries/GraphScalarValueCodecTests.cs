@@ -1,6 +1,3 @@
-using System.Buffers;
-using System.Text.Json;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed class GraphScalarValueCodecTests

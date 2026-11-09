@@ -347,14 +347,13 @@ public sealed class GraphJourneyComparisonTests
         GraphJourneyFootprintFixtures.AssertLedger(mode, diagnostics.Snapshot);
     }
 
-    private static GraphJourneyReadSourceFixture<string> CyclicSource()
-        => new(
-            [Node("S"), Node("V"), Node("T")],
-            [
-                new JourneyTestEdge<string>(11, "S", "V", TimeSpan.Zero),
-                new JourneyTestEdge<string>(12, "V", "V", TimeSpan.FromTicks(1)),
-            ],
-            new GraphRules(GraphKind.Directed, allowSelfLoops: true)) { BatchSize = 4 };
+    private static GraphJourneyReadSourceFixture<string> CyclicSource() => new(
+        [Node("S"), Node("V"), Node("T")],
+        [
+            new JourneyTestEdge<string>(11, "S", "V", TimeSpan.Zero),
+            new JourneyTestEdge<string>(12, "V", "V", TimeSpan.FromTicks(1)),
+        ],
+        new GraphRules(GraphKind.Directed, allowSelfLoops: true)) { BatchSize = 4 };
 
     /// <summary>Copies literal declarations into the same source shapes with transparent demand recorders.</summary>
     private static GraphJourneyReadSourceFixture<string> Source(
@@ -522,47 +521,46 @@ public sealed class GraphJourneyComparisonTests
 
     private static JourneyOracleGraph Fixture(
         int control
-    )
-        => control switch
-        {
-            0 => new JourneyOracleGraph(
-                [
-                    new JourneyOracleNode("S"), new JourneyOracleNode("X"), new JourneyOracleNode("Y"),
-                    new JourneyOracleNode("V"), new JourneyOracleNode("T"),
-                ],
-                [
-                    Constant(11, "S", "X", 1, 5, 6), Constant(12, "X", "V", 0, 10, 11),
-                    Constant(13, "S", "Y", 5, 0, 1), Constant(14, "Y", "V", 5, 5, 6),
-                    Constant(15, "V", "T", 0, 11, 12),
-                ]),
-            1 => new JourneyOracleGraph(
-                [new JourneyOracleNode("S"), new JourneyOracleNode("V"), new JourneyOracleNode("T")],
-                [
-                    Constant(11, "S", "V", 1, 0, 1), Constant(12, "S", "V", 2, 0, 1),
-                    Constant(13, "V", "T", 1, 5, 6),
-                ]),
-            2 => new JourneyOracleGraph(
-                [
-                    new JourneyOracleNode("S"), new JourneyOracleNode("V"), new JourneyOracleNode("U"),
-                    new JourneyOracleNode("T"),
-                ],
-                [
-                    Constant(11, "S", "V", 0, 0, 1),
-                    new JourneyOracleEdge(
-                        12,
-                        "V",
-                        "U",
-                        [new JourneyOracleWindow(0, 6)],
-                        [new JourneyOracleSection(new JourneyOracleWindow(0, 6), 10, -1, 1)]),
-                    Constant(13, "U", "T", 0, 11, 12),
-                ]),
+    ) => control switch
+    {
+        0 => new JourneyOracleGraph(
+            [
+                new JourneyOracleNode("S"), new JourneyOracleNode("X"), new JourneyOracleNode("Y"),
+                new JourneyOracleNode("V"), new JourneyOracleNode("T"),
+            ],
+            [
+                Constant(11, "S", "X", 1, 5, 6), Constant(12, "X", "V", 0, 10, 11),
+                Constant(13, "S", "Y", 5, 0, 1), Constant(14, "Y", "V", 5, 5, 6),
+                Constant(15, "V", "T", 0, 11, 12),
+            ]),
+        1 => new JourneyOracleGraph(
+            [new JourneyOracleNode("S"), new JourneyOracleNode("V"), new JourneyOracleNode("T")],
+            [
+                Constant(11, "S", "V", 1, 0, 1), Constant(12, "S", "V", 2, 0, 1),
+                Constant(13, "V", "T", 1, 5, 6),
+            ]),
+        2 => new JourneyOracleGraph(
+            [
+                new JourneyOracleNode("S"), new JourneyOracleNode("V"), new JourneyOracleNode("U"),
+                new JourneyOracleNode("T"),
+            ],
+            [
+                Constant(11, "S", "V", 0, 0, 1),
+                new JourneyOracleEdge(
+                    12,
+                    "V",
+                    "U",
+                    [new JourneyOracleWindow(0, 6)],
+                    [new JourneyOracleSection(new JourneyOracleWindow(0, 6), 10, -1, 1)]),
+                Constant(13, "U", "T", 0, 11, 12),
+            ]),
 
-            // WHY: D<=5, NoWait and exactly two duration-one edges make [0,8) a complete literal counterpart.
-            3 => new JourneyOracleGraph(
-                [new JourneyOracleNode("S"), new JourneyOracleNode("V"), new JourneyOracleNode("T")],
-                [Constant(11, "S", "V", 1, 0, 8), Constant(12, "V", "T", 1, 0, 8)]),
-            _ => throw new ArgumentOutOfRangeException(nameof(control)),
-        };
+        // WHY: D<=5, NoWait and exactly two duration-one edges make [0,8) a complete literal counterpart.
+        3 => new JourneyOracleGraph(
+            [new JourneyOracleNode("S"), new JourneyOracleNode("V"), new JourneyOracleNode("T")],
+            [Constant(11, "S", "V", 1, 0, 8), Constant(12, "V", "T", 1, 0, 8)]),
+        _ => throw new ArgumentOutOfRangeException(nameof(control)),
+    };
 
     private static JourneyOracleEdge Constant(
         int key,
@@ -571,13 +569,12 @@ public sealed class GraphJourneyComparisonTests
         long duration,
         long first,
         long end
-    )
-        => new(
-            key,
-            from,
-            to,
-            [new JourneyOracleWindow(first, end)],
-            [new JourneyOracleSection(new JourneyOracleWindow(first, end), duration, 0, 1)]);
+    ) => new(
+        key,
+        from,
+        to,
+        [new JourneyOracleWindow(first, end)],
+        [new JourneyOracleSection(new JourneyOracleWindow(first, end), duration, 0, 1)]);
 
     private static GraphJourneyNodeFacts<string> Node(
         string key

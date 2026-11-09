@@ -1,5 +1,3 @@
-using Doka.Graph.Testing;
-
 namespace Doka.Graph.Providers.Tests;
 
 /// <summary>Checks adjacency candidate identity through public APIs on each portable native provider.</summary>

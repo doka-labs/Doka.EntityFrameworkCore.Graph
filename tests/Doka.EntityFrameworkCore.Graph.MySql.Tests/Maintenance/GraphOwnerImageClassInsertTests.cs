@@ -105,7 +105,7 @@ public sealed class GraphOwnerImageClassInsertTests
             }
 
             using var columns = childColumns;
-            var canonical = MySqlGraphCanonicalIdentity.CreateSimpleKey(
+            var canonical = GraphRelationalCanonicalIdentity.CreateSimpleKey(
                 key.CanonicalType,
                 1L,
                 2L,

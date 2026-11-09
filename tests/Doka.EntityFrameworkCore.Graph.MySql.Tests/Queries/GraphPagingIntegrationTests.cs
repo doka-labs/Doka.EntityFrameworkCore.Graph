@@ -1,14 +1,11 @@
-using System.Text.Json.Nodes;
-using Microsoft.EntityFrameworkCore.Query;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed class GraphPagingIntegrationTests
 {
     private static readonly string[] s_expectedStringBetaBetaZ = new[] { "beta", "Beta", "z" };
-    private static readonly string[] s_expectedStringAlphaALPHA = new[] { "alpha", "ALPHA" };
+    private static readonly string[] s_expectedStringAlphaAlpha = new[] { "alpha", "ALPHA" };
     private static readonly string[] s_expectedStringZBetaBeta = new[] { "z", "beta", "Beta" };
-    private static readonly string[] s_expectedStringAB = new[] { "a", "b" };
+    private static readonly string[] s_expectedStringAb = new[] { "a", "b" };
     private readonly GraphDatabaseFixture _fixture;
 
     public GraphPagingIntegrationTests(
@@ -287,7 +284,7 @@ public sealed class GraphPagingIntegrationTests
         // Assert
         Assert.Equal(new[] { null, "alpha", "ALPHA" }, first.Items);
         Assert.Equal(s_expectedStringBetaBetaZ, next.Items);
-        Assert.Equal(s_expectedStringAlphaALPHA, prior.Items);
+        Assert.Equal(s_expectedStringAlphaAlpha, prior.Items);
         Assert.Equal(s_expectedStringZBetaBeta, reverse.Items);
         Assert.Equal(new[] { "alpha", "ALPHA", null }, reverseNext.Items);
         Assert.Equal(0, database.Probe.HostMaterializations);
@@ -941,8 +938,8 @@ public sealed class GraphPagingIntegrationTests
             cancellationToken);
 
         // Assert
-        Assert.Equal(s_expectedStringAB, first.Items);
-        Assert.Equal(s_expectedStringAB, next.Items);
+        Assert.Equal(s_expectedStringAb, first.Items);
+        Assert.Equal(s_expectedStringAb, next.Items);
         Assert.Equal(4, first.TotalCount);
         Assert.Equal(4, next.TotalCount);
         Assert.NotEqual(first.After.Export(), next.After!.Export());

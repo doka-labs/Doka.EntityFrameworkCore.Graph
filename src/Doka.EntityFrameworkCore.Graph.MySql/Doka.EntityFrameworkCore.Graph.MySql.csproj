@@ -5,14 +5,55 @@
     <Description>MySQL and MariaDB graph integration through the Doka EF Core provider.</Description>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Benchmarks" />
-
     <ProjectReference Include="../Doka.EntityFrameworkCore.Graph/Doka.EntityFrameworkCore.Graph.csproj" />
     <PackageReference Include="Doka.EntityFrameworkCore.MySql" />
     <!-- WHY: The native adapter consumes driver APIs directly and retains its qualified 2.6.2 floor.
          This replaces implicit transitive promotion rather than lowering production to Doka's driver minimum. -->
     <PackageReference Include="MySqlConnector" />
-    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.Tests" />
-    <InternalsVisibleTo Include="Doka.EntityFrameworkCore.Graph.MySql.Tests" />
+  </ItemGroup>
+  <ItemGroup Label="Topic partial nesting">
+    <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="Adjacency/MySqlGraphAdjacencyHostSave.*.cs">
+      <DependentUpon>MySqlGraphAdjacencyHostSave.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Adjacency/MySqlGraphAdjacencyStore.*.cs">
+      <DependentUpon>MySqlGraphAdjacencyStore.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Adjacency/MySqlGraphCompactReferences.*.cs">
+      <DependentUpon>MySqlGraphCompactReferences.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Maintenance/MySqlGraphAdjacencyRebuild.*.cs">
+      <DependentUpon>MySqlGraphAdjacencyRebuild.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/MySqlGraphEdgeWriter.*.cs">
+      <DependentUpon>MySqlGraphEdgeWriter.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/MySqlGraphMutationExecutor.*.cs">
+      <DependentUpon>MySqlGraphMutationExecutor.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Mutations/MySqlGraphNodeWriter.*.cs">
+      <DependentUpon>MySqlGraphNodeWriter.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphCommand.*.cs">
+      <DependentUpon>MySqlGraphCommand.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphMutationTable.*.cs">
+      <DependentUpon>MySqlGraphMutationTable.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphRuntimeFacts.*.cs">
+      <DependentUpon>MySqlGraphRuntimeFacts.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Storage/MySqlGraphWriteProtection.*.cs">
+      <DependentUpon>MySqlGraphWriteProtection.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Traversal/MySqlGraphReadSource.*.cs">
+      <DependentUpon>MySqlGraphReadSource.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Versioning/MySqlGraphVersions.*.cs">
+      <DependentUpon>MySqlGraphVersions.cs</DependentUpon>
+    </Compile>
+    <Compile Update="Worksets/MySqlGraphWorksetModelPolicy.*.cs">
+      <DependentUpon>MySqlGraphWorksetModelPolicy.cs</DependentUpon>
+    </Compile>
   </ItemGroup>
 </Project>

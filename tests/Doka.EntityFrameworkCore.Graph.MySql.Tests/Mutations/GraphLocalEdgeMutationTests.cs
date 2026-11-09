@@ -1057,7 +1057,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(ServerCreationCases))]
-    public async Task PublicCreationConsumesActualSQLDefaultOrUnmappedComputedData(
+    public async Task PublicCreationConsumesActualSqlDefaultOrUnmappedComputedData(
         string target,
         bool computed,
         bool typed
@@ -1388,7 +1388,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicTPHAddUsesTheSelectedActualLeafDiscriminator(
+    public async Task PublicTphAddUsesTheSelectedActualLeafDiscriminator(
         string target
     )
     {
@@ -1598,7 +1598,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// </summary>
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task PublicSelectedProofRejectsChangedOldRuleBaselineBeforeOriginalDML(
+    public async Task PublicSelectedProofRejectsChangedOldRuleBaselineBeforeOriginalDml(
         string target
     )
     {
@@ -1916,7 +1916,7 @@ public sealed class GraphLocalEdgeMutationTests
     /// <summary>Requires an actual closed dependency domain before original DML, including omitted defaults.</summary>
     [Theory]
     [MemberData(nameof(AffectedDomainCases))]
-    public async Task PublicSelectedProofQualifiesKnownAndUnknownAffectedDomainsBeforeOriginalDML(
+    public async Task PublicSelectedProofQualifiesKnownAndUnknownAffectedDomainsBeforeOriginalDml(
         string target,
         int mode
     )

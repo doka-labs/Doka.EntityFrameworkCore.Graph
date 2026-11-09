@@ -1,5 +1,3 @@
-using Doka.Graph.Scim.Consumer;
-
 namespace Doka.EntityFrameworkCore.Graph.Benchmarks;
 
 /// <summary>Measures the published SCIM mapping with its real proofs, compact identities and public Host
@@ -210,8 +208,8 @@ public class ScimBenchmarks
         }
     }
 
-    private ScimGraphContext Context() => Database.CreateContext<ScimGraphContext>(
-        static options => new ScimGraphContext(options));
+    private ScimGraphContext Context()
+        => Database.CreateContext<ScimGraphContext>(static options => new ScimGraphContext(options));
 
     private static ScimResourceKey Group(
         string id

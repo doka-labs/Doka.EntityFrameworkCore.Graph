@@ -42,7 +42,8 @@ internal static class GraphContainerPolicy
     internal static DockerAuthentication DockerEndpoint => s_operatingSystem.Value.DockerEndpointAuthConfig;
 
     /// <summary>Shares one compact PostgreSQL profile between functional tests and explicit benchmarks.</summary>
-    internal static string[] PostgresArguments => [
+    internal static string[] PostgresArguments =>
+    [
         "postgres",
         "-c", "shared_buffers=64MB",
         "-c", "work_mem=1MB",

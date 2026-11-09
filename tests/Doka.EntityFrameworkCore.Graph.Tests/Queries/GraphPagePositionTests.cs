@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed class GraphPagePositionTests

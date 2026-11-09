@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-
 namespace Doka.EntityFrameworkCore.Graph.Benchmarks;
 
 /// <summary>Measures V12 complete input capture, native effects and cleanup across actual source forms.</summary>

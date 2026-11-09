@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 internal sealed partial class GraphRelationalNodeWorkset<TNodeKey>

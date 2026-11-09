@@ -39,14 +39,16 @@ The amendment does not accept any unrelated proposed architecture decision.
 
 ## Considered Options
 
-- Redesign factories and overloads, require cancellation, and retain two cost-selector naming exceptions.
-- Redesign factories and overloads but retain optional controlled cancellation (`= default`).
-- Retain all twenty-seven previously approved member-level exceptions.
-- Disable the affected analysis rules globally.
+- Redesign factories and overloads, require cancellation, and retain two cost-selector naming exceptions
+- Redesign factories and overloads but retain optional controlled cancellation (`= default`)
+- Retain all twenty-seven previously approved member-level exceptions
+- Disable the affected analysis rules globally
 
 ## Decision Outcome
 
-Chosen option: "Redesign factories and overloads, require cancellation, and retain two cost-selector naming exceptions".
+Chosen option: "Redesign factories and overloads, require cancellation, and retain two cost-selector naming exceptions",
+because explicit token ownership and the redesigned API preserve the required behavior
+while removing all exceptions except the two naming decisions expressly retained by the user.
 The later explicit user decision authorizes this amendment. The only retained
 exceptions are these exact public members:
 
@@ -120,6 +122,21 @@ evidence belongs in the [coverage ledger](../coverage.md).
 - Good, because callers own cancellation and distinct operation forms are explicit.
 - Bad, because every affected caller must migrate before the strict build can pass.
 
+### Redesign factories and overloads but retain optional controlled cancellation (`= default`)
+
+- Good, because callers could keep fewer arguments while adopting the other API changes.
+- Bad, because omitted tokens leave operation-lifetime ownership implicit and conflict
+  with the decision-maker's explicit required-token contract.
+
+Keeping `CancellationToken cancellationToken = default` would let callers omit
+an operation lifetime and would reduce argument changes in existing callers.
+It would also leave cancellation ownership implicit. The decision-maker
+explicitly rejected that tradeoff and requires an explicit token at every
+controlled call. `CancellationToken.None` remains the deliberate choice for
+an uncancelable operation; external framework declarations keep their own
+contracts as described above. This is the recorded reason for the chosen
+Graph contract, without changing the policy of another repository.
+
 ### Retain all twenty-seven previously approved member-level exceptions
 
 - Good, because existing unpublished call sites would retain their original spelling.
@@ -156,17 +173,6 @@ Maintenance retains `ValidateAsync` and `PlanRebuildAsync` with required explici
 cancellation. Adding another factory, overload or suppression requires its own
 review; this record is not advance approval for another exception.
 
-### Rejected alternative: optional controlled cancellation
-
-Keeping `CancellationToken cancellationToken = default` would let callers omit
-an operation lifetime and would reduce argument changes in existing callers.
-It would also leave cancellation ownership implicit. The decision-maker
-explicitly rejected that tradeoff and requires an explicit token at every
-controlled call. `CancellationToken.None` remains the deliberate choice for
-an uncancelable operation; external framework declarations keep their own
-contracts as described above. This is the recorded reason for the chosen
-Graph contract, without changing the policy of another repository.
-
 ### Re-evaluation Triggers
 
 - An analyzer update no longer reports one of the two retained cost-selector names.
@@ -175,13 +181,19 @@ Graph contract, without changing the policy of another repository.
 
 ### Decision History
 
+- 2026-11-04: Decision recorded with status proposed.
 - 2026-11-04: The user explicitly approved seven Core public API exceptions.
 - 2026-11-04: The user separately approved twenty EF declarations: one CA1000, two CA1720 and seventeen RS0026. These approvals did not accept other proposed records.
 - 2026-11-04: Six compiler overload controls for the former API passed in the complete 1,401-case common suite. This is historical evidence for those signatures only.
 - 2026-11-04: The user explicitly replaced the earlier exception policy: retain only the two CA1720 cost-selector exceptions and remove the other twenty-five through API redesign and mandatory controlled cancellation. This record remains accepted on that explicit authority; unrelated records keep their existing status.
+- 2026-11-04: Status changed from proposed to accepted.
 - 2026-11-04: The amended seventeen-project solution builds without warnings or errors. The complete Core and common EF suites pass; targeted native and public consumer evidence and its limits are recorded in the coverage ledger. SQL input normalization recognizes the relocated factories without retaining a legacy compatibility branch.
 - 2026-11-04: Documented optional controlled cancellation as a considered and explicitly rejected alternative. The existing decision-maker approval, required-token outcome and accepted status remain unchanged.
 - 2026-11-04: The decision-maker required explicit cancellation for owned internal asynchronous work and deliberately tokenless, uninterruptible cleanup. The amendment preserves safe resource adoption, terminal-task draining and external framework signatures; no unrelated proposed ADR is accepted.
+
+- 2026-11-08: Completed the MADR option comparison and normalized the recording/acceptance
+  history from the existing explicit November 4 approval. Reverified the analyzer and
+  optional-parameter primary sources; no new decision or approval is introduced.
 
 ### Implementation References
 
@@ -195,7 +207,7 @@ Graph contract, without changing the policy of another repository.
 
 ### Sources
 
-- [CA1000](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1000).
-- [CA1720](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1720).
-- [CA1822](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1822).
-- [Roslyn optional-parameter guidance](https://github.com/dotnet/roslyn/blob/main/docs/Adding%20Optional%20Parameters%20in%20Public%20API.md).
+- [CA1000](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1000) (primary source; retrieved 2026-11-08)
+- [CA1720](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1720) (primary source; retrieved 2026-11-08)
+- [CA1822](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/quality-rules/ca1822) (primary source; retrieved 2026-11-08)
+- [Roslyn optional-parameter guidance](https://github.com/dotnet/roslyn/blob/main/docs/Adding%20Optional%20Parameters%20in%20Public%20API.md) (primary source; retrieved 2026-11-08)

@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Shares compatible native roots across isolated databases until all assembly contexts have ended.</summary>
 internal sealed class NativeServiceProviderOwner : IAsyncDisposable
 {
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private readonly Dictionary<(DbContextOptions, Action<IServiceCollection>?), ServiceProvider> _providers = [];
     private bool _disposed;
 

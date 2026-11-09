@@ -60,7 +60,7 @@ internal sealed partial class MySqlGraphMutationExecutor : GraphMutationExecutor
         GraphEdgeMutationOperation operation,
         string? dataName,
         Type? dataType
-    ) => MySqlGraphEdgeWriter.Inspect<TGraphKey, TNodeKey, TEdgeKey>(binding, operation, dataName, dataType);
+    ) => MySqlGraphEdgeWriter.Inspect<TGraphKey>(binding, operation, dataName, dataType);
 
     /// <inheritdoc />
     protected override Task<GraphEdgeAddReceipt<TGraphKey, TNodeKey, TEdgeKey>>

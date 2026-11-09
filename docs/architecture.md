@@ -197,6 +197,28 @@ ordered time/hop keys and cleanup; direct-only queries retain their fused credit
 Proposed [D-056](decisions/D-056-qualified-journey-target-arrival-bound.md) records
 the identity-prefix proof, temporary ownership and reference fallback.
 
+### Shared relational identity and temporal write rules
+
+The common EF layer owns canonical feature-owner validation, component
+ordering, simple-edge key construction, and complete physical endpoint
+correspondence. Native and portable execution consume
+[the canonical owner rules](../src/Doka.EntityFrameworkCore.Graph/Traversal/Relational/Features/GraphRelationalFeatureIdentity.cs),
+[the simple-edge factory](../src/Doka.EntityFrameworkCore.Graph/Traversal/Relational/GraphRelationalRowShapes.cs),
+and [the physical identity and endpoint policy](../src/Doka.EntityFrameworkCore.Graph/Traversal/Relational/GraphRelationalKeyIdentity.cs).
+Providers supply their actual qualified roots and table discovery. Native
+inheritance/fragment discovery remains distinct from portable mapped-table
+discovery; neither substitutes the other's facts. Identical source metadata
+returns through the existing fast path before table enumeration.
+
+[The temporal write owner](../src/Doka.EntityFrameworkCore.Graph/Mutations/Relational/Temporal/GraphTemporalWriteValues.cs)
+also applies availability replacement/extension/withdrawal and exact
+duration-profile comparison for both writers. Native row effects and their
+protection remain in the adapter. Noncapturing selectors are cached rather
+than created per call; they hold no model, context, or request. These seams
+add no per-read-source cache or optional feature state to ordinary structural
+reads. Sharing the rules does not establish a measured total performance
+or memory improvement.
+
 ### Shared recurrence and .NET 10 zone adaptation
 
 [GraphRecurrenceUnion](../src/Doka.Graph/Recurrences/GraphRecurrenceUnion.cs)

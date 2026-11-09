@@ -468,16 +468,15 @@ internal sealed class GraphJourneyStateStore<TNodeKey, TEdgeKey> : IDisposable
         long arrival,
         long first,
         long waiting
-    )
-        => new(
-            node,
-            arrival,
-            _request.Objective is GraphJourneyObjective.Fastest
-                ? first
-                : 0,
-            _request.MaximumTotalWait is not null
-                ? waiting
-                : 0);
+    ) => new(
+        node,
+        arrival,
+        _request.Objective is GraphJourneyObjective.Fastest
+            ? first
+            : 0,
+        _request.MaximumTotalWait is not null
+            ? waiting
+            : 0);
 
     /// <summary>Requests an already-needed earlier arrival when R2 may consume a continuous bridge proof.</summary>
     internal long ContinuityStart(
@@ -524,8 +523,7 @@ internal sealed class GraphJourneyStateStore<TNodeKey, TEdgeKey> : IDisposable
     private static bool Covers(
         GraphTickRange coverage,
         long arrival
-    )
-        => arrival >= coverage.StartInclusive && arrival < coverage.EndExclusive;
+    ) => arrival >= coverage.StartInclusive && arrival < coverage.EndExclusive;
 
     private readonly record struct Key(
         TNodeKey Node,

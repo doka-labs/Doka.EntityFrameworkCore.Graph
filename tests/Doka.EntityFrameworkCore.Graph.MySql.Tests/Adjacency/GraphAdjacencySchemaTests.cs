@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Checks actual derived DML against native relationships and independent stored-row oracles.</summary>
@@ -212,6 +210,28 @@ public sealed class GraphAdjacencySchemaTests
         }
     }
 
+    /// <summary>Gets independent protected, wrong-scope, contradictory and ordinary address cases.</summary>
+    public static TheoryData<string, int> OwnedAddressCases
+    {
+        get
+        {
+            var cases = new TheoryData<string, int>();
+            var targets = MariaDbTarget.Selected();
+
+            // WHY: Retain each selected target's catalog order while assigning independent address cases.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var targetIndex = 0; targetIndex < targets.Count; targetIndex++)
+            {
+                for (var variant = 0; variant < 4; variant++)
+                {
+                    cases.Add(targets[targetIndex].Alias, variant);
+                }
+            }
+
+            return cases;
+        }
+    }
+
     private static TheoryData<string, string, bool> Cases()
     {
         var cases = new TheoryData<string, string, bool>();
@@ -375,7 +395,7 @@ public sealed class GraphAdjacencySchemaTests
     /// </summary>
     [Theory]
     [MemberData(nameof(Layouts))]
-    public async Task LocalStoreRejectsABootstrapHandleBeforeDependentDML(
+    public async Task LocalStoreRejectsABootstrapHandleBeforeDependentDml(
         string target,
         string layout,
         bool named
@@ -3147,11 +3167,14 @@ public sealed class GraphAdjacencySchemaTests
         Assert.Equal(0, database.Probe.HostMaterializations);
     }
 
-    /// <summary>Preserves complete address predicates and contradictory overlaps under a held owner scope.</summary>
+    /// <summary>Preserves one independently selected complete address contract under a held owner scope.</summary>
+    /// <param name="target">The selected native server.</param>
+    /// <param name="variant">The protected, wrong-scope, contradictory or ordinary binding form.</param>
     [Theory]
-    [MemberData(nameof(Targets))]
+    [MemberData(nameof(OwnedAddressCases))]
     public async Task AnOwnedAddressKeepsItsScopeAndAllOverlappingCoordinates(
-        string target
+        string target,
+        int variant
     )
     {
         // Arrange
@@ -3176,97 +3199,108 @@ public sealed class GraphAdjacencySchemaTests
                 ?? throw new InvalidOperationException("The fixture lost its complete mapped node address."))
             .ToArray();
 
+        var selectedAddress = variant is 2
+            ? address
+                .Concat([address[2]])
+                .ToArray()
+            : address;
+
+        object?[] values = variant switch
+        {
+            0 or 3 => [s_scope.Graph, s_scope.Tenant, s_first],
+            1 => [s_scope.Graph + 1, s_scope.Tenant, s_first],
+            2 => [s_scope.Graph, s_scope.Tenant, s_first, s_second],
+            _ => throw new ArgumentOutOfRangeException(nameof(variant)),
+        };
+
         var effectsBefore = facts.EffectsMayHaveDispatched;
         var retainedBefore = FixtureRetained(execution);
         var guardPrefix = $$"""
             FROM `StoreNodes` {{(database.Target.IsMariaDb ? "FORCE INDEX" : "USE INDEX")}} (
             """;
 
+        object? primed = null;
+
+        if (variant is not 0)
+        {
+            // WHY: Warm the held owner with a valid address before testing reuse for a different binding.
+            // A cached accepted prefix must not hide a foreign scope, contradiction, or ordinary-read guard.
+            using var warm = MySqlGraphWriterSourceQuery.BindAddress(
+                protection,
+                source,
+                address,
+                [s_scope.Graph, s_scope.Tenant, s_first],
+                MySqlGraphWriterLock.Share);
+
+            using var warmRows = await warm.ReadAsync(execution, 2, cancellationToken);
+            primed = warm.Value(FixtureSingle(FixtureBatch(warmRows)
+                    .Rows),
+                address[2]);
+        }
+
         using var observation = database.Probe.Observe();
+        bool hasRows;
+        object? actual;
 
         // Act
-        using (var root = MySqlGraphWriterSourceQuery.BindAddress(
-            protection,
-            source,
-            address,
-            [s_scope.Graph, s_scope.Tenant, s_first],
-            MySqlGraphWriterLock.Share))
+        using (var root = variant is 3
+            ? MySqlGraphWriterSourceQuery.BindAddress(
+                frame,
+                source,
+                protection.GraphKey,
+                selectedAddress,
+                values,
+                MySqlGraphWriterLock.Share)
+            : MySqlGraphWriterSourceQuery.BindAddress(
+                protection,
+                source,
+                selectedAddress,
+                values,
+                MySqlGraphWriterLock.Share))
         using (var rows = await root.ReadAsync(execution, 2, cancellationToken))
         {
-            // Assert
-            Assert.Equal(
-                s_first,
-                root.Value(
-                    FixtureSingle(
-                        FixtureBatch(rows)
-                            .Rows),
-                    address[2]));
+            hasRows = rows is not null;
+            actual = rows is null
+                ? null
+                : root.Value(FixtureSingle(FixtureBatch(rows)
+                        .Rows),
+                    address[2]);
         }
 
-        // Act
-        using (var root = MySqlGraphWriterSourceQuery.BindAddress(
-            protection,
-            source,
-            address,
-            [s_scope.Graph + 1, s_scope.Tenant, s_first],
-            MySqlGraphWriterLock.Share))
-        using (var rows = await root.ReadAsync(execution, 2, cancellationToken))
-        {
-            // Assert
-            Assert.Null(rows);
-        }
-
-        // Act
-        using (var root = MySqlGraphWriterSourceQuery.BindAddress(
-            protection,
-            source,
-            address
-                .Concat([address[2]])
-                .ToArray(),
-            [s_scope.Graph, s_scope.Tenant, s_first, s_second],
-            MySqlGraphWriterLock.Share))
-        using (var rows = await root.ReadAsync(execution, 2, cancellationToken))
-        {
-            // Assert
-            Assert.Null(rows);
-        }
-
-        Assert.DoesNotContain(
-            database.Probe.Commands,
-            command => command.Sql.Contains(
-                guardPrefix,
-                StringComparison.Ordinal));
-
-        // Act
-        using (var root = MySqlGraphWriterSourceQuery.BindAddress(
-            frame,
-            source,
-            protection.GraphKey,
-            address,
-            [s_scope.Graph, s_scope.Tenant, s_first],
-            MySqlGraphWriterLock.Share))
-        using (var rows = await root.ReadAsync(execution, 2, cancellationToken))
-        {
-            // Assert
-            Assert.Equal(
-                s_first,
-                root.Value(
-                    FixtureSingle(
-                        FixtureBatch(rows)
-                            .Rows),
-                    address[2]));
-        }
-
-        Assert.Contains(
-            database.Probe.Commands,
-            command => command.Sql.Contains(
-                guardPrefix,
-                StringComparison.Ordinal));
-
-        Assert.Equal(effectsBefore, facts.EffectsMayHaveDispatched);
-        Assert.Equal(retainedBefore, execution.RetainedRecords);
-        Assert.Equal(0, database.Probe.OpenReaders);
+        var commands = database.Probe.Commands;
+        var effectsAfter = facts.EffectsMayHaveDispatched;
+        var retainedAfter = execution.RetainedRecords;
+        var openReadersAfterRead = database.Probe.OpenReaders;
         await frame.CompleteAsync(cancellationToken);
+
+        // Assert
+        if (variant is not 0)
+        {
+            Assert.Equal(s_first, primed);
+        }
+
+        if (variant is 1 or 2)
+        {
+            Assert.False(hasRows);
+        }
+        else
+        {
+            Assert.True(hasRows);
+            Assert.Equal(s_first, actual);
+        }
+
+        if (variant is 3)
+        {
+            Assert.Contains(commands, command => command.Sql.Contains(guardPrefix, StringComparison.Ordinal));
+        }
+        else
+        {
+            Assert.DoesNotContain(commands, command => command.Sql.Contains(guardPrefix, StringComparison.Ordinal));
+        }
+
+        Assert.Equal(effectsBefore, effectsAfter);
+        Assert.Equal(retainedBefore, retainedAfter);
+        Assert.Equal(0, openReadersAfterRead);
     }
 
     /// <summary>Requires a real fixture input batch before the subject operation begins.</summary>

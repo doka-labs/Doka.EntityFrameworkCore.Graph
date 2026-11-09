@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Composes stored representatives and pure graph-instance comparison from the same components.</summary>

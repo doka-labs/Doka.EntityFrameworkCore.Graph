@@ -1,5 +1,3 @@
-using Doka.EntityFrameworkCore.Graph.MySql;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 /// <summary>Checks native character affinity independently of model and provider CLR types.</summary>
@@ -119,7 +117,7 @@ public sealed class GraphNativeCollationFactsTests
     [InlineData("set", true)]
     [InlineData("integer", false)]
     [InlineData("datetime", false)]
-    public void CapturedNativeFacetsFollowTheStoreMappingInsteadOfTheCLRType(
+    public void CapturedNativeFacetsFollowTheStoreMappingInsteadOfTheClrType(
         string mode,
         bool character
     )

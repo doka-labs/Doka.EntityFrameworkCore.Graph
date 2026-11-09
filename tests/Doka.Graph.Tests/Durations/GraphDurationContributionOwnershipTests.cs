@@ -457,14 +457,13 @@ public sealed class GraphDurationContributionOwnershipTests
 
     private static GraphRecurringDurationSource Source(
         IGraphJourneyAvailabilitySource? cuts
-    )
-        => new(
-            GraphDurationContributionTests.Template(
-                new GraphDurationSection.Constant(
-                    new GraphTimeWindow(GraphDurationContributionTests.Utc(0), GraphDurationContributionTests.Utc(2)),
-                    TimeSpan.FromTicks(1))),
-            GraphDurationContributionTests.Rule(0, 2, 4, 2),
-            cuts);
+    ) => new(
+        GraphDurationContributionTests.Template(
+            new GraphDurationSection.Constant(
+                new GraphTimeWindow(GraphDurationContributionTests.Utc(0), GraphDurationContributionTests.Utc(2)),
+                TimeSpan.FromTicks(1))),
+        GraphDurationContributionTests.Rule(0, 2, 4, 2),
+        cuts);
 }
 
 internal sealed class ArmedContributionClock : TimeProvider
@@ -511,8 +510,7 @@ internal sealed class ContributionCutProbe : IGraphJourneyAvailabilitySource
         GraphTickRange demand,
         GraphExecutionScope execution,
         CancellationToken cancellationToken
-    )
-        => ValueTask.FromResult<IGraphJourneyAvailabilityCursor>(new Cursor(this, demand, execution));
+    ) => ValueTask.FromResult<IGraphJourneyAvailabilityCursor>(new Cursor(this, demand, execution));
 
     private sealed class Cursor : IGraphJourneyAvailabilityCursor
     {

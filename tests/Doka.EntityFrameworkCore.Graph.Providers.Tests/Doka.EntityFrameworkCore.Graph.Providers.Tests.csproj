@@ -35,4 +35,19 @@
     <PackageReference Include="Npgsql" />
     <PackageReference Include="Testcontainers.MariaDb" />
   </ItemGroup>
+  <ItemGroup Label="Topic partial nesting">
+    <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="ProviderContract/ProviderAdjacencyComparisonTests.*.cs">
+      <DependentUpon>ProviderAdjacencyComparisonTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="ProviderOnlineRebuildTests.*.cs">
+      <DependentUpon>ProviderOnlineRebuildTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="ProviderStructuralComparisonTests.*.cs">
+      <DependentUpon>ProviderStructuralComparisonTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="ProviderVolatileProjectedInputTests.*.cs">
+      <DependentUpon>ProviderVolatileProjectedInputTests.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
 </Project>

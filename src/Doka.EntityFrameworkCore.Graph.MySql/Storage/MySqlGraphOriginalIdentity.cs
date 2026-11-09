@@ -68,7 +68,7 @@ internal static class MySqlGraphOriginalIdentity
     {
         if (descriptor.IsMultigraph)
         {
-            return MySqlGraphCanonicalIdentity.Equal(first.Key!, left, second.Key!, right);
+            return GraphRelationalCanonicalIdentity.Equal(first.Key!, left, second.Key!, right);
         }
 
         var firstKinds = Kinds(descriptor, first, left);
@@ -124,7 +124,7 @@ internal static class MySqlGraphOriginalIdentity
             throw Unqualified("Correlated simple owners require complete First, Second and Kind coordinates.");
         }
 
-        var kind = MySqlGraphCanonicalIdentity.Component(childKey, [nameof(SimpleEdgeKey<int>.Kind)]);
+        var kind = GraphRelationalCanonicalIdentity.Component(childKey, [nameof(SimpleEdgeKey<int>.Kind)]);
         var featureKind = MySqlGraphProjection.Component(kind, featureRow);
         var directed = FeatureKind(EdgeKind.Directed);
         var undirected = FeatureKind(EdgeKind.Undirected);
@@ -194,7 +194,7 @@ internal static class MySqlGraphOriginalIdentity
         GraphModelDescriptor descriptor,
         GraphSourceDescriptor owner,
         Expression ownerRow,
-        MySqlGraphCanonicalIdentity.SimpleParts value,
+        GraphRelationalCanonicalIdentity.SimpleParts value,
         Func<GraphSourceDescriptor, IQueryable> currentRoot
     )
     {
@@ -360,7 +360,7 @@ internal static class MySqlGraphOriginalIdentity
                 "leftEndpoint",
                 row =>
                     Expression.AndAlso(
-                        MySqlGraphEndpointMembership.Match(first, principal, left, row),
+                        GraphRelationalEndpointMembership.Match(first, principal, left, row),
                         EqualEndpointCore(
                             descriptor,
                             principal,
@@ -383,11 +383,11 @@ internal static class MySqlGraphOriginalIdentity
                 "rightEndpoint",
                 row =>
                     Expression.AndAlso(
-                        MySqlGraphEndpointMembership.Match(second, principal, right, row),
-                        MySqlGraphCanonicalIdentity.Equal(first, left, principal.Key!, row)));
+                        GraphRelationalEndpointMembership.Match(second, principal, right, row),
+                        GraphRelationalCanonicalIdentity.Equal(first, left, principal.Key!, row)));
         }
 
-        return MySqlGraphCanonicalIdentity.Equal(first, left, second, right);
+        return GraphRelationalCanonicalIdentity.Equal(first, left, second, right);
     }
 
     private static Expression EqualEndpointFeature(
@@ -412,7 +412,7 @@ internal static class MySqlGraphOriginalIdentity
                 "featurePrincipal",
                 row =>
                     Expression.AndAlso(
-                        MySqlGraphEndpointMembership.Match(endpoint, principal, original, row),
+                        GraphRelationalEndpointMembership.Match(endpoint, principal, original, row),
                         EqualEndpointFeature(
                             descriptor,
                             principal,
@@ -434,10 +434,10 @@ internal static class MySqlGraphOriginalIdentity
             var component = endpoint.Components[index];
             predicate = Expression.AndAlso(
                 predicate,
-                MySqlGraphCanonicalIdentity.Equal(
+                GraphRelationalCanonicalIdentity.Equal(
                     component,
                     original,
-                    MySqlGraphCanonicalIdentity.Component(childKey, component.Path, prefix),
+                    GraphRelationalCanonicalIdentity.Component(childKey, component.Path, prefix),
                     feature));
         }
 
@@ -458,7 +458,7 @@ internal static class MySqlGraphOriginalIdentity
             var root = currentRoot(principal);
             var row = Expression.Parameter(root.ElementType, "ownerValuePrincipal");
             var predicate = Expression.AndAlso(
-                MySqlGraphEndpointMembership.Match(endpoint, principal, original, row),
+                GraphRelationalEndpointMembership.Match(endpoint, principal, original, row),
                 MySqlGraphProjection.EqualComponents(
                     principal.Key!,
                     row,

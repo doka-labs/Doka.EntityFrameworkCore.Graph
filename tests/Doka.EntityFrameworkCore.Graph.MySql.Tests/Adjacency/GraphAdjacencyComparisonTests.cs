@@ -850,14 +850,13 @@ public sealed partial class GraphAdjacencyComparisonTests
         List<NativeOperationMeasurement> measurements,
         Func<CancellationToken, Task<T>> operation,
         CancellationToken operationCancellationToken
-    )
-        => NativeOperationComparison.MeasureAsync(
-            name,
-            context,
-            database,
-            measurements,
-            operation,
-            operationCancellationToken: operationCancellationToken);
+    ) => NativeOperationComparison.MeasureAsync(
+        name,
+        context,
+        database,
+        measurements,
+        operation,
+        operationCancellationToken: operationCancellationToken);
 
     private static async Task<IReadOnlyList<IndexColumn>> IndexesAsync(
         NativeContext context,

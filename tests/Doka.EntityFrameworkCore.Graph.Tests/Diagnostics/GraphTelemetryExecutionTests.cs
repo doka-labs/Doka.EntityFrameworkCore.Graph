@@ -1,5 +1,3 @@
-using System.Diagnostics.Metrics;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 /// <summary>Verifies listener-selected numeric observations at real public execution boundaries.</summary>
@@ -35,6 +33,7 @@ public sealed class GraphTelemetryExecutionTests
             listener.Measurements,
             item => item.Name == "doka.graph.execution.ownership"
                 && item.Tags.Any(
+
                     // WHY: Equals retains object dispatch for tag values; a constant pattern restricts their type.
                     // ReSharper disable once MergeIntoPattern
                     tag => tag.Key is "graph.measure" && Equals(tag.Value, "peak"))
@@ -44,6 +43,7 @@ public sealed class GraphTelemetryExecutionTests
             listener.Measurements,
             item => item.Name == "doka.graph.execution.ownership"
                 && item.Tags.Any(
+
                     // WHY: Equals retains object dispatch for tag values; a constant pattern restricts their type.
                     // ReSharper disable once MergeIntoPattern
                     tag => tag.Key is "graph.measure" && Equals(tag.Value, "retained"))

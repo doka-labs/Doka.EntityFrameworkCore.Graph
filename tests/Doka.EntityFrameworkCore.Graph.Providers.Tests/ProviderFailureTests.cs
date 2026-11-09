@@ -201,7 +201,7 @@ public sealed class ProviderFailureTests
     /// <summary>Rejects an unqualified Host SQL root while retaining ordinary same-context EF composition.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task UnknownHostSQLIsRejectedInsteadOfInheritingGraphResultProvenance(
+    public async Task UnknownHostSqlIsRejectedInsteadOfInheritingGraphResultProvenance(
         string target
     )
     {

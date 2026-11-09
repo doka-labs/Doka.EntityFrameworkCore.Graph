@@ -1,7 +1,3 @@
-using System.Data.Common;
-using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.DependencyInjection;
-
 namespace Doka.EntityFrameworkCore.Graph.Sqlite;
 
 /// <summary>Preserves native EF services while installing the common protected Host-save pipeline.</summary>

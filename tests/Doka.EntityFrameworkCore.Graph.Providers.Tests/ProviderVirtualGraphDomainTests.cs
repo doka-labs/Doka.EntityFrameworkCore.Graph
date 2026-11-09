@@ -168,7 +168,7 @@ public sealed class ProviderVirtualGraphDomainTests
     /// <summary>Closed Graph scalar receipts do not authorize an arbitrary Host scalar SQL relation.</summary>
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task UnknownHostScalarSQLRootRemainsUnqualified(
+    public async Task UnknownHostScalarSqlRootRemainsUnqualified(
         string target
     )
     {

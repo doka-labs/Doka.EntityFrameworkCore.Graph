@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Checks actual EF preparation without replacing entry lists, adapters or native batches.</summary>

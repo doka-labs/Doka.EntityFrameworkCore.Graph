@@ -39,7 +39,7 @@ public sealed class CalendarPatternTests
     }
 
     [Fact]
-    public void MD004MonthEndReplacementKeepsOriginalDay()
+    public void Md004MonthEndReplacementKeepsOriginalDay()
     {
         // Arrange
         var cursor = new CalendarPatternCursor(
@@ -64,7 +64,7 @@ public sealed class CalendarPatternTests
     }
 
     [Fact]
-    public void MD005LeapFebruaryUsesItsActualLastDay()
+    public void Md005LeapFebruaryUsesItsActualLastDay()
     {
         // Arrange
         var cursor = new CalendarPatternCursor(
@@ -84,7 +84,7 @@ public sealed class CalendarPatternTests
     [InlineData(GraphMissingDay.Skip)]
     [InlineData(GraphMissingDay.LastDay)]
     [InlineData(GraphMissingDay.Error)]
-    public void MD006ExistingDayIsNeverReplaced(
+    public void Md006ExistingDayIsNeverReplaced(
         GraphMissingDay policy
     )
     {
@@ -106,7 +106,7 @@ public sealed class CalendarPatternTests
     [InlineData(GraphMissingDay.Skip, 0)]
     [InlineData(GraphMissingDay.LastDay, 28)]
     [InlineData(GraphMissingDay.Error, -1)]
-    public void MD007YearlyLeapDayUsesTheSameMissingDayAuthority(
+    public void Md007YearlyLeapDayUsesTheSameMissingDayAuthority(
         GraphMissingDay policy,
         int expectedDay
     )
@@ -142,7 +142,7 @@ public sealed class CalendarPatternTests
     }
 
     [Fact]
-    public void MD008YearlyReplacementReturnsToLeapDay()
+    public void Md008YearlyReplacementReturnsToLeapDay()
     {
         // Arrange
         var cursor = new CalendarPatternCursor(
@@ -161,7 +161,7 @@ public sealed class CalendarPatternTests
     }
 
     [Fact]
-    public void MD009OmittedMonthDoesNotMoveThePhase()
+    public void Md009OmittedMonthDoesNotMoveThePhase()
     {
         // Arrange
         var cursor = new CalendarPatternCursor(
@@ -186,7 +186,7 @@ public sealed class CalendarPatternTests
     [InlineData(1, 13, 1)]
     [InlineData(1, 1, 0)]
     [InlineData(1, 1, -1)]
-    public void MD010InvalidDayMonthOrIntervalIsAConfigurationError(
+    public void Md010InvalidDayMonthOrIntervalIsAConfigurationError(
         int day,
         int month,
         int interval
@@ -433,13 +433,12 @@ public sealed class CalendarPatternTests
     private static PreparedCalendarRecurrence Rule(
         GraphCalendarPattern pattern,
         DateTime anchor
-    )
-        => CalendarTestFixtures.Prepare(
-            CalendarTestFixtures.UtcZone(),
-            anchor,
-            CalendarTestFixtures.Boundaries(9, 0, 10, 0),
-            pattern,
-            bounds: new GraphRecurrenceBounds(10, null, null));
+    ) => CalendarTestFixtures.Prepare(
+        CalendarTestFixtures.UtcZone(),
+        anchor,
+        CalendarTestFixtures.Boundaries(9, 0, 10, 0),
+        pattern,
+        bounds: new GraphRecurrenceBounds(10, null, null));
 
     private static DateTime?[] Read(
         CalendarPatternCursor cursor,

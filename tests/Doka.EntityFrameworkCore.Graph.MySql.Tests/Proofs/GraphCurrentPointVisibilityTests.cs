@@ -246,7 +246,7 @@ public sealed class GraphCurrentPointVisibilityTests
     /// <summary>Preserves a genuine ON conflict or actual current rows, independently of ordinary visibility.</summary>
     [Theory]
     [MemberData(nameof(OnSnapshotCases))]
-    public async Task ExplicitONCurrentReadsPreserveNativeConflictsAndObservedTransactionState(
+    public async Task ExplicitOnCurrentReadsPreserveNativeConflictsAndObservedTransactionState(
         string target,
         bool establishOldSnapshot,
         bool useGraphPath

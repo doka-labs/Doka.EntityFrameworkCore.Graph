@@ -217,9 +217,11 @@ public sealed class GraphTelemetryTests
         Assert.Equal(1, count.Value);
         Assert.Contains(
             count.Tags,
+
             // WHY: Equals retains object dispatch for tag values; a constant pattern restricts their type.
             // ReSharper disable once MergeIntoPattern
             tag => tag.Key is "graph.outcome" && Equals(tag.Value, "partial"));
+
         Assert.Contains(count.Tags, tag => tag.Key == "graph.budget" && Equals(tag.Value, expectedBudget));
     }
 

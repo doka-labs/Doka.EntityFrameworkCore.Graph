@@ -52,7 +52,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
         _hostViews = owner?._hostViews ?? [this];
     }
 
-    private bool _unverifiedDispatch
+    private bool UnverifiedDispatch
     {
         get => _owner._hasUnverifiedDispatch;
         set => _owner._hasUnverifiedDispatch = value;
@@ -317,7 +317,7 @@ internal sealed partial class GraphRelationalDbMutationStore : GraphRelationalMu
             if (!_boundary.MarkerRolledBack
                 || !_boundary.MarkerReleased
                 || !_dialect.ProtectionSurvivesSavepointRollback
-                || (_unverifiedDispatch && !(_owner is { _databaseImageMode: true, _databaseImagesReady: true }))
+                || (UnverifiedDispatch && !(_owner is { _databaseImageMode: true, _databaseImagesReady: true }))
                 || _owner._hostDispatchUnverified)
             {
                 return GraphRelationalMutationReconciliation.Unverified;

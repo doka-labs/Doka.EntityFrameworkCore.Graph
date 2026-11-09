@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed class GraphHostProofPreparerProtocolTests
@@ -1004,8 +1002,7 @@ public sealed class GraphHostProofPreparerProtocolTests
         public override Task ExecuteAsync(
             IRelationalConnection connection,
             CancellationToken cancellationToken
-        )
-            => throw new NotSupportedException();
+        ) => throw new NotSupportedException();
     }
 
     private sealed class EntryCommand : IReadOnlyModificationCommand

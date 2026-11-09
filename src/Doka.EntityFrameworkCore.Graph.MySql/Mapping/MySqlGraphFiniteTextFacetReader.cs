@@ -1,5 +1,3 @@
-using System.Buffers;
-
 namespace Doka.EntityFrameworkCore.Graph.MySql;
 
 /// <summary>Bounds stored finite text without reordering or reconstructing its native values.</summary>

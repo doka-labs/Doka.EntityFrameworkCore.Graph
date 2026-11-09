@@ -1,7 +1,3 @@
-using System.Data.Common;
-using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
-
 namespace Doka.EntityFrameworkCore.Graph.Postgres;
 
 /// <summary>Preserves native EF services while installing the common protected Host-save pipeline.</summary>

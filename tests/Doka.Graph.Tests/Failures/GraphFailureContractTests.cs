@@ -1,5 +1,3 @@
-using System.Data.Common;
-
 namespace Doka.Graph.Tests;
 
 /// <summary>Checks shared failure categories and immutable completed-boundary metadata.</summary>
@@ -466,6 +464,7 @@ public sealed class GraphFailureContractTests
 
         cancellation.Cancel();
         var primary = Assert.IsType<OperationCanceledException>(
+
             // WHY: Record.Exception observes cancellation synchronously before the cancellation source is disposed.
             // ReSharper disable once AccessToDisposedClosure
             Record.Exception(() => ThrowCancellation(cancellation)));

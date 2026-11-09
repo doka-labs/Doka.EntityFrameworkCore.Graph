@@ -251,7 +251,7 @@ public sealed partial class GraphSetCandidateTests
 
     [Theory]
     [MemberData(nameof(Targets))]
-    public async Task OffPageNativeDecimalOutsideCLRRangeIsNotBufferedByTheCandidate(
+    public async Task OffPageNativeDecimalOutsideClrRangeIsNotBufferedByTheCandidate(
         string target
     )
     {

@@ -102,7 +102,7 @@ public sealed class RoutingSingleIntervalConsumerTests
     /// </summary>
     [Theory]
     [MemberData(nameof(PublicMutationContractTests.Targets), MemberType = typeof(PublicMutationContractTests))]
-    public async Task RequiredFIFOAndCoverageAreValidatedAtTheActualMutationBoundary(
+    public async Task RequiredFifoAndCoverageAreValidatedAtTheActualMutationBoundary(
         string target
     )
     {

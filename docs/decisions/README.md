@@ -20,9 +20,9 @@ on 2026-11-03; their current status is restored to `proposed`, and the
 incorrect acceptance entries remain visibly retracted in their histories.
 D-066 is also proposed. D-067 records the user's explicit API amendment on
 2026-11-04: required controlled cancellation and exactly two CA1720 cost-selector
-exceptions, replacing the earlier twenty-seven-exception policy. There remain
-18 accepted records and 49 proposed records. None of the 49 proposals was
-accepted through this amendment.
+exceptions, replacing the earlier twenty-seven-exception policy. D-068 remains
+proposed. The corpus currently contains 18 accepted records and 50 proposed
+records; the amendment accepted none of those technical proposals.
 Implementation authorization does not constitute the user's formal acceptance.
 The [per-record decision audit](decision-audit.md) distinguishes those origins.
 

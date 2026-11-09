@@ -70,7 +70,8 @@ internal static class GraphRelationalMappingFamily
         return mappings[0]
             .WithPrecisionAndScale(precision, fractional)
             .WithStoreTypeAndSize(
-                $"{storeBase}({precision.ToString(CultureInfo.InvariantCulture)},{fractional.ToString(CultureInfo.InvariantCulture)})",
+                $"{storeBase}({precision.ToString(
+                    CultureInfo.InvariantCulture)},{fractional.ToString(CultureInfo.InvariantCulture)})",
                 mappings[0].Size);
     }
 

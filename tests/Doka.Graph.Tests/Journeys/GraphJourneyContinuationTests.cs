@@ -267,11 +267,11 @@ public sealed class GraphJourneyContinuationTests
                 mode switch
                 {
                     "missing" => null,
-                    _ => (TimeSpan?)(mode switch
+                    _ => mode switch
                     {
                         "negative" => TimeSpan.FromTicks(-1),
                         _ => TimeSpan.Zero,
-                    }),
+                    },
                 },
                 DurationSource: mode is "conflict"
                     ? durations

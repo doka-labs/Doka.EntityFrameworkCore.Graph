@@ -168,7 +168,6 @@ internal static partial class GraphRelationalAdjacencyState
 
     private static async ValueTask<bool> BuildOnlineAsync(
         GraphRelationalMutationStore store,
-        GraphRelationalMutationRow owner,
         GraphOnlineRebuildObservation observed,
         CancellationToken cancellationToken
     )
@@ -430,7 +429,7 @@ internal static partial class GraphRelationalAdjacencyState
 
         public ValueTask<bool> BuildAsync(
             CancellationToken cancellationToken
-        ) => BuildOnlineAsync(_store, _owner, _observed, cancellationToken);
+        ) => BuildOnlineAsync(_store, _observed, cancellationToken);
 
         public ValueTask ActivateAsync(
             CancellationToken cancellationToken
@@ -459,6 +458,7 @@ internal static partial class GraphRelationalAdjacencyState
         )
         {
             var property = Property(_owner.Source, "OnlineRevision");
+
             return !GraphAdjacencyMaintenance.TryNextOnlineRevision(previous, CounterMaximum(property), out var next)
                 ? throw Invalid("The native online phase revision is exhausted.")
                 : UpdateOneAsync(_store,

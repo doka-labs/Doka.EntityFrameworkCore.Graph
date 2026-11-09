@@ -17,7 +17,7 @@ public sealed class ProviderResultBasisConverterTests
 
     [Theory]
     [MemberData(nameof(ProviderSchemaTests.Targets), MemberType = typeof(ProviderSchemaTests))]
-    public async Task NumericCLRKeyWithTextProviderOrderKeepsExactForwardAndBackwardPositions(
+    public async Task NumericClrKeyWithTextProviderOrderKeepsExactForwardAndBackwardPositions(
         string target
     )
     {

@@ -1,5 +1,3 @@
-using System.Text;
-
 namespace Doka.Graph.Tests;
 
 public sealed class GraphJourneyCalendarTests
@@ -369,7 +367,7 @@ public sealed class GraphJourneyCalendarTests
     [Theory]
     [InlineData(GraphEdgeAvailabilityRule.AtDeparture, true)]
     [InlineData(GraphEdgeAvailabilityRule.Throughout, false)]
-    public async Task RB019HardAvailabilityEndDoesNotBecomeAnArrivalDeadline(
+    public async Task Rb019HardAvailabilityEndDoesNotBecomeAnArrivalDeadline(
         GraphEdgeAvailabilityRule occupancy,
         bool exists
     )
@@ -922,25 +920,23 @@ public sealed class GraphJourneyCalendarTests
     private static GraphJourneyReadSourceFixture<string> ConstantCalendar(
         PreparedCalendarRecurrence rule,
         long duration
-    )
-        => new(
-            [Node("S"), Node("T")],
-            [
-                new JourneyTestEdge<string>(
-                    11,
-                    "S",
-                    "T",
-                    TimeSpan.FromTicks(duration),
-                    Availability: new GraphRecurrenceAvailabilitySource(rule)),
-            ]);
+    ) => new(
+        [Node("S"), Node("T")],
+        [
+            new JourneyTestEdge<string>(
+                11,
+                "S",
+                "T",
+                TimeSpan.FromTicks(duration),
+                Availability: new GraphRecurrenceAvailabilitySource(rule)),
+        ]);
 
     private static GraphJourneyReadSourceFixture<string> Source(
         IGraphDurationContributionSource duration,
         IGraphJourneyAvailabilitySource availability
-    )
-        => new(
-            [Node("S"), Node("T")],
-            [new JourneyTestEdge<string>(11, "S", "T", DurationSource: duration, Availability: availability)]);
+    ) => new(
+        [Node("S"), Node("T")],
+        [new JourneyTestEdge<string>(11, "S", "T", DurationSource: duration, Availability: availability)]);
 
     private static GraphJourneyNodeFacts<string> Node(
         string key
@@ -958,14 +954,13 @@ public sealed class GraphJourneyCalendarTests
         GraphJourneyReadSourceFixture<string> source,
         GraphJourneyRequest request,
         CancellationToken cancellationToken
-    )
-        => await new GraphJourneyTraversal<string, string, int>(source).ExecuteAsync(
-            "S",
-            "T",
-            request,
-            options: new GraphQueryOptions { MaxRetainedSearchStates = 10_000 },
-            direction: GraphTraversalDirection.Forward,
-            cancellationToken: cancellationToken);
+    ) => await new GraphJourneyTraversal<string, string, int>(source).ExecuteAsync(
+        "S",
+        "T",
+        request,
+        options: new GraphQueryOptions { MaxRetainedSearchStates = 10_000 },
+        direction: GraphTraversalDirection.Forward,
+        cancellationToken: cancellationToken);
 
     private static DateTime Utc(
         long ticks

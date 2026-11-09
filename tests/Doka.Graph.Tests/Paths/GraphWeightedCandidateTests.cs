@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace Doka.Graph.Tests;
 
 /// <summary>Checks real weighted candidate ownership, exact compensation and failure boundaries.</summary>

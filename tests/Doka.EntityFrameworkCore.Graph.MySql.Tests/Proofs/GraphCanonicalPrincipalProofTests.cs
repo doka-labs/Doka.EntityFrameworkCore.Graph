@@ -54,7 +54,7 @@ public sealed class GraphCanonicalPrincipalProofTests
     /// <summary>Retains actual canonical observations until their real child has completed or failed.</summary>
     [Theory]
     [MemberData(nameof(CanonicalTransferCases))]
-    public async Task CanonicalParentTransferOwnsObservedPageOrEOFUntilChildRelease(
+    public async Task CanonicalParentTransferOwnsObservedPageOrEofUntilChildRelease(
         string target,
         string schedule
     )

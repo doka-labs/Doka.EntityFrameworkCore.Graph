@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 public sealed class GraphLiteralKeyComponentTests
@@ -228,7 +226,7 @@ public sealed class GraphLiteralKeyComponentTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ExistingQueryLiteralCoordinateReusesItsActualMappingBeforeEFPublishesTheCache(
+    public void ExistingQueryLiteralCoordinateReusesItsActualMappingBeforeEfPublishesTheCache(
         bool shadow
     )
     {

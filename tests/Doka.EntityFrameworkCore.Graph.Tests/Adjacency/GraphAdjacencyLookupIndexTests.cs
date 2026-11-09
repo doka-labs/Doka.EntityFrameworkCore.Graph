@@ -1,5 +1,3 @@
-using Microsoft.EntityFrameworkCore.Migrations.Operations;
-
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
 /// <summary>Checks complete named-original endpoint lookups under the actual provider width policy.</summary>

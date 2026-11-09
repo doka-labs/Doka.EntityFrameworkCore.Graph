@@ -301,6 +301,7 @@ public sealed class GraphJourneyWitnessOracleSelfTests
         string corruption
     )
     {
+        // Arrange
         var domain = new JourneyOracleWindow(0, 4);
         var graph = new JourneyOracleGraph(
             [new JourneyOracleNode("S"), new JourneyOracleNode("B"), new JourneyOracleNode("T")],
@@ -348,8 +349,10 @@ public sealed class GraphJourneyWitnessOracleSelfTests
                 new GraphJourneyStep<string, string, int>(second, Utc(1), Utc(secondDeparture), Utc(finalArrival)),
             ]);
 
+        // Act
         var error = Record.Exception(() => GraphJourneyWitnessOracle.AssertValid(graph, "S", "T", request, actual));
 
+        // Assert
         Assert.Equal(corruption == "none", error is null);
     }
 
@@ -361,6 +364,7 @@ public sealed class GraphJourneyWitnessOracleSelfTests
         bool optimal
     )
     {
+        // Arrange
         var early = new JourneyOracleWindow(0, 1);
         var late = new JourneyOracleWindow(2, 3);
         var graph = new JourneyOracleGraph(
@@ -405,9 +409,11 @@ public sealed class GraphJourneyWitnessOracleSelfTests
                             : 4)),
             ]);
 
+        // Act
         var error = Record.Exception(() =>
             GraphJourneyWitnessOracle.AssertOptimal(graph, "S", "T", request, expected, actual));
 
+        // Assert
         Assert.Equal(optimal, error is null);
     }
 

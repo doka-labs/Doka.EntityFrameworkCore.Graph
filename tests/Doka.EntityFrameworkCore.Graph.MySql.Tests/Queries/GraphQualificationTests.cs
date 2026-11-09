@@ -17,6 +17,7 @@ public sealed class GraphQualificationTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -34,6 +35,7 @@ public sealed class GraphQualificationTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var support = query.InspectSupport();
         var exploratory = query.InspectSupport(exploratory: true);
         var path = context
@@ -43,6 +45,7 @@ public sealed class GraphQualificationTests
             .PathsBetween(1, 4)
             .InspectSupport(PathQueryOperation.Shortest);
 
+        // Assert
         Assert.Equal(GraphSupportStatus.Conditional, support.Status);
         Assert.Contains(support.Requirements, requirement => requirement.Code == "CompatibleHostReadViewRequired");
         Assert.Contains(support.Requirements, requirement => requirement.Code == "NativeQueryTranslationRequired");
@@ -63,6 +66,7 @@ public sealed class GraphQualificationTests
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -84,11 +88,13 @@ public sealed class GraphQualificationTests
             .WhereTraversalNodeData<NativeNode>(row => row.Enabled)
             .PathsBetween(1, 4);
 
+        // Act
         var support = query.InspectSupport(PathQueryOperation.Shortest);
         using var observation = database.Probe.Observe();
 
         var result = await query.ShortestAsync(cancellationToken);
 
+        // Assert
         Assert.Equal(GraphSupportStatus.Conditional, support.Status);
         Assert.Equal(GraphPathOutcome.Found, result.Outcome);
         var path = Assert.IsType<GraphPath<long, long, SimpleEdgeKey<long>>>(result.Path);
@@ -107,10 +113,11 @@ public sealed class GraphQualificationTests
 
     [Theory]
     [MemberData(nameof(GraphDirectReadTests.SelectedTargets), MemberType = typeof(GraphDirectReadTests))]
-    public async Task UnmappedDataPredicateIsRejectedByTheSameInspectedAndExecutedRequestBeforeIO(
+    public async Task UnmappedDataPredicateIsRejectedByTheSameInspectedAndExecutedRequestBeforeIo(
         string target
     )
     {
+        // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateDatabaseAsync(
             target,
@@ -129,9 +136,11 @@ public sealed class GraphQualificationTests
 
         using var observation = database.Probe.Observe();
 
+        // Act
         var support = query.InspectSupport();
         var error = await Record.ExceptionAsync(() => query.ExecuteAsync(cancellationToken));
 
+        // Assert
         Assert.Equal(GraphSupportStatus.Unsupported, support.Status);
         Assert.Contains(support.Requirements, requirement => requirement.Code == "MappedNodeDataRequired");
         Assert.Equal(

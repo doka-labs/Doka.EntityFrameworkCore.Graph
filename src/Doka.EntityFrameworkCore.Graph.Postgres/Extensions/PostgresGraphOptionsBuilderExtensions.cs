@@ -1,5 +1,3 @@
-using Doka.EntityFrameworkCore.Graph.Postgres;
-
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Registers graph integration on the native Postgres provider builder.</summary>
@@ -12,8 +10,7 @@ public static class PostgresGraphOptionsBuilderExtensions
     /// <exception cref="InvalidOperationException">A conflicting graph provider is already registered.</exception>
     public static NpgsqlDbContextOptionsBuilder UseGraphs(
         this NpgsqlDbContextOptionsBuilder optionsBuilder
-    )
-        => Register(optionsBuilder, null);
+    ) => Register(optionsBuilder, null);
 
     /// <summary>Overlays explicit query defaults and hard Host limits on the native graph registration.</summary>
     /// <param name="optionsBuilder">The existing native provider options builder.</param>

@@ -40,14 +40,16 @@ certifies the whole source would change the request or its proof contract.
 
 ## Considered Options
 
-- Apply the existing R2 predicate to a complete proved affine family.
-- Continue generating every tick and discard only its concrete label.
-- Add another temporal solver or infer global FIFO/translation from a local section.
-- Restrict waiting, departure times or elapsed execution time.
+- Apply the existing R2 predicate to a complete proved affine family
+- Continue generating every tick and discard only its concrete label
+- Add another temporal solver or infer global FIFO/translation from a local section
+- Restrict waiting, departure times or elapsed execution time
 
 ## Decision Outcome
 
-Chosen option: "Apply the existing R2 predicate to a complete proved affine family".
+Chosen option: "Apply the existing R2 predicate to a complete proved affine family",
+because the existing simulation authority can retire work before enumeration
+without weakening unrestricted waiting, exact time/hop objectives or source proofs.
 After a concrete endpoint passes ordinary admission, compare its continuation
 simulation with both endpoints of that same departure interval. Only R2 is used
 for both comparisons. A successful proof retires that interval work owner.
@@ -57,22 +59,6 @@ discarded by the state store: an equivalent or simulating retained prefix alread
 exists, and continuation simulation composes. An inadmissible endpoint supplies
 no certificate. Other cursor pieces, duration sections, availability windows and
 previously published overflow obligations remain untouched.
-
-### Interval proof
-
-For one contribution, arrival has the form
-`A(d) = d + ceil((b + p * (d - origin)) / q)`, with positive `q`.
-It is monotone because integer `d` can be included inside the ceiling.
-For an ordinary visit, total waiting is `W(d) = Wparent + d - Aparent`;
-for the virtual initial visit it is constant. Consequently `A(d) - W(d)`
-is also monotone on this interval, possibly in the opposite direction.
-First departure is either `d` or the parent's fixed first departure.
-
-Each R2 arrival, wait-budget and first-departure inequality therefore holds
-throughout the interval when it holds at both endpoints. Hop count is fixed.
-Membership of arrivals in one continuously proved visit interval also follows
-from its endpoints. Different reduction disjuncts must not be mixed to claim
-this proof. All original R2 eligibility conditions remain in its single predicate.
 
 ### Consequences
 
@@ -97,6 +83,47 @@ budgets, visit limits, gaps, forbidden waiting, transfers, fastest clocks, posit
 and negative affine slopes, fractional rounding and hop ties. Existing journey
 source-transfer, range, cancellation and ownership cases remain required.
 
+Repeatable confirmation runs the Core journey-interval dominance tests and the
+public native routing consumer tests identified under Implementation References.
+The Core controls must agree with the finite unreduced oracle and stay within
+their deterministic examination budgets. The public controls must retain the
+four-minute earliest arrival with unrestricted waiting, with and without the
+optional arrival deadline. Boundary cases must preserve fastest first-departure
+clocks, negative/fractional slopes, gaps, wait budgets and hop ties.
+These are required checks, not a claim that this documentation maintenance reran
+them. Current executed qualification belongs in the repository coverage ledger.
+
+## Pros and Cons of the Options
+
+### Apply the existing R2 predicate to a complete proved affine family
+
+- Good, because one shared simulation rule can reject the complete dominated
+  family before allocating its later labels.
+- Good, because exact endpoint arithmetic preserves the already declared source,
+  waiting and objective contracts.
+- Bad, because every eligible interval needs the additional endpoint proof and
+  must fall back when the complete family cannot be certified.
+
+### Continue generating every tick and discard only its concrete label
+
+- Good, because the existing concrete-label admission and R2 checks remain sufficient
+  without a new interval certificate.
+- Bad, because long dominated departure intervals can require billions of label
+  generations before the same optimum becomes the next eligible result.
+
+### Add another temporal solver or infer global FIFO/translation from a local section
+
+- Good, because a separately qualified specialized solver could exploit stronger
+  profile guarantees for workloads that actually provide them.
+- Bad, because another solver duplicates continuation and ownership responsibilities;
+  a local section alone does not prove global FIFO, translation or complete coverage.
+
+### Restrict waiting, departure times or elapsed execution time
+
+- Good, because a narrower explicitly chosen request can reduce the candidate work.
+- Bad, because imposing that restriction as the repair changes the promised
+  unrestricted-waiting behavior or replaces exact completion with a time cutoff.
+
 ## More Information
 
 This implements the qualified-reduction boundary of
@@ -104,10 +131,53 @@ This implements the qualified-reduction boundary of
 certificate in [D-055](D-055-qualified-journey-continuation-pruning.md) remains
 independent. No private planning file is needed to assess this record.
 
-## Implementation References
+### Interval proof
 
-- [Shared dominance proof](../../src/Doka.Graph/Journeys/GraphJourneyDominance.cs)
-- [Journey search and deferred interval ownership](../../src/Doka.Graph/Journeys/GraphJourneySearch.cs)
-- [Deterministic core and oracle controls](../../tests/Doka.Graph.Tests/Journeys/GraphJourneyIntervalDominanceTests.cs)
-- [Public native regression](../../tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests/RoutingJourneyConsumerTests.Waiting.cs)
-- [Unrestricted executable demonstration](../../samples/Doka.Graph.Routing.Consumer/RoutingDemo.cs)
+For one contribution, arrival has the form
+`A(d) = d + ceil((b + p * (d - origin)) / q)`, with positive `q`.
+It is monotone because integer `d` can be included inside the ceiling.
+For an ordinary visit, total waiting is `W(d) = Wparent + d - Aparent`;
+for the virtual initial visit it is constant. Consequently `A(d) - W(d)`
+is also monotone on this interval, possibly in the opposite direction.
+First departure is either `d` or the parent's fixed first departure.
+
+Each R2 arrival, wait-budget and first-departure inequality therefore holds
+throughout the interval when it holds at both endpoints. Hop count is fixed.
+Membership of arrivals in one continuously proved visit interval also follows
+from its endpoints. Different reduction disjuncts must not be mixed to claim
+this proof. All original R2 eligibility conditions remain in its single predicate.
+
+### Re-evaluation Triggers
+
+- An oracle counterexample makes the endpoint certificate disagree with a concrete
+  departure in the same claimed family.
+- A new duration or availability representation changes monotonicity, integer
+  rounding, continuous visit coverage or mathematical overflow obligations.
+- A changed journey objective, wait budget or first-departure contract requires
+  a different simulation inequality.
+- Diagnostic workload evidence shows that endpoint checks cost more overall work
+  than they avoid for a relevant qualified request; compare the complete footprint
+  without introducing a CPU or wall-clock pass/fail threshold.
+
+### Decision History
+
+- 2026-11-06: Decision recorded with status proposed.
+- 2026-11-08: Completed the mandatory option comparison, confirmation, triggers,
+  history and source sections while preserving the existing interval proof,
+  implementation references and proposed status. No formal acceptance is inferred
+  from the existing implementation, review or commit authorization.
+
+### Implementation References
+
+- [Qualified journey search and source-proof contract](D-036-exact-journey-search-and-source-proofs.md).
+- [Independent no-wait continuation certificate](D-055-qualified-journey-continuation-pruning.md).
+- [Shared dominance proof](../../src/Doka.Graph/Journeys/GraphJourneyDominance.cs).
+- [Journey search and deferred interval ownership](../../src/Doka.Graph/Journeys/GraphJourneySearch.cs).
+- [Deterministic core and oracle controls](../../tests/Doka.Graph.Tests/Journeys/GraphJourneyIntervalDominanceTests.cs).
+- [Public native regression](../../tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests/RoutingJourneyConsumerTests.Waiting.cs).
+- [Unrestricted executable demonstration](../../samples/Doka.Graph.Routing.Consumer/RoutingDemo.cs).
+- [Current executed qualification and its boundaries](../coverage.md).
+
+### Sources
+
+- No external sources; repository evidence only.

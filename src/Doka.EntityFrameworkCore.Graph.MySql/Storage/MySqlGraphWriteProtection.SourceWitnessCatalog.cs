@@ -62,10 +62,9 @@ internal sealed partial class MySqlGraphWriteProtection
         internal MySqlGraphWriterSourceQuery.BoundRoot BindScope(
             GraphSourceDescriptor source,
             MySqlGraphWriterLock locking
-        )
-            => TryRequireGuardedRead(source) is { } read
-                ? MySqlGraphWriterSourceQuery.BindScope(read, locking)
-                : MySqlGraphWriterSourceQuery.BindScope(_owner, source, locking);
+        ) => TryRequireGuardedRead(source) is { } read
+            ? MySqlGraphWriterSourceQuery.BindScope(read, locking)
+            : MySqlGraphWriterSourceQuery.BindScope(_owner, source, locking);
 
         /// <summary>Preserves guarded authority while binding the selected complete point and scalar columns.</summary>
         internal MySqlGraphWriterSourceQuery.BoundRoot BindAddress(
@@ -75,17 +74,16 @@ internal sealed partial class MySqlGraphWriteProtection
             MySqlGraphWriterLock locking,
             IReadOnlyList<IProperty>? selected,
             MySqlGraphNativeProtectionRead.Prefix? nativeAddress
-        )
-            => TryRequireGuardedRead(source) is { } read
-                ? MySqlGraphWriterSourceQuery.BindAddress(read, properties, values, locking, selected, nativeAddress)
-                : MySqlGraphWriterSourceQuery.BindAddress(
-                    _owner,
-                    source,
-                    properties,
-                    values,
-                    locking,
-                    selected,
-                    nativeAddress);
+        ) => TryRequireGuardedRead(source) is { } read
+            ? MySqlGraphWriterSourceQuery.BindAddress(read, properties, values, locking, selected, nativeAddress)
+            : MySqlGraphWriterSourceQuery.BindAddress(
+                _owner,
+                source,
+                properties,
+                values,
+                locking,
+                selected,
+                nativeAddress);
 
         /// <summary>Selects feature or ordinary maintenance without weakening either native capability.</summary>
         internal MySqlGraphWriterSourceQuery.BoundRoot BindMaintenance(

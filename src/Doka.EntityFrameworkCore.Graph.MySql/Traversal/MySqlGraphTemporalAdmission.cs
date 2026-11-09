@@ -293,7 +293,7 @@ internal sealed class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey>
 
         for (var index = 0; index < canonical.Components.Count; index++)
         {
-            var component = MySqlGraphCanonicalIdentity.Component(original, canonical.Components[index].Path);
+            var component = GraphRelationalCanonicalIdentity.Component(original, canonical.Components[index].Path);
             equal = Expression.AndAlso(
                 equal,
                 MySqlGraphProjection.Equal(

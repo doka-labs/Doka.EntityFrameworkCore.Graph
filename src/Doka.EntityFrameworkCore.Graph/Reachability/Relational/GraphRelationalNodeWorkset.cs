@@ -215,12 +215,12 @@ internal sealed partial class GraphRelationalNodeWorkset<TNodeKey> : GraphWorkse
                         ?? property.GetRelationalTypeMapping()
                             .StoreType
                     }}{{(native is null ? "" : _dialect.CollationSql(native, _sql))}}{{
-                        (true switch
+                        true switch
                         {
                             _ when property.Name == "Sequence" => " NOT NULL PRIMARY KEY",
                             _ when property.IsNullable => " NULL",
                             _ => " NOT NULL",
-                        })
+                        }
                     }}
                     """;
             });

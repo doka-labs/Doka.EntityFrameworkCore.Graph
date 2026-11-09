@@ -261,6 +261,7 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
                     null,
                     predicates,
                     cancellationToken)
+
                 // WHY: ReadRowsAsync already receives the same token;
                 // keep the enumeration cancellation contract explicit.
                 // ReSharper disable once RedundantWithCancellation
@@ -292,23 +293,6 @@ internal sealed partial class GraphRelationalTemporalWritePlan : IDisposable
         GraphRoleDescriptor role,
         object? value
     ) => GraphTemporalWriteValues.Put(values, role, value);
-
-    private static GraphWindowSet Combine(
-        GraphWindowSet before,
-        GraphWindowSet input,
-        GraphAvailabilityMutationOperation operation
-    ) => operation switch
-    {
-        GraphAvailabilityMutationOperation.Replace => input,
-        GraphAvailabilityMutationOperation.Extend => before.Union(input),
-        GraphAvailabilityMutationOperation.Withdraw => before.Except(input),
-        _ => throw new ArgumentOutOfRangeException(nameof(operation)),
-    };
-
-    private static bool Same(
-        GraphWindowSet left,
-        GraphWindowSet right
-    ) => left.Windows.SequenceEqual(right.Windows);
 
     private IEnumerable<GraphSourceDescriptor> Children(
         GraphSourceDescriptor source
