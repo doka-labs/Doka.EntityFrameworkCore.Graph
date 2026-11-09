@@ -3,6 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Shares owned servers across the assembly while every native case receives its own database.</summary>
 public sealed class GraphDatabaseFixture : IAsyncLifetime, INotifyTestAssemblyLifecycle
 {
+    private readonly MariaDbTarget[]? _configuredTargets;
     private readonly ConcurrentDictionary<string, NativeDatabase> _databases = new(StringComparer.Ordinal);
 
     private readonly ConcurrentDictionary<string, Lazy<Task<MariaDbGraphServer>>> _servers = new(
@@ -15,12 +16,35 @@ public sealed class GraphDatabaseFixture : IAsyncLifetime, INotifyTestAssemblyLi
     private CancellationToken _lifetimeToken;
     private Dictionary<string, MariaDbTarget>? _targets;
 
+    /// <summary>Uses the ordinary runner-selected native catalog.</summary>
+    public GraphDatabaseFixture() { }
+
+    /// <summary>Captures explicit catalog targets for another test assembly's independent fixture lifetime.</summary>
+    internal GraphDatabaseFixture(
+        IReadOnlyList<string> targetAliases
+    )
+    {
+        var targets = new MariaDbTarget[targetAliases.Count];
+
+        // WHY: Resolve and copy the caller's ordered selection once; later caller mutations cannot change admission.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < targetAliases.Count; index++)
+        {
+            targets[index] = MariaDbTarget.Resolve(targetAliases[index]);
+        }
+
+        _configuredTargets = targets;
+    }
+
     /// <inheritdoc />
     public ValueTask InitializeAsync()
     {
         MariaDbGraphServer.ConfigureWaitPolicy();
-        _targets = MariaDbTarget
-            .Selected()
+        var selected = _configuredTargets is { } configured
+            ? configured
+            : MariaDbTarget.Selected();
+
+        _targets = selected
             .ToDictionary(target => target.Alias, StringComparer.Ordinal);
 
         return ValueTask.CompletedTask;

@@ -46,8 +46,10 @@
     <Project Path="tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests/Doka.EntityFrameworkCore.Graph.Consumer.Tests.csproj" />
     <Project Path="tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests/Doka.EntityFrameworkCore.Graph.MySql.Coexistence.Tests.csproj" />
     <Project Path="tests/Doka.EntityFrameworkCore.Graph.MySql.Tests/Doka.EntityFrameworkCore.Graph.MySql.Tests.csproj" />
+    <Project Path="tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests.csproj" />
     <Project Path="tests/Doka.EntityFrameworkCore.Graph.Packaging.Tests/Doka.EntityFrameworkCore.Graph.Packaging.Tests.csproj" />
     <Project Path="tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/Doka.EntityFrameworkCore.Graph.Providers.Tests.csproj" />
+    <Project Path="tests/Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests/Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests.csproj" />
     <Project Path="tests/Doka.EntityFrameworkCore.Graph.Tests/Doka.EntityFrameworkCore.Graph.Tests.csproj" />
     <Project Path="tests/Doka.Graph.Tests/Doka.Graph.Tests.csproj" />
   </Folder>

@@ -13,7 +13,6 @@ global using PortBinding = Docker.DotNet.Models.PortBinding;
 global using System.Buffers.Binary;
 global using System.Collections;
 global using System.Diagnostics.CodeAnalysis;
-global using System.Runtime.CompilerServices;
 global using System.Runtime.ExceptionServices;
 global using System.Text.Json.Nodes;
 global using Xunit.Sdk;

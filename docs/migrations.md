@@ -1,0 +1,152 @@
+# Schema migrations and optional SafeMigrations
+
+The host owns schema evolution through ordinary EF Core migrations. Graph
+contributes its requirements to the EF model; it does not apply host migrations,
+commit the host transaction, or become a database provider. Use the provider's
+normal EF design-time services when scaffolding migrations.
+
+## Schema ownership
+
+Graph derives the required access paths, keys and constraints from the mapped
+roles. Existing suitable host indexes are reused. Graph-owned metadata records
+which unchanged requirements it can retire; an application-owned index does not
+become disposable merely because Graph can use it.
+
+Optional private proofs, adjacency storage and installed workspaces participate
+in the same host migration. Their absence from a default graph keeps those
+tables out of its schema. The generated snapshot must preserve the actual model
+and Graph manifest without treating the historical snapshot as a new mapping
+declaration.
+
+Review the generated migration before applying it to an existing database.
+Schema creation does not backfill private version/incarnation proofs or publish
+a usable adjacency generation. Coordinate the separately requested proof
+initialization and maintenance/rebuild operations with the host lifecycle before
+using those optional features over existing data. Removing a mapping also
+requires reviewing the fate of its private data; a reversible schema migration
+does not restore data that an application has deliberately discarded.
+
+`EnsureCreated` is suitable for disposable databases. It is not a substitute for
+a migration chain and its history in a database that the host evolves.
+
+## Populated SQLite upgrades: prepare principal keys first
+
+With EF Core SQLite 10.0.14, migrate newly required complete principal keys in a
+separate host migration before adding Graph relationships. A single migration
+can otherwise copy a dependent replacement table while its original principal
+still lacks the new key. Reviewing the final model alone does not detect this
+execution-order problem.
+
+For a mapping using the complete `(GraphId, Id)` node and edge addresses:
+
+1. Keep the existing host model and add only the corresponding host-owned
+   alternate keys. Give them stable host names and scaffold that preparation.
+2. Apply the preparation migration before applying a migration that references
+   those keys. Verify existing rows and application-owned indexes are preserved.
+3. Add the Graph mapping, retain the host key declarations, and scaffold and
+   apply the Graph migration. Graph reuses the suitable host keys.
+4. Explicitly initialize the selected private proofs and rebuild adjacency
+   before relying on them over existing data.
+
+For example, the host preparation for that particular identity shape declares:
+
+```csharp
+modelBuilder.Entity<Node>()
+    .HasAlternateKey(node => new { node.GraphId, node.Id })
+    .HasName("HostNodeGraphIdentity");
+
+modelBuilder.Entity<Edge>()
+    .HasAlternateKey(edge => new { edge.GraphId, edge.Id })
+    .HasName("HostEdgeGraphIdentity");
+```
+
+Use the actual ordered principal coordinates of the application mapping; this
+example is not a universal key declaration for every graph. These keys belong
+to the host. Removing a Graph mapping does not transfer ownership of them to
+Graph or authorize their removal. A later host migration may remove them only
+after all dependent relationships have been removed safely.
+
+The ordinary migration suite executes the complete staged upgrade on SQLite
+file and memory databases. It checks existing rows, catalogs, migration history,
+unchanged rescaffolding, public rebuild/reachability, and physical rejection of
+cross-graph endpoints. It separately reproduces the original one-step failure.
+**This qualification covers the upgrade, not the full SQLite lifecycle:**
+the optional adjacency schema's cyclic-table retirement remains blocked as
+described below. Do not assume that reversing the staged upgrade is qualified.
+
+## Optional SafeMigrations composition
+
+SafeMigrations is optional. Register its matching provider adapter through the
+adapter's public entry point alongside Graph. Graph's shipping packages do not
+reference SafeMigrations. The qualification project references the published
+adapters only for tests and discovers their actual package-generated design-time
+registrations. Neither integration is replaced by a test imitation.
+
+The qualification covers both runtime registration orders. Provider-specific
+script support remains the provider's contract; SQLite's explicit rejection of
+unsupported migration scripts is a negative success condition, not an invitation
+to silently generate a different script or omit the check.
+
+## Qualification boundaries
+
+### Current provider limits
+
+The complete-chain tests expose boundaries that an initial-schema test cannot:
+
+- EF Core SQLite 10.0.14 can copy a replacement child table before publishing
+  the replacement parent's newly added alternate key. The generated final
+  Graph model and scoped key are valid, but a populated one-step upgrade can
+  fail with a foreign-key mismatch. The provider's
+  [rebuild implementation](https://github.com/dotnet/efcore/blob/v10.0.14/src/EFCore.Sqlite.Core/Migrations/SqliteMigrationsSqlGenerator.cs)
+  emits the copy before its foreign-key mode change and parent rename. Do not
+  remove graph-scope coordinates or disable integrity checks to hide this.
+  The separate host preparation above is qualified for the populated upgrade.
+- Ordinary EF Core SQLite 10.0.14 also rejects `DropForeignKeyOperation` when
+  retiring the cyclic private adjacency tables that are absent from the target
+  model. This blocks generated Down and forward retirement even after a
+  successful staged upgrade and populated rebuild. Preparing host keys does
+  not resolve this independent private-schema retirement boundary.
+- SafeMigrations 10.7.0 cannot scaffold the required explicit InnoDB table
+  annotation through its current generic table contract and MySQL adapter.
+  Omitting that annotation would remove Graph's required transactional-table
+  qualification.
+- SafeMigrations 10.7.0 can apply the populated SQLite upgrade, but rejects the
+  cyclic adjacency schema's downgrade when a foreign key must be removed from
+  a table absent from the eventual target model before that table is dropped.
+
+These are observed integration limits with distinct execution paths. Full
+lifecycle compatibility with those combinations is not qualified. The actual failing
+complete-chain cases remain visible; successful registration or initial
+creation does not replace them. The stronger optional migration executor stays
+owned by SafeMigrations rather than being copied into Graph. Check the
+[coverage ledger](coverage.md) for the exact executed combinations.
+
+### Complete-chain checks
+
+The [ordinary migration suite](../tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests)
+uses actual provider scaffolding, compiles the complete generated migrations,
+metadata and latest snapshot with the fixed .NET 10 SDK compiler, and executes
+them through `IMigrator`. It checks:
+
+- Initial creation of the mapped host and optional Graph schema.
+- Populated upgrades preserving application rows and application-owned indexes.
+- Downgrade and reapplication with actual catalog and migration-history checks.
+- Unchanged rescaffolding with empty `Up` and `Down` operations and no pending
+  model changes.
+- Forward retirement of a graph mapping while retaining application-owned schema.
+
+The [optional integration suite](../tests/Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests)
+uses the same migration harness. It additionally checks real adapter discovery,
+registration order, safe-operation replay independently of the history shortcut,
+catalog drift rejection, and native script generation or explicit rejection.
+Drift checks compare data, catalog and history before and after rejection.
+
+The earlier [initial-operation test](../tests/Doka.EntityFrameworkCore.Graph.Providers.Tests/ProviderIndexMigrationTests.cs)
+remains useful for ordered native indexes and constraints. Generating operations
+from an empty model and executing their SQL alone does not establish migration
+history, snapshot-to-next-scaffold, or downgrade compatibility.
+
+See [test execution](testing.md#migration-qualification) for target selection and
+reproducible commands. A test's existence is not evidence that every provider
+version has run successfully. Recorded execution and remaining platform limits
+belong in the [coverage ledger](coverage.md).

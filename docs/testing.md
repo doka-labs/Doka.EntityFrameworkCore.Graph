@@ -72,6 +72,44 @@ The selection drives parameterized discovery. Fixed SQLite corruption controls
 retain their explicit catalog targets even in a PostgreSQL-only selection;
 these two controls create no additional server container.
 
+## Migration qualification
+
+The ordinary and optional integration projects run real scaffolded, compiled
+migration chains through EF's migrator. They reuse the existing fixture and
+compiler implementations; each test executable retains its own assembly-owned
+server lifetimes and isolated case databases. See [migration ownership](migrations.md).
+
+With no migration selector, both projects select the ordinary native catalog
+(MariaDB 12.3 when `DOKA_GRAPH_TEST_TARGET` is unset), SQLite file and memory, and
+PostgreSQL 18. To run a single family explicitly:
+
+```sh
+DOKA_GRAPH_MIGRATION_TARGET=mariadb123 dotnet test tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests.csproj --configuration Release --no-build
+DOKA_GRAPH_MIGRATION_TARGET=mariadb123 dotnet test tests/Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests/Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests.csproj --configuration Release --no-build
+```
+
+`DOKA_GRAPH_MIGRATION_TARGET` accepts comma-separated existing native/portable
+aliases. `all` selects the six MySQL/MariaDB profiles, both SQLite forms, and
+PostgreSQL 15 through 18; it excludes secondary SQL Server. Explicit aliases
+select SQL Server on a supported x64 container host. The migration selector does
+not rewrite another suite's environment or change its native selection.
+
+The optional project references the four SafeMigrations 10.7.0 adapters only for
+qualification. Its registration tests inspect actual package-generated design
+references, and native cases use real runtime registration and generated
+migrations. Script-generation assertions do not claim to have executed a script.
+Native provider coverage requires an executed selected-target run; assembly
+registration alone is insufficient.
+
+The ordinary suite explicitly stages host-owned principal keys before populated
+SQLite upgrades. It also keeps the direct one-step EF rebuild defect as an exact
+negative control. Positive SQLite Down and retirement cases remain failing on
+the independent cyclic private-table retirement limitation; optional
+SafeMigrations failures remain visible as well. These cases are not skipped or
+reclassified as successful lifecycle qualification. See the
+[migration boundaries](migrations.md#current-provider-limits) and the
+[actual run ledger](coverage.md#responsibility-and-migration-qualification-november-9-2026).
+
 ## Known external transport failures
 
 The current qualification uses Doka.EntityFrameworkCore.MySql 10.6.4 and the
@@ -497,18 +535,23 @@ RAM, and cannot prevent global OOM when their aggregate exceeds the host's
 available memory. Count a server per selected engine per fixture process, not
 one global server shared by every test executable. In the ordinary solution
 selection, native, consumer and coexistence each own a MariaDB server and the
-portable suite can own four PostgreSQL servers: three 2-GiB native ceilings
-plus four 1-GiB PostgreSQL ceilings total 10 GiB. Allow at least 2 GiB for the
+portable suite can own four PostgreSQL servers. The ordinary migration and
+optional integration executables can each add one MariaDB and one PostgreSQL
+server: five 2-GiB native ceilings plus six 1-GiB PostgreSQL ceilings total
+16 GiB across eleven servers. Allow at least 2 GiB for the
 Docker VM/daemon, reapers and other processes in addition to that sum, and
 account separately for unrelated containers and for .NET processes on the
-host. A 14-GiB Docker VM is a planning baseline for that ordinary selection,
+host. A 20-GiB Docker VM is a planning baseline for that ordinary selection,
 not a performance promise or a RAM-based test assertion.
 
 The six native engine processes alone total 12 GiB. Replacing the ordinary
 native selection with those six while retaining ordinary consumer, coexistence
-and four PostgreSQL servers totals 20 GiB; plan a 24-GiB Docker VM before
+and both ordinary migration executables totals 26 GiB; plan a 30-GiB Docker VM before
 unrelated workloads. Selecting all six engines in consumer and coexistence as
-well totals 40 GiB before benchmarks, samples and reserve. Each simultaneous
+well totals 46 GiB before benchmarks, samples and reserve. Selecting `all` in
+both migration executables uses twelve native and eight PostgreSQL servers
+instead of their default two native and two PostgreSQL servers: include those
+additional 26 GiB when combining complete selections. Each simultaneous
 benchmark database or sample adds its own family's ceiling. Each secondary
 SQL Server image adds 3 GiB; all three selected images add 9 GiB per process. Do not overlap complete duplicate matrices merely because
 each process is individually within its limit. Smaller workers can use fewer

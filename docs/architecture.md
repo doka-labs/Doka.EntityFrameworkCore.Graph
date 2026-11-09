@@ -6,6 +6,35 @@ This document assigns ownership of graph behavior. The
 and review discipline. These responsibilities do not require an object,
 service, interface, runtime pipeline or allocation for every row.
 
+## Internal responsibility boundaries
+
+Package boundaries do not by themselves make a large implementation cohesive.
+Source-size review identifies candidates for inspecting actual rule ownership,
+shared state and effects. A closed grammar, sweep or resource-owning state
+machine can remain one operation when splitting it would obscure its invariant;
+moving mixed logic into a topic partial alone does not resolve that coupling.
+
+The following owners separate preparation and rules from execution:
+
+| Owner | Responsibility boundary |
+| --- | --- |
+| [Schema planner](../src/Doka.EntityFrameworkCore.Graph/Indexes/GraphIndexPlanner.cs) | Source identity, ordered access paths, relationships, auxiliary/proof requirements and adjacency requirements are composed in their original order. Requirement deduplication has one shared owner. |
+| [Proof schema](../src/Doka.EntityFrameworkCore.Graph/Proofs/GraphPrivateProofSchema.cs) | Declared layout, physical coordinate validation, key projection and origin interpretation are separate functions over the existing metadata and buffers. |
+| [Adjacency model convention](../src/Doka.EntityFrameworkCore.Graph/Adjacency/GraphAdjacencyModelConvention.cs) | Reference selection, role creation, operational columns and witness binding remain distinct from final model capture. |
+| [Model compiler](../src/Doka.EntityFrameworkCore.Graph/Mapping/GraphModelCompiler.cs) | Canonical family normalization, source/feature binding and finalized capture have separate owners. Model validation does not perform those transformations again. |
+| [Compiled bindings](../src/Doka.EntityFrameworkCore.Graph/Design/GraphCompiledModelBindings.cs) | Definition records, source/storage records and expression decoding share the format contract while owning separate record grammars. |
+| [Native protection](../src/Doka.EntityFrameworkCore.Graph.MySql/Storage/MySqlGraphWriteProtection.cs) | Synchronous address/admission rules and SQL construction are separate from IO sequencing, acquisition callbacks and failure cleanup. |
+| [Writer sources](../src/Doka.EntityFrameworkCore.Graph.MySql/Storage/MySqlGraphWriterSourceQuery.cs) | Query binding, page validation and scoped SQL rendering do not independently acquire or transfer the cursor's resources. |
+| [Host save](../src/Doka.EntityFrameworkCore.Graph.MySql/Proofs/MySqlGraphHostSaveCoordinator.cs) | Domain/effect capture and publication inputs are explicit; the save owner retains the transaction, suspension and cleanup order. |
+| [Journey departures](../src/Doka.Graph/Journeys/GraphJourneyDepartureCursor.cs) | Input modes, duration-piece admission, target inversion and occupancy rules retain the same search/retention contract without independent semantic copies. |
+
+Helpers borrow existing buffers and state wherever their contract permits it.
+An extraction must not introduce a per-row dispatch object, duplicate rule,
+unnecessary materialization or avoidable asynchronous wrapper. IO coordinators
+can retain longer control flow to own one suspension/cleanup boundary while
+delegating synchronous preparation and validation. Topic partial nesting makes
+these owners navigable; it does not change their runtime responsibility.
+
 ## Product boundaries
 
 | Area | Responsibility | Consumers and handoff |

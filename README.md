@@ -86,6 +86,9 @@ operations can use temporary database workspaces; the
 [permission contract](docs/provider-quickstart.md#temporary-workspaces-and-permissions)
 is separate from migration ownership.
 
+See [schema migrations](docs/migrations.md) for snapshot and schema ownership,
+complete migration-chain qualification, and optional SafeMigrations composition.
+
 ## Examples and operational guides
 
 All three samples have a `Program.cs` and run directly from Rider or the CLI.

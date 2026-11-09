@@ -1,0 +1,87 @@
+namespace Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests;
+
+/// <summary>Composes Graph and optional adapters in both public registration orders.</summary>
+public sealed class GraphSafeMigrationLifecycleTests
+{
+    private readonly GraphMigrationFixture _fixture;
+
+    /// <summary>Uses shared native servers with an isolated database per lifecycle.</summary>
+    public GraphSafeMigrationLifecycleTests(
+        GraphMigrationFixture fixture
+    )
+    {
+        _fixture = fixture;
+    }
+
+    /// <summary>Gets both registration orders for each explicitly selected engine.</summary>
+    public static IEnumerable<object[]> Targets => GraphMigrationTargets
+        .Selected()
+        .SelectMany(target => new[] { new object[] { target, false }, new object[] { target, true } });
+
+    /// <summary>Preserves populated Host rows while adding, retiring and reapplying the private Graph schema.</summary>
+    [Theory]
+    [MemberData(nameof(Targets))]
+    public async Task PopulatedUpgradeDownAndReapplyPreserveData(
+        string target,
+        bool configureBeforeGraph
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await _fixture.CreateAsync(
+            target,
+            cancellationToken,
+            options => GraphSafeMigrationServices.ConfigureOptions(options, target),
+            GraphSafeMigrationServices.ConfigureDesignServices,
+            configureBeforeGraph);
+
+        var baseline = await database.ScaffoldAsync(
+            GraphMigrationStage.Baseline,
+            "SafeHostBaseline",
+            null,
+            cancellationToken);
+
+        await database.MigrateAsync(baseline, cancellationToken);
+        await database.SeedAsync(cancellationToken);
+        var dataBefore = await database.ReadDataAsync(cancellationToken);
+        var baselineCatalog = await database.ReadCatalogAsync(cancellationToken);
+        var upgrade = await database.ScaffoldAsync(
+            GraphMigrationStage.Current,
+            "SafeGraphUpgrade",
+            baseline,
+            cancellationToken);
+
+        // Act
+        await database.MigrateAsync(upgrade, cancellationToken);
+        var upgradedData = await database.ReadDataAsync(cancellationToken);
+        var upgradedHistory = await database.ReadHistoryAsync(cancellationToken);
+        var upgradedCatalog = await database.ReadCatalogAsync(cancellationToken);
+        await database.MigrateAsync(upgrade, cancellationToken, baseline.MigrationIds[0]);
+        var downgradedData = await database.ReadDataAsync(cancellationToken);
+        var downgradedHistory = await database.ReadHistoryAsync(cancellationToken);
+        var downgradedCatalog = await database.ReadCatalogAsync(cancellationToken);
+        await database.MigrateAsync(upgrade, cancellationToken);
+        var reappliedData = await database.ReadDataAsync(cancellationToken);
+        var reappliedHistory = await database.ReadHistoryAsync(cancellationToken);
+        var reappliedCatalog = await database.ReadCatalogAsync(cancellationToken);
+
+        // Assert
+        Assert.NotEmpty(dataBefore);
+        Assert.Equal(dataBefore, upgradedData);
+        Assert.Equal(dataBefore, downgradedData);
+        Assert.Equal(dataBefore, reappliedData);
+        Assert.Equal(upgrade.MigrationIds, upgradedHistory);
+        Assert.Equal(baseline.MigrationIds, downgradedHistory);
+        Assert.Equal(upgrade.MigrationIds, reappliedHistory);
+        Assert.Equal(baselineCatalog, downgradedCatalog);
+        Assert.Equal(upgradedCatalog, reappliedCatalog);
+        Assert.NotEqual(baselineCatalog, upgradedCatalog);
+        await using var context = database.CreateContext(GraphMigrationStage.Current, upgrade.Assembly);
+        Assert.Contains(
+            upgrade.GetMigration(context, 1)
+                .UpOperations,
+            operation => operation is SafeMigrationOperation);
+
+        Assert.False(context.Database.HasPendingModelChanges());
+    }
+}

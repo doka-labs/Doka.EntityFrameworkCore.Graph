@@ -29,8 +29,10 @@ executed on every provider. Release/publication/CI work remains separately scope
 
 ## Current verification entry point
 
-The [Doka 10.6.4 integration](#doka-1064-integration-2026-11-05)
-records the latest narrow update and its execution scope. The
+The [responsibility and migration qualification](#responsibility-and-migration-qualification-november-9-2026)
+records the latest bounded refactor, executed regressions and open migration
+dependencies. The [Doka 10.6.4 integration](#doka-1064-integration-2026-11-05)
+records the earlier provider update and its execution scope. The
 [preceding source qualification](#remaining-review-repair-qualification-2026-11-05)
 and earlier complete review remediation retain their separate scopes. Earlier
 repair and step-7 runs below are historical checkpoints with their original
@@ -2524,3 +2526,107 @@ retains its original scope. The ordinary selection starts no extra containers
 for the new startup lane. The accepted fixed resource environment is documented
 as a prerequisite; there is no reduced fallback profile or change to consumer
 database support. ADR approval status remains unchanged.
+## Responsibility and migration qualification: November 9, 2026
+
+This entry records the bounded responsibility refactor and the first complete
+scaffolded migration-chain qualification. It does not supersede historical
+execution counts or establish unexecuted provider combinations.
+
+### Responsibility review
+
+Every baseline product file over 1,000 lines and method body over 100 lines was
+reviewed: 45 files and 248 methods, with no missing or duplicate candidate keys.
+The review distinguishes mixed responsibilities from closed grammars, algorithms
+and resource-owning state machines. The latter retain specific ownership and
+ordering explanations; file movement alone does not close a finding.
+
+Source/model/proof planning, compiled binding records, native acquisition and
+query preparation, Host-save rules and journey input processing now have
+explicit function boundaries. See [architecture](architecture.md) and
+[D-069](decisions/D-069-responsibility-decomposition-and-migration-qualification.md).
+Source-size values include layout, local functions and literals and are not
+performance or correctness thresholds. Files over 2,000 lines decreased from
+five to zero; method bodies over 400 lines decreased from four to zero.
+
+Actual compiled baseline/current comparisons preserve public/protected API,
+nullability/defaults, assembly references and friend contracts in Core, EF-common
+and MySQL. Async-state-machine counts remain 97, 499 and 653 respectively.
+The introduced node-validation closure was detected and removed. No IL boxing
+targets the new readonly helper contexts; the existing direct-field-address
+reader proof remains intact. These checks do not measure allocation bytes,
+throughput or end-to-end memory consumption.
+
+The saved `Built-in: Custom` profile ran through the existing Rider CLI on the
+changed C# sources with .NET 10. Decoded SQL/string values and field initializers
+were unchanged by that cleanup. Subsequent bounded corrections were separately
+checked. No global settings, driver changes, staging or commits were performed.
+
+### Executed regression scope
+
+| Run | Actual result |
+| --- | --- |
+| Core, ordinary | 99,724 executed and passed. |
+| Offline EF, final artifact | 1,515 executed and passed, including adversarial compiled-model/proof cases. |
+| Portable providers, ordinary primary selection | 1,570 executed and passed; 349 explicit cases not run. SQLite file/memory and PostgreSQL 15 through 18 selected. |
+| MariaDB 12.3, complete ordinary native suite | 3,724 executed: 3,723 passed and the unchanged Connector escaping control failed; 117 explicit cases not run. |
+| MySQL 9.7, complete ordinary native suite before selector correction | 3,726 executed: 3,717 passed, the Connector control failed, and eight health-probe test-selector cases failed; 117 explicit cases not run. |
+| Corrected complete origin, pair-guard and Host-domain classes | 214 executed and passed on each of MariaDB 12.3 and MySQL 9.7. |
+
+The MySQL health SQL expectations contained a different line break than the
+unchanged product command. An isolated immutable HEAD build reproduced four
+selected failures in ten executed cases; the other four failures consumed the
+same stale oracle. The correction centralizes the exact complete-command
+expectation and retains all origin, single-hit, tampering, failure-order and
+cleanup assertions. The complete MySQL suite was not repeated after that
+test-only correction; the three complete affected classes were repeated.
+
+No new load, benchmark or native SQL Server run is claimed. The host is ARM;
+SQL Server remains an explicitly selected secondary native target. The other
+four joint-provider profiles were not rerun as complete native suites here.
+The dependency audit reported no vulnerable packages in the configured sources.
+
+### Complete migrations and remaining dependencies
+
+The two new test assemblies use actual provider scaffolding, complete generated
+C# compilation, `IMigrator`, native catalogs and migration history. They reuse
+the existing container fixtures and SDK compiler, with independent case
+databases and assembly-owned server lifetimes. SafeMigrations 10.7.0 adapters are
+test-only dependencies. See [migrations](migrations.md) and
+[target selection](testing.md#migration-qualification).
+
+| Run | Actual result after harness corrections |
+| --- | --- |
+| Ordinary migrations before explicit host preparation: MariaDB 12.3, PostgreSQL 18, SQLite file/memory | 30 executed: 20 passed and 10 SQLite populated-upgrade cases failed on EF Core 10.0.14 rebuild ordering. |
+| Ordinary migrations with explicit SQLite host preparation: the same four targets | 42 executed: 32 passed and 10 SQLite Down/retirement cases failed at unsupported `DropForeignKeyOperation`. Both populated staged upgrades and the separate exact one-step failure controls passed. |
+| Optional SafeMigrations: the same four targets | 38 executed: 26 passed, eight MariaDB scaffolding cases rejected required engine metadata, and four SQLite downgrade cases rejected the private-table retirement plan. |
+
+Initial runs additionally exposed incorrect harness setup: omitted InnoDB table
+metadata and dependency-unaware seed ordering against an already migrated
+schema. The harness corrections preserve Graph qualification and FK enforcement;
+the final results above isolate the actual remaining dependency boundaries.
+
+The exact ordinary SQLite generated SQL was independently replayed and failed
+at the same child copy before the new parent key was published. The explicitly
+selected host preparation now establishes the complete parent keys in a
+separate actual scaffolded migration. Both SQLite forms passed staged Up,
+data/catalog/history preservation, unchanged prepared rescaffolding, public
+rebuild/reachability and physical cross-graph FK rejection. The original direct
+Up failure controls also verified unchanged data, history and catalogs after
+that specific failure; this does not establish rollback for arbitrary migrations.
+
+The generated ordinary SQLite Down and forward retirement still fail when
+removing a relationship from a retiring private table absent from the target
+model. Five positive lifecycle scenarios per SQLite form remain visibly red.
+Preparing host parent keys does not change that private adjacency cycle.
+SafeMigrations applied the populated upgrade, but rejected its later cyclic-table downgrade.
+The native optional table contract cannot currently preserve the required
+InnoDB annotation. These are open qualification limits, not passing cases or
+malformed Graph-model fixes. No affected case was removed or weakened.
+
+Complete lifecycle qualification for these combinations remains open. The user
+selected the staged ordinary upgrade and keeping both SafeMigrations findings
+open. The user separately selected keeping the additional ordinary SQLite
+retirement boundary open as well. No duplicate migration
+executor, weakened scoped FK, mandatory optional dependency or sibling-project
+patch was introduced. D-069 remains proposed; implementation authorization does
+not accept other ADRs.
