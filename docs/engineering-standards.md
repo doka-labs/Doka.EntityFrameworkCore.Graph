@@ -1,6 +1,6 @@
 # Engineering Standards
 
-As of November 9, 2026.
+As of November 10, 2026.
 
 ## Contents
 
@@ -32,6 +32,15 @@ This project-neutral catalog describes the agreed standards for
 architecture, implementation, APIs, tests, samples, and documentation.
 It is self-contained and intended as a foundation for other projects
 and subsequent additions.
+
+This catalog governs implementation work, including implementation architecture,
+code, APIs, tests, samples, and the documentation of that implementation.
+In this form, it does not govern product specification. It does not select
+product features or turn implementation choices into product requirements.
+Specification defines purpose, behavior, scope, inputs, outputs, and guarantees;
+implementation applies these standards to deliver that agreed contract.
+The catalog does not require specification to enumerate every implementation
+detail or obtain a separate product decision for each such detail.
 
 The general rules apply regardless of the technology in use.
 CSharp, .NET, EF, and SQL rules apply wherever those technologies
