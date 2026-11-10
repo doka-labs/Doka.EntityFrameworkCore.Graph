@@ -58,9 +58,10 @@ Other explicit-profile repetitions remain separately unexecuted; complete counts
 source/binary boundaries and selection are in the ledger. Earlier unfiltered
 step-7 runs remain historical evidence, not current test counts.
 
-The current source uses Doka 10.6.4, which repairs the fixed-binary mapping
-failure. The unprepared GUID escaping control remains visible on unchanged
-MySqlConnector 2.6.2. The [current transport status](testing.md#known-external-transport-failures)
+The current source uses Doka 10.6.5, retaining the fixed-binary mapping
+repair. The direct-ADO unprepared GUID limitation has an exact rejection control
+on unchanged MySqlConnector 2.6.2, alongside prepared exact-byte success.
+The [current transport status](testing.md#known-external-transport-failures)
 and [focused integration](coverage.md#doka-1064-integration-2026-11-05) preserve
 all historical results; no skip, suppression or Graph workaround counts as a fix.
 
@@ -79,8 +80,8 @@ The current cells below name implemented consumers and their proof owner;
 older step-2 missing-feature findings are retained only in the explicitly
 historical crosswalk column. Current run/target limitations are governed by
 that ledger, rather than by stale blanket gaps. This inventory is not thirty
-unchecked family passes or a claim of native SQL Server qualification or a fully green native suite
-while the known external Connector escaping control remains red.
+unchecked family passes, native SQL Server qualification or unconditional
+support for the characterized Connector transport limitation.
 
 | ID | Binding deliverable | Current implementation and qualification proof | Concrete acceptance |
 | --- | --- | --- | --- |

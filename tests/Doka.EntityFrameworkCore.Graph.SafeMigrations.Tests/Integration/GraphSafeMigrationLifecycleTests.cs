@@ -53,6 +53,8 @@ public sealed class GraphSafeMigrationLifecycleTests
 
         // Act
         await database.MigrateAsync(upgrade, cancellationToken);
+        var reached = await database.RebuildGraphAndReadAsync(upgrade, cancellationToken);
+        var derived = await database.ReadDerivedCountsAsync(upgrade, cancellationToken);
         var upgradedData = await database.ReadDataAsync(cancellationToken);
         var upgradedHistory = await database.ReadHistoryAsync(cancellationToken);
         var upgradedCatalog = await database.ReadCatalogAsync(cancellationToken);
@@ -61,11 +63,17 @@ public sealed class GraphSafeMigrationLifecycleTests
         var downgradedHistory = await database.ReadHistoryAsync(cancellationToken);
         var downgradedCatalog = await database.ReadCatalogAsync(cancellationToken);
         await database.MigrateAsync(upgrade, cancellationToken);
+        var reappliedReached = await database.RebuildGraphAndReadAsync(upgrade, cancellationToken);
+        var reappliedDerived = await database.ReadDerivedCountsAsync(upgrade, cancellationToken);
         var reappliedData = await database.ReadDataAsync(cancellationToken);
         var reappliedHistory = await database.ReadHistoryAsync(cancellationToken);
         var reappliedCatalog = await database.ReadCatalogAsync(cancellationToken);
 
         // Assert
+        Assert.Equal(1L, reached);
+        Assert.Equal(1L, reappliedReached);
+        Assert.Contains(derived, row => row.Count > 0);
+        Assert.Equal(derived, reappliedDerived);
         Assert.NotEmpty(dataBefore);
         Assert.Equal(dataBefore, upgradedData);
         Assert.Equal(dataBefore, downgradedData);

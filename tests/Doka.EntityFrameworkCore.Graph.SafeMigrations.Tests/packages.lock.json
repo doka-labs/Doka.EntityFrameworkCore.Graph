@@ -4,12 +4,12 @@
     "net10.0": {
       "Doka.EntityFrameworkCore.SafeMigrations.MySql": {
         "type": "Direct",
-        "requested": "[10.7.0, )",
-        "resolved": "10.7.0",
-        "contentHash": "Fqt8SXrFSuHOiXfwIUm2SZARe41eOrssjPeNqmdif4liKP3Wi6ORxwEoA+ykKOO5/MODf6iCNQsWpnBC4mlVSQ==",
+        "requested": "[10.7.1, )",
+        "resolved": "10.7.1",
+        "contentHash": "RuMWB4Ji860R1cvkrIMqmPEPqCMx4h9YDczsF4p4Y6Plx5AIB6VxUGiSKfKHknEX00DS6eurU9gDXuwVrErUBw==",
         "dependencies": {
-          "Doka.EntityFrameworkCore.MySql": "[10.6.4, 10.7.0)",
-          "Doka.EntityFrameworkCore.SafeMigrations": "10.7.0",
+          "Doka.EntityFrameworkCore.MySql": "[10.6.5, 10.7.0)",
+          "Doka.EntityFrameworkCore.SafeMigrations": "10.7.1",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.14, 10.1.0)",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.14, 10.1.0)",
           "MySqlConnector": "2.6.2"
@@ -17,11 +17,11 @@
       },
       "Doka.EntityFrameworkCore.SafeMigrations.PostgreSql": {
         "type": "Direct",
-        "requested": "[10.7.0, )",
-        "resolved": "10.7.0",
-        "contentHash": "MYpFpsUZEz3aDn4iYZQF34PVuy6eGwP9WRv+F+sXFtGnry9RWI3MEpyG9r5nXyjNBCKYqXkj6IHjDAL1KJoD4Q==",
+        "requested": "[10.7.1, )",
+        "resolved": "10.7.1",
+        "contentHash": "5sdFNa6fPWXe30XNHXztZL2x0FGoitXLyHkgpJBXH6Zon0tbZaj0kQ/qnGq1dYviiE0s6yuAwHPsxkhaEL4XSw==",
         "dependencies": {
-          "Doka.EntityFrameworkCore.SafeMigrations": "10.7.0",
+          "Doka.EntityFrameworkCore.SafeMigrations": "10.7.1",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.14, 10.1.0)",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.14, 10.1.0)",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, 11.0.0)"
@@ -29,11 +29,11 @@
       },
       "Doka.EntityFrameworkCore.SafeMigrations.Sqlite": {
         "type": "Direct",
-        "requested": "[10.7.0, )",
-        "resolved": "10.7.0",
-        "contentHash": "2npDrTkMcPiRbPYkJNULsapHxGZRJ++XWNfF2ddJqiTo5Ps4YWY3NMgI3BdQB/JaPZdWwR53GN7kAbbKGI5wrQ==",
+        "requested": "[10.7.1, )",
+        "resolved": "10.7.1",
+        "contentHash": "sWg2o+GwQfv9L7dzbeQ2oo0HcL83p+z75JmiW/XRd5LmIRLATrVucU+nWkvgeHN5aVAs0JO4gisusWHz8VuSSA==",
         "dependencies": {
-          "Doka.EntityFrameworkCore.SafeMigrations": "10.7.0",
+          "Doka.EntityFrameworkCore.SafeMigrations": "10.7.1",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.14, 10.1.0)",
           "Microsoft.EntityFrameworkCore.Sqlite.Core": "[10.0.14, 10.1.0)",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[10.0.14, 10.1.0)"
@@ -41,11 +41,11 @@
       },
       "Doka.EntityFrameworkCore.SafeMigrations.SqlServer": {
         "type": "Direct",
-        "requested": "[10.7.0, )",
-        "resolved": "10.7.0",
-        "contentHash": "tFrqYNAv2bPilmuX5Wi2xWdF32+bBNzGLRSCg7CaMVb9YZQIPGn3R7PAVjXoMYpy7R6lzQdy6Z3gPPF1xppTxg==",
+        "requested": "[10.7.1, )",
+        "resolved": "10.7.1",
+        "contentHash": "hXtm1oNn7lQUbisvVPt794uB3SqzezBj5Q2ySbPhHAqLP9KHg7TqzJ/bpBk0bPaKcRRvLqLAVzCo0mhv1CmQOw==",
         "dependencies": {
-          "Doka.EntityFrameworkCore.SafeMigrations": "10.7.0",
+          "Doka.EntityFrameworkCore.SafeMigrations": "10.7.1",
           "Microsoft.Data.SqlClient": "6.1.8",
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.14, 10.1.0)",
           "Microsoft.EntityFrameworkCore.SqlServer": "[10.0.14, 10.1.0)",
@@ -188,8 +188,8 @@
       },
       "Doka.EntityFrameworkCore.SafeMigrations": {
         "type": "Transitive",
-        "resolved": "10.7.0",
-        "contentHash": "oKiaZ/NX2yCVSWXCCBImE6V80pqInQyEG4dq8u+oXQQNFDFkhtc92Nw28jxufXFYmSWG9DNFqexhuoMnLIWuXw==",
+        "resolved": "10.7.1",
+        "contentHash": "xCV4dX09G95CKAWbgA6/5pznxQnUC2sXnXeL96YgFq9MSfmga3QWl3Ih2LZGkhh4EqAVbxiaGyJuCn+9QJMNOg==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.14, 10.1.0)"
         }
@@ -774,7 +774,7 @@
         "type": "Project",
         "dependencies": {
           "Doka.EntityFrameworkCore.Graph": "[10.0.0-rc.1, )",
-          "Doka.EntityFrameworkCore.MySql": "[10.6.4, 10.7.0)",
+          "Doka.EntityFrameworkCore.MySql": "[10.6.5, 10.7.0)",
           "MySqlConnector": "[2.6.2, 3.0.0)"
         }
       },
@@ -851,9 +851,9 @@
       },
       "Doka.EntityFrameworkCore.MySql": {
         "type": "CentralTransitive",
-        "requested": "[10.6.4, )",
-        "resolved": "10.6.4",
-        "contentHash": "i1RMagcKg9n56HK3m64bF16igJIGY2eunPtcazuxQGXguNfgXAdnnkjQMiDBXZUGixhPEi7+V0AYrs+Daah7fw==",
+        "requested": "[10.6.5, )",
+        "resolved": "10.6.5",
+        "contentHash": "Lf3XPlR45hG24ZcMb/+K3FQ/0NBIXRTabK8JV+f+aNLHJH4UHmZMJ1JQWrr2vHz30j+UQpILSFrpFycBWVHdwg==",
         "dependencies": {
           "Microsoft.EntityFrameworkCore.Relational": "[10.0.8, 10.1.0)",
           "MySqlConnector": "[2.6.1, 3.0.0)",

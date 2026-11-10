@@ -62,7 +62,8 @@ public sealed partial class GraphMigrationDatabase
             WHERE table_schema=DATABASE()
             """),
         ("column", """
-            SELECT table_name,column_name,ordinal_position,column_type,is_nullable,column_default
+            SELECT table_name,column_name,ordinal_position,column_type,is_nullable,column_default,
+                character_set_name,collation_name,extra,generation_expression
             FROM information_schema.columns WHERE table_schema=DATABASE()
             """),
         ("index", """
@@ -72,6 +73,13 @@ public sealed partial class GraphMigrationDatabase
         ("constraint", """
             SELECT table_name,constraint_name,constraint_type
             FROM information_schema.table_constraints WHERE constraint_schema=DATABASE()
+            """),
+        ("check", """
+            SELECT tc.table_name,cc.constraint_name,cc.check_clause
+            FROM information_schema.table_constraints tc
+            JOIN information_schema.check_constraints cc
+                ON cc.constraint_schema=tc.constraint_schema AND cc.constraint_name=tc.constraint_name
+            WHERE tc.constraint_schema=DATABASE() AND tc.constraint_type='CHECK'
             """),
         ("relationship", """
             SELECT table_name,constraint_name,column_name,ordinal_position,

@@ -5,7 +5,7 @@ implementation target, current completed verification and historical scoped
 results. The [binding delivery matrix](delivery-matrix.md) and its current
 family proof links identify actual implemented consumers. Known runtime limits
 are stated explicitly: the [Connector escaping control](testing.md#known-external-transport-failures)
-remains red on the unchanged driver,
+has precise prepared-success and unprepared-rejection characterization on the unchanged driver,
 and native SQL Server x64 qualification is unavailable in this environment.
 Those limits are not omitted tests or a reduction of primary-provider behavior.
 
@@ -29,9 +29,12 @@ executed on every provider. Release/publication/CI work remains separately scope
 
 ## Current verification entry point
 
-The [responsibility and migration qualification](#responsibility-and-migration-qualification-november-9-2026)
-records the latest bounded refactor, executed regressions and open migration
-dependencies. The [Doka 10.6.4 integration](#doka-1064-integration-2026-11-05)
+The [package and dependency-boundary qualification](#package-and-dependency-boundary-qualification-november-10-2026)
+records Doka 10.6.5, SafeMigrations 10.7.1, supported positive lifecycles and
+precise external-component boundaries. The
+[responsibility and migration qualification](#responsibility-and-migration-qualification-november-9-2026)
+retains the preceding bounded refactor, executed regressions and then-open
+migration dependencies. The [Doka 10.6.4 integration](#doka-1064-integration-2026-11-05)
 records the earlier provider update and its execution scope. The
 [preceding source qualification](#remaining-review-repair-qualification-2026-11-05)
 and earlier complete review remediation retain their separate scopes. Earlier
@@ -2630,3 +2633,84 @@ retirement boundary open as well. No duplicate migration
 executor, weakened scoped FK, mandatory optional dependency or sibling-project
 patch was introduced. D-069 remains proposed; implementation authorization does
 not accept other ADRs.
+
+
+## Package and dependency-boundary qualification: November 10, 2026
+
+The maintenance baseline is Doka 10.6.5 and the four existing test-only
+SafeMigrations 10.7.1 adapters. MySqlConnector remains 2.6.2 and all application,
+test and sample targets remain .NET 10. Fourteen lockfiles changed only the
+approved Doka/Safe versions and associated dependency metadata; the audit
+reported no vulnerable packages across the twenty-one solution projects.
+
+The direct-ADO GUID probe retains its two distinct contracts on every native
+profile: exact prepared-byte success, and exact pinned-driver error 1406 with
+no inserted row for unprepared NO_BACKSLASH_ESCAPES. All twelve selected cases
+passed. This is neither a driver fix nor an alternative failure accepted by a
+Graph success test.
+
+Ordinary SQLite without the optional adjacency cycle has positive Down/reapply
+and forward-retirement checks with proofs, workspaces and prepared host keys.
+The unsupported generated cyclic retirement has separate exact exception and
+unchanged host/private values, catalog and history controls. Five supported
+cyclic lifecycle scenarios execute positively through SafeMigrations, on both
+SQLite storage forms and in both registration orders, over populated adjacency.
+
+| Executed scope | Result |
+| --- | --- |
+| Initial full Release solution build | Twenty-one projects, zero warnings/errors. |
+| Core | 99,724 passed. |
+| Common EF | 1,515 passed. |
+| Connector prepared/unprepared characterization, all six native profiles | Twelve passed, no skipped cases. |
+| Ordinary migrations, all twelve primary targets | 104 passed, no skipped cases. |
+| Optional Safe migrations, all twelve primary targets | 122 executed: 110 passed and twelve MySQL failures, no skipped cases. |
+| Optional Safe default selection | 58 passed, no skipped cases. |
+| Documented MariaDB-only migration selections | Eight ordinary and fourteen optional passed. Only unrelated empty SQLite-family theories were not executed. |
+| Local package contracts | Six passed against six locally packed artifacts; no publication. |
+| Ordinary benchmark declaration/contracts | 72 passed; sixteen explicit cases not selected in that particular run. |
+| Complete benchmark contract and explicit process suite, isolated after functional matrices | 88 passed, including fourteen actual generated-process BenchmarkDotNet Dry cases; no skipped or unexecuted cases. |
+
+The all-target optional run exposed a different SafeMigrations 10.7.1 MySQL
+postcondition defect. MySQL 8.4.13 and 9.7.4 create the required Scope table
+correctly, but flatten associative CHECK chains into displays not recognized by
+the adapter's comparison candidates. Both native catalogs were captured before
+cleanup; ActiveTuple and TargetTuple fail comparison while DistinctTarget and
+NextGeneration match. Table columns, ordering, null/defaults and InnoDB agree
+with authored DDL. Two registration-order cases reproduce it on each engine.
+The twelve affected cases retain their positive assertions. No Graph CHECK is
+removed, no guard disabled, and no version-regression attribution is inferred
+without a previous-version run. See the [migration boundary](migrations.md).
+
+The complete native ordinary/explicit matrix finished with 23,049 passed and
+zero failed or unexecuted cases across all six MySQL/MariaDB profiles. Its
+captured test/product/provider/driver binaries remained unchanged during the
+run. The complete portable ordinary/explicit process passed 1,919 cases on
+PostgreSQL 15-18 and SQLite file/memory, with no failed or unexecuted cases;
+its captured binaries also matched after the final solution build. The public
+consumer process passed 654 cases and NestedSet coexistence passed twenty-four
+across all six native profiles. All three real sample entry points returned
+success after executing their demos and owning their container cleanup.
+
+The final ordinary `dotnet test` solution run returned exit zero: 106,816
+executed and passed across ten test assemblies. Its 488 unselected explicit
+cases are retained separately from executed tests; they are not counted as
+passes. Each of those same named cases passed in the separately selected full
+native, portable, benchmark or packaging run. Both migration suites passed
+again in this standard run, including
+forty ordinary and fifty-eight optional cases on the default selection.
+The separate all-target optional Safe run remains 110 passed and twelve
+MySQL failures. A green standard run does not make that broader integration
+green. SQL Server remains unexecuted on this ARM host. No commit, push, CI or
+release workflow is included.
+
+The nonoverlapping Core/common, six native, portable, public consumer,
+coexistence, two migration, full benchmark and local packaging processes contain
+127,205 actual executions: 127,193 passed and twelve failed. Every failure is
+the independently reproduced optional SafeMigrations MySQL CHECK-display
+boundary above. Focused probes, the standard solution run and sample launches
+are separate overlapping validation and are not added to that portfolio count.
+Dry execution is not a steady-state timing or memory-performance claim. The
+scoped Custom cleanup ran on .NET 10; the file-level inspection reports no
+pattern/enumeration/cancellation categories in the changed files, with sixty-seven
+other IDE hints retained rather than a blanket IDE-clean claim. HEAD and index
+remain unchanged.

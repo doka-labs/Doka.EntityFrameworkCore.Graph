@@ -33,10 +33,10 @@ New public example, maintenance and Host-save evidence is grouped at the
 [multi-definition Host-save proof](coverage.md#multi-definition-host-save-proof).
 Their scope does not add, rename or automatically close any GA/GX/GC identifier.
 
-Current completed verification is 1,710 unfiltered PostgreSQL/SQLite provider
+The historical delivery checkpoint recorded 1,710 unfiltered PostgreSQL/SQLite provider
 cases, 630 public-consumer cases across six MySQL/MariaDB profiles and 24
-NestedSet coexistence cases. The final complete MariaDB 12.3 native assembly against the final DLLs retains
-[two known external transport failures](testing.md#known-external-transport-failures); its prepared GUID control passes. Earlier
+NestedSet coexistence cases. Its complete MariaDB 12.3 native assembly retained
+[two then-known external transport failures](testing.md#known-external-transport-failures); its prepared GUID control passed. Earlier
 native measurement runs remain separate historical evidence; selected other-engine qualification
 uses the exact failed-method reconciliation in the ledger. These actual scope
 counts replace no accepted identifier and do not claim native SQL Server runs

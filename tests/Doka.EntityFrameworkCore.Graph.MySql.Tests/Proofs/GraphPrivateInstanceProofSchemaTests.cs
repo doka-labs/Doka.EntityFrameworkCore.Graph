@@ -294,6 +294,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         }
     }
 
+    /// <summary>Combines selected engines with prepared success and pinned unprepared rejection.</summary>
     public static TheoryData<string, bool> GuidWireCases
     {
         get
@@ -1139,9 +1140,12 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             ?? throw new InvalidOperationException("The finite field has no actual physical column."));
     }
 
+    /// <summary>Separates prepared GUID round trips from the pinned driver's unprepared limitation.</summary>
+    /// <param name="target">The selected native engine with its isolated probe database.</param>
+    /// <param name="prepared">Whether the command uses the supported prepared binary protocol.</param>
     [Theory]
     [MemberData(nameof(GuidWireCases))]
-    public async Task AlignedNoBackslashEscapesGuidParametersPreserveBytesOnBothNativeWirePaths(
+    public async Task AlignedNoBackslashEscapesGuidWireBehaviorMatchesPinnedConnector(
         string target,
         bool prepared
     )
@@ -1232,9 +1236,23 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         Assert.Contains("NO_BACKSLASH_ESCAPES", mode.Split(','), StringComparer.OrdinalIgnoreCase);
         Assert.Equal(MySqlGuidFormat.Binary16, actualSettings.GuidFormat);
         Assert.Equal(prepared, actualPrepared);
-        Assert.Null(failure);
-        Assert.Equal(1, rows);
-        Assert.Equal(new string('0', 32), bytes);
+
+        if (prepared)
+        {
+            Assert.Null(failure);
+            Assert.Equal(1, rows);
+            Assert.Equal(new string('0', 32), bytes);
+        }
+        else
+        {
+            // WHY: Connector 2.6.2 incorrectly expands binary GUID literals in this mode (#1692).
+            // Require its precise direct-ADO rejection and unchanged table, not an arbitrary failure.
+            var native = Assert.IsType<MySqlException>(failure);
+            Assert.Equal(1406, native.Number);
+            Assert.Contains("Token", native.Message, StringComparison.Ordinal);
+            Assert.Equal(0, rows);
+            Assert.Null(bytes);
+        }
     }
 
     [Theory]

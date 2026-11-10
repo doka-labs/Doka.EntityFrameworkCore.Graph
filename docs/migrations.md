@@ -70,9 +70,12 @@ The ordinary migration suite executes the complete staged upgrade on SQLite
 file and memory databases. It checks existing rows, catalogs, migration history,
 unchanged rescaffolding, public rebuild/reachability, and physical rejection of
 cross-graph endpoints. It separately reproduces the original one-step failure.
-**This qualification covers the upgrade, not the full SQLite lifecycle:**
-the optional adjacency schema's cyclic-table retirement remains blocked as
-described below. Do not assume that reversing the staged upgrade is qualified.
+**Ordinary EF and optional SafeMigrations have different retirement contracts:**
+EF Core 10.0.14 rejects the optional adjacency schema's cyclic-table retirement.
+Use the matching SafeMigrations 10.7.1 adapter for that generated cyclic
+Down/retirement path. The qualification suites separately check successful
+supported lifecycles and the ordinary generator's exact rejection; an expected
+rejection is not successful retirement evidence.
 
 ## Optional SafeMigrations composition
 
@@ -106,20 +109,38 @@ The complete-chain tests expose boundaries that an initial-schema test cannot:
   model. This blocks generated Down and forward retirement even after a
   successful staged upgrade and populated rebuild. Preparing host keys does
   not resolve this independent private-schema retirement boundary.
-- SafeMigrations 10.7.0 cannot scaffold the required explicit InnoDB table
-  annotation through its current generic table contract and MySQL adapter.
-  Omitting that annotation would remove Graph's required transactional-table
-  qualification.
-- SafeMigrations 10.7.0 can apply the populated SQLite upgrade, but rejects the
-  cyclic adjacency schema's downgrade when a foreign key must be removed from
-  a table absent from the eventual target model before that table is dropped.
 
-These are observed integration limits with distinct execution paths. Full
-lifecycle compatibility with those combinations is not qualified. The actual failing
-complete-chain cases remain visible; successful registration or initial
-creation does not replace them. The stronger optional migration executor stays
-owned by SafeMigrations rather than being copied into Graph. Check the
-[coverage ledger](coverage.md) for the exact executed combinations.
+The ordinary SQLite generator boundary is tested as its precise unsupported
+operation, including unchanged data, private rows, catalog and history. Other
+exceptions do not satisfy that control. Ordinary migrations without the optional
+adjacency cycle retain their own positive lifecycle checks.
+
+### SafeMigrations 10.7.1
+
+The current optional qualification uses SafeMigrations 10.7.1 with Doka 10.6.5.
+Its MySQL adapter preserves explicit InnoDB metadata, and its SQLite adapter
+handles foreign keys on tables proved to retire in the same atomic structural
+batch, including populated private cycles. No scoped FK, engine requirement or
+host ownership is weakened in Graph to obtain that behavior.
+
+The positive optional tests require successful Down, reapplication and forward
+retirement over populated Graph adjacency, preservation of host data and keys,
+catalog/history correspondence and both registration orders. The stronger
+optional migration executor stays owned by SafeMigrations rather than being
+copied into Graph or becoming a shipping dependency. The historical 10.7.0
+failures remain in the [coverage ledger](coverage.md); they are not current
+10.7.1 results. Check that ledger for the exact executed combinations.
+
+The complete primary-target run exposed a separate 10.7.1 MySQL limitation:
+MySQL 8.4 and 9.7 flatten associative `AND` chains inside nested `CHECK`
+expressions. The table is created correctly, but the adapter's expected native
+display candidates omit that equivalent form and reject the postcondition.
+Both registration orders and twelve positive integration cases reproduce it.
+MariaDB 12.3, PostgreSQL 18 and both SQLite forms pass the optional default
+suite. The MySQL cases retain their success assertions; no Graph constraint or
+SafeMigrations guard is disabled to hide the comparison defect. This is not a
+claim that 10.7.1 introduced the defect; that version-to-version comparison was
+not executed. Partial MySQL DDL may already exist after the rejection.
 
 ### Complete-chain checks
 

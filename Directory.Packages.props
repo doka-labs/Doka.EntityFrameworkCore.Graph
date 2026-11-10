@@ -16,7 +16,7 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.14" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
     <PackageVersion Include="Npgsql" Version="10.0.3" />
-    <PackageVersion Include="Doka.EntityFrameworkCore.MySql" Version="10.6.4" />
+    <PackageVersion Include="Doka.EntityFrameworkCore.MySql" Version="10.6.5" />
     <PackageVersion Include="MySqlConnector" Version="2.6.2" />
   </ItemGroup>
 
@@ -29,10 +29,10 @@
   </ItemGroup>
 
   <ItemGroup Label="Optional SafeMigrations qualification">
-    <PackageVersion Include="Doka.EntityFrameworkCore.SafeMigrations.MySql" Version="10.7.0" />
-    <PackageVersion Include="Doka.EntityFrameworkCore.SafeMigrations.PostgreSql" Version="10.7.0" />
-    <PackageVersion Include="Doka.EntityFrameworkCore.SafeMigrations.Sqlite" Version="10.7.0" />
-    <PackageVersion Include="Doka.EntityFrameworkCore.SafeMigrations.SqlServer" Version="10.7.0" />
+    <PackageVersion Include="Doka.EntityFrameworkCore.SafeMigrations.MySql" Version="10.7.1" />
+    <PackageVersion Include="Doka.EntityFrameworkCore.SafeMigrations.PostgreSql" Version="10.7.1" />
+    <PackageVersion Include="Doka.EntityFrameworkCore.SafeMigrations.Sqlite" Version="10.7.1" />
+    <PackageVersion Include="Doka.EntityFrameworkCore.SafeMigrations.SqlServer" Version="10.7.1" />
   </ItemGroup>
 
   <ItemGroup Label="Test and design tooling">
@@ -56,7 +56,7 @@
     <PackageVersion Update="Microsoft.EntityFrameworkCore.Relational" Version="[10.0.14,11.0.0)" />
   </ItemGroup>
   <ItemGroup Label="Production MySql compatibility" Condition="'$(MSBuildProjectName)' == 'Doka.EntityFrameworkCore.Graph.MySql'">
-    <PackageVersion Update="Doka.EntityFrameworkCore.MySql" Version="[10.6.4,10.7.0)" />
+    <PackageVersion Update="Doka.EntityFrameworkCore.MySql" Version="[10.6.5,10.7.0)" />
     <PackageVersion Update="MySqlConnector" Version="[2.6.2,3.0.0)" />
   </ItemGroup>
   <ItemGroup Label="Production Postgres compatibility" Condition="'$(MSBuildProjectName)' == 'Doka.EntityFrameworkCore.Graph.Postgres'">

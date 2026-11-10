@@ -17,7 +17,7 @@ public sealed partial class GraphMigrationLifecycleTests
     /// <summary>Gets the explicitly selected migration targets.</summary>
     public static TheoryData<string> Targets => SelectedTargets(nativeOnly: false);
 
-    /// <summary>Gets server targets whose ordinary index creation rejects a conflicting existing name.</summary>
+    /// <summary>Gets server targets supporting the ordinary cyclic-table retirement and index-conflict paths.</summary>
     public static TheoryData<string> NativeTargets => SelectedTargets(nativeOnly: true);
 
     private static TheoryData<string> SelectedTargets(
@@ -75,9 +75,9 @@ public sealed partial class GraphMigrationLifecycleTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
-        var baseline = await PrepareBaselineAsync(database, cancellationToken);
+        var baseline = await database.PreparePopulatedBaselineAsync(cancellationToken);
         var expected = await database.ReadDataAsync(cancellationToken);
-        var upgraded = await ScaffoldUpgradeAsync(database, baseline, cancellationToken);
+        var upgraded = await database.ScaffoldGraphUpgradeAsync(baseline, cancellationToken);
 
         // Act
         await database.MigrateAsync(upgraded, cancellationToken);
@@ -102,12 +102,12 @@ public sealed partial class GraphMigrationLifecycleTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
-        var baseline = await PrepareBaselineAsync(database, cancellationToken);
-        var upgraded = await PrepareUpgradeAsync(database, baseline, cancellationToken);
+        var baseline = await database.PreparePopulatedBaselineAsync(cancellationToken);
+        var upgraded = await database.PrepareGraphUpgradeAsync(baseline, cancellationToken);
         var expected = await database.ReadDataAsync(cancellationToken);
 
         // Act
-        var reachable = await RebuildAndReadAsync(database, upgraded, cancellationToken);
+        var reachable = await database.RebuildGraphAndReadAsync(upgraded, cancellationToken);
 
         // Assert
         Assert.Equal(1L, reachable);
@@ -117,8 +117,10 @@ public sealed partial class GraphMigrationLifecycleTests
 
     /// <summary>Reverses Graph schema ownership while preserving application data and history.</summary>
     /// <param name="target">The actual native target selected for this migration lane.</param>
-    [Theory]
-    [MemberData(nameof(Targets))]
+
+    // WHY: Server-only contracts have no applicable rows when only SQLite is selected.
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(NativeTargets))]
     public async Task DownPreservesHostRowsAndRestoresBaselineCatalog(
         string target
     )
@@ -126,12 +128,12 @@ public sealed partial class GraphMigrationLifecycleTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
-        var baseline = await PrepareBaselineAsync(database, cancellationToken);
+        var baseline = await database.PreparePopulatedBaselineAsync(cancellationToken);
         var expected = await database.ReadDataAsync(cancellationToken);
         var catalog = await database.ReadCatalogAsync(cancellationToken);
-        var upgraded = await PrepareUpgradeAsync(database, baseline, cancellationToken);
-        await RebuildAndReadAsync(database, upgraded, cancellationToken);
-        var derived = await ReadDerivedCountsAsync(database, upgraded, cancellationToken);
+        var upgraded = await database.PrepareGraphUpgradeAsync(baseline, cancellationToken);
+        await database.RebuildGraphAndReadAsync(upgraded, cancellationToken);
+        var derived = await database.ReadDerivedCountsAsync(upgraded, cancellationToken);
 
         // Act
         await database.MigrateAsync(upgraded, cancellationToken, baseline.MigrationIds[0]);
@@ -145,8 +147,10 @@ public sealed partial class GraphMigrationLifecycleTests
 
     /// <summary>Reapplies the same compiled migration after Down without changing host data.</summary>
     /// <param name="target">The actual native target selected for this migration lane.</param>
-    [Theory]
-    [MemberData(nameof(Targets))]
+
+    // WHY: Server-only contracts have no applicable rows when only SQLite is selected.
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(NativeTargets))]
     public async Task ReapplyAfterDownRestoresGraphSchemaAndPreservesHostRows(
         string target
     )
@@ -154,18 +158,18 @@ public sealed partial class GraphMigrationLifecycleTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
-        var baseline = await PrepareBaselineAsync(database, cancellationToken);
-        var upgraded = await PrepareUpgradeAsync(database, baseline, cancellationToken);
-        await RebuildAndReadAsync(database, upgraded, cancellationToken);
-        var derived = await ReadDerivedCountsAsync(database, upgraded, cancellationToken);
+        var baseline = await database.PreparePopulatedBaselineAsync(cancellationToken);
+        var upgraded = await database.PrepareGraphUpgradeAsync(baseline, cancellationToken);
+        await database.RebuildGraphAndReadAsync(upgraded, cancellationToken);
+        var derived = await database.ReadDerivedCountsAsync(upgraded, cancellationToken);
         var expected = await database.ReadDataAsync(cancellationToken);
         var catalog = await database.ReadCatalogAsync(cancellationToken);
         await database.MigrateAsync(upgraded, cancellationToken, baseline.MigrationIds[0]);
 
         // Act
         await database.MigrateAsync(upgraded, cancellationToken);
-        var reachable = await RebuildAndReadAsync(database, upgraded, cancellationToken);
-        var reappliedDerived = await ReadDerivedCountsAsync(database, upgraded, cancellationToken);
+        var reachable = await database.RebuildGraphAndReadAsync(upgraded, cancellationToken);
+        var reappliedDerived = await database.ReadDerivedCountsAsync(upgraded, cancellationToken);
 
         // Assert
         Assert.Equal(expected, await database.ReadDataAsync(cancellationToken));
@@ -210,8 +214,10 @@ public sealed partial class GraphMigrationLifecycleTests
 
     /// <summary>Removes a graph mapping through a forward migration while preserving host schema.</summary>
     /// <param name="target">The actual native target selected for this migration lane.</param>
-    [Theory]
-    [MemberData(nameof(Targets))]
+
+    // WHY: Server-only contracts have no applicable rows when only SQLite is selected.
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(NativeTargets))]
     public async Task MappingRetirementDropsOnlyGraphOwnedSchema(
         string target
     )
@@ -219,13 +225,13 @@ public sealed partial class GraphMigrationLifecycleTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
-        var baseline = await PrepareBaselineAsync(database, cancellationToken);
+        var baseline = await database.PreparePopulatedBaselineAsync(cancellationToken);
         var expected = await database.ReadDataAsync(cancellationToken);
-        var parents = await PrepareParentKeysAsync(database, baseline, cancellationToken);
+        var parents = await database.PrepareHostParentKeysAsync(baseline, cancellationToken);
         var catalog = await database.ReadCatalogAsync(cancellationToken);
-        var current = await PrepareUpgradeAsync(database, parents, cancellationToken);
-        await RebuildAndReadAsync(database, current, cancellationToken);
-        var derived = await ReadDerivedCountsAsync(database, current, cancellationToken);
+        var current = await database.PrepareGraphUpgradeAsync(parents, cancellationToken);
+        await database.RebuildGraphAndReadAsync(current, cancellationToken);
+        var derived = await database.ReadDerivedCountsAsync(current, cancellationToken);
         var retired = await database.ScaffoldAsync(
             IsSqlite(database)
                 ? GraphMigrationStage.RetiredToPreparedParents
@@ -248,7 +254,9 @@ public sealed partial class GraphMigrationLifecycleTests
 
     /// <summary>Server index creation rejects conflicting names without advancing migration history.</summary>
     /// <param name="target">The actual native target selected for this migration lane.</param>
-    [Theory]
+
+    // WHY: Server-only contracts have no applicable rows when only SQLite is selected.
+    [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(NativeTargets))]
     public async Task ConflictingHostIndexDoesNotReplaceDataOrAdvanceHistory(
         string target
@@ -257,7 +265,7 @@ public sealed partial class GraphMigrationLifecycleTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
-        var baseline = await PrepareBaselineAsync(database, cancellationToken);
+        var baseline = await database.PreparePopulatedBaselineAsync(cancellationToken);
         var expected = await database.ReadDataAsync(cancellationToken);
         var upgraded = await database.ScaffoldAsync(
             GraphMigrationStage.Current,
@@ -301,59 +309,6 @@ public sealed partial class GraphMigrationLifecycleTests
         Assert.NotEmpty(conflicting);
         Assert.All(conflicting, row => Assert.Contains(row, after));
         DeleteExpectedFailureArtifacts(failure);
-    }
-
-    private static async Task<GraphMigrationChain> PrepareBaselineAsync(
-        GraphMigrationDatabase database,
-        CancellationToken cancellationToken
-    )
-    {
-        var baseline = await database.ScaffoldAsync(GraphMigrationStage.Baseline, "Baseline", null, cancellationToken);
-        await database.MigrateAsync(baseline, cancellationToken);
-        await database.SeedAsync(cancellationToken);
-
-        return baseline;
-    }
-
-    private static async Task<long> RebuildAndReadAsync(
-        GraphMigrationDatabase database,
-        GraphMigrationChain chain,
-        CancellationToken cancellationToken
-    )
-    {
-        await using var context = database.CreateContext(chain.Stage, chain.Assembly);
-        var isolation = GraphMigrationTargets.IsMySql(database.Target)
-            ? IsolationLevel.RepeatableRead
-            : IsolationLevel.Serializable;
-
-        await using var transaction = await context.Database.BeginTransactionAsync(isolation, cancellationToken);
-        var graph = context
-            .Graph<GraphMigrationAccess>()
-            .InGraph(1L);
-
-        await graph.RebuildAsync(cancellationToken);
-        var count = await graph
-            .Structural()
-            .ReachableFrom(10L)
-            .Where(node => node.Key == 20L)
-            .LongCountAsync(cancellationToken);
-
-        await transaction.CommitAsync(cancellationToken);
-
-        return count;
-    }
-
-    private static async Task<GraphMigrationChain> PrepareUpgradeAsync(
-        GraphMigrationDatabase database,
-        GraphMigrationChain baseline,
-        CancellationToken cancellationToken
-    )
-    {
-        var upgraded = await ScaffoldUpgradeAsync(database, baseline, cancellationToken);
-
-        await database.MigrateAsync(upgraded, cancellationToken);
-
-        return upgraded;
     }
 
     private static async Task AssertCurrentSchemaAsync(

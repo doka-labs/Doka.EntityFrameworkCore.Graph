@@ -1,0 +1,270 @@
+namespace Doka.EntityFrameworkCore.Graph.SafeMigrations.Tests;
+
+/// <summary>Qualifies populated SQLite lifecycle operations that the ordinary EF generator cannot execute.</summary>
+public sealed class GraphSafeSqliteMigrationLifecycleTests
+{
+    private readonly GraphMigrationFixture _fixture;
+
+    /// <summary>Receives shared servers and independently owned scenario databases.</summary>
+    /// <param name="fixture">The assembly's database owner.</param>
+    public GraphSafeSqliteMigrationLifecycleTests(
+        GraphMigrationFixture fixture
+    )
+    {
+        _fixture = fixture;
+    }
+
+    /// <summary>Gets both registration orders for each selected SQLite storage mode.</summary>
+    public static TheoryData<string, bool> Targets
+    {
+        get
+        {
+            var data = new TheoryData<string, bool>();
+            var targets = GraphMigrationTargets.Selected();
+
+            // WHY: Keep discovery aligned with the existing indexed target catalog and independent selection.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < targets.Count; index++)
+            {
+                if (targets[index] is "sqlite" or "sqlite-memory")
+                {
+                    data.Add(targets[index], false);
+                    data.Add(targets[index], true);
+                }
+            }
+
+            return data;
+        }
+    }
+
+    /// <summary>Reverses the populated Graph schema and host preparation to the original host catalog.</summary>
+    /// <param name="target">The selected SQLite storage mode.</param>
+    /// <param name="configureBeforeGraph">Whether optional runtime services are registered before Graph.</param>
+
+    // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task DownPreservesHostRowsAndRestoresBaselineCatalog(
+        string target,
+        bool configureBeforeGraph
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, configureBeforeGraph, cancellationToken);
+        var baseline = await database.PreparePopulatedBaselineAsync(cancellationToken);
+        var data = await database.ReadDataAsync(cancellationToken);
+        var catalog = await database.ReadCatalogAsync(cancellationToken);
+        var current = await database.PrepareGraphUpgradeAsync(baseline, cancellationToken);
+        var reached = await database.RebuildGraphAndReadAsync(current, cancellationToken);
+        var derived = await database.ReadDerivedCountsAsync(current, cancellationToken);
+
+        // Act
+        await database.MigrateAsync(current, cancellationToken, baseline.MigrationIds[0]);
+
+        // Assert
+        Assert.Equal(1L, reached);
+        Assert.Contains(derived, row => row.Count > 0);
+        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
+        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
+        Assert.Equal(baseline.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+    }
+
+    /// <summary>Reapplies the same actual chain after a complete Down and restores usable derived storage.</summary>
+    /// <param name="target">The selected SQLite storage mode.</param>
+    /// <param name="configureBeforeGraph">Whether optional runtime services are registered before Graph.</param>
+
+    // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task ReapplyAfterDownRestoresGraphSchemaAndPreservesHostRows(
+        string target,
+        bool configureBeforeGraph
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, configureBeforeGraph, cancellationToken);
+        var baseline = await database.PreparePopulatedBaselineAsync(cancellationToken);
+        var current = await database.PrepareGraphUpgradeAsync(baseline, cancellationToken);
+        var reached = await database.RebuildGraphAndReadAsync(current, cancellationToken);
+        var derived = await database.ReadDerivedCountsAsync(current, cancellationToken);
+        var data = await database.ReadDataAsync(cancellationToken);
+        var catalog = await database.ReadCatalogAsync(cancellationToken);
+        await database.MigrateAsync(current, cancellationToken, baseline.MigrationIds[0]);
+
+        // Act
+        await database.MigrateAsync(current, cancellationToken);
+        var reappliedReached = await database.RebuildGraphAndReadAsync(current, cancellationToken);
+        var reappliedDerived = await database.ReadDerivedCountsAsync(current, cancellationToken);
+
+        // Assert
+        Assert.Equal(1L, reached);
+        Assert.Equal(1L, reappliedReached);
+        Assert.Contains(derived, row => row.Count > 0);
+        Assert.Equal(derived, reappliedDerived);
+        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
+        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
+        Assert.Equal(current.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+    }
+
+    /// <summary>Retires populated Graph tables while retaining the host-owned prepared principal keys.</summary>
+    /// <param name="target">The selected SQLite storage mode.</param>
+    /// <param name="configureBeforeGraph">Whether optional runtime services are registered before Graph.</param>
+
+    // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task MappingRetirementDropsOnlyGraphOwnedSchema(
+        string target,
+        bool configureBeforeGraph
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, configureBeforeGraph, cancellationToken);
+        var baseline = await database.PreparePopulatedBaselineAsync(cancellationToken);
+        var parents = await database.PrepareHostParentKeysAsync(baseline, cancellationToken);
+        var data = await database.ReadDataAsync(cancellationToken);
+        var catalog = await database.ReadCatalogAsync(cancellationToken);
+        var current = await database.PrepareGraphUpgradeAsync(parents, cancellationToken);
+        var reached = await database.RebuildGraphAndReadAsync(current, cancellationToken);
+        var derived = await database.ReadDerivedCountsAsync(current, cancellationToken);
+        var retired = await database.ScaffoldAsync(
+            GraphMigrationStage.RetiredToPreparedParents,
+            "RetireGraph",
+            current,
+            cancellationToken);
+
+        // Act
+        await database.MigrateAsync(retired, cancellationToken);
+
+        // Assert
+        Assert.Equal(1L, reached);
+        Assert.Contains(derived, row => row.Count > 0);
+        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
+        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
+        Assert.Equal(retired.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        using var context = database.CreateContext(retired.Stage, retired.Assembly);
+        AssertPreparedHostKeys(context);
+        Assert.False(context.Database.HasPendingModelChanges());
+    }
+
+    /// <summary>Reverses only Graph while keeping the explicit host principal keys and their data intact.</summary>
+    /// <param name="target">The selected SQLite storage mode.</param>
+    /// <param name="configureBeforeGraph">Whether optional runtime services are registered before Graph.</param>
+
+    // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task GraphDownPreservesPreparedHostKeysAndData(
+        string target,
+        bool configureBeforeGraph
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, configureBeforeGraph, cancellationToken);
+        var baseline = await database.PreparePopulatedBaselineAsync(cancellationToken);
+        var parents = await database.PrepareHostParentKeysAsync(baseline, cancellationToken);
+        var data = await database.ReadDataAsync(cancellationToken);
+        var catalog = await database.ReadCatalogAsync(cancellationToken);
+        var current = await database.PrepareGraphUpgradeAsync(parents, cancellationToken);
+        var reached = await database.RebuildGraphAndReadAsync(current, cancellationToken);
+        var derived = await database.ReadDerivedCountsAsync(current, cancellationToken);
+
+        // Act
+        await database.MigrateAsync(current, cancellationToken, parents.MigrationIds[^1]);
+
+        // Assert
+        Assert.Equal(1L, reached);
+        Assert.Contains(derived, row => row.Count > 0);
+        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
+        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
+        Assert.Equal(parents.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        using var context = database.CreateContext(parents.Stage, parents.Assembly);
+        AssertPreparedHostKeys(context);
+        Assert.False(context.Database.HasPendingModelChanges());
+    }
+
+    /// <summary>Removes host keys after actual populated Graph retirement removes their dependents.</summary>
+    /// <param name="target">The selected SQLite storage mode.</param>
+    /// <param name="configureBeforeGraph">Whether optional runtime services are registered before Graph.</param>
+
+    // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
+    [Theory(SkipTestWithoutData = true)]
+    [MemberData(nameof(Targets))]
+    public async Task RetiredGraphAllowsSeparateHostUnprepareMigration(
+        string target,
+        bool configureBeforeGraph
+    )
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var database = await CreateAsync(target, configureBeforeGraph, cancellationToken);
+        var baseline = await database.PreparePopulatedBaselineAsync(cancellationToken);
+        var data = await database.ReadDataAsync(cancellationToken);
+        var catalog = await database.ReadCatalogAsync(cancellationToken);
+        var current = await database.PrepareGraphUpgradeAsync(baseline, cancellationToken);
+        var reached = await database.RebuildGraphAndReadAsync(current, cancellationToken);
+        var derived = await database.ReadDerivedCountsAsync(current, cancellationToken);
+        var retired = await database.ScaffoldAsync(
+            GraphMigrationStage.RetiredToPreparedParents,
+            "RetireGraph",
+            current,
+            cancellationToken);
+
+        await database.MigrateAsync(retired, cancellationToken);
+        var unprepared = await database.ScaffoldAsync(
+            GraphMigrationStage.Baseline,
+            "RemoveHostParentKeys",
+            retired,
+            cancellationToken);
+
+        // Act
+        await database.MigrateAsync(unprepared, cancellationToken);
+
+        // Assert
+        Assert.Equal(1L, reached);
+        Assert.Contains(derived, row => row.Count > 0);
+        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
+        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
+        Assert.Equal(unprepared.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
+        using var context = database.CreateContext(unprepared.Stage, unprepared.Assembly);
+        Assert.False(context.Database.HasPendingModelChanges());
+    }
+
+    private Task<GraphMigrationDatabase> CreateAsync(
+        string target,
+        bool configureBeforeGraph,
+        CancellationToken cancellationToken
+    ) => _fixture.CreateAsync(
+        target,
+        cancellationToken,
+        options => GraphSafeMigrationServices.ConfigureOptions(options, target),
+        GraphSafeMigrationServices.ConfigureDesignServices,
+        configureBeforeGraph);
+
+    private static void AssertPreparedHostKeys(
+        GraphMigrationContext context
+    )
+    {
+        var model = context.GetService<IDesignTimeModel>()
+            .Model;
+
+        Type[] hostTypes = [typeof(GraphMigrationNode), typeof(GraphMigrationEdge)];
+
+        foreach (var type in hostTypes)
+        {
+            var entity = model.FindEntityType(type);
+            Assert.NotNull(entity);
+            var key = Assert.Single(entity.GetKeys(), static candidate => !candidate.IsPrimaryKey());
+            Assert.Equal<string>(["GraphId", "Id"], key.Properties.Select(property => property.Name));
+            Assert.Equal(
+                type == typeof(GraphMigrationNode)
+                    ? GraphMigrationContext.NodeParentKeyName
+                    : GraphMigrationContext.EdgeParentKeyName,
+                key.GetName());
+        }
+    }
+}

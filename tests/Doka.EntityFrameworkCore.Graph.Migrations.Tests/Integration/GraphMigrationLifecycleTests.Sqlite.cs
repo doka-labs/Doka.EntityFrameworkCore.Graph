@@ -30,7 +30,9 @@ public sealed partial class GraphMigrationLifecycleTests
 
     /// <summary>Scaffolds and applies host-owned parent keys before any Graph relationship is installed.</summary>
     /// <param name="target">The selected SQLite storage mode.</param>
-    [Theory]
+
+    // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
+    [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(SqliteTargets))]
     public async Task PreparedParentMigrationPreservesDataAndOwnsCompleteKeys(
         string target
@@ -39,7 +41,7 @@ public sealed partial class GraphMigrationLifecycleTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
-        var baseline = await PrepareBaselineAsync(database, cancellationToken);
+        var baseline = await database.PreparePopulatedBaselineAsync(cancellationToken);
         var data = await database.ReadDataAsync(cancellationToken);
         var prepared = await database.ScaffoldAsync(
             GraphMigrationStage.PreparedParents,
@@ -72,7 +74,9 @@ public sealed partial class GraphMigrationLifecycleTests
 
     /// <summary>Keeps EF's direct historical rebuild defect visible independently of the staged happy path.</summary>
     /// <param name="target">The selected SQLite storage mode.</param>
-    [Theory]
+
+    // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
+    [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(SqliteTargets))]
     public async Task UnstagedScopedForeignKeyUpgradeExposesEfSqliteRebuildFailure(
         string target
@@ -81,7 +85,7 @@ public sealed partial class GraphMigrationLifecycleTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
-        var baseline = await PrepareBaselineAsync(database, cancellationToken);
+        var baseline = await database.PreparePopulatedBaselineAsync(cancellationToken);
         var data = await database.ReadDataAsync(cancellationToken);
         var catalog = await database.ReadCatalogAsync(cancellationToken);
         var direct = await database.ScaffoldAsync(
@@ -106,7 +110,9 @@ public sealed partial class GraphMigrationLifecycleTests
 
     /// <summary>Preserves host key ownership through the actual compiled snapshot and next scaffold.</summary>
     /// <param name="target">The selected SQLite storage mode.</param>
-    [Theory]
+
+    // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
+    [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(SqliteTargets))]
     public async Task PreparedParentGraphRescaffoldHasNoChangesOrDuplicatedKeys(
         string target
@@ -115,8 +121,8 @@ public sealed partial class GraphMigrationLifecycleTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
-        var baseline = await PrepareBaselineAsync(database, cancellationToken);
-        var current = await PrepareUpgradeAsync(database, baseline, cancellationToken);
+        var baseline = await database.PreparePopulatedBaselineAsync(cancellationToken);
+        var current = await database.PrepareGraphUpgradeAsync(baseline, cancellationToken);
 
         // Act
         var unchanged = await database.ScaffoldAsync(
@@ -134,41 +140,11 @@ public sealed partial class GraphMigrationLifecycleTests
         Assert.False(context.Database.HasPendingModelChanges());
     }
 
-    /// <summary>Reverses only the Graph migration while retaining the host's previously migrated keys.</summary>
-    /// <param name="target">The selected SQLite storage mode.</param>
-    [Theory]
-    [MemberData(nameof(SqliteTargets))]
-    public async Task GraphDownPreservesPreparedHostKeysAndData(
-        string target
-    )
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, cancellationToken);
-        var baseline = await PrepareBaselineAsync(database, cancellationToken);
-        var parents = await PrepareParentKeysAsync(database, baseline, cancellationToken);
-        var data = await database.ReadDataAsync(cancellationToken);
-        var catalog = await database.ReadCatalogAsync(cancellationToken);
-        var current = await PrepareUpgradeAsync(database, parents, cancellationToken);
-        await RebuildAndReadAsync(database, current, cancellationToken);
-        var derived = await ReadDerivedCountsAsync(database, current, cancellationToken);
-
-        // Act
-        await database.MigrateAsync(current, cancellationToken, parents.MigrationIds[^1]);
-
-        // Assert
-        Assert.Contains(derived, row => row.Count > 0);
-        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Equal(parents.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
-        using var context = database.CreateContext(parents.Stage, parents.Assembly);
-        AssertHostParentKeys(context);
-        Assert.False(context.Database.HasPendingModelChanges());
-    }
-
     /// <summary>Rejects a cross-graph reference at the physical database boundary after the staged upgrade.</summary>
     /// <param name="target">The selected SQLite storage mode.</param>
-    [Theory]
+
+    // WHY: SQLite-only contracts have no applicable rows when only another engine family is selected.
+    [Theory(SkipTestWithoutData = true)]
     [MemberData(nameof(SqliteTargets))]
     public async Task PreparedParentGraphForeignKeyRejectsCrossGraphEndpoint(
         string target
@@ -177,8 +153,8 @@ public sealed partial class GraphMigrationLifecycleTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateAsync(target, cancellationToken);
-        var baseline = await PrepareBaselineAsync(database, cancellationToken);
-        var current = await PrepareUpgradeAsync(database, baseline, cancellationToken);
+        var baseline = await database.PreparePopulatedBaselineAsync(cancellationToken);
+        var current = await database.PrepareGraphUpgradeAsync(baseline, cancellationToken);
 
         // WHY: The historical scalar context bypasses Graph write validation to exercise the actual FK,
         // which must reject an endpoint from graph one even though its node ID exists globally.
@@ -205,83 +181,6 @@ public sealed partial class GraphMigrationLifecycleTests
         Assert.Contains("FOREIGN KEY constraint failed", failure.Message, StringComparison.Ordinal);
         Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
         Assert.Equal(current.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
-    }
-
-    /// <summary>Removes host preparation after forward Graph retirement has removed its dependents.</summary>
-    /// <param name="target">The selected SQLite storage mode.</param>
-    [Theory]
-    [MemberData(nameof(SqliteTargets))]
-    public async Task RetiredGraphAllowsSeparateHostUnprepareMigration(
-        string target
-    )
-    {
-        // Arrange
-        var cancellationToken = TestContext.Current.CancellationToken;
-        await using var database = await _fixture.CreateAsync(target, cancellationToken);
-        var baseline = await PrepareBaselineAsync(database, cancellationToken);
-        var data = await database.ReadDataAsync(cancellationToken);
-        var catalog = await database.ReadCatalogAsync(cancellationToken);
-        var current = await PrepareUpgradeAsync(database, baseline, cancellationToken);
-        await RebuildAndReadAsync(database, current, cancellationToken);
-        var retired = await database.ScaffoldAsync(
-            GraphMigrationStage.RetiredToPreparedParents,
-            "RetireGraph",
-            current,
-            cancellationToken);
-
-        await database.MigrateAsync(retired, cancellationToken);
-        var unprepared = await database.ScaffoldAsync(
-            GraphMigrationStage.Baseline,
-            "RemoveHostParentKeys",
-            retired,
-            cancellationToken);
-
-        // Act
-        await database.MigrateAsync(unprepared, cancellationToken);
-
-        // Assert
-        Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
-        Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
-        Assert.Equal(unprepared.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
-        using var context = database.CreateContext(unprepared.Stage, unprepared.Assembly);
-        Assert.False(context.Database.HasPendingModelChanges());
-    }
-
-    private static async Task<GraphMigrationChain> PrepareParentKeysAsync(
-        GraphMigrationDatabase database,
-        GraphMigrationChain preceding,
-        CancellationToken cancellationToken
-    )
-    {
-        if (!IsSqlite(database)
-            || preceding.Stage is not GraphMigrationStage.Baseline)
-        {
-            return preceding;
-        }
-
-        var prepared = await database.ScaffoldAsync(
-            GraphMigrationStage.PreparedParents,
-            "PrepareHostParentKeys",
-            preceding,
-            cancellationToken);
-
-        await database.MigrateAsync(prepared, cancellationToken);
-
-        return prepared;
-    }
-
-    private static async Task<GraphMigrationChain> ScaffoldUpgradeAsync(
-        GraphMigrationDatabase database,
-        GraphMigrationChain baseline,
-        CancellationToken cancellationToken
-    )
-    {
-        var parents = await PrepareParentKeysAsync(database, baseline, cancellationToken);
-        var stage = IsSqlite(database)
-            ? GraphMigrationStage.CurrentOnPreparedParents
-            : GraphMigrationStage.Current;
-
-        return await database.ScaffoldAsync(stage, "AddGraph", parents, cancellationToken);
     }
 
     private static bool IsSqlite(

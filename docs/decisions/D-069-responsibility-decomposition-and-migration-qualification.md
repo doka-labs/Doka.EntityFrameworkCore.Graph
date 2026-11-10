@@ -126,6 +126,15 @@ public API, or a mandatory SafeMigrations dependency.
 
 ### Implementation References
 
+The November 10 maintenance qualification uses the separately approved Doka
+10.6.5 and test-only SafeMigrations 10.7.1 packages. Ordinary noncyclic SQLite
+lifecycles and populated cyclic retirement through the optional adapter retain
+positive assertions. Precise ordinary-EF and pinned Connector rejection controls
+are not counted as successful unsupported operations. The full MySQL optional
+matrix exposed a separate native CHECK-display comparison defect; its genuine
+success cases remain required. This maintenance does not accept this ADR or
+authorize a copied migration executor or a driver-major upgrade.
+
 - [Architecture responsibilities](../architecture.md).
 - [Migration ownership and qualification](../migrations.md).
 - [Ordinary migration suite](../../tests/Doka.EntityFrameworkCore.Graph.Migrations.Tests).

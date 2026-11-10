@@ -20,6 +20,9 @@ public enum GraphMigrationStage
 
     /// <summary>The graph mapping is retired while complete parent keys remain host-owned.</summary>
     RetiredToPreparedParents,
+
+    /// <summary>Graph uses prepared host keys, private proofs and worksets without optional cyclic adjacency.</summary>
+    CurrentWithoutAdjacencyOnPreparedParents,
 }
 
 /// <summary>Maps one stable host shape while optional Graph schema ownership changes.</summary>
@@ -113,7 +116,8 @@ public sealed class GraphMigrationContext : DbContext
 
         if (Stage is GraphMigrationStage.PreparedParents
             or GraphMigrationStage.CurrentOnPreparedParents
-            or GraphMigrationStage.RetiredToPreparedParents)
+            or GraphMigrationStage.RetiredToPreparedParents
+            or GraphMigrationStage.CurrentWithoutAdjacencyOnPreparedParents)
         {
             // WHY: These complete tuples belong to an explicit host migration. Graph subsequently reuses
             // their actual metadata instead of relying on provider-generated Graph constraint names.
@@ -134,7 +138,9 @@ public sealed class GraphMigrationContext : DbContext
                 .HasName(EdgeParentKeyName);
         }
 
-        if (Stage is not (GraphMigrationStage.Current or GraphMigrationStage.CurrentOnPreparedParents))
+        if (Stage is not (GraphMigrationStage.Current
+            or GraphMigrationStage.CurrentOnPreparedParents
+            or GraphMigrationStage.CurrentWithoutAdjacencyOnPreparedParents))
         {
             return;
         }
@@ -171,7 +177,11 @@ public sealed class GraphMigrationContext : DbContext
                     .Incarnation()
                     .ToTable("MigrationEdgeProofs")));
 
-            graph.Adjacency(storage => storage.ToTables("MigrationAdjacency"));
+            if (Stage is not GraphMigrationStage.CurrentWithoutAdjacencyOnPreparedParents)
+            {
+                graph.Adjacency(storage => storage.ToTables("MigrationAdjacency"));
+            }
+
             graph.UseInstalledWorksets("MigrationWork");
         });
     }

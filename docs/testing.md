@@ -94,7 +94,7 @@ PostgreSQL 15 through 18; it excludes secondary SQL Server. Explicit aliases
 select SQL Server on a supported x64 container host. The migration selector does
 not rewrite another suite's environment or change its native selection.
 
-The optional project references the four SafeMigrations 10.7.0 adapters only for
+The optional project references the four SafeMigrations 10.7.1 adapters only for
 qualification. Its registration tests inspect actual package-generated design
 references, and native cases use real runtime registration and generated
 migrations. Script-generation assertions do not claim to have executed a script.
@@ -103,16 +103,19 @@ registration alone is insufficient.
 
 The ordinary suite explicitly stages host-owned principal keys before populated
 SQLite upgrades. It also keeps the direct one-step EF rebuild defect as an exact
-negative control. Positive SQLite Down and retirement cases remain failing on
-the independent cyclic private-table retirement limitation; optional
-SafeMigrations failures remain visible as well. These cases are not skipped or
-reclassified as successful lifecycle qualification. See the
+negative control. The ordinary EF generator's rejection of cyclic private-table
+retirement is a separate exact boundary control. Positive SQLite lifecycle
+checks use SafeMigrations 10.7.1 for that optional cyclic schema and retain
+populated adjacency, host data, catalogs, history and registration-order checks.
+An expected ordinary-EF rejection does not qualify a successful retirement. See the
 [migration boundaries](migrations.md#current-provider-limits) and the
 [actual run ledger](coverage.md#responsibility-and-migration-qualification-november-9-2026).
 
-## Known external transport failures
+<a id="known-external-transport-failures"></a>
 
-The current qualification uses Doka.EntityFrameworkCore.MySql 10.6.4 and the
+## External transport qualification
+
+The current qualification uses Doka.EntityFrameworkCore.MySql 10.6.5 and the
 unchanged MySqlConnector 2.6.2. The earlier fixed `BINARY(16)`/`byte[]` provider
 mapping defect is repaired in Doka. Graph now requires exact-byte success for
 host and private-proof materialization, including tracking and retry-buffered
@@ -121,10 +124,20 @@ key with a fixed-binary component, user conversion, coordinated Host save and
 actual generated-model execution. It does not claim binary node/edge-key or
 compact-storage qualification. See the [current integration scope](coverage.md#doka-1064-integration-2026-11-05).
 
-The unprepared binary GUID escaping control from
-[issue 1692](https://github.com/mysql-net/MySqlConnector/issues/1692) remains an
-ordinary failing test on MySqlConnector 2.6.2; its prepared counterpart passes.
-No Connector upgrade, skip, assertion relaxation or Graph workaround removes it.
+The binary GUID probe calls ADO.NET directly rather than a Graph operation.
+`AlignedNoBackslashEscapesGuidWireBehaviorMatchesPinnedConnector` requires
+exact-byte success for the prepared path. On pinned MySqlConnector 2.6.2, its
+unprepared case requires the specific native error 1406 for `Token`, no inserted
+row and no stored value. It accepts neither an arbitrary exception nor either
+outcome interchangeably. Both cases remain ordinary executed tests; Graph
+success assertions are unchanged.
+
+[Issue 1692](https://github.com/mysql-net/MySqlConnector/issues/1692) was fixed by
+[PR 1695](https://github.com/mysql-net/MySqlConnector/pull/1695) for the 3.0.0
+milestone. That fix follows the published 3.0.0-beta.1. The repository retains
+Connector 2.6.2 and its existing major-version boundary; a future dependency
+update must replace the rejection characterization with actual successful
+unprepared byte preservation. This test change is not a driver fix.
 
 ### Historical Doka 10.6.3 attribution
 

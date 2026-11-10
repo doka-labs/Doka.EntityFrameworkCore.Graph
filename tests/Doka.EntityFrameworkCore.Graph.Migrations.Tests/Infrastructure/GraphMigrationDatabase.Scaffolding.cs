@@ -80,8 +80,33 @@ public sealed partial class GraphMigrationDatabase
         catch (Exception primary)
         {
             CaptureMigrationFailure(context, chain, primary);
+            await CaptureFailureCatalogAsync(primary);
 
             throw;
+        }
+    }
+
+    /// <summary>Preserves the actual schema before failure cleanup releases the owned database.</summary>
+    /// <param name="primary">The migration exception whose existing artifact directory owns the evidence.</param>
+    private async Task CaptureFailureCatalogAsync(
+        Exception primary
+    )
+    {
+        if (primary.Data["GraphMigrationArtifacts"] is not string directory)
+        {
+            return;
+        }
+
+        try
+        {
+            // WHY: Failure evidence belongs to uninterruptible cleanup; the failed operation's canceled
+            // token must not prevent capturing a partial schema before the fixture removes its database.
+            var catalog = await ReadCatalogAsync(CancellationToken.None);
+            await File.WriteAllLinesAsync(Path.Combine(directory, "Catalog.txt"), catalog, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            // WHY: A secondary catalog or artifact failure never replaces the original migration exception.
         }
     }
 

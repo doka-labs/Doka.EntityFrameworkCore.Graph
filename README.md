@@ -145,9 +145,10 @@ trait and xUnit's explicit-test selection. See [test execution](docs/testing.md)
 for complete matrix commands, lane selection, cancellation and timeout ownership.
 The [image manifest](tests/TestImages.Dockerfile) pins server images.
 
-A default-target result does not qualify another profile. The known
-[Connector escaping failure](docs/testing.md#known-external-transport-failures)
-remains visible. Doka 10.6.4 fixes the earlier fixed-binary byte-array mapping;
+A default-target result does not qualify another profile. The pinned
+[Connector transport boundary](docs/testing.md#known-external-transport-failures)
+has exact prepared-success and unprepared-rejection controls. Doka 10.6.5 retains
+the earlier fixed-binary byte-array mapping repair from 10.6.4;
 its host/proof and Graph integration controls now require successful reads.
 Historical counts and current repair results belong in the
 [coverage ledger](docs/coverage.md), rather than this introduction.
