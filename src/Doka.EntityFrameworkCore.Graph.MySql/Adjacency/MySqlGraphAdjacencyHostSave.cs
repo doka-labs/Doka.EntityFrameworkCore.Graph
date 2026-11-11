@@ -486,6 +486,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
             }
         }
 
+        var pendingInstance = MySqlGraphPendingInstance.Capture(_plan, binding, key);
         var protection = await MySqlGraphWriteProtection
             .HostAsync(
                 _scope,
@@ -495,6 +496,7 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
                 binding.Descriptor.HostReadProofs.Count != 0
                     ? guard
                     : null,
+                pendingInstance,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -524,7 +526,11 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
 
             Retain(1);
             reserved = true;
-            var envelope = new Envelope(binding, protection.HostScopeValues.ToArray(), protection);
+            var envelope = new Envelope(binding, protection.HostScopeValues.ToArray(), protection)
+            {
+                VerifyInstance = pendingInstance is not null,
+            };
+
             _envelopes.Add(envelope);
             adopted = true;
 
@@ -661,7 +667,8 @@ internal sealed partial class MySqlGraphAdjacencyHostSave : IDisposable, IGraphH
         }
     }
 
-    private async ValueTask<IReadOnlyList<object>> DomainsAsync(
+    /// <summary>Shares native old/final domain resolution with optional live-index maintenance.</summary>
+    internal async ValueTask<IReadOnlyList<object>> DomainsAsync(
         GraphHostMutationPlan.EntrySnapshot entry,
         GraphHostAdjacencyBinding selected,
         GraphBinding binding,

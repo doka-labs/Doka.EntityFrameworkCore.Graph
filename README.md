@@ -11,6 +11,11 @@ paths, relational projections, paging and explicit atomic mutations. Optional
 layers add exact `long`/`decimal` costs, UTC validity, calendar recurrence and
 time-dependent journeys. Structural operations do not initialize those layers.
 
+Optional [node indexes](docs/node-indexes.md) add exact Cartesian k-d search and
+ordered lookup over graph references. Storage and fixed/synchronous visibility
+are explicit. The [runnable index consumer](samples/Doka.Graph.Indexes.Consumer/README.md)
+demonstrates activation, changes, captured readers, and Host rollback.
+
 This is an unpublished .NET 10 / EF Core 10 development repository. See the
 [review repair register](docs/review-remediation.md) for outstanding work and the
 [qualification ledger](docs/coverage.md) for executed scopes. Passing tests do not
@@ -91,7 +96,7 @@ complete migration-chain qualification, and optional SafeMigrations composition.
 
 ## Examples and operational guides
 
-All three samples have a `Program.cs` and run directly from Rider or the CLI.
+All four samples have a `Program.cs` and run directly from Rider or the CLI.
 With .NET 10 and Docker running, for example:
 
 ```sh
@@ -106,6 +111,8 @@ server options.
   transitive groups, exact net effects, coordinated Host revisions and rollback.
 - [Family ancestry](samples/Doka.Graph.FamilyTree.Consumer/README.md): ordinary
   entities, native `Guid` keys, shared descendants and public queries/mutations.
+- [Optional k-d and ordered indexes](samples/Doka.Graph.Indexes.Consumer/README.md):
+  both storage forms, fixed/live views, coordinated changes and rollback.
 - [Costs, validity and journeys](samples/Doka.Graph.Routing.Consumer/README.md).
 - [Provider setup and transaction requirements](docs/provider-quickstart.md).
 - [Online rebuild and recovery](docs/online-rebuild.md).

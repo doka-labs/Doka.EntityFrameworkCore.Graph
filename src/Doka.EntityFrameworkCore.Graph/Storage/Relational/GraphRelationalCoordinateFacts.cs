@@ -7,7 +7,8 @@ internal sealed record GraphRelationalCoordinateFacts(
     string? CollationIdentity
 );
 
-internal abstract partial class GraphRelationalOwnedReadSession
+/// <summary>Shares native coordinate-family rules independently of the provider lease owner.</summary>
+internal abstract class GraphRelationalCoordinateReadSession : GraphRelationalReadSession
 {
     private Dictionary<IProperty, GraphRelationalCoordinateFacts>? _nativeCoordinates;
 
@@ -132,6 +133,7 @@ internal abstract partial class GraphRelationalOwnedReadSession
         {
             Mapping = carrier,
             CollationSchema = selected.Value.CollationSchema,
+            CharacterSet = selected.Value.CharacterSet,
             IsColumnTypeConfigured = true,
         };
 

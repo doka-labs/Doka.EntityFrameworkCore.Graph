@@ -70,6 +70,12 @@ internal abstract class GraphRelationalMutationStore
         CancellationToken cancellationToken
     );
 
+    /// <summary>Establishes the existing private rollback marker before a borrowed private-table writer runs.</summary>
+    internal virtual ValueTask PreparePrivateEffectsAsync(
+        CancellationToken cancellationToken
+    ) => throw new GraphQueryException(GraphQueryFailureReason.UnsupportedCombination,
+        "This native mutation store does not lend its private-table effect boundary.");
+
     /// <summary>Closes the finite planned Host-save definition envelope before any possible native effect.</summary>
     internal abstract ValueTask BindHostDefinitionsAsync(
         IReadOnlyList<GraphRelationalMutationStoreBinding> bindings,

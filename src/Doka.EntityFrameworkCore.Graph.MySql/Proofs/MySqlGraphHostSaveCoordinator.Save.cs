@@ -269,6 +269,23 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 .PrepareBeforeAsync(protectedGuard, cancellationToken)
                 .ConfigureAwait(false);
 
+            using var indexes = _plan.Index.Definitions.Any(GraphNodeIndexImpact.HasSynchronous)
+                ? GraphNodeIndexHostSave.Create(_plan,
+                    Bind,
+                    (change, attempt, currentCancellationToken) => _adjacency.DomainsAsync(change.Entry,
+                        change.Binding,
+                        Bind(change.Binding.Definition),
+                        currentCancellationToken,
+                        attempt))
+                : null;
+
+            if (indexes is not null)
+            {
+                await indexes
+                    .PrepareAsync(cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             // WHY: The explicit Host delegate can fail before EF returns an executor handle.
             // Conservative dispatch history belongs to the existing outer boundary.
             scope.Boundary.RecordPossibleEffect();
@@ -316,6 +333,20 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                         .VerifyAndAdvanceAsync(advancing, cancellationToken)
                         .ConfigureAwait(false);
                 }
+            }
+
+            if (indexes is { HasChanges: true })
+            {
+                await using var indexSession = await MySqlGraphNodeIndexReadSession
+                    .BorrowAsync(
+                        scope,
+                        Binding,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+
+                await indexes
+                    .CompleteAsync(_attempt, indexSession, cancellationToken)
+                    .ConfigureAwait(false);
             }
 
             scope.Validate(cancellationToken);
@@ -794,7 +825,7 @@ internal sealed partial class MySqlGraphHostSaveCoordinator
                 || (source.Kind is not (GraphSourceKind.Node or GraphSourceKind.HostNode or GraphSourceKind.Edge)
                     && !GraphSourceScope.IsAuxiliary(source.Kind)))
             {
-                return Array.Empty<MySqlGraphHostDomainProtection.SourceAddress>();
+                return [];
             }
 
             var locator = MySqlGraphSourceQuery.Locator(source);

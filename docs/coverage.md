@@ -29,6 +29,9 @@ executed on every provider. Release/publication/CI work remains separately scope
 
 ## Current verification entry point
 
+The [optional node-index qualification](#optional-node-index-qualification-november-11-2026)
+records the new extension and its independently scoped evidence.
+
 The [package and dependency-boundary qualification](#package-and-dependency-boundary-qualification-november-10-2026)
 records Doka 10.6.5, SafeMigrations 10.7.1, supported positive lifecycles and
 precise external-component boundaries. The
@@ -41,6 +44,42 @@ and earlier complete review remediation retain their separate scopes. Earlier
 repair and step-7 runs below are historical checkpoints with their original
 binaries and selection. Counts from overlapping selections must not be added
 as distinct cases.
+
+## Optional node-index qualification (November 11, 2026)
+
+The [public index contract](node-indexes.md) covers independently selected k-d
+and ordered indexes, process/database ownership, fixed/synchronous visibility,
+current Host projections, complete reference identity, and protected lifecycle.
+[D-070](decisions/D-070-optional-node-index-ownership.md) records the ownership
+and execution design as proposed; implementation does not accept that ADR.
+
+Executed scopes include independent exact numerical oracles for k-d queries,
+ordered operations against separately sorted references, persisted structures,
+compiled-model and migration metadata, current projection batches, semantic
+positions, cancellation, budgets, rollback and primary-plus-cleanup failures.
+Telemetry uses the existing sources and excludes index names and input values.
+
+| Executed scope | Observed evidence | Limit |
+| --- | --- | --- |
+| Primary portable providers | 230 passing cases across SQLite file/memory and PostgreSQL 15/16/17/18, including two SQL Server model/DDL cases and 24 clock-operand cases. | SQL Server cases forbid connection opening; native SQL Server remains unqualified on ARM. |
+| Native index lifecycle and transport | 168 passing cases across MariaDB 10.11/11.4/11.8/12.3 and MySQL 8.4/9.7. | This is the index selection, not a new execution of every unrelated native suite. |
+| Repeated synchronous publication | Twenty real coordinated saves preserve an old pinned generation, then the next publication after disposal retains only the active generation. | Active compatible native read views are protected; an idle crossprocess description is not a durable lease. |
+| Native maintenance scale | Both storage forms pass at 100,000 source nodes, with 99,999 active entries after the selected membership change, valid ledgers and zero retained remainder. | Full-generation renewal remains proportional to the affected population. |
+| Actual BenchmarkDotNet Dry execution | Sixteen core reports across eight operations and four native maintenance reports execute successfully. | Dry verifies executability; it establishes no steady-state performance ranking. |
+| Executable consumer | Both consumer tests and the actual MariaDB 12.3 console sample pass. | The sample runs actual EF/Graph operations; it is not a claim about every application workload. |
+
+The scale probes count driver `Execute` activities separately from EF command
+interception. After bounded native insertion and automatic obsolete-generation
+pruning, the database case records 1,626 driver activities and the process case
+34. Both maintain two active indexes; these are execution counts, not network
+packets, server round trips, elapsed-time limits or speedup promises. Peak
+retention is 800,020 semantic records for each complete operation; it is not an
+allocation-byte measurement. BenchmarkDotNet owns managed allocation measurement.
+Construction, maintenance, retained generations and queries must all be included
+when selecting a representation for an application.
+
+The new sample is directly executable from Rider or `dotnet run`. Its source
+lives in [the index consumer](../samples/Doka.Graph.Indexes.Consumer/README.md).
 
 <a id="review-remediation-qualification"></a>
 

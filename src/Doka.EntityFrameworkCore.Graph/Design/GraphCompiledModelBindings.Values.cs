@@ -434,7 +434,7 @@ internal static partial class GraphCompiledModelBindings
                 : throw Invalid("A graph manifest enum value is unknown.");
         }
 
-        private static string Text(
+        internal static string Text(
             JsonElement value
         ) => value.GetString()
             ?? throw Invalid("A required graph manifest string is null.");

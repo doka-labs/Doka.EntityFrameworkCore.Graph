@@ -51,9 +51,17 @@ internal sealed class BenchmarkSmokeSelection : IFilter
     internal static BenchmarkRunInfo DryBenchmarks(
         Type type,
         string artifactsPath
+    ) => DryBenchmarks(type, artifactsPath, DryConfiguration(artifactsPath));
+
+    /// <summary>Preserves the final Dry build policy for a caller-selected finite representative case set.</summary>
+    internal static BenchmarkRunInfo DryBenchmarks(
+        Type type,
+        string artifactsPath,
+        ManualConfig requestedConfiguration
     )
     {
-        var discovered = BenchmarkConverter.TypeToBenchmarks(type, DryConfiguration(artifactsPath));
+        var discovered = BenchmarkConverter.TypeToBenchmarks(type,
+            requestedConfiguration.WithArtifactsPath(artifactsPath));
 
         try
         {

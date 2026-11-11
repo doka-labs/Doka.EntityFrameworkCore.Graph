@@ -56,6 +56,7 @@ internal static partial class GraphModelCompiler
 
             definition.HostReadProofs = BindHostReadProofs(model, definition);
             NormalizeCanonicalFamilies(definition);
+            definition.NodeIndexes = BindNodeIndexes(definition);
             GraphModelValidator.Validate(definition);
             definition.Adjacency = GraphAdjacencyModelConvention.Bind(definition);
             result.Add(definition);
@@ -83,6 +84,7 @@ internal static partial class GraphModelCompiler
 
         GraphWorksetModelConvention.Apply(model, definitions, typeMappingSource);
         GraphAdjacencyModelConvention.Apply(model, definitions, Policy(policies));
+        GraphNodeIndexModelConvention.Apply(model, definitions, typeMappingSource);
 
         // WHY: Keep ordered index access to reconcile native keys and foreign keys in plan order.
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -152,7 +154,7 @@ internal static partial class GraphModelCompiler
                     .Sources
                     .Where(source => source.Kind == selected.Kind
                         && source.EntityType == entity
-                        && entity?.ClrType == selected.EntityType)
+                        && source.EntityType.ClrType == selected.EntityType)
                     .ToArray();
 
                 return matches.Length != 1
@@ -360,31 +362,24 @@ internal static partial class GraphModelCompiler
                 "A selected graph property belongs to a different mapped source.");
         }
 
-        IConventionProperty? property = null;
         var body = StripConvert(selection.Expression?.Body);
-
-        if (selection.PropertyName is { } name)
+        var property = (selection.PropertyName, body) switch
         {
-            property = entity.FindProperty(name);
-        }
-        else if (body is MemberExpression member
-            && member.Expression == selection.Expression?.Parameters[0])
-        {
-            property = entity
+            ({ } name, _) => entity.FindProperty(name),
+            (null, MemberExpression member) when member.Expression == selection.Expression?.Parameters[0]
+                => entity
                     .GetProperties()
                     .FirstOrDefault(item => item.PropertyInfo == member.Member
                         || item.FieldInfo == member.Member)
-                ?? entity.FindProperty(member.Member.Name);
-        }
-        else if (body is MethodCallExpression call
-            && call.Method.DeclaringType == typeof(EF)
-            && call.Method.Name == nameof(EF.Property)
-            && call.Arguments.Count == 2
-            && GraphExpressionProperties.IsSourceParameter(call.Arguments[0], selection.Expression?.Parameters[0])
-            && call.Arguments[1] is ConstantExpression { Value: string propertyName })
-        {
-            property = entity.FindProperty(propertyName);
-        }
+                ?? entity.FindProperty(member.Member.Name),
+            (null, MethodCallExpression call) when call.Method.DeclaringType == typeof(EF)
+                && call.Method.Name == nameof(EF.Property)
+                && call.Arguments.Count == 2
+                && GraphExpressionProperties.IsSourceParameter(call.Arguments[0], selection.Expression?.Parameters[0])
+                && call.Arguments[1] is ConstantExpression { Value: string propertyName }
+                => entity.FindProperty(propertyName),
+            _ => null,
+        };
 
         if (property is null)
         {

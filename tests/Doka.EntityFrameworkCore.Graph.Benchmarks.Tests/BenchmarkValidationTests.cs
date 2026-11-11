@@ -6,7 +6,9 @@ public sealed class BenchmarkValidationTests
     /// <summary>Gets every actual class, including future declarations that need smoke qualification.</summary>
     public static TheoryData<Type> Workloads => BenchmarkWorkloads.Cases();
 
-    /// <summary>The retained comparison and consumer inventory includes all fourteen actual workload classes.</summary>
+    /// <summary>
+    /// The retained comparison and consumer inventory includes all seventeen actual workload classes.
+    /// </summary>
     [Fact]
     public void InventoryIncludesEveryRetainedWorkload()
     {
@@ -17,7 +19,7 @@ public sealed class BenchmarkValidationTests
         var workloads = BenchmarkWorkloads.Types;
 
         // Assert
-        Assert.Equal(14, workloads.Count);
+        Assert.Equal(17, workloads.Count);
         Assert.All(workloads, type => Assert.Same(assembly, type.Assembly));
     }
 

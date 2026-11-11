@@ -86,4 +86,50 @@
       <DependentUpon>GraphRelationalReadSource.cs</DependentUpon>
     </Compile>
   </ItemGroup>
+  <ItemGroup Label="Optional node-index topic partials">
+    <!-- WHY: Topic families remain nested as their cohesive responsibilities grow. -->
+    <Compile Update="NodeIndexes/Access/GraphOrderedIndexSnapshot.*.cs">
+      <DependentUpon>GraphOrderedIndexSnapshot.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Storage/GraphNodeIndexGenerationStore.*.cs">
+      <DependentUpon>GraphNodeIndexGenerationStore.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Comparison/GraphNodeIndexKeyOrder.*.cs">
+      <DependentUpon>GraphNodeIndexKeyOrder.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Access/GraphNodeIndexBinding.*.cs">
+      <DependentUpon>GraphNodeIndexBinding.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Projection/GraphNodeIndexProjector.*.cs">
+      <DependentUpon>GraphNodeIndexProjector.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Projection/GraphNodeIndexQuery.*.cs">
+      <Link>NodeIndexes/Access/%(Filename)%(Extension)</Link>
+      <DependentUpon>GraphNodeIndexQuery.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Mapping/GraphModelCompiler.*.cs">
+      <Link>Mapping/%(Filename)%(Extension)</Link>
+      <DependentUpon>GraphModelCompiler.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Mapping/GraphCompiledModelBindings.*.cs">
+      <Link>Design/%(Filename)%(Extension)</Link>
+      <DependentUpon>GraphCompiledModelBindings.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Mapping/GraphManifestCodeGenerator.*.cs">
+      <Link>Design/%(Filename)%(Extension)</Link>
+      <DependentUpon>GraphManifestCodeGenerator.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Mapping/NodeBuilder.*.cs">
+      <Link>Nodes/%(Filename)%(Extension)</Link>
+      <DependentUpon>NodeBuilder.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Lifecycle/GraphRelationalMutationExecutor.*.cs">
+      <Link>Mutations/Relational/%(Filename)%(Extension)</Link>
+      <DependentUpon>GraphRelationalMutationExecutor.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Lifecycle/GraphRelationalDbMutationStore.*.cs">
+      <Link>Storage/Relational/Mutations/%(Filename)%(Extension)</Link>
+      <DependentUpon>GraphRelationalDbMutationStore.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
 </Project>

@@ -25,4 +25,10 @@
     <Compile Include="../../eng/Doka.Graph.Experiments/DynamicReachability/*.cs" Link="Studies/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../tests/TestImages.Dockerfile" LogicalName="Doka.Graph.TestImages" />
   </ItemGroup>
+  <ItemGroup Label="Node-index maintenance topic partials">
+    <!-- WHY: Native lifecycle and measurement responsibilities remain one discoverable workload family. -->
+    <Compile Update="Workloads/NativeNodeIndexMaintenanceBenchmarks.*.cs">
+      <DependentUpon>NativeNodeIndexMaintenanceBenchmarks.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
 </Project>

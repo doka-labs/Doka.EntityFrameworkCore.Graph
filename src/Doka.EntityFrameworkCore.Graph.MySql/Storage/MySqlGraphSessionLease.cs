@@ -10,7 +10,7 @@ internal interface IMySqlGraphLeaseFailureSink
 }
 
 /// <summary>Owns the shared context/connection gates and one EF open reference on an unchanged host rental.</summary>
-internal sealed class MySqlGraphSessionLease : IAsyncDisposable
+internal sealed partial class MySqlGraphSessionLease : IAsyncDisposable
 {
     private static readonly ConditionalWeakTable<DbContext, Lease> s_contextLeases = new();
     private static readonly ConditionalWeakTable<DbConnection, Lease> s_connectionLeases = new();

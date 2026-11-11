@@ -801,6 +801,7 @@
           "Doka.EntityFrameworkCore.Graph.SqlServer": "[10.0.0-rc.1, )",
           "Doka.EntityFrameworkCore.Graph.Sqlite": "[10.0.0-rc.1, )",
           "Doka.Graph.FamilyTree.Consumer": "[1.0.0, )",
+          "Doka.Graph.Indexes.Consumer": "[1.0.0, )",
           "Doka.Graph.Routing.Consumer": "[1.0.0, )",
           "Doka.Graph.Scim.Consumer": "[1.0.0, )",
           "Microsoft.NET.Test.Sdk": "[18.11.0, )",
@@ -831,6 +832,13 @@
         "type": "Project",
         "dependencies": {
           "Doka.EntityFrameworkCore.Graph": "[10.0.0-rc.1, )",
+          "Doka.EntityFrameworkCore.Graph.MySql": "[10.0.0-rc.1, )",
+          "Testcontainers.MariaDb": "[4.16.0, )"
+        }
+      },
+      "doka.graph.indexes.consumer": {
+        "type": "Project",
+        "dependencies": {
           "Doka.EntityFrameworkCore.Graph.MySql": "[10.0.0-rc.1, )",
           "Testcontainers.MariaDb": "[4.16.0, )"
         }

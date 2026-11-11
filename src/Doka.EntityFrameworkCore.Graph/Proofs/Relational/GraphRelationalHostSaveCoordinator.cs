@@ -92,7 +92,7 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
                         plan.Execution,
                         plan,
                         (store, currentCancellationToken) =>
-                            PersistAsync(plan, store, null, saveChanges, currentCancellationToken),
+                            PersistAsync(plan, store, null, null, saveChanges, currentCancellationToken),
                         cancellationToken)
                     .ConfigureAwait(false);
             }
@@ -145,7 +145,36 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
                                 .PrepareAsync(currentCancellationToken)
                                 .ConfigureAwait(false);
 
-                            return await PersistAsync(plan, store, owner, saveChanges, currentCancellationToken)
+                            // WHY: Both callbacks finish before the targets and frozen Host plan are released.
+                            using var indexes = plan.Index.Definitions.Any(GraphNodeIndexImpact.HasSynchronous)
+                                ? GraphNodeIndexHostSave.Create(plan,
+
+                                    // ReSharper disable once AccessToDisposedClosure
+                                    targets.Binding,
+                                    (change, _, _) => ValueTask.FromResult<IReadOnlyList<object>>(
+
+                                        // ReSharper disable once AccessToDisposedClosure
+                                        targets
+                                            .ForEntry(change.Entry)
+                                            .Where(target => ReferenceEquals(target.Binding.Descriptor,
+                                                change.Binding.Definition))
+                                            .Select(target => target.GraphKey)
+                                            .ToArray()))
+                                : null;
+
+                            if (indexes is not null)
+                            {
+                                await indexes
+                                    .PrepareAsync(currentCancellationToken)
+                                    .ConfigureAwait(false);
+                            }
+
+                            return await PersistAsync(plan,
+                                    store,
+                                    owner,
+                                    indexes,
+                                    saveChanges,
+                                    currentCancellationToken)
                                 .ConfigureAwait(false);
                         },
                         cancellationToken)
@@ -162,6 +191,7 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
         GraphHostMutationPlan plan,
         GraphRelationalMutationStore store,
         GraphRelationalHostSaveWork? work,
+        GraphNodeIndexHostSave? indexes,
         Func<CancellationToken, Task<int>> saveChanges,
         CancellationToken cancellationToken
     )
@@ -202,6 +232,13 @@ internal sealed class GraphRelationalHostSaveCoordinator : GraphHostSaveCoordina
             {
                 await work
                     .FinishAsync(attempt, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            if (indexes is not null)
+            {
+                await indexes
+                    .CompleteAsync(attempt, store.ReadSession, cancellationToken)
                     .ConfigureAwait(false);
             }
 

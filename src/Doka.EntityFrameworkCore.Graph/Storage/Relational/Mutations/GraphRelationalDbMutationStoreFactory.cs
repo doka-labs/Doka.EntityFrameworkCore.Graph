@@ -99,5 +99,8 @@ internal sealed class GraphRelationalDbMutationStoreFactory : GraphRelationalMut
 
         /// <summary>Records possible physical dispatch before calling the native producer.</summary>
         internal void BeforeEffect() => _dispatched = true;
+
+        /// <inheritdoc />
+        internal override void BeforePrivateEffect() => BeforeEffect();
     }
 }

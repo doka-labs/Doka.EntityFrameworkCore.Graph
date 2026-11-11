@@ -83,4 +83,26 @@
       <DependentUpon>MySqlGraphWorksetModelPolicy.cs</DependentUpon>
     </Compile>
   </ItemGroup>
+  <ItemGroup Label="Optional node-index topic partials">
+    <!-- WHY: Keep feature adapters discoverable with their existing provider owner. -->
+    <Compile Update="NodeIndexes/Lifecycle/MySqlGraphMutationExecutor.*.cs">
+      <Link>Mutations/%(Filename)%(Extension)</Link>
+      <DependentUpon>MySqlGraphMutationExecutor.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Lifecycle/MySqlGraphWriteProtection.*.cs">
+      <Link>Storage/%(Filename)%(Extension)</Link>
+      <DependentUpon>MySqlGraphWriteProtection.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Reading/MySqlGraphCommandDiagnostics.*.cs">
+      <Link>Storage/%(Filename)%(Extension)</Link>
+      <DependentUpon>MySqlGraphCommandDiagnostics.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Reading/MySqlGraphSessionLease.*.cs">
+      <Link>Storage/%(Filename)%(Extension)</Link>
+      <DependentUpon>MySqlGraphSessionLease.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Reading/MySqlGraphNodeIndexReadSession.*.cs">
+      <DependentUpon>MySqlGraphNodeIndexReadSession.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
 </Project>

@@ -37,6 +37,7 @@ internal sealed class GraphBoundDefinition
     internal GraphPrivateProofDescriptor? PrivateInstanceProofs { get; }
     internal GraphBoundAdjacency? Adjacency { get; set; }
     internal IReadOnlyList<GraphBoundHostReadProof> HostReadProofs { get; set; } = [];
+    internal IReadOnlyList<GraphBoundNodeIndex> NodeIndexes { get; set; } = [];
 }
 
 /// <summary>Owns a finalized model binding without a context, tenant, connection, or operation cache.</summary>
@@ -60,7 +61,8 @@ internal sealed class GraphModelDescriptor
         GraphAdjacencyDescriptor? adjacency = null,
         IReadOnlyList<GraphHostReadProofDescriptor>? hostReadProofs = null,
         GraphStorageShape? storageShape = null,
-        IReadOnlyList<GraphStorageCheckFacts>? storageChecks = null
+        IReadOnlyList<GraphStorageCheckFacts>? storageChecks = null,
+        IReadOnlyList<GraphNodeIndexDescriptor>? nodeIndexes = null
     )
     {
         AccessType = accessType;
@@ -79,6 +81,10 @@ internal sealed class GraphModelDescriptor
         IntegrityObligations = Array.AsReadOnly(integrityObligations.ToArray());
         Workset = new GraphWorksetDescriptor(identity, Sources[0].Metadata.Model, Sources, nativeFacts, this);
         Adjacency = adjacency;
+        NodeIndexes = nodeIndexes is { Count: > 0 }
+            ? Array.AsReadOnly(nodeIndexes.ToArray())
+            : Array.Empty<GraphNodeIndexDescriptor>();
+
         HostReadProofs = hostReadProofs is { Count: > 0 }
             ? Array.AsReadOnly(
                 hostReadProofs
@@ -88,6 +94,7 @@ internal sealed class GraphModelDescriptor
 
         GraphModelValidator.ValidateHostReadProofs(this);
         var retainedStorage = HostReadProofs.Count > 0
+            || NodeIndexes.Any(index => index.Tables is not null || index.RevisionOwner is not null)
             || GraphManifestCodeGenerator.HasNativeCreation(this)
             || GraphManifestCodeGenerator.HasPrivateProofs(this)
             || GraphManifestCodeGenerator.HasLiteralCarriers(this)
@@ -145,6 +152,7 @@ internal sealed class GraphModelDescriptor
     internal GraphAdjacencyDescriptor? Adjacency { get; }
     internal GraphStorageShape? StorageShape { get; }
     internal IReadOnlyList<GraphHostReadProofDescriptor> HostReadProofs { get; }
+    internal IReadOnlyList<GraphNodeIndexDescriptor> NodeIndexes { get; }
 
     /// <summary>Gets expected CHECK SQL retained before EF strips ordinary runtime constraint metadata.</summary>
     internal IReadOnlyList<GraphStorageCheckFacts> StorageChecks { get; }
@@ -225,7 +233,10 @@ internal sealed class GraphModelDescriptor
                 .Select(proof => proof.Rebind(model))
                 .ToArray(),
             StorageShape,
-            StorageChecks);
+            StorageChecks,
+            NodeIndexes
+                .Select(index => index.Rebind(model))
+                .ToArray());
 
         rebound.Workset.ValidateAddresses(rebound);
         rebound.Workset.ValidateInstalledObserved(rebound);

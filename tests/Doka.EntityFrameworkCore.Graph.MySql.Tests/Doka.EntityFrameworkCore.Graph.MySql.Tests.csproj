@@ -86,4 +86,16 @@
     <!-- WHY: Both native test assemblies keep the same shared fixture and parallelization contract. -->
     <Compile Include="../Shared/MySql/Properties/AssemblyInfo.cs" Link="Properties/AssemblyInfo.cs" />
   </ItemGroup>
+  <ItemGroup Label="Node-index topic partials">
+    <!-- WHY: Keep provider lifecycle cases nested as the feature gains focused regressions. -->
+    <Compile Update="NodeIndexes/Lifecycle/GraphNodeIndexNativeLifecycleTests.*.cs">
+      <DependentUpon>GraphNodeIndexNativeLifecycleTests.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup Label="Serializable payload case partials">
+    <!-- WHY: One family wildcard nests typed payload identities and factories without per-file maintenance. -->
+    <Compile Update="Storage/GraphNativeInputPayloadTests.*.cs">
+      <DependentUpon>GraphNativeInputPayloadTests.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
 </Project>

@@ -9,6 +9,9 @@ internal abstract class MySqlGraphCommandDiagnosticsForwarder : GraphRelationalC
     /// <summary>Gets only an explicitly lent actual producer; ordinary forwarding has no observer.</summary>
     protected virtual MySqlGraphCommandExecutionObservation? ExecutionObservation => null;
 
+    /// <summary>Gets only an actual lease currently lending optional index-reader parameter preparation.</summary>
+    protected virtual MySqlGraphSessionLease? NodeIndexReadPreparationLease => null;
+
     /// <summary>Routes actual fault evidence before the unchanged original Error/Canceled callbacks.</summary>
     protected virtual void BeforeFault(
         DbCommand command,
@@ -248,6 +251,12 @@ internal abstract class MySqlGraphCommandDiagnosticsForwarder : GraphRelationalC
 
         observation.CompleteExecuting(result.HasResult);
 
+        if (!result.HasResult
+            && NodeIndexReadPreparationLease is { } lease)
+        {
+            MySqlGraphNodeIndexReadPreparation.Prepare(lease, command);
+        }
+
         return result;
     }
 
@@ -342,9 +351,13 @@ internal abstract class MySqlGraphCommandDiagnosticsForwarder : GraphRelationalC
                 commandSource,
                 cancellationToken);
 
-            return pending.IsCompletedSuccessfully
+            var validated = pending.IsCompletedSuccessfully
                 ? CheckReaderResult(pending.Result, command, commandId, observation)
                 : AfterReaderExecutingAsync(pending, command, commandId, observation);
+
+            return NodeIndexReadPreparationLease is { } lease
+                ? MySqlGraphNodeIndexReadPreparation.AfterCallbacksAsync(lease, command, validated, cancellationToken)
+                : validated;
         }
         catch
         {
@@ -1149,6 +1162,7 @@ internal abstract class MySqlGraphCommandDiagnosticsForwarder : GraphRelationalC
         var result = Inner.ShouldLogCommandExecute(now);
         var observer = ExecutionObservation;
         result |= observer is { RequiresNativeCallbacks: true };
+        result |= NodeIndexReadPreparationLease is not null;
         observer?.ShouldLog(this, result);
 
         return result;

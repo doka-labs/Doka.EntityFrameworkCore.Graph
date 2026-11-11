@@ -31,6 +31,7 @@ internal static partial class GraphCompiledModelBindings
             definitions =>
             {
                 ValidateCoverageInventory(model, definitions);
+                ValidateNodeIndexInventory(model, definitions);
 
                 // WHY: Read JSON definitions in document order while preserving validation and the first matching
                 // access type.
@@ -102,6 +103,7 @@ internal static partial class GraphCompiledModelBindings
             definitions =>
             {
                 ValidateCoverageInventory(model, definitions);
+                ValidateNodeIndexInventory(model, definitions);
 
                 if (definitions.GetArrayLength() != count
                     || entries.Length != count)
@@ -290,10 +292,16 @@ internal static partial class GraphCompiledModelBindings
                 throw Invalid("The graph manifest definitions require an array.");
             }
 
+            // WHY: Keep JsonElement.ArrayEnumerator unboxed while validating the closed manifest records.
+            // ReSharper disable once ForeachCanBeConvertedToQueryUsingAnotherGetEnumerator
             foreach (var definition in root[1]
                 .EnumerateArray())
             {
-                RequireArray(definition, 18);
+                if (definition.ValueKind is not JsonValueKind.Array
+                    || definition.GetArrayLength() is not (18 or 19))
+                {
+                    throw Invalid("The graph definition has an invalid field count for its closed record.");
+                }
             }
 
             return read(root[1]);
@@ -511,6 +519,16 @@ internal static partial class GraphCompiledModelBindings
         }
 
         Add(accessType);
+
+        foreach (var annotation in model.GetAnnotations())
+        {
+            if (annotation.Name.StartsWith(GraphNodeIndexModelAnnotations.TypePrefix, StringComparison.Ordinal)
+                && annotation.Value is Type indexKeyType)
+            {
+                // WHY: The generated actual Type inventory authorizes these keys before profile reading.
+                Add(indexKeyType);
+            }
+        }
 
         foreach (var entity in model.GetEntityTypes())
         {

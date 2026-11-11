@@ -250,6 +250,14 @@ internal static partial class MySqlGraphNodeWriter
             await VerifyLifecycleProofsAsync(true, cancellationToken)
                 .ConfigureAwait(false);
 
+            await PublishIndexesAsync(scope,
+                    Binding,
+                    OperationBinding.Graph.Key,
+                    node.Source,
+                    claims.Values,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
             MySqlGraphMutationGroup.MarkChanged(scope);
 
             return new GraphChangeReceipt(GraphChangeOutcome.Changed);

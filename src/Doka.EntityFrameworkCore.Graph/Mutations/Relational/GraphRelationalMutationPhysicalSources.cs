@@ -140,6 +140,16 @@ internal static class GraphRelationalMutationPhysicalSources
                 }
             }
 
+            foreach (var nodeIndex in definition.NodeIndexes)
+            {
+                // WHY: Payload tables and metadata-only live revision owners share the same protection
+                // boundary, including explicit refreshes of fixed snapshots before publication writes.
+                foreach (var entity in nodeIndex.StorageEntities(model))
+                {
+                    Add(entity);
+                }
+            }
+
             if (definition.Workset.IsInstalled)
             {
                 foreach (var entity in definition.Workset.InstalledResultStorageEntities)

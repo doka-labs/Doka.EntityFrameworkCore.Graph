@@ -1,3 +1,5 @@
+using Doka.Graph.Indexes.Consumer;
+
 namespace Doka.Graph.Providers.Tests;
 
 /// <summary>Exercises actual provider and sample entry points with a fresh client cache in every child.</summary>
@@ -76,6 +78,16 @@ public sealed class ProviderDockerStartupTests
     public Task RoutingSampleStartupUsesTheUnlimitedClient() => CheckSampleAsync(
         typeof(RoutingStop),
         nameof(RoutingSampleStartupUsesTheUnlimitedClient),
+        TestContext.Current.CancellationToken);
+
+    /// <summary>
+    /// The index consumer initializes the actual Docker client before constructing its first builder.
+    /// </summary>
+    [Fact(Explicit = true, DisableParallelization = true)]
+    [Trait("Lane", "ContainerStartup")]
+    public Task IndexSampleStartupUsesTheUnlimitedClient() => CheckSampleAsync(
+        typeof(IndexCatalogContext),
+        nameof(IndexSampleStartupUsesTheUnlimitedClient),
         TestContext.Current.CancellationToken);
 
     private async Task StartProviderAsync(

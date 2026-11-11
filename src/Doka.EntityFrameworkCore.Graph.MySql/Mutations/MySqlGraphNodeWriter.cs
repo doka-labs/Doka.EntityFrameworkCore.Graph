@@ -183,6 +183,14 @@ internal static partial class MySqlGraphNodeWriter
                     MySqlGraphMutationGroup.MarkChanged(scope);
                 }
 
+                await PublishIndexesAsync(scope,
+                        Binding,
+                        OperationBinding.Graph.Key,
+                        current.Source,
+                        null,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+
                 return Receipt(
                     current,
                     before is null
@@ -296,6 +304,14 @@ internal static partial class MySqlGraphNodeWriter
                 .ConfigureAwait(false);
 
             await VerifyLifecycleProofsAsync(true, cancellationToken)
+                .ConfigureAwait(false);
+
+            await PublishIndexesAsync(scope,
+                    Binding,
+                    OperationBinding.Graph.Key,
+                    inserted.Source,
+                    null,
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             MySqlGraphMutationGroup.MarkChanged(scope);
@@ -463,6 +479,14 @@ internal static partial class MySqlGraphNodeWriter
             }
 
             await VerifyLifecycleProofsAsync(true, cancellationToken)
+                .ConfigureAwait(false);
+
+            await PublishIndexesAsync(scope,
+                    Binding,
+                    OperationBinding.Graph.Key,
+                    node.Source,
+                    null,
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             MySqlGraphMutationGroup.MarkChanged(scope);

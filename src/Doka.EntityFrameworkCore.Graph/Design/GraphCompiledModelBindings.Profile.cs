@@ -52,6 +52,10 @@ internal static partial class GraphCompiledModelBindings
                 .Select(Source)
                 .ToArray();
 
+            var nodeIndexes = value.GetArrayLength() == 19
+                ? NodeIndexes(value[18], sources)
+                : [];
+
             var identities = sources
                 .Select(source => source.Path)
                 .ToHashSet(StringComparer.Ordinal);
@@ -69,6 +73,7 @@ internal static partial class GraphCompiledModelBindings
             GraphStorageShape? creationShape = null;
             IReadOnlyList<GraphStorageCheckFacts>? creationChecks = null;
             var privateStorage = privateInstance is not null || sources.Any(source => source.PrivateProofs is not null);
+            privateStorage |= nodeIndexes.Any(index => index.Tables is not null || index.RevisionOwner is not null);
             var adjacency = Adjacency(value[15], sources);
 
             if (!IsNull(value[17]))
@@ -108,7 +113,8 @@ internal static partial class GraphCompiledModelBindings
                 ?? coverageChecks
                 ?? (privateStorage
                     ? adjacency?.Checks
-                    : null));
+                    : null),
+                nodeIndexes);
 
             if (creationShape is not null
                 && descriptor.StorageShape != creationShape)

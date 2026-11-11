@@ -2,10 +2,14 @@
   <ItemGroup Label="Owned container policy">
     <Compile Include="../Shared/Containers/*.cs" Link="Infrastructure/%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup Label="Shared sample cancellation ownership">
+    <Compile Include="../../samples/Shared/SampleCancellation.cs" Link="Samples/SampleCancellation.cs" />
+  </ItemGroup>
   <ItemGroup Label="Shared runner configuration">
     <None Include="../Shared/xunit.runner.json" Link="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../../samples/Doka.Graph.Indexes.Consumer/Doka.Graph.Indexes.Consumer.csproj" />
     <ProjectReference Include="../../samples/Doka.Graph.FamilyTree.Consumer/Doka.Graph.FamilyTree.Consumer.csproj" />
     <Compile Include="../Shared/FamilyTreeConsumerScenario.cs" Link="FamilyTreeConsumerScenario.cs" />
     <ProjectReference Include="../../samples/Doka.Graph.Scim.Consumer/Doka.Graph.Scim.Consumer.csproj" />
@@ -20,6 +24,9 @@
   </ItemGroup>
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="NodeIndexConsumerTests.*.cs">
+      <DependentUpon>NodeIndexConsumerTests.cs</DependentUpon>
+    </Compile>
     <Compile Update="FamilyTreeConsumerTests.*.cs">
       <DependentUpon>FamilyTreeConsumerTests.cs</DependentUpon>
     </Compile>

@@ -85,6 +85,33 @@ internal static class GraphModelFactSelection
                 .Concat(GraphWorksetDescriptor.NodeStorageEntitiesFor(definition))
                 .SelectMany(entity => entity.GetProperties()));
 
+        foreach (var index in definition.NodeIndexes)
+        {
+            foreach (var source in index.Sources)
+            {
+                properties.UnionWith(source.Properties);
+            }
+
+            if (index.Tables is { } tables)
+            {
+                var indexModel = definition.Sources[0].EntityType.Model;
+                properties.UnionWith(new[]
+                    {
+                        tables.HeaderEntityName, tables.GenerationEntityName, tables.NodeEntityName,
+                    }
+                    .SelectMany(name => indexModel.FindEntityType(name)!.GetProperties()));
+            }
+            else if (index.RevisionOwner is { } owner)
+            {
+                properties.UnionWith(definition
+                    .Sources[0]
+                    .EntityType
+                    .Model
+                    .FindEntityType(owner.EntityName)!
+                    .GetProperties());
+            }
+        }
+
         return Array.AsReadOnly(properties.ToArray());
     }
 
@@ -163,6 +190,18 @@ internal static class GraphModelFactSelection
                 .Concat(descriptor.Workset.InstalledResultStorageEntities)
                 .Concat(descriptor.Workset.NodeStorageEntities)
                 .SelectMany(entity => entity.GetProperties()));
+
+        foreach (var index in descriptor.NodeIndexes)
+        {
+            properties.UnionWith(index
+                .Sources
+                .SelectMany(source => source.Properties)
+                .Select(property => property.Metadata));
+
+            properties.UnionWith(index
+                .StorageEntities(descriptor.Sources[0].Metadata.Model)
+                .SelectMany(entity => entity.GetProperties()));
+        }
 
         return Array.AsReadOnly(properties.ToArray());
     }
@@ -362,7 +401,7 @@ internal static class GraphModelFactSelection
 
         var alternatives = unshared.Length > 0 && unshared.All(property => property.IsNullable)
             ? unshared
-            : Array.Empty<IReadOnlyProperty>();
+            : [];
 
         return required.Length == 0 && alternatives.Length == 0
             ? s_emptyPresence

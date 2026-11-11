@@ -33,6 +33,7 @@ Activity names use fixed categories:
 
 | Family | Examples |
 | --- | --- |
+| Node indexes | `graph.index.refresh`, `open`, `retire`, `drop`, `read`, `count`, `page` under the same `graph.index.` prefix. |
 | Queries | `graph.query.contains_node`, `reachability`, `path`, `cost_path`, `journey`, `list`, `any`, `count`, `page`, `stream`, `version` under the same `graph.query.` prefix. |
 | Mutations | `graph.mutation.edge_ensure`, `edge_remove`, `edge_create`, `edge_exchange`, `edge_data`, `edge_cost`, `edge_temporal`, `node_data`, `node_lifecycle`, `instance_lifecycle`, `bulk`, `group`, `host_save` under the same `graph.mutation.` prefix. |
 | Maintenance | `graph.maintenance.validate`, `plan`, `rebuild`, `online_rebuild`, `online_inspect`, `online_recover`, `initialize` under the same `graph.maintenance.` prefix. |

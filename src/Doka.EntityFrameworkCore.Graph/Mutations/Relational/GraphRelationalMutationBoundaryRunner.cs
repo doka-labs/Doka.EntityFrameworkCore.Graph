@@ -68,9 +68,14 @@ internal static class GraphRelationalMutationBoundaryRunner
                 GraphReadCleanup.Throw(boundary.CleanupFailures[0]);
             }
 
-            return boundary.GatesReleased
-                ? result
-                : throw new InvalidOperationException("The native mutation did not release its owned gates.");
+            if (!boundary.GatesReleased)
+            {
+                throw new InvalidOperationException("The native mutation did not release its owned gates.");
+            }
+
+            boundary.CompleteProcessPublications();
+
+            return result;
         }
         catch (Exception failure)
         {
@@ -82,6 +87,7 @@ internal static class GraphRelationalMutationBoundaryRunner
             }
 
             boundary.RecordPrimary(primary);
+            boundary.RollbackProcessPublications();
         }
 
         var originating = primary

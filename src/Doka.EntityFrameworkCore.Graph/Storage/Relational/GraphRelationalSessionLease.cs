@@ -386,8 +386,8 @@ internal sealed class GraphRelationalSessionLease : IAsyncDisposable
 }
 
 /// <summary>Shares lifetime delegation while native providers retain read-view qualification.</summary>
-internal abstract partial class GraphRelationalOwnedReadSession
-    : GraphRelationalReadSession
+internal abstract class GraphRelationalOwnedReadSession
+    : GraphRelationalCoordinateReadSession
 {
     protected GraphRelationalOwnedReadSession(
         GraphRelationalSessionLease lease

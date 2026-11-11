@@ -159,8 +159,22 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                     row.Source,
                     store.Execution);
 
-            return await AssignAsync(store, row, claims.Values, request.Operation.Key, callbackCancellationToken)
+            var receipt = await AssignAsync(store, row, claims.Values, request.Operation.Key, callbackCancellationToken)
                 .ConfigureAwait(false);
+
+            if (receipt.Outcome is GraphChangeOutcome.Changed)
+            {
+                await GraphNodeIndexDirectMutation
+                    .PublishAsync(store.Binding,
+                        store.GraphKey,
+                        store.ReadSession,
+                        row.Source,
+                        claims.Values,
+                        callbackCancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            return receipt;
         },
         cancellationToken);
 
@@ -172,7 +186,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         where TNodeKey : notnull
         where TEdgeKey : notnull => RunAsync(
         request.Binding,
-        (store, callbackCancellationToken) => RemoveNodeAsync(store, request, callbackCancellationToken),
+        (store, callbackCancellationToken) => RemoveNodeAsync(store, request, true, callbackCancellationToken),
         cancellationToken);
 
     public Task<GraphRemoveBatchReceipt> ClearEdgesAsync<TGraphKey, TNodeKey, TEdgeKey>(
@@ -283,6 +297,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
                                     node,
                                     GraphNodeMutationOperation.Remove,
                                     null),
+                                false,
                                 callbackCancellationToken)
                             .ConfigureAwait(false);
                     }
@@ -401,6 +416,13 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
 
             await GraphRelationalAdjacencyState
                 .EndAsync(store, callbackCancellationToken)
+                .ConfigureAwait(false);
+
+            await GraphNodeIndexDirectMutation
+                .EndAsync(store.Binding,
+                    store.GraphKey,
+                    store.ReadSession,
+                    callbackCancellationToken)
                 .ConfigureAwait(false);
 
             if (_active is { } frame)
@@ -549,6 +571,15 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
             .RecordChangedAsync(GraphSourceKind.Node, key, cancellationToken)
             .ConfigureAwait(false);
 
+        await GraphNodeIndexDirectMutation
+            .PublishAsync(store.Binding,
+                store.GraphKey,
+                store.ReadSession,
+                added.Source,
+                null,
+                cancellationToken)
+            .ConfigureAwait(false);
+
         Changed();
 
         return new GraphNodeAddReceipt<TGraphKey, TNodeKey>(
@@ -559,6 +590,7 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
     private async ValueTask<GraphNodeRemoveReceipt<TGraphKey, TNodeKey>> RemoveNodeAsync<TGraphKey, TNodeKey, TEdgeKey>(
         GraphRelationalMutationStore store,
         GraphNodeRequest<TGraphKey, TNodeKey, TEdgeKey> request,
+        bool publishIndexes,
         CancellationToken cancellationToken
     )
         where TGraphKey : notnull
@@ -721,6 +753,19 @@ internal abstract partial class GraphRelationalMutationExecutor : IGraphLifecycl
         await store
             .RecordChangedAsync(GraphSourceKind.Node, reference.Key, cancellationToken)
             .ConfigureAwait(false);
+
+        if (publishIndexes)
+        {
+            // WHY: Instance end uses the same remover but retires each index once after its final node withdrawal.
+            await GraphNodeIndexDirectMutation
+                .PublishAsync(store.Binding,
+                    store.GraphKey,
+                    store.ReadSession,
+                    owner.Source,
+                    null,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
 
         Changed();
 

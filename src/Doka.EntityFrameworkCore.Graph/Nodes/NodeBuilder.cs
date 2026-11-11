@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 /// <summary>Describes node identity, optional host projections, ordering, validity, and transfer roles.</summary>
 /// <typeparam name="TEntity">The existing EF-mapped host row or explicitly selected host entity type.</typeparam>
 /// <remarks>Records typed model declarations. Finalization qualifies them against the completed host model.</remarks>
-public class NodeBuilder<TEntity>
+public partial class NodeBuilder<TEntity>
     : GraphSourceBuilder<NodeBuilder<TEntity>, TEntity>
     where TEntity : class
 {
@@ -232,6 +232,7 @@ internal sealed class GraphNodeDeclaration
     internal GraphValidityDeclaration? Validity { get; set; }
     internal LambdaExpression? MinimumTransfer { get; set; }
     internal LambdaExpression? MaximumWait { get; set; }
+    internal List<GraphNodeIndexDeclaration>? Indexes { get; set; }
 
     internal GraphNodeDeclaration Clone()
     {
@@ -239,6 +240,7 @@ internal sealed class GraphNodeDeclaration
         copy.Projections = [.. Projections];
         copy.Order = [.. Order];
         copy.Validity = Validity?.Clone();
+        copy.Indexes = Indexes?.ConvertAll(index => index.Clone());
 
         return copy;
     }

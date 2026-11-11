@@ -32,7 +32,8 @@ internal sealed partial class MySqlGraphWriteProtection
         IReadOnlyList<GraphSourceDescriptor>? requiredSources = null,
         IReadOnlyList<GraphPrivateProofSchema.Binding>? privateStorage = null,
         Action<MySqlGraphWriteProtection>? acquired = null,
-        MySqlGraphPrivateProofInitializationScope? initialization = null
+        MySqlGraphPrivateProofInitializationScope? initialization = null,
+        MySqlGraphPendingInstance? pendingInstance = null
     )
     {
         var bootstrap = acquisitionKind is AcquisitionKind.Bootstrap or AcquisitionKind.Rebuild;
@@ -141,8 +142,14 @@ internal sealed partial class MySqlGraphWriteProtection
                     .ConfigureAwait(false);
             }
 
+            if (pendingInstance is not null
+                && acquisitionKind is not AcquisitionKind.Host)
+            {
+                throw Invariant("Pending graph existence belongs only to its actual coordinated Host acquisition.");
+            }
+
             await protection
-                .RequireGraphAsync(cancellationToken)
+                .RequireGraphAsync(cancellationToken, pendingInstance: pendingInstance)
                 .ConfigureAwait(false);
 
             if (bootstrap)
@@ -363,7 +370,8 @@ internal sealed partial class MySqlGraphWriteProtection
 
     private async ValueTask RequireGraphAsync(
         CancellationToken cancellationToken,
-        SourceCapturePhase phase = SourceCapturePhase.BeforeSource
+        SourceCapturePhase phase = SourceCapturePhase.BeforeSource,
+        MySqlGraphPendingInstance? pendingInstance = null
     )
     {
         var declared = false;
@@ -408,9 +416,17 @@ internal sealed partial class MySqlGraphWriteProtection
 
         if (declared && !found)
         {
-            throw new GraphReferenceException(
-                GraphReferenceRole.Graph,
-                "The required graph instance is absent from its protected current population.");
+            if (pendingInstance is null
+                || phase is not SourceCapturePhase.BeforeSource)
+            {
+                throw new GraphReferenceException(
+                    GraphReferenceRole.Graph,
+                    "The required graph instance is absent from its protected current population.");
+            }
+
+            // WHY: All native empty ranges are already protected. Only this exact frozen Added owner
+            // can defer before-existence; publication still requires the real owner after genuine EF persistence.
+            pendingInstance.Validate(_binding, GraphKey);
         }
     }
 

@@ -46,6 +46,24 @@ internal static class GraphOperationDiagnostics
         return RunObservedAsync(operation, provider, state, execute, stopReason, cancellationToken);
     }
 
+    /// <summary>Preserves the original no-result Task when diagnostics is disabled or already owned.</summary>
+    internal static Task RunAsync<TState>(
+        GraphTelemetryOperation operation,
+        string? provider,
+        TState state,
+        Func<TState, CancellationToken, Task> execute,
+        CancellationToken cancellationToken
+    )
+    {
+        if (!IsEnabled
+            || s_current.Value is { IsActive: true })
+        {
+            return execute(state, cancellationToken);
+        }
+
+        return RunObservedAsync(operation, provider, state, execute, cancellationToken);
+    }
+
     /// <summary>Starts an observation only inside the actual asynchronous execution context.</summary>
     internal static GraphOperationObservation? Begin(
         GraphTelemetryOperation operation,
@@ -182,6 +200,31 @@ internal static class GraphOperationDiagnostics
         }
     }
 
+    private static async Task RunObservedAsync<TState>(
+        GraphTelemetryOperation operation,
+        string? provider,
+        TState state,
+        Func<TState, CancellationToken, Task> execute,
+        CancellationToken cancellationToken
+    )
+    {
+        using var observation = Begin(operation, provider);
+
+        try
+        {
+            await execute(state, cancellationToken)
+                .ConfigureAwait(false);
+
+            observation?.Complete(null);
+        }
+        catch (Exception failure)
+        {
+            observation?.Complete(failure);
+
+            throw;
+        }
+    }
+
     private static string ProviderCategory(
         string? provider
     ) => provider switch
@@ -228,6 +271,13 @@ internal static class GraphOperationDiagnostics
         GraphTelemetryOperation.MaintenanceOnlineInspect => "graph.maintenance.online_inspect",
         GraphTelemetryOperation.MaintenanceOnlineRecover => "graph.maintenance.online_recover",
         GraphTelemetryOperation.MaintenanceInitialize => "graph.maintenance.initialize",
+        GraphTelemetryOperation.IndexRefresh => "graph.index.refresh",
+        GraphTelemetryOperation.IndexOpen => "graph.index.open",
+        GraphTelemetryOperation.IndexRetire => "graph.index.retire",
+        GraphTelemetryOperation.IndexDrop => "graph.index.drop",
+        GraphTelemetryOperation.IndexRead => "graph.index.read",
+        GraphTelemetryOperation.IndexCount => "graph.index.count",
+        GraphTelemetryOperation.IndexPage => "graph.index.page",
         _ => throw new ArgumentOutOfRangeException(nameof(operation)),
     };
 

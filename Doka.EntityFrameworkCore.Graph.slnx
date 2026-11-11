@@ -54,6 +54,7 @@
     <Project Path="tests/Doka.Graph.Tests/Doka.Graph.Tests.csproj" />
   </Folder>
   <Folder Name="/samples/">
+    <Project Path="samples/Doka.Graph.Indexes.Consumer/Doka.Graph.Indexes.Consumer.csproj" />
     <Project Path="samples/Doka.Graph.FamilyTree.Consumer/Doka.Graph.FamilyTree.Consumer.csproj" />
     <Project Path="samples/Doka.Graph.Routing.Consumer/Doka.Graph.Routing.Consumer.csproj" />
     <Project Path="samples/Doka.Graph.Scim.Consumer/Doka.Graph.Scim.Consumer.csproj" />

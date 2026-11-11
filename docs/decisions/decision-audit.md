@@ -4,7 +4,7 @@ Status: 2026-11-09. Seventeen records retain their original explicit user-contra
 Forty-eight technical records were incorrectly accepted without decision-maker approval during review
 remediation; all 48 have been restored to `proposed`. D-066 remains proposed.
 D-067 separately records the user's explicit amendment to require cancellation, redesign factories/overloads and retain exactly two CA1720 cost-selector exceptions.
-The current corpus contains 18 accepted and 51 proposed records. D-068 records
+The current corpus contains 18 accepted and 52 proposed records. D-068 records
 the qualified journey interval proof as a proposal; existing approval states remain unchanged.
 
 ## Approval provenance
@@ -96,6 +96,8 @@ pending.
 | <a id="d-067"></a>[D-067](D-067-targeted-public-api-analysis-exceptions.md) | Explicit user amendment on 2026-11-04; two CA1720 members only | accepted | Required controlled cancellation and redesigned typed factory/operation owners remove the other twenty-five exceptions. |
 | <a id="d-068"></a>[D-068](D-068-journey-interval-dominance.md) | Technical proposal | proposed | Reuse R2 to retire a complete proved rounded-affine departure family before enumerating dominated ticks. |
 | <a id="d-069"></a>[D-069](D-069-responsibility-decomposition-and-migration-qualification.md) | Authorized implementation; formal acceptance pending | proposed | Cohesive rule and execution helpers with actual scaffolded migration chains and optional SafeMigrations qualification. [migrations.md](../migrations.md) |
+
+| <a id="d-070"></a>[D-070](D-070-optional-node-index-ownership.md) | Authorized implementation; formal acceptance pending | proposed | Optional reference indexes, generation ownership, qualified native comparison, and shared Host/write publication. |
 
 The [coverage ledger](../coverage.md#review-remediation-qualification) records
 actual execution, source/binary scope and remaining qualification. This audit

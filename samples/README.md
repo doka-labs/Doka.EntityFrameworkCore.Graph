@@ -1,12 +1,13 @@
 # Run the Graph samples
 
-All three projects are .NET 10 console applications with their own `Program.cs`.
+All four projects are .NET 10 console applications with their own `Program.cs`.
 In Rider, select any sample project and choose **Run**. From the repository root:
 
 ```sh
 dotnet run --project samples/Doka.Graph.FamilyTree.Consumer
 dotnet run --project samples/Doka.Graph.Scim.Consumer
 dotnet run --project samples/Doka.Graph.Routing.Consumer
+dotnet run --project samples/Doka.Graph.Indexes.Consumer
 ```
 
 Prerequisites: the .NET SDK selected by `global.json` and a running Docker-compatible
@@ -25,6 +26,7 @@ Connection strings and generated passwords are not printed.
 | [Family tree](Doka.Graph.FamilyTree.Consumer/README.md) | Shared ancestors, distinct descendants, isolated person, relation removal and rollback | Three ancestors, three descendants, zero isolated ancestors; parent count changes from two to one and returns to two after rollback |
 | [SCIM membership](Doka.Graph.Scim.Consumer/README.md) | Direct/inherited groups, alternative path, representation journal and rollback | Engineering remains inherited after removing Team A; rollback restores both direct groups and removes the journal changes |
 | [Routing](Doka.Graph.Routing.Consumer/README.md) | Exact decimal fares, earliest arrival, temporal closure and fare mutation | Initial fare 0.30 and arrival 08:04 UTC; closure selects fare 0.40 and arrival 08:10; explicit fare update produces 0.25 |
+| [Node indexes](Doka.Graph.Indexes.Consumer/README.md) | Spatial and ordered queries with process/database storage, fixed/live views and rollback | Fixed results retain their captured values; live results follow coordinated changes and return after rollback |
 
 ## Use an existing server
 

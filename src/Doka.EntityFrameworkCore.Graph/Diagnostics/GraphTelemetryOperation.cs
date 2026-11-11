@@ -34,4 +34,11 @@ internal enum GraphTelemetryOperation
     MaintenanceOnlineInspect,
     MaintenanceOnlineRecover,
     MaintenanceInitialize,
+    IndexRefresh,
+    IndexOpen,
+    IndexRetire,
+    IndexDrop,
+    IndexRead,
+    IndexCount,
+    IndexPage,
 }

@@ -11,9 +11,27 @@ internal sealed partial class MySqlGraphWriteProtection
         object operation,
         MySqlGraphNativeProofGuard? sourceGuard,
         CancellationToken cancellationToken
+    ) => HostAsync(frame,
+        binding,
+        graphKey,
+        operation,
+        sourceGuard,
+        null,
+        cancellationToken);
+
+    /// <summary>Preserves missing-owner range protection for one instance inserted by this exact Host save.</summary>
+    internal static ValueTask<MySqlGraphWriteProtection> HostAsync(
+        MySqlGraphMutationScope frame,
+        GraphBinding binding,
+        object graphKey,
+        object operation,
+        MySqlGraphNativeProofGuard? sourceGuard,
+        MySqlGraphPendingInstance? pendingInstance,
+        CancellationToken cancellationToken
     )
     {
         frame.RequireHostBinding(binding);
+        pendingInstance?.Validate(binding, graphKey);
 
         return CreateAsync(
             frame,
@@ -22,7 +40,8 @@ internal sealed partial class MySqlGraphWriteProtection
             operation,
             AcquisitionKind.Host,
             cancellationToken,
-            sourceGuard);
+            sourceGuard,
+            pendingInstance: pendingInstance);
     }
 
     /// <summary>Retains a genuine missing scope point after an admitted new instance insert.</summary>

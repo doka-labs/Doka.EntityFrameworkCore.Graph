@@ -1,6 +1,6 @@
 namespace Doka.Graph;
 
-/// <summary>Distinguishes an omitted mutation input from an explicitly supplied value, including null.</summary>
+/// <summary>Distinguishes an omitted value from an explicitly present value, including null.</summary>
 /// <typeparam name="T">The declared value type; use a nullable type when explicit null is permitted.</typeparam>
 /// <remarks>The default value is omitted. This value does not copy or take ownership of a referenced payload.</remarks>
 public readonly struct GraphValue<T>
@@ -20,25 +20,25 @@ public readonly struct GraphValue<T>
     public bool IsSpecified { get; }
 
     /// <summary>Gets the explicitly supplied value, preserving an explicitly supplied null.</summary>
-    /// <exception cref="InvalidOperationException">This input is omitted.</exception>
+    /// <exception cref="InvalidOperationException">This value is omitted.</exception>
     public T Value => IsSpecified
         ? _value
-        : throw new InvalidOperationException("An omitted graph input has no supplied value.");
+        : throw new InvalidOperationException("An omitted graph value has no supplied value.");
 }
 
-/// <summary>Creates typed mutation inputs with explicit presence semantics.</summary>
+/// <summary>Creates typed values with explicit presence semantics.</summary>
 public static class GraphValue
 {
     /// <summary>Marks a value as explicitly supplied, including an explicitly supplied null.</summary>
     /// <typeparam name="T">The declared payload type; use a nullable type when null is permitted.</typeparam>
     /// <param name="value">The supplied payload without copying or taking ownership.</param>
-    /// <returns>An input whose value is explicitly present.</returns>
+    /// <returns>A value whose presence is explicit.</returns>
     public static GraphValue<T> Specified<T>(
         T value
     ) => new(value);
 
-    /// <summary>Creates an omitted input without requesting a default-value replacement.</summary>
+    /// <summary>Creates an omitted value without requesting a default-value replacement.</summary>
     /// <typeparam name="T">The declared payload type.</typeparam>
-    /// <returns>An input without a supplied value.</returns>
+    /// <returns>A value whose presence is omitted.</returns>
     public static GraphValue<T> Omitted<T>() => default;
 }

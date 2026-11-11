@@ -342,6 +342,13 @@
           "Testcontainers.MariaDb": "[4.16.0, )"
         }
       },
+      "doka.graph.indexes.consumer": {
+        "type": "Project",
+        "dependencies": {
+          "Doka.EntityFrameworkCore.Graph.MySql": "[10.0.0-rc.1, )",
+          "Testcontainers.MariaDb": "[4.16.0, )"
+        }
+      },
       "doka.graph.routing.consumer": {
         "type": "Project",
         "dependencies": {

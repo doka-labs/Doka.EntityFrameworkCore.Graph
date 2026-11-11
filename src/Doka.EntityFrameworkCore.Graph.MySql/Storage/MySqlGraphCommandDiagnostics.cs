@@ -5,7 +5,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql;
 /// This is an optional per-lease adapter, never a DI replacement. Native logging decisions, privacy
 /// options, interceptors and unrelated async results remain with the original scoped logger.
 /// </remarks>
-internal sealed class MySqlGraphCommandDiagnostics : MySqlGraphCommandDiagnosticsForwarder
+internal sealed partial class MySqlGraphCommandDiagnostics : MySqlGraphCommandDiagnosticsForwarder
 {
     private readonly MySqlGraphHostProofAuthority? _authority;
     private readonly MySqlGraphMutationBoundary? _boundary;

@@ -7,6 +7,12 @@
 
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="SpatialIndexes/GraphKdIndex.*.cs">
+      <DependentUpon>GraphKdIndex.cs</DependentUpon>
+    </Compile>
+    <Compile Update="OrderedIndexes/GraphOrderedIndex.*.cs">
+      <DependentUpon>GraphOrderedIndex.cs</DependentUpon>
+    </Compile>
     <Compile Update="Journeys/GraphJourneyDepartureCursor.*.cs">
       <DependentUpon>GraphJourneyDepartureCursor.cs</DependentUpon>
     </Compile>

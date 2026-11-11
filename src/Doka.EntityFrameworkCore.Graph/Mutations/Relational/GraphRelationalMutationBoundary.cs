@@ -4,6 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph;
 internal abstract class GraphRelationalMutationBoundary
 {
     private List<Exception>? _cleanup;
+    private List<Action>? _processRollbacks;
 
     /// <summary>Gets the unchanged originating failure.</summary>
     internal Exception? PrimaryFailure { get; private set; }
@@ -45,6 +46,41 @@ internal abstract class GraphRelationalMutationBoundary
 
     /// <summary>Gets whether a native producer may have dispatched an effect before failure.</summary>
     internal abstract bool EffectsMayHaveDispatched { get; }
+
+    /// <summary>Retains context-local before images until every completion and cleanup check has succeeded.</summary>
+    internal void RegisterProcessPublication(
+        Action rollback
+    )
+    {
+        ArgumentNullException.ThrowIfNull(rollback);
+        (_processRollbacks ??= []).Add(rollback);
+    }
+
+    /// <summary>
+    /// Releases local before images after a successful operation without committing the Host transaction.
+    /// </summary>
+    internal void CompleteProcessPublications() => _processRollbacks?.Clear();
+
+    /// <summary>Restores provisional process generations after any failed completion or cleanup step.</summary>
+    internal void RollbackProcessPublications()
+    {
+        if (_processRollbacks is not { } rollbacks)
+        {
+            return;
+        }
+
+        // WHY: Several child operations may replace the same slot; unwinding in reverse restores the initial owner.
+        for (var index = rollbacks.Count - 1; index >= 0; index--)
+        {
+            rollbacks[index]();
+        }
+
+        rollbacks.Clear();
+    }
+
+    /// <summary>Records possible private-table dispatch using the actual provider's existing effect evidence.</summary>
+    internal virtual void BeforePrivateEffect() => throw new InvalidOperationException(
+        "This mutation boundary does not own a qualified private-table effect producer.");
 
     /// <summary>Retains primary identity once; cleanup cannot replace the original exception.</summary>
     internal void RecordPrimary(

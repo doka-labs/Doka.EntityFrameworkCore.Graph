@@ -1,7 +1,7 @@
 namespace Doka.EntityFrameworkCore.Graph;
 
 /// <summary>Emits the primitive annotation consumed by the native snapshot and runtime-model generators.</summary>
-internal static class GraphManifestCodeGenerator
+internal static partial class GraphManifestCodeGenerator
 {
     // WHY: The private serializer configuration is shared across immutable manifest encodings;
     // serialization freezes its options and reuses the associated metadata cache.
@@ -155,6 +155,10 @@ internal static class GraphManifestCodeGenerator
         privateEntities.UnionWith(descriptor.Workset.InstalledObservedEntities.Select(entity => entity.Name));
         privateEntities.UnionWith(descriptor.Workset.InstalledResultStorageEntities.Select(entity => entity.Name));
         privateEntities.UnionWith(descriptor.Workset.NodeStorageEntities.Select(entity => entity.Name));
+        privateEntities.UnionWith(descriptor
+            .NodeIndexes
+            .SelectMany(index => index.StorageEntities(descriptor.Sources[0].Metadata.Model))
+            .Select(entity => entity.Name));
 
         // WHY: A declared private table is qualified as a complete installed object, including
         // accepted Host CHECKs. Ordinary Host source checks remain outside Graph's schema authority.
@@ -175,7 +179,7 @@ internal static class GraphManifestCodeGenerator
     }
 
     /// <summary>Writes only a closed primitive grammar; unsupported ordinary bindings remain explicit.</summary>
-    private sealed class ProfileWriter
+    private sealed partial class ProfileWriter
     {
         private readonly GraphModelDescriptor _descriptor;
         private readonly Dictionary<string, Type> _knownTypes;
@@ -194,6 +198,26 @@ internal static class GraphManifestCodeGenerator
             _knownTypes = GraphCompiledModelBindings.CreateKnownTypes(
                 descriptor.Sources[0].Metadata.Model,
                 descriptor.AccessType);
+
+            foreach (var index in descriptor.NodeIndexes)
+            {
+                if (index.SortKeyType is not { } keyType)
+                {
+                    continue;
+                }
+
+                var token = GraphCompiledModelBindings.TypeToken(keyType);
+
+                if (_knownTypes.TryGetValue(token, out var existing)
+                    && existing != keyType)
+                {
+                    Fail("An index sort-key type token is ambiguous in the actual configured model.");
+                    continue;
+                }
+
+                // WHY: The actual configured key type is emitted separately as a generated Type annotation.
+                _knownTypes[token] = keyType;
+            }
 
             if (ambiguousAccess)
             {
@@ -250,9 +274,16 @@ internal static class GraphManifestCodeGenerator
                 _failure,
             ];
 
-            return result
+            var complete = result
                 .Concat(new object?[] { adjacency, Coverage(), Storage() })
                 .ToArray();
+
+            // WHY: Unconfigured definitions retain their existing closed grammar and allocate no index record.
+            return _descriptor.NodeIndexes.Count == 0
+                ? complete
+                : complete
+                    .Append(NodeIndexes())
+                    .ToArray();
         }
 
         /// <summary>Carries the complete captured storage and CHECK inventory for every selected layout.</summary>
@@ -1000,7 +1031,7 @@ internal static class GraphManifestCodeGenerator
                     ?.FindProperty("GraphAddress0");
         }
 
-        private object?[]? MappedConstant(
+        private object?[] MappedConstant(
             GraphConstantValue constant,
             IProperty? property,
             ValueConverter? converter

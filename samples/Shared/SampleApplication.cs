@@ -19,18 +19,16 @@ internal static class SampleApplication
 
         if (arguments.Length != 0)
         {
+            // WHY: Complete the ordered exit diagnostic synchronously before returning the process status.
+            // ReSharper disable once MethodHasAsyncOverload
             Console.Error.WriteLine("Unknown arguments. Use --help for execution instructions.");
 
             return 2;
         }
 
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-        using var cancellation = new CancellationTokenSource();
-        ConsoleCancelEventHandler cancel = (_, signal) =>
-        {
-            signal.Cancel = true;
-            cancellation.Cancel();
-        };
+        using var cancellation = new SampleCancellation();
+        ConsoleCancelEventHandler cancel = cancellation.Cancel;
 
         Console.CancelKeyPress += cancel;
 
@@ -63,13 +61,20 @@ internal static class SampleApplication
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
+            // WHY: Complete the ordered exit diagnostic synchronously before returning the process status.
+            // ReSharper disable once MethodHasAsyncOverload
             Console.Error.WriteLine("Canceled; owned resources are cleaned up before exit.");
 
             return 130;
         }
         catch (Exception error)
         {
+            // WHY: Complete the ordered exit diagnostic synchronously before returning the process status.
+            // ReSharper disable once MethodHasAsyncOverload
             Console.Error.WriteLine($"{error.GetType().Name}: {error.Message}");
+
+            // WHY: Complete the ordered exit diagnostic synchronously before returning the process status.
+            // ReSharper disable once MethodHasAsyncOverload
             Console.Error.WriteLine(error.StackTrace);
 
             return 1;

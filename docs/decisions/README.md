@@ -21,7 +21,7 @@ incorrect acceptance entries remain visibly retracted in their histories.
 D-066 is also proposed. D-067 records the user's explicit API amendment on
 2026-11-04: required controlled cancellation and exactly two CA1720 cost-selector
 exceptions, replacing the earlier twenty-seven-exception policy. D-068 remains
-proposed. The corpus currently contains 18 accepted records and 51 proposed
+proposed. The corpus currently contains 18 accepted records and 52 proposed
 records; the amendment accepted none of those technical proposals.
 Implementation authorization does not constitute the user's formal acceptance.
 The [per-record decision audit](decision-audit.md) distinguishes those origins.
@@ -110,6 +110,7 @@ technical proposal to accepted.
 | [D-067](D-067-targeted-public-api-analysis-exceptions.md) | accepted | Explicit cancellation and exactly two cost-selector naming exceptions. |
 | [D-068](D-068-journey-interval-dominance.md) | proposed | Retire complete rounded-affine departure families only under the shared R2 simulation proof. |
 | [D-069](D-069-responsibility-decomposition-and-migration-qualification.md) | proposed | Decompose actual rule and execution responsibilities and qualify complete migration chains with optional SafeMigrations. |
+| [D-070](D-070-optional-node-index-ownership.md) | proposed | Explicit optional node indexes, generation ownership, native comparison, and shared protected publication. |
 
 The complete contract remains in the repository: D-005 embeds the
 original accepted group text; the later records carry their own accepted

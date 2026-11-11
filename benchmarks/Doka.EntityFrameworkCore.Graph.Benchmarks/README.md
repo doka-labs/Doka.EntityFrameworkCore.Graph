@@ -44,7 +44,7 @@ and has no native benchmark claim in the ARM environment.
 
 ## Reference groups and bounded execution
 
-Thirteen comparison classes expose actual `Reference` and `Candidate` benchmark
+Sixteen comparison classes expose actual `Reference` and `Candidate` benchmark
 methods. `Reference` is the method baseline; both methods share the same input
 parameters and logical BDN group, so BDN can report their ratio. Candidate
 parameters name the requested optimization. The reference method selects the
@@ -79,7 +79,7 @@ dotnet run --project benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks -c Rel
 ```
 
 The default benchmark-test lane checks real BDN validators, baseline grouping,
-all fourteen unsealed declarations and generated native command timeouts without
+all seventeen unsealed declarations and generated native command timeouts without
 starting Docker. A separate explicit lane executes real generated-process Dry
 methods for every workload class:
 
@@ -212,3 +212,27 @@ Smoke build ownership is verified against the pinned [BDN config merge](https://
 [build partitioning](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Running/BenchmarkPartitioner.cs)
 and [process wait](https://github.com/dotnet/BenchmarkDotNet/blob/v0.15.8/src/BenchmarkDotNet/Toolchains/DotNetCli/DotNetCliCommandExecutor.cs)
 implementations (retrieved 2026-11-06).
+
+## Optional node indexes
+
+`NodeIndexKdBenchmarks` compares compact tree construction and nearest, radius,
+and box queries with independent flat storage and linear scans.
+`NodeIndexOrderedBenchmarks` compares the ordered index with independent sorted
+references. Both include 256-entry and explicitly requested 100,000-entry inputs.
+
+`NativeNodeIndexMaintenanceBenchmarks` measures an actual coordinated EF Host
+save with two active synchronous indexes against the same save without indexes.
+Its explicit storage parameter selects process or database ownership. Setup and
+activation occur outside the measured save; correctness preflight and separate
+scale tests include activation, rollback, retained-state balance, and result
+verification. Full-generation maintenance reads and rebuilds the affected
+population. These are not incremental logarithmic update measurements.
+
+```sh
+dotnet run --project benchmarks/Doka.EntityFrameworkCore.Graph.Benchmarks -c Release --no-build -- --anyCategories NodeIndex --job short --exporters json --artifacts /tmp/doka-graph-node-indexes
+```
+
+Use `--smoke --job dry` for executable small-case verification. A Dry report
+does not establish steady-state speed or allocation rankings. Native command
+activities count driver executions, not network packets or server round trips.
+Record both construction and maintenance costs alongside query measurements.

@@ -11,4 +11,45 @@
     <Compile Include="../Shared/GraphFeatureOwnerIndexModel.cs" Link="Fixtures/GraphFeatureOwnerIndexModel.cs" />
     <EmbeddedResource Include="Compiler/Cases/*.cs.txt" WithCulture="false" />
   </ItemGroup>
+  <ItemGroup Label="Node-index topic partials">
+    <!-- WHY: Keep feature fixtures and focused adversarial cases nested without a per-file inventory. -->
+    <Compile Update="NodeIndexes/Access/GraphNodeIndexAccessLifecycleTests.*.cs">
+      <DependentUpon>GraphNodeIndexAccessLifecycleTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Access/GraphOrderedIndexSnapshotTests.*.cs">
+      <DependentUpon>GraphOrderedIndexSnapshotTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Diagnostics/GraphNodeIndexTelemetryTests.*.cs">
+      <DependentUpon>GraphNodeIndexTelemetryTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Lifecycle/GraphNodeIndexPublicationTests.*.cs">
+      <DependentUpon>GraphNodeIndexPublicationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Reading/GraphNodeIndexCanonicalPopulationTests.*.cs">
+      <DependentUpon>GraphNodeIndexCanonicalPopulationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/**/GraphNodeIndexAccessLifecycleTests.*.cs">
+      <Link>NodeIndexes/Access/%(Filename)%(Extension)</Link>
+      <DependentUpon>GraphNodeIndexAccessLifecycleTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/**/GraphNodeIndexGenerationStoreTests.*.cs">
+      <Link>NodeIndexes/Storage/%(Filename)%(Extension)</Link>
+      <DependentUpon>GraphNodeIndexGenerationStoreTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Lifecycle/GraphNodeIndexReadOperationTests.*.cs">
+      <DependentUpon>GraphNodeIndexReadOperationTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Projection/GraphNodeIndexProjectionTests.*.cs">
+      <DependentUpon>GraphNodeIndexProjectionTests.cs</DependentUpon>
+    </Compile>
+    <Compile Update="NodeIndexes/Comparison/GraphNodeIndexOperandQualificationTests.*.cs">
+      <DependentUpon>GraphNodeIndexOperandQualificationTests.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
+  <ItemGroup Label="Serializable payload case partials">
+    <!-- WHY: One family wildcard nests typed payload identities and factories without per-file maintenance. -->
+    <Compile Update="Queries/GraphScalarValueCodecTests.*.cs">
+      <DependentUpon>GraphScalarValueCodecTests.cs</DependentUpon>
+    </Compile>
+  </ItemGroup>
 </Project>

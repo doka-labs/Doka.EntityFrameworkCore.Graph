@@ -125,6 +125,9 @@ internal sealed class MySqlGraphMutationBoundary : GraphRelationalMutationBounda
         _effectsMayHaveDispatched = true;
     }
 
+    /// <inheritdoc />
+    internal override void BeforePrivateEffect() => RecordPossibleEffect();
+
     /// <summary>Rejects accidental reuse of evidence from a different logical unit, including failed opening.</summary>
     internal void Claim()
     {

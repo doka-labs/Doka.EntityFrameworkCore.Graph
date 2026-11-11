@@ -336,6 +336,23 @@ internal static class MySqlGraphInstanceWriter
                 .RecordEndedInstanceAsync(protection, owners, cancellationToken)
                 .ConfigureAwait(false);
 
+            if (Binding.Descriptor.NodeIndexes.Count != 0)
+            {
+                await using var indexSession = await MySqlGraphNodeIndexReadSession
+                    .BorrowAsync(
+                        scope,
+                        Binding,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+
+                await GraphNodeIndexDirectMutation
+                    .EndAsync(Binding,
+                        OperationBinding.Graph.Key,
+                        indexSession,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
             MySqlGraphMutationGroup.MarkChanged(scope);
 
             return new GraphInstanceEndReceipt<TGraphKey>(OperationBinding.Graph);

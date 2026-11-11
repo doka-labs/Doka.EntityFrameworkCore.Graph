@@ -652,3 +652,61 @@ virtual Doka.Graph.GraphRecurrence.PrintMembers(System.Text.StringBuilder! build
 ~override Doka.Graph.GraphRecurrenceBounds.ToString() -> string
 ~override Doka.Graph.GraphTimeWindow.Equals(object obj) -> bool
 ~override Doka.Graph.GraphTimeWindow.ToString() -> string
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Count.get -> int
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Dimensions.get -> int
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.GraphKdIndex(int dimensions, System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdPoint<TGraphKey, TNodeKey>!>! points, System.Collections.Generic.IComparer<Doka.Graph.NodeReference<TGraphKey, TNodeKey>>! nodeOrder, System.Collections.Generic.IEqualityComparer<Doka.Graph.NodeReference<TGraphKey, TNodeKey>>! equality, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> void
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.GraphKdIndex(int dimensions, System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdPoint<TGraphKey, TNodeKey>!>! points, System.Collections.Generic.IComparer<Doka.Graph.NodeReference<TGraphKey, TNodeKey>>! nodeOrder, System.Collections.Generic.IEqualityComparer<Doka.Graph.NodeReference<TGraphKey, TNodeKey>>! equality, System.Threading.CancellationToken cancellationToken) -> void
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Inspect(Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Inspect(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Nearest(System.ReadOnlySpan<double> point, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>?
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Nearest(System.ReadOnlySpan<double> point, System.Threading.CancellationToken cancellationToken) -> Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>?
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Nearest(System.ReadOnlySpan<double> point, int count, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.Nearest(System.ReadOnlySpan<double> point, int count, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.RootOrdinal.get -> int?
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.WithinRadius(System.ReadOnlySpan<double> point, double radius, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.WithinRadius(System.ReadOnlySpan<double> point, double radius, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.WithinRange(System.ReadOnlySpan<double> lower, System.ReadOnlySpan<double> upper, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.WithinRange(System.ReadOnlySpan<double> lower, System.ReadOnlySpan<double> upper, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>
+Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>.Coordinates.get -> System.ReadOnlyMemory<double>
+Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>.Distance.get -> double?
+Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>.GraphKdMatch() -> void
+Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>.Node.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.Axis.get -> int
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.Coordinates.get -> System.ReadOnlyMemory<double>
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.GraphKdNode() -> void
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.IsLeaf.get -> bool
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.Left.get -> int?
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.Node.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.Ordinal.get -> int
+Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>.Right.get -> int?
+Doka.Graph.GraphKdPoint<TGraphKey, TNodeKey>
+Doka.Graph.GraphKdPoint<TGraphKey, TNodeKey>.Coordinates.get -> System.ReadOnlyMemory<double>
+Doka.Graph.GraphKdPoint<TGraphKey, TNodeKey>.GraphKdPoint(Doka.Graph.NodeReference<TGraphKey, TNodeKey> node, System.ReadOnlySpan<double> coordinates) -> void
+Doka.Graph.GraphKdPoint<TGraphKey, TNodeKey>.Node.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>
+Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>.GraphOrderedEntry() -> void
+Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>.GraphOrderedEntry(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, TSortKey sortKey) -> void
+Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>.Reference.get -> Doka.Graph.NodeReference<TGraphKey, TNodeKey>
+Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>.SortKey.get -> TSortKey
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Clone(System.Threading.CancellationToken cancellationToken) -> Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>!
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Count.get -> int
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Enumerate(bool reverse, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>!
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Find(TSortKey sortKey, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>!
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Graph.get -> Doka.Graph.GraphReference<TGraphKey>
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.GraphOrderedIndex(Doka.Graph.GraphReference<TGraphKey> graph, System.Collections.Generic.IComparer<TSortKey>! keyComparer, System.Collections.Generic.IComparer<Doka.Graph.NodeReference<TGraphKey, TNodeKey>>! referenceOrder, System.Collections.Generic.IEqualityComparer<Doka.Graph.NodeReference<TGraphKey, TNodeKey>>! referenceEquality, System.Collections.Generic.IEqualityComparer<TGraphKey>! graphEquality) -> void
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Range(TSortKey lowerKey, bool lowerInclusive, TSortKey upperKey, bool upperInclusive, bool reverse, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>!
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Remove(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.Set(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, TSortKey sortKey, System.Threading.CancellationToken cancellationToken) -> void
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.TryGet(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, out Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.TryLowerBound(TSortKey sortKey, out Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.TryMaximum(out Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.TryMinimum(out Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.TryPredecessor(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, out Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.TrySuccessor(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, out Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphOrderedIndex<TGraphKey, TNodeKey, TSortKey>.TryUpperBound(TSortKey sortKey, out Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey> entry, System.Threading.CancellationToken cancellationToken) -> bool
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.EnumerateRadius(System.ReadOnlyMemory<double> point, double radius, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.Graph.GraphKdIndex<TGraphKey, TNodeKey>.EnumerateRange(System.ReadOnlyMemory<double> lower, System.ReadOnlyMemory<double> upper, Doka.Graph.GraphQueryOptions! options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IEnumerable<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!

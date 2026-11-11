@@ -11,6 +11,7 @@ internal static partial class GraphModelCompiler
         var descriptors = new List<GraphModelDescriptor>();
         var definitions = Bind(model, GraphDeclarationStore.Get((IMutableModel)model));
         GraphAdjacencyModelConvention.Apply(model, definitions, Policy(policies), false);
+        GraphNodeIndexModelConvention.Apply(model, definitions, typeMappingSource);
 
         // WHY: Keep ordered index access to capture native facts after each preceding definition is qualified.
         // ReSharper disable once ForCanBeConvertedToForeach
@@ -131,7 +132,8 @@ internal static partial class GraphModelCompiler
                                     .Select(property => CaptureProperty(property, facts))
                                     .ToArray()))
                             .ToArray()))
-                    .ToArray());
+                    .ToArray(),
+                nodeIndexes: CaptureNodeIndexes(definition, facts));
 
             descriptor.Workset.ValidateAddresses(descriptor, typeMappingSource);
             descriptors.Add(descriptor);
@@ -435,7 +437,9 @@ internal static partial class GraphModelCompiler
         var property = (IProperty)role.Properties[0];
         var mapping = typeMappingSource.FindMapping(property);
         GraphModelValidator.ValidateSelectedMapping(property, mapping);
-        var comparer = property.GetValueComparer()
+
+        // WHY: Capture runs before runtime comparer initialization; the convention-readable contract is nullable.
+        var comparer = ((IReadOnlyProperty)property).GetValueComparer()
             ?? mapping?.Comparer
             ?? throw new GraphMappingException("A mapped graph constant requires its native value comparer.");
 

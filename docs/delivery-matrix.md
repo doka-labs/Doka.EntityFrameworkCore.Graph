@@ -5,6 +5,15 @@ inventory, not a release or a statement that every feature is available.
 The accepted scope remains unchanged. Doka.Scim is the first consumer;
 its first usable scenario does not replace the general graph contract.
 
+## Optional node-index extension
+
+The separately selected [node indexes](node-indexes.md) extend the delivery
+contract with k-d spatial search and an ordered reference index. Each supports
+explicit process/database storage and fixed/synchronous visibility. The
+[qualification ledger](coverage.md#optional-node-index-qualification-november-11-2026)
+records executed provider, lifecycle, consumer, numerical and benchmark scopes.
+These indexes do not replace business edges or enable each other implicitly.
+
 ## Authority and use
 
 - [Contracts](contracts.md), the 127 embedded accepted groups in

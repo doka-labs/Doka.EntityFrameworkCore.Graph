@@ -31,12 +31,16 @@
     <ProjectReference Include="../../samples/Doka.Graph.Scim.Consumer/Doka.Graph.Scim.Consumer.csproj" />
     <ProjectReference Include="../../samples/Doka.Graph.Routing.Consumer/Doka.Graph.Routing.Consumer.csproj" />
     <ProjectReference Include="../../samples/Doka.Graph.FamilyTree.Consumer/Doka.Graph.FamilyTree.Consumer.csproj" />
+    <ProjectReference Include="../../samples/Doka.Graph.Indexes.Consumer/Doka.Graph.Indexes.Consumer.csproj" />
     <Compile Include="../Shared/FamilyTreeConsumerScenario.cs" Link="FamilyTreeConsumerScenario.cs" />
     <PackageReference Include="Npgsql" />
     <PackageReference Include="Testcontainers.MariaDb" />
   </ItemGroup>
   <ItemGroup Label="Topic partial nesting">
     <!-- WHY: One wildcard per family keeps future topic partials nested without per-file maintenance. -->
+    <Compile Update="NodeIndexes/ProviderNodeIndexTests.*.cs">
+      <DependentUpon>ProviderNodeIndexTests.cs</DependentUpon>
+    </Compile>
     <Compile Update="ProviderContract/ProviderAdjacencyComparisonTests.*.cs">
       <DependentUpon>ProviderAdjacencyComparisonTests.cs</DependentUpon>
     </Compile>

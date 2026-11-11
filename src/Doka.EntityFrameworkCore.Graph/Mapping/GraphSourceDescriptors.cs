@@ -37,6 +37,9 @@ internal enum GraphRoleKind
     Version,
     Incarnation,
     EdgeKind,
+    NodeIndexCoordinate,
+    NodeIndexSortKey,
+    NodeIndexMembership,
 }
 
 /// <summary>Records requested forms and write semantics; flags never certify current row data.</summary>

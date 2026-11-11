@@ -1104,3 +1104,78 @@ virtual Doka.EntityFrameworkCore.Graph.GraphRebuildPhaseRunner<TGraphKey, TNodeK
 ~override Doka.EntityFrameworkCore.Graph.GraphConnection<TGraphKey, TNodeKey>.ToString() -> string
 ~override Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.Equals(object obj) -> bool
 ~override Doka.EntityFrameworkCore.Graph.GraphConnectionPair<TGraphKey, TNodeKey>.ToString() -> string
+Doka.EntityFrameworkCore.Graph.GraphKdIndexBuilder<TEntity>
+Doka.EntityFrameworkCore.Graph.GraphKdIndexBuilder<TEntity>.Axis(System.Linq.Expressions.Expression<System.Func<TEntity!, double>!>! coordinate) -> Doka.EntityFrameworkCore.Graph.GraphKdIndexBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexBuilder<TSelf, TEntity>
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexBuilder<TSelf, TEntity>.ToTables(string! tablePrefix, string? schema) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexBuilder<TSelf, TEntity>.UseStorage(Doka.EntityFrameworkCore.Graph.GraphNodeIndexStorage storage) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexBuilder<TSelf, TEntity>.Where(System.Linq.Expressions.Expression<System.Func<TEntity!, bool>!>! predicate) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexBuilder<TSelf, TEntity>.WithVisibility(Doka.EntityFrameworkCore.Graph.GraphNodeIndexVisibility visibility) -> TSelf!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder.First = 1 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder.Last = 2 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder.Unspecified = 0 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexStorage
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexStorage.Database = 1 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexStorage
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexStorage.Process = 0 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexStorage
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexVisibility
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexVisibility.Fixed = 0 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexVisibility
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexVisibility.Synchronous = 1 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexVisibility
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity, TSortKey>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity, TSortKey>.Descending(bool descending) -> Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity!, TSortKey>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity, TSortKey>.Key(System.Linq.Expressions.Expression<System.Func<TEntity!, TSortKey>!>! key) -> Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity!, TSortKey>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity, TSortKey>.Key<TComponentKey, TParts>(Doka.EntityFrameworkCore.Graph.GraphKeyShape<TComponentKey, TParts>! shape, System.Linq.Expressions.Expression<System.Func<TEntity!, TParts>!>! parts) -> Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity!, TSortKey>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity, TSortKey>.Nulls(Doka.EntityFrameworkCore.Graph.GraphNodeIndexNullOrder nullOrder) -> Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity!, TSortKey>!
+Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity>.HasKdIndex(string! name, System.Action<Doka.EntityFrameworkCore.Graph.GraphKdIndexBuilder<TEntity!>!>! configure) -> Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity>.HasOrderedIndex<TSortKey>(string! name, System.Action<Doka.EntityFrameworkCore.Graph.GraphOrderedIndexBuilder<TEntity!, TSortKey>!>! configure) -> Doka.EntityFrameworkCore.Graph.NodeBuilder<TEntity!>!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<TResult>
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<TResult>.ReadAsync(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<TResult>!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<TResult>.CountAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<long>
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<TResult>.ImportPosition(System.ReadOnlyMemory<byte> encoded) -> Doka.EntityFrameworkCore.Graph.GraphPagePosition!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<TResult>.ToPageAsync(Doka.EntityFrameworkCore.Graph.GraphPageRequest! request, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphPage<TResult>!>!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>.Generation.get -> System.Guid
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>.Count.get -> long
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>.Nearest(System.ReadOnlyMemory<double> point, int count) -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>.WithinRadius(System.ReadOnlyMemory<double> point, double radius) -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>.WithinRange(System.ReadOnlyMemory<double> lower, System.ReadOnlyMemory<double> upper) -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.Graph.GraphKdMatch<TGraphKey, TNodeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>
+Doka.EntityFrameworkCore.Graph.GraphKdIndexAccess<TGraphKey, TNodeKey>
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.KdIndex(string! name) -> Doka.EntityFrameworkCore.Graph.GraphKdIndexAccess<TGraphKey, TNodeKey>!
+Doka.EntityFrameworkCore.Graph.GraphScope<TGraphKey, TNodeKey, TEdgeKey>.OrderedIndex<TSortKey>(string! name) -> Doka.EntityFrameworkCore.Graph.GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.Generation.get -> System.Guid
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.Count.get -> long
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>.RefreshAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.Enumerate(bool reverse) -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.Find(TSortKey sortKey) -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>.OpenAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>.DropAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.Range(TSortKey lowerKey, bool lowerInclusive, TSortKey upperKey, bool upperInclusive, bool reverse) -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.MinimumAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.MaximumAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.PredecessorAsync(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.SuccessorAsync(Doka.Graph.NodeReference<TGraphKey, TNodeKey> reference, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.LowerBoundAsync(TSortKey sortKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.UpperBoundAsync(TSortKey sortKey, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<Doka.Graph.GraphOrderedEntry<TGraphKey, TNodeKey, TSortKey>?>
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>.RetireAsync(System.Guid generation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexAccess<TGraphKey, TNodeKey>.RefreshAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexAccess<TGraphKey, TNodeKey>.OpenAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>!>!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexAccess<TGraphKey, TNodeKey>.RetireAsync(System.Guid generation, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexAccess<TGraphKey, TNodeKey>.DropAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>.Dispose() -> void
+Doka.EntityFrameworkCore.Graph.GraphKdIndexSnapshot<TGraphKey, TNodeKey>.Inspect() -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.Graph.GraphKdNode<TGraphKey, TNodeKey>>!
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexSnapshot<TGraphKey, TNodeKey, TSortKey>.Dispose() -> void
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation.Read = 0 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation.Refresh = 1 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation.Retire = 2 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation.Drop = 3 -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation
+Doka.EntityFrameworkCore.Graph.GraphOrderedIndexAccess<TGraphKey, TNodeKey, TSortKey>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphKdIndexAccess<TGraphKey, TNodeKey>.InspectSupport(Doka.EntityFrameworkCore.Graph.GraphNodeIndexOperation operation) -> Doka.EntityFrameworkCore.Graph.GraphSupport!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexResolution<TIndexValue, TCurrent>
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexResolution<TIndexValue, TCurrent>.GraphNodeIndexResolution() -> void
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexResolution<TIndexValue, TCurrent>.IndexValue.get -> TIndexValue
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexResolution<TIndexValue, TCurrent>.Current.get -> Doka.Graph.GraphValue<TCurrent>
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<TResult>.ResolveCurrent<TEntity>() -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.EntityFrameworkCore.Graph.GraphNodeIndexResolution<TResult, TEntity!>>!
+Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<TResult>.ResolveCurrent<TEntity, TProjection>(System.Linq.Expressions.Expression<System.Func<TEntity!, TProjection>!>! projection) -> Doka.EntityFrameworkCore.Graph.GraphNodeIndexQuery<Doka.EntityFrameworkCore.Graph.GraphNodeIndexResolution<TResult, TProjection>>!

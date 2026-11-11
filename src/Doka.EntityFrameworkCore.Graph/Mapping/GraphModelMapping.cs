@@ -55,6 +55,7 @@ internal static class GraphModelMapping
         }
 
         s_pendingModels.Remove(model);
+        GraphNodeIndexModelAnnotations.Stage(mutable, pending.Descriptors);
         s_pendingModels.Add(model, pending);
     }
 

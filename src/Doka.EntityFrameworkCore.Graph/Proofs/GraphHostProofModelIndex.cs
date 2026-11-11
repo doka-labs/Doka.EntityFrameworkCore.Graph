@@ -55,7 +55,8 @@ internal sealed class GraphHostProofModelIndex
     /// <summary>Adds feature owners only for an explicitly controlled save on this actual model.</summary>
     internal GraphHostProofModelIndex WithFeatureCapture(
         IReadOnlyList<GraphModelDescriptor> definitions
-    ) => definitions.Any(definition => definition.Sources.Any(HasFeatures))
+    ) => definitions.Any(definition => definition.Sources.Any(HasFeatures)
+        || GraphNodeIndexImpact.HasSynchronous(definition))
         ? Create(definitions, null, this, true)
         : this;
 
@@ -103,6 +104,7 @@ internal sealed class GraphHostProofModelIndex
 
             if (ReferenceEquals(descriptor, directCapture)
                 || descriptor.Adjacency is not null
+                || GraphNodeIndexImpact.HasSynchronous(descriptor)
                 || descriptor.HostReadProofs.Count > 0
                 || descriptor.PrivateInstanceProofs is not null
                 || (includeFeatures && descriptor.Sources.Any(HasFeatures))
@@ -131,7 +133,7 @@ internal sealed class GraphHostProofModelIndex
             var outputs = OutputCandidates(descriptor, capture);
             AddReadDomains(entities, descriptor);
             AddSourceBindings(entities, descriptor, capture, includeFeatures);
-            AddSelectedProperties(entities, descriptor, outputs);
+            AddSelectedProperties(entities, descriptor, outputs, capture, includeFeatures);
         }
 
         var immutable = entities.ToDictionary(pair => pair.Key, pair => pair.Value.Build(pair.Key));
@@ -151,6 +153,79 @@ internal sealed class GraphHostProofModelIndex
                     .Sources[0].Metadata
                     .Model
                 : null));
+    }
+
+    private static bool IndexOnly(
+        GraphModelDescriptor descriptor,
+        bool capture,
+        bool includeFeatures
+    ) => !capture
+        && descriptor.Adjacency is null
+        && descriptor.HostReadProofs.Count == 0
+        && descriptor.PrivateInstanceProofs is null
+        && !(includeFeatures && descriptor.Sources.Any(HasFeatures))
+        && !descriptor.Sources.Any(source => source.PrivateProofs is not null
+            || source.Roles.Any(role => role.Kind is GraphRoleKind.Version or GraphRoleKind.Incarnation));
+
+    private static IReadOnlyList<IReadOnlyProperty> HostProperties(
+        GraphModelDescriptor descriptor,
+        bool capture,
+        bool includeFeatures
+    )
+    {
+        var selected = GraphModelFactSelection.SelectedProperties(descriptor);
+
+        if (descriptor.NodeIndexes.Count == 0)
+        {
+            return selected;
+        }
+
+        // WHY: Mapping qualification includes fixed inputs and private payload tables. Host write admission
+        // instead selects only live inputs while retaining all existing proof/workset dependencies.
+        var properties = selected.ToHashSet();
+        properties.ExceptWith(descriptor.Sources.SelectMany(GraphModelFactSelection.SelectedProperties));
+        properties.ExceptWith(descriptor
+            .NodeIndexes
+            .SelectMany(index => index.Sources)
+            .SelectMany(source => source.Properties)
+            .Select(property => property.Metadata));
+
+        properties.ExceptWith(descriptor
+            .NodeIndexes
+            .SelectMany(index => index.StorageEntities(descriptor.Sources[0].Metadata.Model))
+            .SelectMany(entity => entity.GetProperties()));
+
+        // WHY: An explicitly covered Host-read dependency still observes its declared writes even when
+        // the same property happens to be an input to a fixed index.
+        foreach (var dependency in descriptor.HostReadProofs.SelectMany(proof => proof.Dependencies))
+        {
+            properties.UnionWith(dependency.WriteProperties.Select(property => property.Metadata));
+            properties.UnionWith(dependency.PhysicalLocator.Select(property => property.Metadata));
+            properties.UnionWith(dependency.DomainKey.Properties.Select(property => property.Metadata));
+            properties.UnionWith(dependency
+                .Metadata
+                .GetForeignKeys()
+                .SelectMany(key => key.Properties));
+
+            properties.UnionWith(dependency
+                .Metadata
+                .GetForeignKeys()
+                .SelectMany(key => key.PrincipalKey.Properties));
+        }
+
+        var indexOnly = IndexOnly(descriptor, capture, includeFeatures);
+
+        foreach (var source in descriptor.Sources)
+        {
+            if (!indexOnly
+                || GraphNodeIndexImpact.Contributes(descriptor, source))
+            {
+                properties.UnionWith(GraphModelFactSelection.SelectedProperties(
+                    GraphNodeIndexImpact.LiveSource(descriptor, source, indexOnly)));
+            }
+        }
+
+        return properties.ToArray();
     }
 
     /// <summary>Indexes explicit dependencies and covered original-source domains.</summary>
@@ -271,8 +346,15 @@ internal sealed class GraphHostProofModelIndex
         {
             var source = descriptor.Sources[sourceIndex];
 
+            if (IndexOnly(descriptor, capture, includeFeatures)
+                && !GraphNodeIndexImpact.Contributes(descriptor, source))
+            {
+                continue;
+            }
+
             if ((descriptor.Adjacency is not null
                     || capture
+                    || GraphNodeIndexImpact.Contributes(descriptor, source)
                     || (includeFeatures && descriptor.Sources.Any(HasFeatures)))
                 && (source.Kind is GraphSourceKind.Instance
                         or GraphSourceKind.Node
@@ -307,10 +389,12 @@ internal sealed class GraphHostProofModelIndex
     private static void AddSelectedProperties(
         Dictionary<IEntityType, EntityBuilder> entities,
         GraphModelDescriptor descriptor,
-        Dictionary<IProperty, GraphHostProofAddressRole> outputs
+        Dictionary<IProperty, GraphHostProofAddressRole> outputs,
+        bool capture,
+        bool includeFeatures
     )
     {
-        var selectedProperties = GraphModelFactSelection.SelectedProperties(descriptor);
+        var selectedProperties = HostProperties(descriptor, capture, includeFeatures);
 
         // WHY: Use indexed traversal of the selected property list to build the Host proof index in its existing
         // descriptor order.
@@ -503,9 +587,11 @@ internal sealed class GraphHostProofModelIndex
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var sourceIndex = 0; sourceIndex < descriptor.Sources.Count; sourceIndex++)
         {
-            var source = descriptor.Sources[sourceIndex];
+            var source = GraphNodeIndexImpact.LiveSource(descriptor, descriptor.Sources[sourceIndex]);
 
-            if (descriptor.Adjacency is not null || directCapture)
+            if (descriptor.Adjacency is not null
+                || directCapture
+                || GraphNodeIndexImpact.Contributes(descriptor, source))
             {
                 // WHY: A default/computed selected value can decide final source participation.
                 // Preserve EF's actual pre-Accept output instead of comparing its old CLR sentinel.
@@ -776,7 +862,9 @@ internal sealed class GraphHostProofPropertySelection
     {
         Metadata = metadata;
         OutputRoles = outputRoles;
-        SnapshotComparer = metadata.GetValueComparer()
+
+        // WHY: Convention metadata can precede runtime comparer initialization; use its nullable read contract.
+        SnapshotComparer = ((IReadOnlyProperty)metadata).GetValueComparer()
             ?? metadata.GetTypeMapping()
                 .Comparer;
     }
