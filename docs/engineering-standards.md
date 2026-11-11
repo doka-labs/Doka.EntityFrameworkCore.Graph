@@ -296,6 +296,18 @@ unknown, invalid, or null values according to the contract.
 A blanket `default` must not conceal missing case handling.
 The order of overlapping arms and guards is part of the domain meaning.
 
+This preference applies to switch expressions, not to a general replacement
+of `if`/`else` with switch statements. Two simple alternatives, validation,
+early returns, and different predicates normally retain clear `if` guards.
+A switch statement is appropriate when grouping several actions by the same
+state or discriminator gives a concrete readability benefit. Extra case scopes,
+`break` statements, or unrelated no-op cases alone do not provide that benefit.
+An IDE suggestion is not sufficient justification for conversion. Do not create
+helper methods, closures, or intermediate results solely to force a switch
+expression. Neither switch form has an assumed performance advantage; preserve
+evaluation order, types, ownership, and storage and verify relevant generated
+code when resource behavior is uncertain.
+
 Nested ternary chains selecting among multiple alternatives are replaced
 by a clear `switch` expression where equivalent. Ordinary binary choices
 remain appropriate. Conversion preserves intermediate and result types,
@@ -512,6 +524,12 @@ are not assumed to be free. No extra enumeration, materialization, copying,
 or allocation is introduced solely to obtain collection-expression syntax.
 Explicit construction remains appropriate when required capacity, comparers,
 or other meaningful construction options cannot be expressed equivalently.
+
+Fluent materialization remains explicit: prefer `source.Select(...).ToArray()`
+or `.ToList()` over replacing that chain with `[.. source.Select(...)]`.
+This preference does not disable collection expressions for suitable array,
+list, or span construction. Roslyn IDE0305 is disabled for this purpose;
+an independently reported JetBrains style suggestion does not override it.
 
 Ordinary classes and structs use explicit constructors. This also
 applies to tests, samples, benchmarks, and internal helper types.
