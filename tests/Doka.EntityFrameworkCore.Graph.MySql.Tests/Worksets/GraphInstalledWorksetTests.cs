@@ -2,8 +2,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed class GraphInstalledWorksetTests
 {
-    private static readonly string[] s_expectedString172181271 = new[] { "1:7:2", "1:8:1", "2:7:1" };
-    private static readonly string[] s_expectedString171181271 = new[] { "1:7:1", "1:8:1", "2:7:1" };
+    private static readonly string[] s_expectedString172181271 = ["1:7:2", "1:8:1", "2:7:1"];
+    private static readonly string[] s_expectedString171181271 = ["1:7:1", "1:8:1", "2:7:1"];
 
     private readonly GraphDatabaseFixture _fixture;
 
@@ -414,6 +414,8 @@ public sealed class GraphInstalledWorksetTests
         Assert.Equal(0, rows);
         Assert.DoesNotContain(
             database.Probe.Commands,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
             command => Regex.IsMatch(
                 command.Sql,
                 @"^\s*(INSERT|UPDATE|DELETE)\b",

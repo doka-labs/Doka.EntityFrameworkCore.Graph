@@ -93,7 +93,7 @@ internal sealed partial class MySqlGraphWriteProtection
                 reserved++;
                 Frame.Execution.Retain(1);
                 var snapshot = new object?[root.Properties.Count];
-                ProtectedRow? original = null;
+                ProtectedRow original;
 
                 try
                 {

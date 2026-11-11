@@ -206,14 +206,14 @@ public sealed class DynamicReachabilityNativeStudyTests
         var study = new NativeDynamicReachabilityStudy(context, (StudyReachabilityStrategy)strategy);
         await study.ReachableAsync(1, 1, cancellationToken);
         using var canceled = new CancellationTokenSource();
-        canceled.Cancel();
+        await canceled.CancelAsync();
 
         // Act
         var error = await Record.ExceptionAsync(() => study.ReachableAsync(1, 1, canceled.Token));
         var indexError = Record.Exception(() => { _ = study.Index; });
 
         // Assert
-        Assert.IsAssignableFrom<OperationCanceledException>(error);
+        Assert.IsType<OperationCanceledException>(error, exactMatch: false);
         Assert.IsType<InvalidOperationException>(indexError);
     }
 
@@ -276,7 +276,7 @@ public sealed class DynamicReachabilityNativeStudyTests
             await transaction.RollbackAsync(cancellationToken);
         }
 
-        await using (var transaction = await reader.Database.BeginTransactionAsync(
+        await using (await reader.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
             cancellationToken))
         {
@@ -502,20 +502,20 @@ public sealed class DynamicReachabilityNativeStudyTests
         observations.Add(!await study.ReachableAsync(1, 2, cancellationToken));
         context.Add(edge);
         await context.SaveGraphHostChangesAsync(
-            innerCancellationToken => context.SaveChangesAsync(innerCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken);
 
         observations.Add(await study.ReachableAsync(1, 2, cancellationToken));
         edge.ToId = 3;
         await context.SaveGraphHostChangesAsync(
-            innerCancellationToken => context.SaveChangesAsync(innerCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken);
 
         observations.Add(!await study.ReachableAsync(1, 2, cancellationToken));
         observations.Add(await study.ReachableAsync(1, 3, cancellationToken));
         context.Remove(edge);
         await context.SaveGraphHostChangesAsync(
-            innerCancellationToken => context.SaveChangesAsync(innerCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken);
 
         observations.Add(!await study.ReachableAsync(1, 3, cancellationToken));
@@ -525,7 +525,7 @@ public sealed class DynamicReachabilityNativeStudyTests
 
         context.Remove(removed);
         await context.SaveGraphHostChangesAsync(
-            innerCancellationToken => context.SaveChangesAsync(innerCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken);
 
         observations.Add(!await study.ReachableAsync(2, 2, cancellationToken));
@@ -593,7 +593,7 @@ public sealed class DynamicReachabilityNativeStudyTests
                 Id = 1,
             });
 
-        await host.SaveGraphHostChangesAsync(innerCancellationToken => host.SaveChangesAsync(innerCancellationToken),
+        await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
             cancellationToken);
 
         var reintroduced = await study.ReachableAsync(1, 1, cancellationToken);

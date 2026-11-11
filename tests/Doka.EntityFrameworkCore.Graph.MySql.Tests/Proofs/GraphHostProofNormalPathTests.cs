@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed class GraphHostProofNormalPathTests
 {
     private static readonly string[] s_expectedStringFirstExecutingSecondExecutingFirstExecutedSecondExecuted =
-        new[] { "first:executing", "second:executing", "first:executed", "second:executed" };
+        ["first:executing", "second:executing", "first:executed", "second:executed"];
 
     private readonly GraphDatabaseFixture _fixture;
 
@@ -314,7 +314,7 @@ public sealed class GraphHostProofNormalPathTests
 
         if (canceled)
         {
-            operation.Cancel();
+            await operation.CancelAsync();
         }
 
         var arguments = new RelationalCommandParameterObject(
@@ -346,7 +346,7 @@ public sealed class GraphHostProofNormalPathTests
         {
             Assert.Equal(
                 operation.Token,
-                Assert.IsAssignableFrom<OperationCanceledException>(error)
+                Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                     .CancellationToken);
         }
         else
@@ -478,7 +478,9 @@ public sealed class GraphHostProofNormalPathTests
         IServiceCollection registrations = new ServiceCollection();
         registrations.AddScoped<IRelationalCommandDiagnosticsLogger>(_ => original);
         new MySqlGraphHostProofRegistration().ApplyServices(registrations);
-        using var provider = registrations.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        await using var provider = registrations.BuildServiceProvider(
+            new ServiceProviderOptions { ValidateScopes = true });
+
         using var scope = provider.CreateScope();
         var wrapper = scope.ServiceProvider.GetRequiredService<IRelationalCommandDiagnosticsLogger>();
         var options = new DbContextOptionsBuilder<NativeContext>();
@@ -489,7 +491,7 @@ public sealed class GraphHostProofNormalPathTests
 
         await using var context = new NativeContext(options.Options);
         var connection = context.GetService<IRelationalConnection>();
-        using var command = connection.DbConnection.CreateCommand();
+        await using var command = connection.DbConnection.CreateCommand();
         var commandId = Guid.NewGuid();
         var connectionId = Guid.NewGuid();
         var failure = new InvalidOperationException("Native callback failure.");
@@ -546,8 +548,7 @@ public sealed class GraphHostProofNormalPathTests
         Assert.Same(completion.Task, returned);
         Assert.False(completedEarly);
         Assert.Equal(
-            new object?[]
-            {
+            [
                 connection,
                 command,
                 "DO 1",
@@ -562,7 +563,7 @@ public sealed class GraphHostProofNormalPathTests
                 duration,
                 CommandSource.ExecuteSqlRaw,
                 cancellationToken,
-            },
+            ],
             original.FaultArguments);
 
         Assert.Null(MySqlGraphSessionLease.PeekAuthority(connection.DbConnection));
@@ -596,7 +597,7 @@ public sealed class GraphHostProofNormalPathTests
 
         if (canceled)
         {
-            operation.Cancel();
+            await operation.CancelAsync();
 
             if (!asynchronous)
             {
@@ -933,6 +934,9 @@ public sealed class GraphHostProofNormalPathTests
         // Act
         var result = asynchronous
             ? await command.ExecuteScalarAsync(arguments, cancellationToken)
+
+            // WHY: The theory independently qualifies synchronous scalar dispatch and authority observation.
+            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
             : command.ExecuteScalar(arguments);
 
         var stillActive = authority?.IsRetired is false;

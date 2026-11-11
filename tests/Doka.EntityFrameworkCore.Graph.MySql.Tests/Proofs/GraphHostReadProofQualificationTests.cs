@@ -340,7 +340,7 @@ public sealed class GraphHostReadProofQualificationTests
     }
 
     /// <summary>Enumerates both actual server-default forms over the selected isolated native targets.</summary>
-    public static IEnumerable<object[]> CreationTargets()
+    public static IEnumerable<TheoryDataRow<string, bool>> CreationTargets()
     {
         var targets = MariaDbTarget.Selected();
 
@@ -348,8 +348,8 @@ public sealed class GraphHostReadProofQualificationTests
         // ReSharper disable once ForCanBeConvertedToForeach
         for (var index = 0; index < targets.Count; index++)
         {
-            yield return [targets[index].Alias, false];
-            yield return [targets[index].Alias, true];
+            yield return new TheoryDataRow<string, bool>(targets[index].Alias, false);
+            yield return new TheoryDataRow<string, bool>(targets[index].Alias, true);
         }
     }
 

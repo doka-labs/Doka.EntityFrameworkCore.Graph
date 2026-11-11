@@ -30,7 +30,7 @@ public sealed class GraphTraversalAttemptTests
                 options: options,
                 direction: GraphTraversalDirection.Forward,
                 includeAnchor: false,
-                outputPredicate: default,
+                outputPredicate: null,
                 cancellationToken: TestContext.Current.CancellationToken);
         });
 

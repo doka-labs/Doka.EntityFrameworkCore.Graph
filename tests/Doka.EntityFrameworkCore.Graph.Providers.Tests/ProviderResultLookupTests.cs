@@ -3,10 +3,10 @@ namespace Doka.Graph.Providers.Tests;
 /// <summary>Observes owned lookup tuples and native access eligibility during public consumption.</summary>
 public sealed class ProviderResultLookupTests
 {
-    private static readonly string[] s_expectedProviderResultLookup1 = new[] { "S0", "T0", "E0", "Kind" };
+    private static readonly string[] s_expectedProviderResultLookup1 = ["S0", "T0", "E0", "Kind"];
 
     private static readonly string[] s_expectedProviderResultLookup2 =
-        new[] { "Owner", "ResultVisited", "ResultCurrent", "ResultNext" };
+        ["Owner", "ResultVisited", "ResultCurrent", "ResultNext"];
 
     private readonly ProviderDatabaseFixture _fixture;
 

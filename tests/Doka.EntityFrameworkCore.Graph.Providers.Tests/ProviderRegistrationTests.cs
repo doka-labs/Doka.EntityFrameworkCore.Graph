@@ -233,6 +233,7 @@ public sealed class ProviderRegistrationTests
 
         // WHY: SQLite's ordinary Serializable transaction reserves its writer slot immediately.
         // Context-local policy sharing does not require two simultaneous native writer reservations.
+        // ReSharper disable once DisposeOnUsingVariable
         await restrictedView.DisposeAsync();
         await using var unrestrictedView = await unrestricted.Database.BeginTransactionAsync(
             database.Target.ReadIsolation,

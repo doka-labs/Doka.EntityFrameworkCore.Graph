@@ -103,8 +103,8 @@ public sealed partial class GraphDerivedReadEligibilityTests
                     .HostBinding,
                 new GraphExecutionScope(
                     new GraphQueryOptions(),
-                    timeProvider: default,
-                    observations: default,
+                    timeProvider: null,
+                    observations: null,
                     cancellationToken: cancellationToken),
                 cancellationToken);
 
@@ -171,50 +171,44 @@ public sealed partial class GraphDerivedReadEligibilityTests
     {
         var structural = scope.Structural();
 
-        switch (family)
+        return family switch
         {
-            case 0:
-                return await structural.CanReachAsync(first, last, cancellationToken);
-            case 1:
-                return (await structural
-                        .PathsBetween(first, last)
-                        .ShortestAsync(cancellationToken)).Outcome
-                    is GraphPathOutcome.Found;
-            case 2:
-                return (await structural
-                    .ReachableFrom(first)
-                    .ToListAsync(cancellationToken)).Any(node => node.Key == last);
-            case 3:
-                return (await structural
-                    .ReachableFrom(first)
-                    .ToPageAsync(
-                        new GraphPageRequest.Offset(0, 2, true),
-                        cancellationToken)).Items.Any(node => node.Key == last);
-            case 4:
-                return (await structural
-                        .WithCosts(s_cost)
-                        .PathsBetween(first, last)
-                        .MinimumAsync(cancellationToken)).Outcome
-                    is GraphPathOutcome.Found;
-            default:
-                return (await scope
-                    .JourneysBetween(
-                        first,
-                        last,
-                        s_duration,
-                        GraphEdgeAvailabilityRule.AtDeparture,
-                        JourneyWaiting.Forbidden)
-                    .DepartAt(
-                        new DateTime(
-                            2026,
-                            1,
-                            1,
-                            0,
-                            0,
-                            0,
-                            DateTimeKind.Utc))
-                    .EarliestArrivalAsync(cancellationToken)).Exists;
-        }
+            0 => await structural.CanReachAsync(first, last, cancellationToken),
+            1 => (await structural
+                    .PathsBetween(first, last)
+                    .ShortestAsync(cancellationToken)).Outcome
+                is GraphPathOutcome.Found,
+            2 => (await structural
+                .ReachableFrom(first)
+                .ToListAsync(cancellationToken)).Any(node => node.Key == last),
+            3 => (await structural
+                .ReachableFrom(first)
+                .ToPageAsync(
+                    new GraphPageRequest.Offset(0, 2, true),
+                    cancellationToken)).Items.Any(node => node.Key == last),
+            4 => (await structural
+                    .WithCosts(s_cost)
+                    .PathsBetween(first, last)
+                    .MinimumAsync(cancellationToken)).Outcome
+                is GraphPathOutcome.Found,
+            _ => (await scope
+                .JourneysBetween(
+                    first,
+                    last,
+                    s_duration,
+                    GraphEdgeAvailabilityRule.AtDeparture,
+                    JourneyWaiting.Forbidden)
+                .DepartAt(
+                    new DateTime(
+                        2026,
+                        1,
+                        1,
+                        0,
+                        0,
+                        0,
+                        DateTimeKind.Utc))
+                .EarliestArrivalAsync(cancellationToken)).Exists,
+        };
     }
 
     private static FilterContext Context(

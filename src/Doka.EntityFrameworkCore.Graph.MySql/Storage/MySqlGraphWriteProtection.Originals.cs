@@ -764,7 +764,6 @@ internal sealed partial class MySqlGraphWriteProtection
     {
         Frame.Execution.Retain(1);
         MySqlGraphNativeProtectionRead? protectionRead = null;
-        RelationalDataReader? reader = null;
         NativeRow? result = null;
         Exception? failure = null;
 
@@ -783,7 +782,7 @@ internal sealed partial class MySqlGraphWriteProtection
                     cancellationToken)
                 .ConfigureAwait(false);
 
-            reader = protectionRead.Reader;
+            var reader = protectionRead.Reader;
 
             if (await reader
                 .DbDataReader

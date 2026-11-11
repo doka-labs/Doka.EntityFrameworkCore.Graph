@@ -403,7 +403,7 @@ public sealed class GraphReferenceTests
     )
     {
         // Arrange
-        var kind = EdgeKind.Directed;
+        const EdgeKind kind = EdgeKind.Directed;
 
         // Act
         // WHY: Intentionally violate the annotated caller contract to check the runtime boundary.
@@ -1134,7 +1134,7 @@ public sealed class GraphReferenceTests
     )
     {
         // Arrange
-        var provider = "provider";
+        const string? provider = "provider";
 
         // Act
         var error = Record.Exception(() => new GraphStoreAddress(format, provider, "tcp", "db", 3306, "graph"));
@@ -1228,7 +1228,7 @@ public sealed class GraphReferenceTests
         var error = Record.Exception(() => new GraphReferenceDomain(definition!, address));
 
         // Assert
-        var argumentError = Assert.IsAssignableFrom<ArgumentException>(error);
+        var argumentError = Assert.IsType<ArgumentException>(error, exactMatch: false);
         Assert.Equal("definitionIdentity", argumentError.ParamName);
     }
 

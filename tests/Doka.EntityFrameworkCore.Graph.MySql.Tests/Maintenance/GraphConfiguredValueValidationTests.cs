@@ -434,7 +434,12 @@ public sealed class GraphConfiguredValueValidationTests
             }
         }
 
+        // WHY: Release configured source and feature views before frame completion and zero
+        // retained-state/native-reader checks.
+        // ReSharper disable once DisposeOnUsingVariable
         features.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
         await frame.CompleteAsync(cancellationToken);
 
@@ -541,7 +546,7 @@ public sealed class GraphConfiguredValueValidationTests
         await using var context = database.CreateContext();
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         using var canceled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        canceled.Cancel();
+        await canceled.CancelAsync();
         using var observation = database.Probe.Observe();
 
         // Act
@@ -559,7 +564,7 @@ public sealed class GraphConfiguredValueValidationTests
                 canceled.Token));
 
         // Assert
-        Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Equal(0, database.Probe.HostConstructions);
         Assert.Equal(0, database.Probe.HostMaterializations);
@@ -616,7 +621,7 @@ public sealed class GraphConfiguredValueValidationTests
             cancellationToken);
 
         await using var ordinary = database.CreateContext();
-        using var services = GraphWorksetModelTests.DesignServices(ordinary);
+        await using var services = GraphWorksetModelTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -1348,11 +1353,11 @@ public sealed class GraphConfiguredValueValidationTests
                         new GraphDurations("profile"),
                         duration =>
                         {
-                            duration.Segments<ValueSection>(section => Section(section));
+                            duration.Segments<ValueSection>(Section);
 
                             if (scenario is not "profile-named-separation")
                             {
-                                duration.Segments<ValueOtherSection>(section => Section(section));
+                                duration.Segments<ValueOtherSection>(Section);
                             }
 
                             if (scenario is "profile-nonfifo-required")
@@ -1366,7 +1371,7 @@ public sealed class GraphConfiguredValueValidationTests
                         source.Durations(
                             new GraphDurations("profile:other"),
                             duration =>
-                                duration.Segments<ValueOtherSection>(section => Section(section)));
+                                duration.Segments<ValueOtherSection>(Section));
                     }
                 }
 
@@ -1421,7 +1426,7 @@ public sealed class GraphConfiguredValueValidationTests
                         source.Durations(
                             new GraphDurations("empty-profile"),
                             duration =>
-                                duration.Segments<ValueSection>(section => Section(section)));
+                                duration.Segments<ValueSection>(Section));
                     }
                 }
             });

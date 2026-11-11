@@ -15,7 +15,6 @@ global using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 global using System.Globalization;
 global using System.Threading;
 global using System.Threading.Tasks;
-global using System.Linq.Expressions;
 global using Doka.EntityFrameworkCore.Graph.Postgres;
 global using Microsoft.EntityFrameworkCore.Metadata.Builders;
 global using Microsoft.EntityFrameworkCore.Query;

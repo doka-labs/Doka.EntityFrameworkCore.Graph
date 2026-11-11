@@ -90,9 +90,21 @@ public sealed class PublicVolatileInputTests
         var supplied = GraphValue.Specified<Payload>(new Payload(initialSample, initialSample));
         var inputs = constants
             ? host.Inputs.Select(row => new GraphDataInput<NamedEdgeInput<long, long>, Payload>(
+
+                // WHY: Inputs intentionally change only between fully awaited executions to verify fresh parameter
+                // capture.
+                // ReSharper disable once AccessToModifiedClosure
                 new NamedEdgeInput<long, long>(constantKey, new EdgeInput<long>(1, 2)),
+
+                // WHY: Inputs intentionally change only between fully awaited executions to verify fresh parameter
+                // capture.
+                // ReSharper disable once AccessToModifiedClosure
                 supplied))
             : sampled.Select(row => new GraphDataInput<NamedEdgeInput<long, long>, Payload>(
+
+                // WHY: Inputs intentionally change only between fully awaited executions to verify fresh parameter
+                // capture.
+                // ReSharper disable once AccessToModifiedClosure
                 new NamedEdgeInput<long, long>(row.Id + offset, new EdgeInput<long>(1, 2)),
                 GraphValue.Specified(new Payload(row.Sample, row.Sample))));
 

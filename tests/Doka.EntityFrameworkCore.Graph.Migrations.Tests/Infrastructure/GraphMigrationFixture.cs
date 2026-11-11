@@ -90,7 +90,7 @@ public sealed class GraphMigrationFixture : IAsyncLifetime, INotifyTestAssemblyL
 
             try
             {
-                using var context = database.CreateContext();
+                await using var context = database.CreateContext();
                 connection = context.Database.GetConnectionString()
                     ?? throw new InvalidOperationException("The native migration database has no connection string.");
             }
@@ -108,7 +108,7 @@ public sealed class GraphMigrationFixture : IAsyncLifetime, INotifyTestAssemblyL
 
             try
             {
-                using var context = database.CreateContext();
+                await using var context = database.CreateContext();
                 connection = context.Database.GetConnectionString()
                     ?? throw new InvalidOperationException("The portable migration database has no connection string.");
             }

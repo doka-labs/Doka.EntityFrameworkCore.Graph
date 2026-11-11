@@ -21,7 +21,7 @@ public sealed class DijkstraSearchTests
                 0,
                 2,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -97,7 +97,7 @@ public sealed class DijkstraSearchTests
                     0,
                     2,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -128,7 +128,7 @@ public sealed class DijkstraSearchTests
                     0,
                     99,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -150,7 +150,7 @@ public sealed class DijkstraSearchTests
                 0,
                 0,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -176,7 +176,7 @@ public sealed class DijkstraSearchTests
                 0,
                 1,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -200,7 +200,7 @@ public sealed class DijkstraSearchTests
                 "uSeR",
                 "gRoUp",
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -230,7 +230,7 @@ public sealed class DijkstraSearchTests
                 2,
                 0,
                 GraphTraversalDirection.Reverse,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -261,7 +261,7 @@ public sealed class DijkstraSearchTests
                 0,
                 1,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -289,7 +289,7 @@ public sealed class DijkstraSearchTests
                 0,
                 2,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -317,7 +317,7 @@ public sealed class DijkstraSearchTests
                     0,
                     2,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -372,7 +372,7 @@ public sealed class DijkstraSearchTests
                 0,
                 2,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert

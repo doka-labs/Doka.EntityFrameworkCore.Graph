@@ -3,9 +3,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Separates actual held owner-domain absence from proof baselines and Host-save permission.</summary>
 public sealed class GraphHostOwnerAbsenceTests
 {
-    private static readonly long[] s_expectedLong70L = new[] { 70L };
-    private static readonly long[] s_expectedLong0L = new[] { 0L };
-    private static readonly long[] s_expectedLong70L80L = new[] { 70L, 80L };
+    private static readonly long[] s_expectedLong70L = [70L];
+    private static readonly long[] s_expectedLong0L = [0L];
+    private static readonly long[] s_expectedLong70L80L = [70L, 80L];
     private readonly GraphDatabaseFixture _fixture;
 
     /// <summary>Initializes the service with the borrowed Host context.</summary>
@@ -203,6 +203,11 @@ public sealed class GraphHostOwnerAbsenceTests
         var exactRequest = receipt is null || ReferenceEquals(request, receipt.Request);
         receipt?.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(present, receipt is null); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -282,7 +287,13 @@ public sealed class GraphHostOwnerAbsenceTests
             await frame.CompleteAsync(cancellationToken);
         }
 
+        // WHY: The Act phase deliberately closes receipt and frame before var missingCount = await context and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         receipt.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var missingCount = await context
             .Set<Owner>()
@@ -379,8 +390,18 @@ public sealed class GraphHostOwnerAbsenceTests
             cancellationToken);
 
         await receipt.RequireAbsentAsync(frame, cancellationToken);
+
+        // WHY: Release receipt before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         receipt.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before await host.CommitAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.CommitAsync(cancellationToken);
         var afterRelease = await ExecuteAsync(writer, missingInsert, cancellationToken);
@@ -454,7 +475,13 @@ public sealed class GraphHostOwnerAbsenceTests
         var rejected =
             await Record.ExceptionAsync(async () => await receipt.RequireAbsentAsync(frame, cancellationToken));
 
+        // WHY: The Act phase deliberately closes receipt and frame before var restored = await context and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         receipt.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var restored = await context
             .Set<Owner>()
@@ -516,6 +543,11 @@ public sealed class GraphHostOwnerAbsenceTests
         var exactRequest = ReferenceEquals(request, receipt.Request);
         receipt.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before var privateCount = 0; and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var privateCount = 0;
         var tables = new HashSet<string>(StringComparer.Ordinal);
@@ -611,6 +643,11 @@ public sealed class GraphHostOwnerAbsenceTests
         var actual = await request.Storage.Version.ReadCurrentAsync(frame, cancellationToken);
         receipt?.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.Null(receipt); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -665,6 +702,9 @@ public sealed class GraphHostOwnerAbsenceTests
         {
             if (mode is "disposed")
             {
+                // WHY: This explicit receipt.Dispose call is the lifecycle action whose completion/failure or
+                // immediate rejection is observed; lexical cleanup cannot replace that timed test action.
+                // ReSharper disable once DisposeOnUsingVariable
                 receipt.Dispose();
                 await receipt.RequireAbsentAsync(frame, cancellationToken);
             }
@@ -692,11 +732,17 @@ public sealed class GraphHostOwnerAbsenceTests
             }
         });
 
+        // WHY: Receipt is explicitly released at the selected test transition and again on the final
+        // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+        // ReSharper disable once DisposeOnUsingVariable
         receipt.Dispose();
         await frame.CompensateAsync(
             failure ?? new InvalidOperationException("Expected original lifetime rejection."),
             cancellationToken);
 
+        // WHY: The explicit release of frame creates the expired/released-owner state tested by the following
+        // operation (if (mode is "late")); automatic scope cleanup occurs too late.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -783,6 +829,11 @@ public sealed class GraphHostOwnerAbsenceTests
             cleanupCancellationToken);
 
         receipt?.Dispose();
+
+        // WHY: The Act phase deliberately closes frame before await using var command = context and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await using var command = context
             .Database
@@ -804,7 +855,7 @@ public sealed class GraphHostOwnerAbsenceTests
         {
             Assert.Equal(
                 cancellationToken,
-                Assert.IsAssignableFrom<OperationCanceledException>(failure)
+                Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                     .CancellationToken);
 
             Assert.Same(cleanupFailure, Assert.Single(recorded));
@@ -918,6 +969,11 @@ public sealed class GraphHostOwnerAbsenceTests
         }
 
         receipt?.Dispose();
+
+        // WHY: The Act phase deliberately closes frame before var actual = await context and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var actual = await context
             .Set<CompositeOwner>()
@@ -954,7 +1010,7 @@ public sealed class GraphHostOwnerAbsenceTests
             Assert.Equal(
                 mode is "ci-present"
                     ? s_expectedLong70L
-                    : Array.Empty<long>(),
+                    : [],
                 actual);
         }
 
@@ -1024,10 +1080,25 @@ public sealed class GraphHostOwnerAbsenceTests
             await Record.ExceptionAsync(async () => await receipt.RequireAbsentAsync(other, cancellationToken));
 
         await receipt.RequireAbsentAsync(frame, cancellationToken);
+
+        // WHY: Release receipt before the following parent proof/frame finalization (await
+        // other.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         receipt.Dispose();
         await other.CompleteAsync(cancellationToken);
+
+        // WHY: Release other before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         await other.DisposeAsync();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.IsType<InvalidOperationException>(rejected); and
+        // the subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the
+        // Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1106,6 +1177,11 @@ public sealed class GraphHostOwnerAbsenceTests
         fault.Armed = false;
         receipt?.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before var actual = await context and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var actual = await context
             .Set<Owner>()
@@ -1200,6 +1276,11 @@ public sealed class GraphHostOwnerAbsenceTests
 
         fault.Armed = false;
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before var actual = await context and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var actual = await context
             .Set<Owner>()

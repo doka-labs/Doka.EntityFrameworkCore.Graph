@@ -321,8 +321,7 @@ internal sealed partial class GraphQueryPageBasis<TResult> : IAsyncDisposable
                     FROM {{_address}}
                     WHERE 1 = 0
                     """),
-                (inspect, operationCancellationToken) =>
-                    GraphResultBasisCommand.EmptySchemaAsync(inspect, operationCancellationToken),
+                GraphResultBasisCommand.EmptySchemaAsync,
                 cancellationToken)
             .ConfigureAwait(false);
 

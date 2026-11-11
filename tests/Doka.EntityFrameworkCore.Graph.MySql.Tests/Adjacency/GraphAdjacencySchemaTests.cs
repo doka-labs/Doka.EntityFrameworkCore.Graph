@@ -2289,8 +2289,14 @@ public sealed class GraphAdjacencySchemaTests
         using var observation = database.Probe.Observe();
 
         // Act
+        // WHY: Dispose the protection to verify that both saved generation authority and later property access reject
+        // reuse.
+        // ReSharper disable once DisposeOnUsingVariable
         protection.Dispose();
         var savedFailure = Record.Exception(() => authority.RequireGeneration(generation));
+
+        // WHY: The released protection is intentionally accessed to verify its disposed-state rejection.
+        // ReSharper disable once AccessToDisposedClosure
         var accessFailure = Record.Exception(() => _ = protection.GenerationState);
 
         // Assert
@@ -2355,6 +2361,9 @@ public sealed class GraphAdjacencySchemaTests
             CancellationToken.None);
 
         var reconciliation = stale.ReconcileRollback();
+
+        // WHY: Close the rolled-back frame before opening a fresh frame to test stale-generation authority rejection.
+        // ReSharper disable once DisposeOnUsingVariable
         await firstFrame.DisposeAsync();
         var afterRollback = await CountAsync(host, binding.Descriptor, role, cancellationToken);
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
@@ -2767,7 +2776,7 @@ public sealed class GraphAdjacencySchemaTests
             CancellationToken.None);
 
         // Assert
-        var primary = Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        var primary = Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.Same(primary, facts.PrimaryFailure);
         Assert.Equal(operationCancellation.Token, primary.CancellationToken);
         Assert.True(operationCancellation.IsCancellationRequested);
@@ -3001,6 +3010,10 @@ public sealed class GraphAdjacencySchemaTests
 
         await MySqlGraphAdjacencyStore.PutTargetOriginalAsync(bootstrap, source, root, row, cancellationToken);
         await bootstrapFrame.CompleteAsync(cancellationToken);
+
+        // WHY: Close the completed producer frame before independent native corruption/setup SQL and subsequent
+        // validation.
+        // ReSharper disable once DisposeOnUsingVariable
         await bootstrapFrame.DisposeAsync();
         await ExecuteAsync(
             host,
@@ -3648,6 +3661,10 @@ public sealed class GraphAdjacencySchemaTests
 
             var generation = FixtureTarget(protection);
             await frame.CompleteAsync(cancellationToken);
+
+            // WHY: Close the completed producer frame before independent native corruption/setup SQL and subsequent
+            // validation.
+            // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
             var generationTable = Table(host, binding.Descriptor, GraphAdjacencyTableRole.Generation);
             var header = Table(host, binding.Descriptor, GraphAdjacencyTableRole.Scope);

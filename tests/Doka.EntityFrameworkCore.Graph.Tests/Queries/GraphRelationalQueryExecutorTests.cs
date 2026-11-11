@@ -14,7 +14,7 @@ public sealed class GraphRelationalQueryExecutorTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
+        await using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
         var request = Request(context, GraphStructuralOperation.ContainsNode);
         var source = new ProbeSource
         {
@@ -41,7 +41,7 @@ public sealed class GraphRelationalQueryExecutorTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
+        await using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
         var request = Request(context, GraphStructuralOperation.ContainsNode);
         var primary = new InvalidOperationException("native read failed");
         var cleanup = new IOException("native release failed");
@@ -72,7 +72,7 @@ public sealed class GraphRelationalQueryExecutorTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
+        await using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
         using var cancellation = new CancellationTokenSource();
         var request = Request(context, GraphStructuralOperation.ContainsNode);
         var source = new ProbeSource { BeforeInspection = cancellation.Cancel };
@@ -94,9 +94,9 @@ public sealed class GraphRelationalQueryExecutorTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
+        await using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
         using var cancellation = new CancellationTokenSource();
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
         var request = Request(context, GraphStructuralOperation.ContainsNode);
         var source = new ProbeSource();
         var executor = new ProbeExecutor(source);
@@ -122,7 +122,7 @@ public sealed class GraphRelationalQueryExecutorTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
+        await using var context = fixture.Create(MappingDefinitions.ConfigureBasic);
         var request = Request(
             context,
             shortest

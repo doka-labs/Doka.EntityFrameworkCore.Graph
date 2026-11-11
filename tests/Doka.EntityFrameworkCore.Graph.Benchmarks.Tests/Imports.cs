@@ -14,7 +14,6 @@ global using BenchmarkDotNet.Attributes;
 global using BenchmarkDotNet.Configs;
 global using BenchmarkDotNet.Running;
 global using BenchmarkDotNet.Validators;
-global using Doka.EntityFrameworkCore.Graph.Benchmarks;
 global using Microsoft.Data.Sqlite;
 global using Microsoft.EntityFrameworkCore;
 global using Xunit;

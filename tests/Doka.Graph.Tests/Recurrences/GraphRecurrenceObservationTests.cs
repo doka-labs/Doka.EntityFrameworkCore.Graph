@@ -35,8 +35,12 @@ public sealed class GraphRecurrenceObservationTests
         GraphDurationSourceObservationTests.AssertClosed(final, execution);
         Assert.Equal(
             connected
-                ? new GraphJourneyTemporalRange[] { new(0, 8) }
-                : new GraphJourneyTemporalRange[] { new(0, 1), new(2, 3), new(4, 5) },
+                ? [new GraphJourneyTemporalRange(0, 8)]
+                :
+                [
+                    new GraphJourneyTemporalRange(0, 1), new GraphJourneyTemporalRange(2, 3),
+                    new GraphJourneyTemporalRange(4, 5),
+                ],
             result.Rows);
 
         Assert.True(result.Coverage.IsComplete);
@@ -397,7 +401,7 @@ public sealed class GraphRecurrenceObservationTests
         Assert.True(clock.SawZoneCell);
         Assert.Equal(
             cancellation.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(error)
+            Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                 .CancellationToken);
 
         Assert.False(cursor.Coverage.IsComplete);
@@ -497,7 +501,7 @@ public sealed class GraphRecurrenceObservationTests
             MaxExaminedTransitions = 0,
         },
         observations: observations,
-        timeProvider: default,
+        timeProvider: null,
         cancellationToken: TestContext.Current.CancellationToken);
 
     private static PreparedCalendarRecurrence ClockRule(

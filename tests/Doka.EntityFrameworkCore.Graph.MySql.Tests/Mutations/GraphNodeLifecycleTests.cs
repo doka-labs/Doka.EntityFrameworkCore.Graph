@@ -718,7 +718,7 @@ public sealed class GraphNodeLifecycleTests
         Assert.Equal(3, nodesAfterClear);
         Assert.Equal(1, ownersAfterClear);
         Assert.Equal(7L, ended.Graph.Key);
-        Assert.IsAssignableFrom<GraphException>(next);
+        Assert.IsType<GraphException>(next, exactMatch: false);
         Assert.Equal(0, ownerCount);
         Assert.Equal(
             0,
@@ -800,7 +800,7 @@ public sealed class GraphNodeLifecycleTests
                         });
 
                     saved = await host.SaveGraphHostChangesAsync(
-                        saveCancellationToken => host.SaveChangesAsync(saveCancellationToken),
+                        host.SaveChangesAsync,
                         signalCancellationToken);
                 },
                 cancellationToken);
@@ -817,7 +817,7 @@ public sealed class GraphNodeLifecycleTests
                     calls++;
                     host.Remove(entity);
                     await host.SaveGraphHostChangesAsync(
-                        saveCancellationToken => host.SaveChangesAsync(saveCancellationToken),
+                        host.SaveChangesAsync,
                         signalCancellationToken);
                 },
                 cancellationToken);
@@ -901,10 +901,10 @@ public sealed class GraphNodeLifecycleTests
                     // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
                     // disposed.
                     // ReSharper disable once AccessToDisposedClosure
-                    await host.SaveGraphHostChangesAsync(saveCancellationToken =>
+                    await host.SaveGraphHostChangesAsync(
 
-                            // ReSharper disable once AccessToDisposedClosure
-                            host.SaveChangesAsync(saveCancellationToken),
+                        // ReSharper disable once AccessToDisposedClosure
+                        host.SaveChangesAsync,
                         signalCancellationToken);
                 },
                 cancellationToken));
@@ -918,10 +918,10 @@ public sealed class GraphNodeLifecycleTests
             .CountAsync(cancellationToken);
 
         // Assert
-        Assert.IsAssignableFrom<GraphException>(failure);
+        Assert.IsType<GraphException>(failure, exactMatch: false);
         Assert.Equal(1, owners);
         Assert.Equal(3, nodes);
-        Assert.Equal(GraphRollbackDisposition.ScopeRolledBackHostUsable, GraphFailures.Inspect(failure!)!.Disposition);
+        Assert.Equal(GraphRollbackDisposition.ScopeRolledBackHostUsable, GraphFailures.Inspect(failure)!.Disposition);
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
@@ -985,10 +985,10 @@ public sealed class GraphNodeLifecycleTests
                                 // WHY: The awaited mutation or Host-save operation finishes its callback before this
                                 // context is disposed.
                                 // ReSharper disable once AccessToDisposedClosure
-                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
+                                await host.SaveGraphHostChangesAsync(
 
-                                        // ReSharper disable once AccessToDisposedClosure
-                                        host.SaveChangesAsync(nativeCancellationToken),
+                                    // ReSharper disable once AccessToDisposedClosure
+                                    host.SaveChangesAsync,
                                     saveCancellationToken);
                             },
                             signalCancellationToken);
@@ -1079,7 +1079,7 @@ public sealed class GraphNodeLifecycleTests
                         .CurrentValue = false;
 
                     await host.SaveGraphHostChangesAsync(
-                        saveCancellationToken => host.SaveChangesAsync(saveCancellationToken),
+                        host.SaveChangesAsync,
                         signalCancellationToken);
                 },
                 cancellationToken);

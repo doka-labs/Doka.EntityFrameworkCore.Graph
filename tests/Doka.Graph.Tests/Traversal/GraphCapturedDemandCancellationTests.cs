@@ -39,6 +39,9 @@ public sealed class GraphCapturedDemandCancellationTests
             await search.MoveNextAsync();
         }
 
+        // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read and
+        // its ownership state.
+        // ReSharper disable once MethodHasAsyncOverload
         demand.Cancel();
         var reads = source.ReadCalls;
 
@@ -47,7 +50,7 @@ public sealed class GraphCapturedDemandCancellationTests
         await search.DisposeAsync();
 
         // Assert
-        var cancellation = Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        var cancellation = Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.Equal(demand.Token, cancellation.CancellationToken);
         Assert.Equal(reads, source.ReadCalls);
         Assert.Equal(0, source.LiveCursors);
@@ -92,6 +95,9 @@ public sealed class GraphCapturedDemandCancellationTests
 
         if (!duringRead)
         {
+            // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read
+            // and its ownership state.
+            // ReSharper disable once MethodHasAsyncOverload
             demand.Cancel();
         }
 
@@ -100,7 +106,7 @@ public sealed class GraphCapturedDemandCancellationTests
             await search.RunAsync(0, 2, GraphTraversalDirection.Forward, demand.Token));
 
         // Assert
-        var cancellation = Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        var cancellation = Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.Equal(demand.Token, cancellation.CancellationToken);
         Assert.Equal(
             duringRead
@@ -148,6 +154,9 @@ public sealed class GraphCapturedDemandCancellationTests
             GraphJourneyReduction.None,
             diagnostics);
 
+        // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read and
+        // its ownership state.
+        // ReSharper disable once MethodHasAsyncOverload
         demand.Cancel();
 
         // Act
@@ -155,7 +164,7 @@ public sealed class GraphCapturedDemandCancellationTests
         await search.DisposeAsync();
 
         // Assert
-        var cancellation = Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        var cancellation = Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.Equal(demand.Token, cancellation.CancellationToken);
         Assert.Equal(0, diagnostics.Seeds);
         Assert.Equal(0, source.JourneyOpenCalls);

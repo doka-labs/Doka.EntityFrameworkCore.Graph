@@ -71,7 +71,7 @@ internal static partial class GraphRelationalVersions
             : store.GraphKey;
 
         var graph = graphShape is null
-            ? Array.Empty<GraphVersionField>()
+            ? []
             : CaptureCoordinates(store, graphShape, graphValue);
 
         IReadOnlyList<GraphVersionIdentity> logical = [];

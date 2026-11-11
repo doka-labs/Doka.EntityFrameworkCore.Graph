@@ -3,8 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Checks full native workset equality when node identities or graph scopes cannot form B-tree keys.</summary>
 public sealed class GraphBroadWorksetTests
 {
-    private static readonly string[] s_expectedStringOperationIdSequence = new[] { "OperationId", "Sequence" };
-    private static readonly string[] s_expectedStringOperationIdG0Sequence = new[] { "OperationId", "G0", "Sequence" };
+    private static readonly string[] s_expectedStringOperationIdSequence = ["OperationId", "Sequence"];
+    private static readonly string[] s_expectedStringOperationIdG0Sequence = ["OperationId", "G0", "Sequence"];
     private readonly GraphDatabaseFixture _fixture;
 
     /// <summary>Initializes the service with the borrowed Host context.</summary>
@@ -191,6 +191,9 @@ public sealed class GraphBroadWorksetTests
             await foreign!.SeedAsync(values.Start, cancellationToken);
         }
 
+        // WHY: Dispose the workset before querying installed rows to verify exactly its private ownership was cleaned
+        // up.
+        // ReSharper disable once DisposeOnUsingVariable
         await workset.DisposeAsync();
         var afterOne = installed
             ? await ScalarAsync(
@@ -209,6 +212,9 @@ public sealed class GraphBroadWorksetTests
 
         if (foreign is not null)
         {
+            // WHY: Dispose the foreign workset before checking that only its independently owned installed rows are
+            // removed.
+            // ReSharper disable once DisposeOnUsingVariable
             await foreign.DisposeAsync();
         }
 
@@ -375,7 +381,7 @@ public sealed class GraphBroadWorksetTests
 
         if (cancel)
         {
-            canceled.Cancel();
+            await canceled.CancelAsync();
             failure = await Record.ExceptionAsync(async () => await workset.ReadCurrentAsync(1, canceled.Token));
         }
         else
@@ -386,6 +392,10 @@ public sealed class GraphBroadWorksetTests
         }
 
         var beforeCleanup = database.Probe.Commands;
+
+        // WHY: Dispose the workset before querying installed rows to verify exactly its private ownership was cleaned
+        // up.
+        // ReSharper disable once DisposeOnUsingVariable
         await workset.DisposeAsync();
         var remaining = installed
             ? await RemainingAsync(context, cancellationToken)
@@ -396,7 +406,7 @@ public sealed class GraphBroadWorksetTests
         {
             Assert.Equal(
                 canceled.Token,
-                Assert.IsAssignableFrom<OperationCanceledException>(failure)
+                Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                     .CancellationToken);
         }
         else
@@ -410,6 +420,8 @@ public sealed class GraphBroadWorksetTests
 
         Assert.DoesNotContain(
             beforeCleanup,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
             command => Regex.IsMatch(
                 command.Sql,
                 @"^\s*(INSERT|UPDATE|DELETE)\b",

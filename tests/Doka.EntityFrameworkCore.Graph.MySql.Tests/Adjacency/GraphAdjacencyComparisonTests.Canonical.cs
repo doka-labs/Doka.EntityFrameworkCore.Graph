@@ -208,7 +208,7 @@ public sealed partial class GraphAdjacencyComparisonTests
             });
 
         await setup.SaveGraphHostChangesAsync(
-            callbackCancellationToken => setup.SaveChangesAsync(callbackCancellationToken),
+            setup.SaveChangesAsync,
             cancellationToken);
 
         await using var contender = database.CreateContext();
@@ -225,7 +225,7 @@ public sealed partial class GraphAdjacencyComparisonTests
 
             // WHY: The awaited Host save and comparison callback finish before this test disposes the context.
             // ReSharper disable once AccessToDisposedClosure
-            callbackCancellationToken => contender.SaveChangesAsync(callbackCancellationToken),
+            contender.SaveChangesAsync,
             cancellationToken));
 
         var rows = await setup
@@ -240,9 +240,9 @@ public sealed partial class GraphAdjacencyComparisonTests
             Assert.IsType<MySqlException>(update.InnerException)
                 .Number);
 
-        Assert.Single(rows);
-        Assert.Equal(new NativeCode("r\u00e9sum\u00e9 "), rows[0].From);
-        Assert.Equal(new NativeCode("target"), rows[0].To);
+        var row = Assert.Single(rows);
+        Assert.Equal(new NativeCode("r\u00e9sum\u00e9 "), row.From);
+        Assert.Equal(new NativeCode("target"), row.To);
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 

@@ -3,8 +3,8 @@ namespace Doka.Graph.Providers.Tests;
 /// <summary>Runs public SCIM and routing consumers against independently selected native providers.</summary>
 public sealed class ProviderConsumerTests
 {
-    private static readonly string[] s_expectedProviderConsumer1 = new[] { "A", "B" };
-    private static readonly bool[] s_expectedProviderConsumer2 = new[] { true, false };
+    private static readonly string[] s_expectedProviderConsumer1 = ["A", "B"];
+    private static readonly bool[] s_expectedProviderConsumer2 = [true, false];
 
     private static readonly Guid s_directoryId = Guid.Parse("936e3415-8986-4496-b2bc-e5b6ee75727a");
     private static readonly ScimResourceKey s_user = new(ScimResourceKinds.User, "user:'\\opaque");

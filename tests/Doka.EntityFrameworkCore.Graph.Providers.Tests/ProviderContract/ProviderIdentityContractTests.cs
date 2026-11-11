@@ -3,7 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 /// <summary>Exercises native key composition, endpoint joins, physical continuation and comparison domains.</summary>
 public sealed class ProviderIdentityContractTests
 {
-    private static readonly string[] s_expectedProviderIdentityContract1 = new[] { "Beta", "Gamma" };
+    private static readonly string[] s_expectedProviderIdentityContract1 = ["Beta", "Gamma"];
     private readonly ProviderDatabaseFixture _fixture;
 
     public ProviderIdentityContractTests(
@@ -440,7 +440,7 @@ public sealed class ProviderIdentityContractTests
             .ToListAsync(cancellationToken));
 
         // Assert
-        Assert.IsAssignableFrom<InvalidOperationException>(failure);
+        Assert.IsType<InvalidOperationException>(failure, exactMatch: false);
         Assert.Equal(0, probe.Calls);
         Assert.Empty(host.ChangeTracker.Entries());
     }

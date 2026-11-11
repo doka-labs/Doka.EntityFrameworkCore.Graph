@@ -217,8 +217,8 @@ public sealed class GraphMutationInputBatchTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 41 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -240,8 +240,8 @@ public sealed class GraphMutationInputBatchTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 42 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var originals = Enumerable
@@ -260,8 +260,8 @@ public sealed class GraphMutationInputBatchTests
             .ToArray();
 
         execution.Retain(36);
-        object?[]? borrowed = null;
-        long? captured = null;
+        object?[]? borrowed;
+        long? captured;
 
         // Act
         using (var capture = new GraphMutationInputBatch(execution, 4, 8, borrowed: true))
@@ -304,8 +304,8 @@ public sealed class GraphMutationInputBatchTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 42 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var expected = new InvalidOperationException("The second native input read failed.");
@@ -347,7 +347,7 @@ public sealed class GraphMutationInputBatchTests
         Assert.Same(expected, failure);
         Assert.Equal(2, reads);
         Assert.False(published);
-        Assert.All(first, value => Assert.Null(value));
+        Assert.All(first, Assert.Null);
         Assert.Equal(0L, execution.RetainedRecords);
     }
 

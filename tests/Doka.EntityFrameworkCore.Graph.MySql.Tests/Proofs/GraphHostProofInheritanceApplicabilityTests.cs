@@ -170,7 +170,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
                 .CurrentValue);
 
         Assert.Equal(1, calls);
-        var completedHost = Assert.IsAssignableFrom<Task<int>>(hostTask);
+        var completedHost = Assert.IsType<Task<int>>(hostTask, exactMatch: false);
         Assert.Equal(TaskStatus.RanToCompletion, completedHost.Status);
         Assert.Equal(2, hostResult);
         Assert.Null(failure);
@@ -294,7 +294,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
                 .Metadata);
 
         Assert.Equal(1, calls);
-        var completedHost = Assert.IsAssignableFrom<Task<int>>(hostTask);
+        var completedHost = Assert.IsType<Task<int>>(hostTask, exactMatch: false);
         Assert.Equal(TaskStatus.RanToCompletion, completedHost.Status);
         Assert.Equal(
             advanceB
@@ -424,7 +424,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
 
         // Assert
         Assert.Equal(1, calls);
-        var completedHost = Assert.IsAssignableFrom<Task<int>>(hostTask);
+        var completedHost = Assert.IsType<Task<int>>(hostTask, exactMatch: false);
         Assert.Equal(TaskStatus.RanToCompletion, completedHost.Status);
         Assert.Equal(2, hostResult);
         Assert.Null(failure);
@@ -551,7 +551,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
         Assert.Equal(1, calls);
         Assert.Equal(
             TaskStatus.RanToCompletion,
-            Assert.IsAssignableFrom<Task<int>>(hostTask)
+            Assert.IsType<Task<int>>(hostTask, exactMatch: false)
                 .Status);
 
         Assert.Equal(2, hostResult);
@@ -665,7 +665,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
 
         // Assert
         Assert.Equal(1, calls);
-        var completedHost = Assert.IsAssignableFrom<Task<int>>(hostTask);
+        var completedHost = Assert.IsType<Task<int>>(hostTask, exactMatch: false);
         Assert.True(completedHost.IsCompletedSuccessfully, failure?.ToString());
         Assert.Equal(TaskStatus.RanToCompletion, completedHost.Status);
         Assert.Equal(3, hostResult);
@@ -788,7 +788,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
 
         // Assert
         Assert.Equal(1, calls);
-        var completedHost = Assert.IsAssignableFrom<Task<int>>(hostTask);
+        var completedHost = Assert.IsType<Task<int>>(hostTask, exactMatch: false);
         Assert.True(completedHost.IsCompletedSuccessfully, failure?.ToString());
         Assert.Equal(2, hostResult);
 
@@ -906,7 +906,7 @@ public sealed class GraphHostProofInheritanceApplicabilityTests
         // Assert
         Assert.True(beforeB);
         Assert.Equal(1, calls);
-        var completedHost = Assert.IsAssignableFrom<Task<int>>(hostTask);
+        var completedHost = Assert.IsType<Task<int>>(hostTask, exactMatch: false);
         Assert.Equal(TaskStatus.RanToCompletion, completedHost.Status);
         Assert.Equal(2, hostResult);
         Assert.Equal(

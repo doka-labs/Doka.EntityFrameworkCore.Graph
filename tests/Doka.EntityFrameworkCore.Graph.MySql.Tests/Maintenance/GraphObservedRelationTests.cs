@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Exercises real observed populations, scoped native counts and revoked borrowed dependencies.</summary>
 public sealed class GraphObservedRelationTests
 {
-    private static readonly string[] s_expectedStringNativeAlphaNativeAlpha = new[] { "native:ALPHA", "native:alpha" };
+    private static readonly string[] s_expectedStringNativeAlphaNativeAlpha = ["native:ALPHA", "native:alpha"];
     private readonly ITestOutputHelper _output;
     private readonly GraphDatabaseFixture _servers;
 
@@ -146,7 +146,7 @@ public sealed class GraphObservedRelationTests
         long observed;
         long total;
         long claims;
-        var scratchCreates = 0;
+        int scratchCreates;
         using var observation = database.Probe.Observe();
 
         // Act
@@ -203,7 +203,7 @@ public sealed class GraphObservedRelationTests
                     owner.NativeRelation.Ordinal(repeatRow),
                     inputs);
 
-                using (var native = repeated.CreateDbCommand())
+                await using (var native = repeated.CreateDbCommand())
                 {
                     if (observed != 0
                         && !context.Database.IsMariaDb())
@@ -387,7 +387,7 @@ public sealed class GraphObservedRelationTests
 
                         var nativePrincipal = principalRead.Operand();
                         Assert.Same(fieldProperty, nativePrincipal.Property);
-                        using var command = context
+                        await using var command = context
                             .Database
                             .GetDbConnection()
                             .CreateCommand();
@@ -400,7 +400,7 @@ public sealed class GraphObservedRelationTests
                     }
                     else
                     {
-                        Assert.Throws<GraphMutationRejectedException>(() => principalRead.Operand());
+                        Assert.Throws<GraphMutationRejectedException>(principalRead.Operand);
                     }
                 }
 
@@ -490,7 +490,7 @@ public sealed class GraphObservedRelationTests
                             detached ??= operand.Snapshot(frame);
                             Assert.Same(original, operand.Property);
                             Assert.False(operand.IsNull(frame));
-                            using var command = context
+                            await using var command = context
                                 .Database
                                 .GetDbConnection()
                                 .CreateCommand();
@@ -522,6 +522,10 @@ public sealed class GraphObservedRelationTests
                     }
 
                     Assert.Equal(observed, rawCount);
+
+                    // WHY: Close the observed cursor before validating that the detached ownership witness remains
+                    // usable.
+                    // ReSharper disable once DisposeOnUsingVariable
                     cursor.Dispose();
                     detached?.RequireCurrent(frame);
                 }
@@ -600,7 +604,7 @@ public sealed class GraphObservedRelationTests
                 await populations.ObserveAllAsync(cancellationToken);
                 await relation.DisposeAsync();
                 var beforeRejectedRead = database.Probe.Commands.Count;
-                Assert.Throws<ObjectDisposedException>(() => inputs.RequireCurrent());
+                Assert.Throws<ObjectDisposedException>(inputs.RequireCurrent);
                 Assert.Throws<ObjectDisposedException>(() => _ = relation.Query);
                 Assert.Equal(beforeRejectedRead, database.Probe.Commands.Count);
             }
@@ -762,12 +766,12 @@ public sealed class GraphObservedRelationTests
         var proof = GraphPrivateProofSchema.Bind(binding.Descriptor, edge);
         using var observation = database.Probe.Observe();
         var raw = new List<string>();
-        var counts = Array.Empty<long>();
-        var pageCount = 0;
+        long[] counts;
+        int pageCount;
         var doubledCounts = new List<long>();
         var commands = new List<(string Sql, string Address)>();
-        GraphSourceKind? observedKind = null;
-        var admittedCount = 0;
+        GraphSourceKind? observedKind;
+        int admittedCount;
 
         // Act
         using (var scope = await MySqlGraphWriteProtection.InspectAsync(
@@ -845,7 +849,7 @@ public sealed class GraphObservedRelationTests
 
                 for (var ordinal = 0; ordinal < pageCount; ordinal++)
                 {
-                    using var command = context
+                    await using var command = context
                         .Database
                         .GetDbConnection()
                         .CreateCommand();
@@ -905,7 +909,7 @@ public sealed class GraphObservedRelationTests
                     // ReSharper disable once AccessToDisposedClosure
                     inputs);
 
-                using (var command = query.CreateDbCommand())
+                await using (var command = query.CreateDbCommand())
                 {
                     // WHY: Every local observation call is awaited inside the scopes owning these captured inputs and
                     // readers.

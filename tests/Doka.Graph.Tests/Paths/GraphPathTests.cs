@@ -37,7 +37,7 @@ public sealed class GraphPathTests
             0,
             2,
             direction,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -130,7 +130,7 @@ public sealed class GraphPathTests
             0,
             2,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -156,7 +156,7 @@ public sealed class GraphPathTests
             "child",
             "parent",
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -184,7 +184,7 @@ public sealed class GraphPathTests
             0,
             1,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -206,14 +206,14 @@ public sealed class GraphPathTests
             0,
             2,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var second = await traversal.ShortestPathAsync(
             2,
             0,
             GraphTraversalDirection.Reverse,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -294,7 +294,7 @@ public sealed class GraphPathTests
             0,
             1,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -337,7 +337,7 @@ public sealed class GraphPathTests
             start,
             target,
             direction,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -367,7 +367,7 @@ public sealed class GraphPathTests
                 MaxRetainedSearchStates = 20,
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var state = new GraphSearchState<int, int>(execution, EqualityComparer<int>.Default, true, true);

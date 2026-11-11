@@ -348,6 +348,9 @@ internal sealed class MySqlGraphBulkInputStage<TGraphKey, TNodeKey, TEdgeKey, TI
             throw Invalid("The native input replay requires its original MySQL transaction.");
         }
 
+        // WHY: MySqlCommand.DisposeAsync calls synchronous Dispose and returns a completed ValueTask.
+        // Synchronous disposal performs the same cleanup without an asynchronous state transition.
+        // ReSharper disable once UseAwaitUsing
         using var replay = Frame.Lease.NativeConnection.CreateCommand();
         replay.Transaction = transaction;
         replay.CommandText = $$"""

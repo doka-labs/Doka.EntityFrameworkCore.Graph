@@ -37,10 +37,10 @@ internal abstract partial class GraphRelationalQueryExecutor
 
         try
         {
-            var strategy = request.Read.Binding.Options?.Algorithms?.CostStrategy
+            var strategy = request.Read.Binding.Options.Algorithms?.CostStrategy
                 ?? GraphCostSearchStrategy.Reference;
 
-            var diagnostics = request.Read.Binding.Options?.Algorithms?.CostDiagnostics;
+            var diagnostics = request.Read.Binding.Options.Algorithms?.CostDiagnostics;
 
             if (typeof(TCost) == typeof(long))
             {

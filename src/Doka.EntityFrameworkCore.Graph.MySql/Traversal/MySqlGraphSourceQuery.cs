@@ -945,6 +945,9 @@ internal static class MySqlGraphSourceQuery
     {
         /// <summary>Checks source correspondence before exposing a literal or mapped model scalar.</summary>
         /// <remarks>The typed projector reflects this constructor before emitting its row-bound creation.</remarks>
+
+        // WHY: PerRow reflects this exact public constructor when emitting the typed scalar expression.
+        // ReSharper disable once UnusedMember.Local
         public Scalar(
             int ordinal,
             T value

@@ -13,9 +13,9 @@ public sealed class GraphDurationSourceObservationTests
         var observations = new GraphExecutionObservations();
         var execution = Scope(observations, limit, TestContext.Current.CancellationToken);
         var source = MinimalUtcSource();
-        IGraphDurationContributionCursor? cursor = null;
-        GraphDurationContribution row = default;
-        GraphExecutionObservations.Snapshot? held = null;
+        IGraphDurationContributionCursor? cursor;
+        GraphDurationContribution row;
+        GraphExecutionObservations.Snapshot? held;
 
         // Act
         execution.Retain(1, GraphRetainedRole.SourceCursor);
@@ -419,6 +419,10 @@ public sealed class GraphDurationSourceObservationTests
             .AsTask();
 
         var suspended = cuts.ReadStarted && !pending.IsCompleted;
+
+        // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read and
+        // its ownership state.
+        // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
         var error = await Record.ExceptionAsync(async () => await pending);
         gate.TrySetResult();
@@ -431,7 +435,7 @@ public sealed class GraphDurationSourceObservationTests
         Assert.True(suspended);
         Assert.Equal(
             cancellation.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(error)
+            Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                 .CancellationToken);
 
         Assert.False(cursor.Coverage.IsComplete);
@@ -516,7 +520,7 @@ public sealed class GraphDurationSourceObservationTests
             MaxExaminedTransitions = 0,
         },
         observations: observations,
-        timeProvider: default,
+        timeProvider: null,
         cancellationToken: cancellationToken);
 
     private static DateTime Utc(

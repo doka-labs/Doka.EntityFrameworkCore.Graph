@@ -169,7 +169,7 @@ public sealed class GraphExecutionObservationsTests
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 2 },
             observations: observations,
-            timeProvider: default,
+            timeProvider: null,
             cancellationToken: cancellation.Token);
 
         var batch = new GraphEdgeBatch<int, int>(execution, 3);
@@ -266,7 +266,9 @@ public sealed class GraphExecutionObservationsTests
 
         Assert.Null(error);
         Assert.False(later.IsValid);
-        Assert.True((later.Invalidity & GraphObservationInvalidity.CollectorReused) != 0);
+        Assert.NotEqual(GraphObservationInvalidity.None,
+            later.Invalidity & GraphObservationInvalidity.CollectorReused);
+
         Assert.Equal(0, first.RetainedRecords);
         Assert.Equal(0, second.RetainedRecords);
         Assert.Equal(1, earlier.ObservedRetained);
@@ -400,7 +402,9 @@ public sealed class GraphExecutionObservationsTests
         // Assert
         Assert.Null(error);
         Assert.False(snapshot.IsValid);
-        Assert.True((snapshot.Invalidity & GraphObservationInvalidity.ArithmeticOverflow) != 0);
+        Assert.NotEqual(GraphObservationInvalidity.None,
+            snapshot.Invalidity & GraphObservationInvalidity.ArithmeticOverflow);
+
         Assert.Equal(long.MaxValue, snapshot.Work(GraphObservationMetric.LabelCommits));
         Assert.Null(execution.RetainedRecords);
         Assert.Null(execution.PeakRetainedRecords);
@@ -525,6 +529,6 @@ public sealed class GraphExecutionObservationsTests
     ) => new(
         new GraphQueryOptions { MaxRetainedSearchStates = limit },
         observations: observations,
-        timeProvider: default,
+        timeProvider: null,
         cancellationToken: TestContext.Current.CancellationToken);
 }

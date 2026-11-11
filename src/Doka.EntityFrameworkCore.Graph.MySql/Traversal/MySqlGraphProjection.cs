@@ -153,7 +153,6 @@ internal sealed class MySqlGraphRows<TRow> : IDisposable
             capacity = (int)Math.Min(capacity, Math.Max(0, remaining - 1));
         }
 
-        IAsyncEnumerator<TRow>? enumerator = null;
         IAsyncDisposable? enumeratorOwner = null;
         List<TRow>? rows = null;
         Exception? failure = null;
@@ -183,7 +182,7 @@ internal sealed class MySqlGraphRows<TRow> : IDisposable
                 execution.Retain((long)capacity + 1);
                 reserved = true;
                 rows = [];
-                enumerator = query
+                var enumerator = query
                     .Take(capacity)
                     .AsAsyncEnumerable()
                     .GetAsyncEnumerator(cancellationToken);

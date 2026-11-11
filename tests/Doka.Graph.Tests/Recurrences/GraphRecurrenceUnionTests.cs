@@ -12,8 +12,8 @@ public sealed class GraphRecurrenceUnionTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 3 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var source = new ProbeRecurrenceRanges(
@@ -67,8 +67,8 @@ public sealed class GraphRecurrenceUnionTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 1 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var expected = new InvalidOperationException("Injected selected-source failure.");
@@ -100,8 +100,8 @@ public sealed class GraphRecurrenceUnionTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 2 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var source = new ProbeRecurrenceRanges(
@@ -128,8 +128,8 @@ public sealed class GraphRecurrenceUnionTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 1 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var source = new ProbeRecurrenceRanges(
@@ -162,8 +162,8 @@ public sealed class GraphRecurrenceUnionTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 2 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var source = new ProbeRecurrenceRanges(

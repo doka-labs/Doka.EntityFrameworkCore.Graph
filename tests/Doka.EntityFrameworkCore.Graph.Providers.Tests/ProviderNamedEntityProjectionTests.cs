@@ -4,7 +4,7 @@ namespace Doka.Graph.Providers.Tests;
 public sealed class ProviderNamedEntityProjectionTests
 {
     private static readonly string[] s_expectedProviderNamedEntityProjection1 =
-        new[] { "ProjectionFirst", "ProjectionSecond" };
+        ["ProjectionFirst", "ProjectionSecond"];
 
     private readonly ProviderDatabaseFixture _fixture;
 

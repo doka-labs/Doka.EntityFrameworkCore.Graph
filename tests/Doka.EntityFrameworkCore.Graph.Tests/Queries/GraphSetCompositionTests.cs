@@ -277,7 +277,7 @@ public sealed class GraphSetCompositionTests
             false);
 
         // Assert
-        var converter = Assert.IsAssignableFrom<ValueConverter>(ordered.RawOrder[0].PositionConverter);
+        var converter = Assert.IsType<ValueConverter>(ordered.RawOrder[0].PositionConverter, exactMatch: false);
         Assert.Equal(typeof(OrderCode), converter.ModelClrType);
         Assert.Equal(typeof(string), converter.ProviderClrType);
         Assert.Equal(typeof(OrderCode), ordered.RawOrder[0].Key.ReturnType);
@@ -567,7 +567,7 @@ public sealed class GraphSetCompositionTests
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
         var rows = s_indices1.AsQueryable();
         var validations = 0;
         var descriptions = 0;
@@ -638,7 +638,7 @@ public sealed class GraphSetCompositionTests
         });
 
         // Assert
-        var canceled = Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        var canceled = Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.Equal(cancellation.Token, canceled.CancellationToken);
         Assert.Equal(0, validations);
         Assert.Equal(0, descriptions);

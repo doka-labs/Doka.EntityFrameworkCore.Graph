@@ -187,7 +187,7 @@ public sealed class GraphLiteralKeyComponentTests
         Assert.Equal((byte)0, key.Components[0].Literal!.Value);
         Assert.Equal((byte)1, group.Key!.Components[0].Literal!.Value);
         Assert.Null(key.Components[0].Property);
-        Assert.Single(key.Properties);
+        var property = Assert.Single(key.Properties);
         Assert.Equal(
             s_indices1,
             key
@@ -199,7 +199,7 @@ public sealed class GraphLiteralKeyComponentTests
             shadow
                 ? "PublicId"
                 : "Id",
-            key.Properties[0].Name);
+            property.Name);
 
         Assert.Null(user.Metadata.FindProperty("Kind"));
         Assert.Null(group.Metadata.FindProperty("Kind"));
@@ -299,6 +299,8 @@ public sealed class GraphLiteralKeyComponentTests
             },
             parts => new LiteralKey(parts.Kind, parts.Id));
 
+        // WHY: This negative case requires a closure member; a constant would test a different accepted shape.
+        // ReSharper disable once ConvertToConstant.Local
         var captured = (byte)0;
         var getter = new LiteralGetter();
 

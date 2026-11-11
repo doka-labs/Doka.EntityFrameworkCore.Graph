@@ -94,7 +94,7 @@ public sealed class GraphJourneyAcceptanceTests
             data.Target,
             data.Request,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -188,7 +188,7 @@ public sealed class GraphJourneyAcceptanceTests
                 "B",
                 request,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
             result = exploration.Result;
@@ -200,7 +200,7 @@ public sealed class GraphJourneyAcceptanceTests
                 "B",
                 request,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
         }
 
@@ -394,7 +394,7 @@ public sealed class GraphJourneyAcceptanceTests
                     target,
                     request,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: TestContext.Current.CancellationToken);
             }
             else
@@ -404,7 +404,7 @@ public sealed class GraphJourneyAcceptanceTests
                     target,
                     request,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: TestContext.Current.CancellationToken);
             }
         });
@@ -455,7 +455,7 @@ public sealed class GraphJourneyAcceptanceTests
         };
 
         // Act
-        var error = Record.Exception(() => operation());
+        var error = Record.Exception(operation);
 
         // Assert
         Assert.Equal(
@@ -496,7 +496,7 @@ public sealed class GraphJourneyAcceptanceTests
             "B",
             request,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -535,7 +535,7 @@ public sealed class GraphJourneyAcceptanceTests
             "B",
             request,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -585,7 +585,7 @@ public sealed class GraphJourneyAcceptanceTests
             "B",
             request,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -661,7 +661,7 @@ public sealed class GraphJourneyAcceptanceTests
             "C",
             request,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -713,7 +713,7 @@ public sealed class GraphJourneyAcceptanceTests
             "B",
             request,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -756,7 +756,7 @@ public sealed class GraphJourneyAcceptanceTests
             "B",
             request,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -786,7 +786,7 @@ public sealed class GraphJourneyAcceptanceTests
                 "Z",
                 request,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -816,7 +816,7 @@ public sealed class GraphJourneyAcceptanceTests
             "A",
             request,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var error = await Record.ExceptionAsync(async () => await boundTraversal.ExecuteAsync(
@@ -824,7 +824,7 @@ public sealed class GraphJourneyAcceptanceTests
             "A",
             request,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -858,7 +858,7 @@ public sealed class GraphJourneyAcceptanceTests
             "A",
             Request(),
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -1055,6 +1055,10 @@ public sealed class GraphJourneyAcceptanceTests
         cleanup = state.CaptureRelease(replacement, cleanup);
         cleanup = state.CaptureRelease(child, cleanup);
         cleanup = state.CaptureRelease(initial, cleanup);
+
+        // WHY: Release search-only state before measuring output-only retained records and separately releasing the
+        // result journey charge.
+        // ReSharper disable once DisposeOnUsingVariable
         state.Dispose();
         var outputOnly = execution.RetainedRecords;
         execution.Release(journey.Count);
@@ -1107,7 +1111,7 @@ public sealed class GraphJourneyAcceptanceTests
                     "B",
                     request,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: TestContext.Current.CancellationToken);
             }
             else
@@ -1117,7 +1121,7 @@ public sealed class GraphJourneyAcceptanceTests
                     "B",
                     request,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: TestContext.Current.CancellationToken);
             }
         });
@@ -1142,7 +1146,7 @@ public sealed class GraphJourneyAcceptanceTests
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
         var source = new GraphJourneyReadSourceFixture<string>(
             [Node("A"), Node("B")],
             [new JourneyTestEdge<string>(11, "A", "B", TimeSpan.FromTicks(1))]);
@@ -1160,7 +1164,7 @@ public sealed class GraphJourneyAcceptanceTests
                     "B",
                     request,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: cancellation.Token);
             }
             else
@@ -1170,7 +1174,7 @@ public sealed class GraphJourneyAcceptanceTests
                     "B",
                     request,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: cancellation.Token);
             }
         });
@@ -1219,7 +1223,7 @@ public sealed class GraphJourneyAcceptanceTests
             "B",
             Request(),
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -1295,7 +1299,7 @@ public sealed class GraphJourneyAcceptanceTests
             target,
             request,
             direction,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -1345,7 +1349,7 @@ public sealed class GraphJourneyAcceptanceTests
             "B",
             Request(),
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert

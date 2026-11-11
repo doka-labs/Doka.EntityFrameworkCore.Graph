@@ -22,12 +22,16 @@ public sealed class GraphFixtureLifetimeTests
                 await fixture.InitializeAsync();
                 TestContext.SetForTestAssembly(assembly, TestEngineStatus.Running, runCancellation.Token);
                 using var runningContext = (TestContext)TestContext.Current;
+
+                // WHY: Dispose the obsolete initialization snapshot before proving fixture startup follows the
+                // running assembly context instead.
+                // ReSharper disable once DisposeOnUsingVariable
                 initializationContext.Dispose();
                 ((INotifyTestAssemblyLifecycle)fixture).OnTestAssemblyStarting(assembly);
                 var startupCancellationToken = ReadStartupToken(fixture);
 
                 // Act
-                runCancellation.Cancel();
+                await runCancellation.CancelAsync();
 
                 // Assert
                 Assert.False(initializationCancellationToken.IsCancellationRequested);
@@ -52,13 +56,24 @@ public sealed class GraphFixtureLifetimeTests
                 await fixture.InitializeAsync();
                 TestContext.SetForTestAssembly(assembly, TestEngineStatus.Running, runCancellation.Token);
                 using var runningContext = (TestContext)TestContext.Current;
+
+                // WHY: Dispose the obsolete initialization snapshot before proving fixture startup follows the
+                // running assembly context instead.
+                // ReSharper disable once DisposeOnUsingVariable
                 initializationContext.Dispose();
                 ((INotifyTestAssemblyLifecycle)fixture).OnTestAssemblyStarting(assembly);
                 var startupCancellationToken = ReadStartupToken(fixture);
                 ((INotifyTestAssemblyLifecycle)fixture).OnTestAssemblyFinished(assembly);
+
+                // WHY: Dispose the finished running-context snapshot before fixture teardown proves startup
+                // cancellation is independently owned.
+                // ReSharper disable once DisposeOnUsingVariable
                 runningContext.Dispose();
 
                 // Act
+                // WHY: Trigger fixture teardown before checking it cancels startup without cancelling the externally
+                // owned test run.
+                // ReSharper disable once DisposeOnUsingVariable
                 await fixture.DisposeAsync();
 
                 // Assert

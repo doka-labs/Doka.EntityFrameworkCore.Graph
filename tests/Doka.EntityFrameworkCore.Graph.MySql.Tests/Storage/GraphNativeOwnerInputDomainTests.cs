@@ -314,8 +314,16 @@ public sealed class GraphNativeOwnerInputDomainTests
             s_calls.Value = null;
         }
 
+        // WHY: Release first, columns and range before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         first.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         columns.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompleteAsync(cancellationToken);
 
@@ -410,8 +418,16 @@ public sealed class GraphNativeOwnerInputDomainTests
         using var cleanupClock = TestExecutionPolicy.CreateCleanupWatchdog();
         await workspace.CleanupAsync(cleanupClock.Token);
         domain?.Dispose();
+
+        // WHY: Release input, columns and range before the following parent proof/frame finalization (if (failure is
+        // null)); otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         input.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         columns.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         if (failure is null)
         {
@@ -439,7 +455,7 @@ public sealed class GraphNativeOwnerInputDomainTests
             }
             else if (mode == "cancel")
             {
-                Assert.IsAssignableFrom<OperationCanceledException>(failure);
+                Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
             }
             else if (mode is "dispose-input" or "dispose-columns")
             {
@@ -529,11 +545,17 @@ public sealed class GraphNativeOwnerInputDomainTests
         // Act
         if (mode == "input")
         {
+            // WHY: Input is explicitly released at the selected test transition and again on the final
+            // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+            // ReSharper disable once DisposeOnUsingVariable
             input.Dispose();
         }
 
         if (mode == "columns")
         {
+            // WHY: Columns is explicitly released at the selected test transition and again on the final
+            // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+            // ReSharper disable once DisposeOnUsingVariable
             columns.Dispose();
         }
 
@@ -544,6 +566,9 @@ public sealed class GraphNativeOwnerInputDomainTests
 
         if (mode == "domain")
         {
+            // WHY: Domain is explicitly released at the selected test transition and again on the final
+            // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+            // ReSharper disable once DisposeOnUsingVariable
             domain.Dispose();
         }
 
@@ -558,9 +583,19 @@ public sealed class GraphNativeOwnerInputDomainTests
         MySqlGraphNativeColumnFacts.ComparisonRoute? actualRoute = null;
         var failure = Record.Exception(() =>
         {
+            // WHY: This synchronous rejection probe intentionally submits the disposed or foreign ownership witness.
+            // ReSharper disable once AccessToDisposedClosure
             domain.RequireCurrent(
                 mode == "frame"
+
+                    // WHY: This synchronous rejection probe intentionally submits the disposed or foreign ownership
+                    // witness.
+                    // ReSharper disable once AccessToDisposedClosure
                     ? otherFrame
+
+                    // WHY: This synchronous rejection probe intentionally submits the disposed or foreign ownership
+                    // witness.
+                    // ReSharper disable once AccessToDisposedClosure
                     : frame,
                 mode == "binding"
                     ? otherBinding
@@ -568,14 +603,40 @@ public sealed class GraphNativeOwnerInputDomainTests
                 source,
                 role);
 
-            _ = domain.Parameter(input, "value");
-            actualRoute = domain.Route(input);
+            // WHY: This synchronous rejection probe intentionally submits the disposed or foreign ownership witness.
+            // ReSharper disable once AccessToDisposedClosure
+            _ = domain.Parameter(
+
+                // WHY: This immediate rejection check intentionally submits the expired or foreign input witness.
+                // ReSharper disable once AccessToDisposedClosure
+                input,
+                "value");
+
+            // WHY: This synchronous rejection probe intentionally submits the disposed or foreign ownership witness.
+            // ReSharper disable once AccessToDisposedClosure
+            actualRoute = domain.Route(
+
+                // WHY: Record.Exception completes this route check before the outer input owner is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                input);
         });
 
         await workspace.CleanupAsync(cancellationToken);
+
+        // WHY: Domain, input and columns is explicitly released at the selected test transition and again on the
+        // final cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+        // ReSharper disable once DisposeOnUsingVariable
         domain.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         input.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         columns.Dispose();
+
+        // WHY: Release range before the following parent proof/frame finalization (if (mode != "rollback"));
+        // otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         if (mode != "rollback")
         {
@@ -681,8 +742,17 @@ public sealed class GraphNativeOwnerInputDomainTests
         }
 
         await workspace.CleanupAsync(cancellationToken);
+
+        // WHY: Release input, columns and range before the following parent proof/frame finalization (await
+        // frame.CompensateAsync(); otherwise retained child ownership changes the tested completion/accounting
+        // boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         input.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         columns.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompensateAsync(
             failure ?? throw new InvalidOperationException("The full budget was ignored."),

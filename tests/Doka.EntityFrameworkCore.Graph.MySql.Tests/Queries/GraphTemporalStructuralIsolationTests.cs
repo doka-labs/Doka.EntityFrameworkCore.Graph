@@ -6,7 +6,7 @@ public sealed class GraphTemporalStructuralIsolationTests
     private const long GraphId = 7;
 
     private static readonly string[] s_expectedStringIsolationEdgesIsolationGraphsIsolationNodes =
-        new[] { "IsolationEdges", "IsolationGraphs", "IsolationNodes" };
+        ["IsolationEdges", "IsolationGraphs", "IsolationNodes"];
 
     private static readonly AsyncLocal<ActivationObservation?> s_activation = new();
     private readonly GraphDatabaseFixture _fixture;

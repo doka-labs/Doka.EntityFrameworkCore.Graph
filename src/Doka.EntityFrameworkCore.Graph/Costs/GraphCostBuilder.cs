@@ -136,6 +136,8 @@ internal static class GraphCostConstant
     )
         where TCost : struct
     {
+        // WHY: Each branch discards a different exact struct; a common object result would introduce boxing.
+        // ReSharper disable once ConvertSwitchStatementToSwitchExpression
         switch (value)
         {
             case long integer:

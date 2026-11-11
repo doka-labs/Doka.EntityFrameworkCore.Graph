@@ -450,7 +450,6 @@ internal static class MySqlGraphAdjacencyValidation
         var protection = scope.Protection;
         var execution = protection.Frame.Execution;
         var expectedRows = page.Count;
-        var seen = Array.Empty<bool>();
         var reserved = false;
         RelationalDataReader? reader = null;
         Exception? failure = null;
@@ -461,7 +460,7 @@ internal static class MySqlGraphAdjacencyValidation
             inputs.Dependency.RequireCurrent(protection.Frame, protection.Descriptor);
             execution.Retain((long)expectedRows + 1);
             reserved = true;
-            seen = new bool[expectedRows];
+            var seen = new bool[expectedRows];
             var actual = await MySqlGraphCommand
                 .ReadProtectionAsync(
                     protection.Frame.Lease,
@@ -839,7 +838,6 @@ internal static class MySqlGraphAdjacencyValidation
         var execution = protection.Frame.Execution;
         var source = page.Source;
         var expectedRows = page.Count;
-        var seen = Array.Empty<bool>();
         RelationalDataReader? reader = null;
         Exception? failure = null;
         var reserved = false;
@@ -850,7 +848,7 @@ internal static class MySqlGraphAdjacencyValidation
             inputs.Dependency.RequireCurrent(protection.Frame, protection.Descriptor);
             execution.Retain((long)expectedRows + 1);
             reserved = true;
-            seen = new bool[expectedRows];
+            var seen = new bool[expectedRows];
             var actual = await MySqlGraphCommand
                 .ReadProtectionAsync(
                     protection.Frame.Lease,

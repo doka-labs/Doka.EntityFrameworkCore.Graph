@@ -41,12 +41,12 @@ public sealed class GraphHostReadProofIndexTests
             .ToArray();
 
         // Assert
-        Assert.Single(paths);
-        Assert.False(paths[0].IsUnique);
-        Assert.Equal([domain], paths[0].Properties);
+        var path = Assert.Single(paths);
+        Assert.False(path.IsUnique);
+        Assert.Equal([domain], path.Properties);
         Assert.StartsWith(
             "DGIX_",
-            paths[0]
+            path
                 .GetDatabaseName());
 
         Assert.Equal(mode is "shadow", domain.IsShadowProperty());
@@ -79,19 +79,19 @@ public sealed class GraphHostReadProofIndexTests
             .ToArray();
 
         // Assert
-        Assert.Single(paths);
+        var path = Assert.Single(paths);
         Assert.Equal(
             "HostDomain",
-            paths[0]
+            path
                 .GetDatabaseName());
 
         Assert.Equal(
             [nameof(Rule.ScopeId), nameof(Rule.Id)],
-            paths[0]
+            path
                 .Properties
                 .Select(property => property.Name));
 
-        Assert.False(paths[0].IsUnique);
+        Assert.False(path.IsUnique);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 
@@ -116,11 +116,11 @@ public sealed class GraphHostReadProofIndexTests
 
         // Assert
         Assert.Equal(2, definitions.Count);
-        Assert.Single(indexes);
-        Assert.False(indexes[0].IsUnique);
+        var index = Assert.Single(indexes);
+        Assert.False(index.IsUnique);
         Assert.Equal(
             [nameof(Rule.ScopeId)],
-            indexes[0]
+            index
                 .Properties
                 .Select(property => property.Name));
 
@@ -196,8 +196,8 @@ public sealed class GraphHostReadProofIndexTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => Configure(model, "missing"));
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var ordinary = fixture.Create(model => Configure(model, "missing"));
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -232,7 +232,7 @@ public sealed class GraphHostReadProofIndexTests
         var model = (IModel)modelType.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
             .GetValue(null)!;
 
-        using var restored = fixture.Create(model: model);
+        await using var restored = fixture.Create(model: model);
         var actual = restored.Model.FindEntityType(typeof(Rule))!
             .GetIndexes()
             .ToArray();
@@ -244,14 +244,14 @@ public sealed class GraphHostReadProofIndexTests
 
         // Assert
         Assert.True(result.ExitCode == 0, result.Output);
-        Assert.Single(actual);
+        var registration = Assert.Single(actual);
         Assert.Equal(
             [nameof(Rule.ScopeId)],
-            actual[0]
+            registration
                 .Properties
                 .Select(property => property.Name));
 
-        Assert.False(actual[0].IsUnique);
+        Assert.False(registration.IsUnique);
         Assert.Equal(
             nameof(Rule.ScopeId),
             proof

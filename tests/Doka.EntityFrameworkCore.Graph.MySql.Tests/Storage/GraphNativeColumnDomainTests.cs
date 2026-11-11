@@ -154,7 +154,7 @@ public sealed class GraphNativeColumnDomainTests
             cancellationToken);
 
         using var observation = database.Probe.Observe();
-        var current = false;
+        bool current;
 
         // Act
         using (var source = await ReadSourceAsync(frame, definition, owner, sourceRange, [code], cancellationToken))
@@ -183,7 +183,13 @@ public sealed class GraphNativeColumnDomainTests
                 && ReferenceEquals(inverse.Destination, code);
         }
 
+        // WHY: Release sourceRange and privateRange before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         sourceRange.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         privateRange.Dispose();
         await frame.CompleteAsync(cancellationToken);
 
@@ -268,7 +274,7 @@ public sealed class GraphNativeColumnDomainTests
             cancellationToken);
 
         using var observation = database.Probe.Observe();
-        var current = false;
+        bool current;
 
         // Act
         using (var originalColumns = await ReadSourceAsync(
@@ -306,8 +312,16 @@ public sealed class GraphNativeColumnDomainTests
             current = ReferenceEquals(relation.Destination, stored);
         }
 
+        // WHY: Release principalRange, ownerRange and privateRange before the following parent proof/frame
+        // finalization (await frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes
+        // the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         principalRange.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         ownerRange.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         privateRange.Dispose();
         await frame.CompleteAsync(cancellationToken);
 
@@ -429,6 +443,9 @@ public sealed class GraphNativeColumnDomainTests
             published = true;
         });
 
+        // WHY: Release range before the following parent proof/frame finalization (await frame.CompensateAsync();
+        // otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompensateAsync(
             failure ?? throw new InvalidOperationException("The drifted domain qualified."),
@@ -497,10 +514,16 @@ public sealed class GraphNativeColumnDomainTests
         // Act
         if (mode is "witness")
         {
+            // WHY: Columns is explicitly released at the selected test transition and again on the final
+            // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+            // ReSharper disable once DisposeOnUsingVariable
             columns.Dispose();
         }
         else if (mode is "range")
         {
+            // WHY: Range is explicitly released at the selected test transition and again on the final
+            // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+            // ReSharper disable once DisposeOnUsingVariable
             range.Dispose();
         }
         else
@@ -510,8 +533,20 @@ public sealed class GraphNativeColumnDomainTests
                 cancellationToken);
         }
 
-        var failure = Record.Exception(() => columns.RequireCurrent(frame));
+        // WHY: The test intentionally submits an expired witness to verify rejection before any native dispatch.
+        // ReSharper disable once AccessToDisposedClosure
+        var failure = Record.Exception(() => columns.RequireCurrent(
+
+            // WHY: The synchronous rejection check finishes before the outer frame's final disposal.
+            // ReSharper disable once AccessToDisposedClosure
+            frame));
+
+        // WHY: Columns and range is explicitly released at the selected test transition and again on the final
+        // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+        // ReSharper disable once DisposeOnUsingVariable
         columns.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
 
         if (mode is not "rollback")
@@ -600,6 +635,9 @@ public sealed class GraphNativeColumnDomainTests
             });
         }
 
+        // WHY: Release range before the following parent proof/frame finalization (await frame.CompensateAsync();
+        // otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompensateAsync(
             failure ?? throw new InvalidOperationException("The wrong loan qualified."),
@@ -701,7 +739,13 @@ public sealed class GraphNativeColumnDomainTests
             });
         }
 
+        // WHY: Release sourceRange and privateRange before the following parent proof/frame finalization (await
+        // frame.CompensateAsync(); otherwise retained child ownership changes the tested completion/accounting
+        // boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         sourceRange.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         privateRange.Dispose();
         await frame.CompensateAsync(
             failure ?? throw new InvalidOperationException("The raw alias qualified."),
@@ -786,7 +830,13 @@ public sealed class GraphNativeColumnDomainTests
             // ReSharper disable once AccessToDisposedClosure
             otherFrame));
 
+        // WHY: Release columns and range before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         columns.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompleteAsync(cancellationToken);
         await otherFrame.CompleteAsync(cancellationToken);
@@ -856,7 +906,7 @@ public sealed class GraphNativeColumnDomainTests
         {
             if (cancel)
             {
-                demand.Cancel();
+                await demand.CancelAsync();
             }
 
             failure = await Record.ExceptionAsync(async () =>
@@ -875,6 +925,9 @@ public sealed class GraphNativeColumnDomainTests
             });
         }
 
+        // WHY: Release range before the following parent proof/frame finalization (await frame.CompensateAsync();
+        // otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompensateAsync(
             failure ?? throw new InvalidOperationException("The bounded read qualified."),
@@ -885,7 +938,7 @@ public sealed class GraphNativeColumnDomainTests
         {
             Assert.Equal(
                 demand.Token,
-                Assert.IsAssignableFrom<OperationCanceledException>(failure)
+                Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                     .CancellationToken);
         }
         else
@@ -950,7 +1003,7 @@ public sealed class GraphNativeColumnDomainTests
 
         callback.Selected = selected;
         callback.Replacement = text;
-        var current = false;
+        bool current;
 
         // Act
         using (var source = await ReadSourceAsync(frame, definition, owner, sourceRange, selected, cancellationToken))
@@ -974,7 +1027,13 @@ public sealed class GraphNativeColumnDomainTests
             current = true;
         }
 
+        // WHY: Release sourceRange and privateRange before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         sourceRange.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         privateRange.Dispose();
         await frame.CompleteAsync(cancellationToken);
 

@@ -3,10 +3,10 @@ namespace Doka.Graph.Consumer.Tests;
 /// <summary>Consumes structural result families and relational composition without Graph internals.</summary>
 public sealed class PublicQueryContractTests
 {
-    private static readonly string[] s_expectedPublicQueryContract1 = new[] { "A", "B", "C", "D" };
-    private static readonly string[] s_expectedPublicQueryContract2 = new[] { "D", "C", "B", "A" };
-    private static readonly string[] s_expectedPublicQueryContract3 = new[] { "A", "B" };
-    private static readonly string[] s_expectedPublicQueryContract4 = new[] { "C", "D" };
+    private static readonly string[] s_expectedPublicQueryContract1 = ["A", "B", "C", "D"];
+    private static readonly string[] s_expectedPublicQueryContract2 = ["D", "C", "B", "A"];
+    private static readonly string[] s_expectedPublicQueryContract3 = ["A", "B"];
+    private static readonly string[] s_expectedPublicQueryContract4 = ["C", "D"];
     private readonly ConsumerDatabaseFixture _fixture;
 
     public PublicQueryContractTests(

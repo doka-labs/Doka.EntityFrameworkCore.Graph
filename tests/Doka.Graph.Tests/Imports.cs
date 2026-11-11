@@ -5,7 +5,6 @@ global using System.IO;
 global using System.Numerics;
 global using System.Threading;
 global using System.Threading.Tasks;
-global using System.Xml;
 global using Xunit;
 global using System.Linq;
 global using Doka.Graph.Experiments;

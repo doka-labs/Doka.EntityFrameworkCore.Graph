@@ -269,8 +269,8 @@ public sealed class GraphJourneyOwnershipTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = cap },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var state = new GraphJourneyStateStore<string, int>(
@@ -315,8 +315,8 @@ public sealed class GraphJourneyOwnershipTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = cap },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var state = new GraphJourneyStateStore<string, int>(
@@ -448,7 +448,7 @@ public sealed class GraphJourneyOwnershipTests
                 MaxElapsedTime = TimeSpan.FromTicks(1),
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var marker = Assert.IsType<GraphBudgetExceededException>(
@@ -549,8 +549,8 @@ public sealed class GraphJourneyOwnershipTests
         Assert.Equal(GraphStopReason.ElapsedTimeLimit, result.StopReason);
         Assert.Null(result.Result);
         Assert.NotNull(result.Incumbent);
-        Assert.Single(result.Incumbent);
-        Assert.Equal(11, result.Incumbent[0].Edge.Key);
+        var journeyStep = Assert.Single(result.Incumbent);
+        Assert.Equal(11, journeyStep.Edge.Key);
         Assert.Equal(0, result.Incumbent.Duration.Ticks);
         Assert.Equal(0, source.LastExecution!.RetainedRecords);
     }
@@ -577,7 +577,7 @@ public sealed class GraphJourneyOwnershipTests
         // Assert
         Assert.Equal(
             cancellation.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(error)
+            Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(0, source.LastExecution!.RetainedRecords);
@@ -650,8 +650,8 @@ public sealed class GraphJourneyOwnershipTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var state = new GraphJourneyStateStore<string, int>(
@@ -740,8 +740,8 @@ public sealed class GraphJourneyOwnershipTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 5 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var state = new GraphJourneyStateStore<string, int>(
@@ -842,8 +842,16 @@ public sealed class GraphJourneyOwnershipTests
                     return 10;
                 }
 
+                // WHY: This deterministic probe intentionally observes live state changes during execution.
+                // ReSharper disable once AccessToModifiedClosure
                 if (!armed
+
+                    // WHY: This deterministic probe intentionally observes live state changes during execution.
+                    // ReSharper disable once AccessToModifiedClosure
                     || observedBaseline is not { } baseline
+
+                    // WHY: This deterministic probe intentionally observes live state changes during execution.
+                    // ReSharper disable once AccessToModifiedClosure
                     || observedExecution?.RetainedRecords is not { } retained)
                 {
                     return 0;
@@ -873,7 +881,7 @@ public sealed class GraphJourneyOwnershipTests
                 MaxElapsedTime = TimeSpan.FromTicks(10),
             },
             clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         observedExecution = execution;
@@ -1159,8 +1167,8 @@ public sealed class GraphJourneyOwnershipTests
         var k = (BigInteger)DateTime.MaxValue.Ticks + 1;
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 5 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var state = new GraphJourneyStateStore<string, int>(
@@ -1405,25 +1413,15 @@ public sealed class GraphJourneyOwnershipTests
 
         // Assert
         Assert.Equal(
-            new[]
-            {
-                GraphJourneyDepartureProgress.Pending,
-                GraphJourneyDepartureProgress.Pending,
-                GraphJourneyDepartureProgress.Pending,
-                GraphJourneyDepartureProgress.Pending,
+            [
+                GraphJourneyDepartureProgress.Pending, GraphJourneyDepartureProgress.Pending,
+                GraphJourneyDepartureProgress.Pending, GraphJourneyDepartureProgress.Pending,
                 GraphJourneyDepartureProgress.Completed,
-            },
+            ],
             progress);
 
         Assert.Equal(
-            new long?[]
-            {
-                1,
-                1,
-                1,
-                2,
-                2,
-            },
+            [1, 1, 1, 2, 2],
             examined);
 
         Assert.Equal(s_expectedReadCounts, reads);

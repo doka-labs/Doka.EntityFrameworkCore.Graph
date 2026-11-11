@@ -8,7 +8,7 @@ public sealed partial class GraphReachabilityBackendTests
     private const long LastDeepNode = 564;
 
     private static readonly string[] s_expectedString15646656450015005646419999None =
-        new[] { "1->564:66", "564->500:1", "500->564:64", "1->9999:none" };
+        ["1->564:66", "564->500:1", "500->564:64", "1->9999:none"];
 
     private static readonly Pair<long>[] s_directed =
     [
@@ -591,7 +591,7 @@ public sealed partial class GraphReachabilityBackendTests
             cancellationToken);
 
         await context.Database.ExecuteSqlRawAsync("SET SESSION max_error_count = 64", cancellationToken);
-        var nativeProbe = """
+        const string? nativeProbe = """
             WITH RECURSIVE native_limit_probe(n) AS (SELECT 1
             UNION ALL
             SELECT n + 1

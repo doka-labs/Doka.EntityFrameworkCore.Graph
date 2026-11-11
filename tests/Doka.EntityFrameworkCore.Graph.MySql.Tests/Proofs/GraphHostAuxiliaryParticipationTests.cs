@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Requires ordinary auxiliary membership to include its actual scoped parent and proof header.</summary>
 public sealed class GraphHostAuxiliaryParticipationTests
 {
-    private static readonly string[] s_expectedStringChildParent = new[] { "child", "parent" };
+    private static readonly string[] s_expectedStringChildParent = ["child", "parent"];
     private readonly GraphDatabaseFixture _fixture;
 
     /// <summary>Initializes the service with the borrowed Host context.</summary>
@@ -231,9 +231,21 @@ public sealed class GraphHostAuxiliaryParticipationTests
         var later = page.Participates(0);
         var snapshot = witness.SnapshotVersion;
         var current = witness.CurrentVersion;
+
+        // WHY: Release page and protection before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         protection.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(scenario is "member", initial); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -336,9 +348,21 @@ public sealed class GraphHostAuxiliaryParticipationTests
             cancellationToken);
 
         var later = page.Participates(0);
+
+        // WHY: Release page and protection before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         protection.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(expected, initial); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -436,9 +460,21 @@ public sealed class GraphHostAuxiliaryParticipationTests
             cancellationToken);
 
         var later = page.Participates(0);
+
+        // WHY: Release page and protection before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         protection.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(expected, initial); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -551,9 +587,21 @@ public sealed class GraphHostAuxiliaryParticipationTests
             cancellationToken);
 
         var later = page.Participates(0);
+
+        // WHY: Release page and protection before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         protection.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(expected, initial); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -653,6 +701,9 @@ public sealed class GraphHostAuxiliaryParticipationTests
                 .Order()
                 .ToArray();
 
+            // WHY: Release page before the following parent proof/frame finalization (guard.SealSourceBefore(););
+            // otherwise retained child ownership changes the tested completion/accounting boundary.
+            // ReSharper disable once DisposeOnUsingVariable
             page.Dispose();
             guard.SealSourceBefore();
             await guard.VerifyUnchangedAsync(cancellationToken);
@@ -665,7 +716,13 @@ public sealed class GraphHostAuxiliaryParticipationTests
             await frame.CompensateAsync(failure, cancellationToken);
         }
 
+        // WHY: The Act phase deliberately closes guard and frame before Assert.Single(child.SourcePaths); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         guard.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -793,9 +850,20 @@ public sealed class GraphHostAuxiliaryParticipationTests
         var current = witness.CurrentVersion;
         using var page = await protection.ObserveParticipationAsync(witness, [address], cancellationToken);
         var later = page.Participates(0);
+
+        // WHY: Release page and protection before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         protection.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.Equal( and the subsequent native-state/cleanup
+        // assertions; the using declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -912,8 +980,17 @@ public sealed class GraphHostAuxiliaryParticipationTests
             .Witnesses[0]
             .SnapshotParticipation[0];
 
+        // WHY: Release protection before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         protection.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.True(member); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert

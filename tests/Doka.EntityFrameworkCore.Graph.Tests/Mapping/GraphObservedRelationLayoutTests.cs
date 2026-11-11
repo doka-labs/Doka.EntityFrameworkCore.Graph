@@ -270,13 +270,13 @@ public sealed class GraphObservedRelationLayoutTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => Configure(model, mode));
+        await using var ordinary = fixture.Create(model => Configure(model, mode));
         var access = mode is "lookup"
             ? typeof(LookupGraph)
             : typeof(SharedGraph);
 
         var expected = GraphModelMapping.Get(ordinary.Model, access);
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
 
@@ -287,7 +287,7 @@ public sealed class GraphObservedRelationLayoutTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadModel(result.Load()));
         var actual = GraphModelMapping.Get(restored.Model, access);
         var dependent = actual.Sources.Single(source => source.Kind is GraphSourceKind.Edge);
         var before = expected.Sources.Single(source => source.Path == dependent.Path);
@@ -380,14 +380,14 @@ public sealed class GraphObservedRelationLayoutTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(ConfigureLookup);
+        await using var ordinary = fixture.Create(ConfigureLookup);
         var expected = OfflineModelFixture.Descriptor<LookupGraph>(ordinary);
         var principal = expected.Sources.Single(source => source.Kind is GraphSourceKind.HostNode);
         var field = GraphWorksetDescriptor
             .AddressFields(expected, principal)
             .Single(item => item.Origin.Name == nameof(LookupNode.AltA));
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
 
@@ -421,7 +421,7 @@ public sealed class GraphObservedRelationLayoutTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadModel(result.Load()));
         var runtime = restored.Model;
 
         if (variant is "alias")

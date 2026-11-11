@@ -258,8 +258,8 @@ public sealed class GraphRecurrenceContributionTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 32 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var source = new ProbeRecurrenceRanges(
@@ -299,8 +299,8 @@ public sealed class GraphRecurrenceContributionTests
         var source = new ProbeRecurrenceRanges(new UtcPeriodCursor(rule, request)) { MaximumReads = 20 };
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 32 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var cursor = new GraphRecurrenceCursor(
@@ -332,8 +332,8 @@ public sealed class GraphRecurrenceContributionTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 16 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var source = new ProbeRecurrenceRanges(

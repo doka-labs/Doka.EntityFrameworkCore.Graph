@@ -71,10 +71,10 @@ public sealed class GraphJourneyRangeTests
         else
         {
             var journey = Assert.IsType<GraphJourney<string, string, int>>(actual.Result.Journey);
-            Assert.Single(journey);
+            var journeyStep = Assert.Single(journey);
             Assert.Equal("S", journey.Start.Key);
             Assert.Equal("T", journey.End.Key);
-            Assert.Equal(11, journey[0].Edge.Key);
+            Assert.Equal(11, journeyStep.Edge.Key);
             Assert.Equal(1, journey.Duration.Ticks);
             Assert.NotNull(journey.FirstDepartureUtc);
             Assert.True(
@@ -369,8 +369,8 @@ public sealed class GraphJourneyRangeTests
         Assert.True(result.IsOptimal);
         Assert.NotNull(result.Journey);
         Assert.Equal(1, result.Journey.Duration.Ticks);
-        Assert.Single(result.Journey);
-        Assert.Equal(12, result.Journey[0].Edge.Key);
+        var journeyStep = Assert.Single(result.Journey);
+        Assert.Equal(12, journeyStep.Edge.Key);
         Assert.Equal(0, source.LastExecution!.RetainedRecords);
     }
 
@@ -848,8 +848,8 @@ public sealed class GraphJourneyRangeTests
         // Assert
         Assert.NotNull(result.Journey);
         Assert.True(result.IsOptimal);
-        Assert.Single(result.Journey);
-        Assert.Equal(12, result.Journey[0].Edge.Key);
+        var journeyStep = Assert.Single(result.Journey);
+        Assert.Equal(12, journeyStep.Edge.Key);
         Assert.Equal(1, result.Journey.Duration.Ticks);
         Assert.Equal(0, target.LiveCursors);
         Assert.Equal(0, source.LastExecution!.RetainedRecords);
@@ -927,8 +927,8 @@ public sealed class GraphJourneyRangeTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = capacity },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // WHY: This consumer owns the helper record. Peak7 is helper1 + cursor1 + input batch1
@@ -1114,8 +1114,8 @@ public sealed class GraphJourneyRangeTests
         // Assert
         Assert.NotNull(result.Journey);
         Assert.True(result.IsOptimal);
-        Assert.Single(result.Journey);
-        Assert.Equal(12, result.Journey[0].Edge.Key);
+        var journeyStep = Assert.Single(result.Journey);
+        Assert.Equal(12, journeyStep.Edge.Key);
         Assert.Equal(2, result.Journey.Duration.Ticks);
         Assert.Equal(0, target.LiveCursors);
         Assert.Equal(0, duration.LiveCursors);
@@ -1171,8 +1171,8 @@ public sealed class GraphJourneyRangeTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 1 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var boundaries = new GraphJourneyRangeObligations(execution);
@@ -1248,8 +1248,8 @@ public sealed class GraphJourneyRangeTests
         Assert.Equal(nativeAvailable, result.Exists);
         AssertSchedulingOwnersReleased(source, target);
         Assert.Equal(1, source.LastExecution!.ExaminedTransitions);
-        Assert.Single(target.Demands);
-        Assert.Equal(new GraphTickRange(1, 2), target.Demands[0]);
+        var demand = Assert.Single(target.Demands);
+        Assert.Equal(new GraphTickRange(1, 2), demand);
         Assert.Equal(0, target.DedicatedTailOpenCalls);
 
         if (nativeAvailable)

@@ -233,7 +233,7 @@ public sealed class GraphRulesTests
     )
     {
         // Arrange
-        var message = "A required operand is missing.";
+        const string? message = "A required operand is missing.";
 
         // Act
         var error = new GraphReferenceException(role, message);
@@ -248,7 +248,7 @@ public sealed class GraphRulesTests
     public void UnknownReferenceRoleIsRejected()
     {
         // Arrange
-        var role = (GraphReferenceRole)17;
+        const GraphReferenceRole role = (GraphReferenceRole)17;
 
         // Act
         var error = Record.Exception(() => new GraphReferenceException(role, "Missing operand."));
@@ -275,7 +275,7 @@ public sealed class GraphRulesTests
     public void UnknownGraphErrorCodeIsRejected()
     {
         // Arrange
-        var code = (GraphErrorCode)71;
+        const GraphErrorCode code = (GraphErrorCode)71;
 
         // Act
         var error = Record.Exception(() => new GraphException(code, "Unknown failure."));

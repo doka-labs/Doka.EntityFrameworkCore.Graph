@@ -366,7 +366,7 @@ public sealed class RoutingCostConsumerTests
         Assert.IsType<GraphBudgetExceededException>(exact);
         Assert.Equal(
             canceled.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(cancellation)
+            Assert.IsType<OperationCanceledException>(cancellation, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(1L, clean.Path!.Cost);

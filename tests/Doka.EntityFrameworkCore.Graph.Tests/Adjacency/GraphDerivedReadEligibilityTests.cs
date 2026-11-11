@@ -15,7 +15,7 @@ public sealed class GraphDerivedReadEligibilityTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(
+        await using var context = fixture.Create(
             model =>
             {
                 MappingDefinitions.ConfigureBasic(model);
@@ -46,8 +46,8 @@ public sealed class GraphDerivedReadEligibilityTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions(),
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -89,7 +89,12 @@ public sealed class GraphDerivedReadEligibilityTests
 
         var actual = capture.HasRuntimeInputs;
         var published = capture.Require(1);
+
+        // ReSharper disable once DisposeOnUsingVariable
         capture.Dispose();
+
+        // WHY: This negative assertion intentionally accesses the disposed capture to require ObjectDisposedException.
+        // ReSharper disable once AccessToDisposedClosure
         var afterDisposal = Record.Exception(() => { _ = capture.HasRuntimeInputs; });
 
         // Assert

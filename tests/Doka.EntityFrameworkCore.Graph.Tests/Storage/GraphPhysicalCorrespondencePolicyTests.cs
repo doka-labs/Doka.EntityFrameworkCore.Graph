@@ -26,7 +26,9 @@ public sealed class GraphPhysicalCorrespondencePolicyTests
 
         // Assert
         Assert.Equal(0, selections);
-        var pair = Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<(IProperty First, IProperty Second)>>(actual));
+        var pair = Assert.Single(
+            Assert.IsType<IReadOnlyList<(IProperty First, IProperty Second)>>(actual, exactMatch: false));
+
         Assert.Same(source.Metadata.FindPrimaryKey()!.Properties[0], pair.First);
         Assert.Same(pair.First, pair.Second);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
@@ -59,7 +61,9 @@ public sealed class GraphPhysicalCorrespondencePolicyTests
         // Assert
         Assert.NotSame(left.Metadata, right.Metadata);
         Assert.Equal<IEntityType>([left.Metadata, right.Metadata], selected);
-        var pair = Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<(IProperty First, IProperty Second)>>(actual));
+        var pair = Assert.Single(
+            Assert.IsType<IReadOnlyList<(IProperty First, IProperty Second)>>(actual, exactMatch: false));
+
         Assert.Same(left.Metadata.FindPrimaryKey()!.Properties[0], pair.First);
         Assert.Same(right.Metadata.FindPrimaryKey()!.Properties[0], pair.Second);
         Assert.Equal(0, fixture.Guard.OpenAttempts);

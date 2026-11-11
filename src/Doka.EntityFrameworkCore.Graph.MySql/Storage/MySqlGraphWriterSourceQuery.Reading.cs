@@ -461,7 +461,7 @@ internal static partial class MySqlGraphWriterSourceQuery
 
             public int Count => _properties.Length;
 
-            public object? this[
+            public object this[
                 int index
             ] => _operands[index]
                 ?? throw Invariant("The native source cursor has no completed observed coordinate.");

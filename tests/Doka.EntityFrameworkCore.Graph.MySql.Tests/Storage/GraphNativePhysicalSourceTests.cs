@@ -3,16 +3,16 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Exercises actual physical range protection and closed native scalar pages.</summary>
 public sealed class GraphNativePhysicalSourceTests
 {
-    private static readonly string[] s_expectedStringOneTwoThree = new[] { "one", "two", "three" };
-    private static readonly string[] s_expectedStringLetterFaceGrin = new[] { "letter", "face", "grin" };
-    private static readonly char[] s_expectedCharAud83Dud83D = new[] { 'A', '\uD83D', '\uD83D' };
-    private static readonly bool[] s_expectedBoolFalseTrueTrue = new[] { false, true, true };
-    private static readonly string[] s_expectedStringZeroTwoThree = new[] { "zero", "two", "three" };
-    private static readonly string[] s_expectedStringInside = new[] { "inside" };
-    private static readonly bool[] s_expectedBoolTrueTrueFalseFalse = new[] { true, true, false, false };
-    private static readonly bool[] s_expectedBoolTrueFalseFalseFalse = new[] { true, false, false, false };
-    private static readonly bool[] s_expectedBoolFalseFalseTrueFalse = new[] { false, false, true, false };
-    private static readonly bool[] s_expectedBoolTrueFalse = new[] { true, false };
+    private static readonly string[] s_expectedStringOneTwoThree = ["one", "two", "three"];
+    private static readonly string[] s_expectedStringLetterFaceGrin = ["letter", "face", "grin"];
+    private static readonly char[] s_expectedCharAud83Dud83D = ['A', '\uD83D', '\uD83D'];
+    private static readonly bool[] s_expectedBoolFalseTrueTrue = [false, true, true];
+    private static readonly string[] s_expectedStringZeroTwoThree = ["zero", "two", "three"];
+    private static readonly string[] s_expectedStringInside = ["inside"];
+    private static readonly bool[] s_expectedBoolTrueTrueFalseFalse = [true, true, false, false];
+    private static readonly bool[] s_expectedBoolTrueFalseFalseFalse = [true, false, false, false];
+    private static readonly bool[] s_expectedBoolFalseFalseTrueFalse = [false, false, true, false];
+    private static readonly bool[] s_expectedBoolTrueFalse = [true, false];
     private readonly GraphDatabaseFixture _fixture;
 
     public GraphNativePhysicalSourceTests(
@@ -878,7 +878,7 @@ public sealed class GraphNativePhysicalSourceTests
         };
 
         var execution =
-            new GraphExecutionScope(limits, clock, observations: default, cancellationToken: cancellationToken);
+            new GraphExecutionScope(limits, clock, observations: null, cancellationToken: cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
         await using var frame = await OpenAsync(context, execution, boundary, cancellationToken);
@@ -898,7 +898,7 @@ public sealed class GraphNativePhysicalSourceTests
         {
             if (mode == "cancel")
             {
-                demand.Cancel();
+                await demand.CancelAsync();
             }
             else if (mode == "elapsed")
             {
@@ -932,7 +932,7 @@ public sealed class GraphNativePhysicalSourceTests
         {
             Assert.Equal(
                 demand.Token,
-                Assert.IsAssignableFrom<OperationCanceledException>(failure)
+                Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                     .CancellationToken);
         }
         else
@@ -1065,7 +1065,7 @@ public sealed class GraphNativePhysicalSourceTests
         {
             Assert.Equal(
                 demand.Token,
-                Assert.IsAssignableFrom<OperationCanceledException>(failure)
+                Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                     .CancellationToken);
         }
         else
@@ -1073,7 +1073,8 @@ public sealed class GraphNativePhysicalSourceTests
             Assert.Same(primary, failure);
         }
 
-        Assert.Collection(boundary.CleanupFailures, error => Assert.Same(cleanup, error));
+        var cleanupFailure = Assert.Single(boundary.CleanupFailures);
+        Assert.Same(cleanup, cleanupFailure);
         Assert.Same(failure, boundary.PrimaryFailure);
         Assert.Equal(0, callback.MaximumCalls);
         Assert.Equal(1, callback.PayloadCalls);
@@ -1236,7 +1237,7 @@ public sealed class GraphNativePhysicalSourceTests
         MySqlDataReader original;
 
         // Act
-        using (var range = await MySqlGraphPhysicalSource.AcquireAsync(
+        using (await MySqlGraphPhysicalSource.AcquireAsync(
             frame,
             metadata,
             new Dictionary<IProperty, object?> { [Property(metadata, nameof(PhysicalRow.Scope))] = "alpha" },
@@ -1265,6 +1266,11 @@ public sealed class GraphNativePhysicalSourceTests
             }
 
             extra = await original.ReadAsync(cancellationToken);
+
+            // WHY: Release returned before the following parent proof/frame finalization (await
+            // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+            // completion/accounting boundary.
+            // ReSharper disable once DisposeOnUsingVariable
             await returned.DisposeAsync();
         }
 
@@ -1273,7 +1279,7 @@ public sealed class GraphNativePhysicalSourceTests
         // Assert
         Assert.Same(shallow, mapping.ProviderValueComparer);
         Assert.Same(caller, shallow.Snapshot(caller));
-        Assert.True(shallow.Equals(new byte[] { 1 }, new byte[] { 2 }));
+        Assert.True(shallow.Equals([1], [2]));
         Assert.Equal(1, callback.Executed);
         Assert.True(callback.NativeCommand);
         Assert.Equal(new byte[] { 1 }, callback.Before);
@@ -1973,7 +1979,7 @@ public sealed class GraphNativePhysicalSourceTests
         Assert.True(ended);
         Assert.Equal(
             empty
-                ? Array.Empty<string>()
+                ? []
                 : s_expectedStringInside,
             actual);
 
@@ -2197,7 +2203,7 @@ public sealed class GraphNativePhysicalSourceTests
                 Point("ALPHA", 1, 1)))
             .ToArray();
 
-        var count = 0;
+        int count;
         bool[] matches = [];
         NativeCommandObservation[] commands;
 
@@ -2232,7 +2238,7 @@ public sealed class GraphNativePhysicalSourceTests
         // Assert
         Assert.Equal(1, count);
         Assert.Equal(64, matches.Length);
-        Assert.All(matches, value => Assert.True(value));
+        Assert.All(matches, Assert.True);
         var point = Assert.Single(
             commands,
             command => command.Sql.Contains("__doka_matches", StringComparison.Ordinal));
@@ -2270,7 +2276,7 @@ public sealed class GraphNativePhysicalSourceTests
         var boundary = new MySqlGraphMutationBoundary();
         await using var frame = await OpenAsync(context, execution, boundary, cancellationToken);
         var metadata = Metadata(context);
-        var empty = false;
+        bool empty;
 
         // Act
         using (var range = await MySqlGraphPhysicalSource.AcquireAsync(
@@ -2326,8 +2332,8 @@ public sealed class GraphNativePhysicalSourceTests
         var boundary = new MySqlGraphMutationBoundary();
         await using var frame = await OpenAsync(context, execution, boundary, cancellationToken);
         var metadata = Metadata(context);
-        var count = 0;
-        var matched = false;
+        int count;
+        bool matched;
 
         // Act
         using (var range = await MySqlGraphPhysicalSource.AcquireAsync(
@@ -2554,7 +2560,7 @@ public sealed class GraphNativePhysicalSourceTests
                     : null,
             },
             clock,
-            observations: default,
+            observations: null,
             cancellationToken: cancellationToken);
 
         var boundary = new MySqlGraphMutationBoundary();
@@ -2571,7 +2577,7 @@ public sealed class GraphNativePhysicalSourceTests
         {
             if (mode == "cancel")
             {
-                demand.Cancel();
+                await demand.CancelAsync();
             }
             else if (mode == "elapsed")
             {
@@ -2603,7 +2609,7 @@ public sealed class GraphNativePhysicalSourceTests
         {
             Assert.Equal(
                 demand.Token,
-                Assert.IsAssignableFrom<OperationCanceledException>(failure)
+                Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                     .CancellationToken);
         }
         else
@@ -2680,7 +2686,8 @@ public sealed class GraphNativePhysicalSourceTests
 
         // Assert
         Assert.Same(primary, failure);
-        Assert.Collection(boundary.CleanupFailures, error => Assert.Same(cleanup, error));
+        var cleanupFailure = Assert.Single(boundary.CleanupFailures);
+        Assert.Same(cleanup, cleanupFailure);
         Assert.True(callback.WrapperDisposed);
         Assert.Equal(0, callback.ManagedReads);
         Assert.Equal(0L, execution.RetainedRecords);
@@ -2882,7 +2889,7 @@ public sealed class GraphNativePhysicalSourceTests
                     actual.Add((string)selected.Value(row, payload)!);
                 }
 
-                matches = new[] { selected.Matches(0, 0), selected.Matches(0, 1) };
+                matches = [selected.Matches(0, 0), selected.Matches(0, 1)];
             }
         });
 
@@ -2899,13 +2906,13 @@ public sealed class GraphNativePhysicalSourceTests
         Assert.Null(failure);
         Assert.Equal(
             empty
-                ? Array.Empty<string>()
+                ? []
                 : s_expectedStringInside,
             actual);
 
         Assert.Equal(
             empty
-                ? Array.Empty<bool>()
+                ? []
                 : s_expectedBoolTrueFalse,
             matches);
 

@@ -104,22 +104,15 @@ internal sealed class GraphExpressionProperties : ExpressionVisitor
             return true;
         }
 
-        Expression? owner = null;
-        string? name = null;
-
-        if (expression is MemberExpression member)
+        var (owner, name) = expression switch
         {
-            owner = member.Expression;
-            name = member.Member.Name;
-        }
-        else if (expression is MethodCallExpression call
-            && call.Method.DeclaringType == typeof(EF)
-            && call.Method.Name == nameof(EF.Property)
-            && call.Arguments[1] is ConstantExpression { Value: string propertyName })
-        {
-            owner = call.Arguments[0];
-            name = propertyName;
-        }
+            MemberExpression member => (member.Expression, member.Member.Name),
+            MethodCallExpression call when call.Method.DeclaringType == typeof(EF)
+                && call.Method.Name == nameof(EF.Property)
+                && call.Arguments[1] is ConstantExpression { Value: string propertyName }
+                => (call.Arguments[0], propertyName),
+            _ => (null, null),
+        };
 
         if (owner is not null
             && name is not null
@@ -160,6 +153,8 @@ internal sealed class GraphExpressionProperties : ExpressionVisitor
                 AddRelationship(foreignKey);
             }
 
+            // WHY: Convention metadata can expose a skip navigation before its inverse is established.
+            // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
             if (skip.Inverse?.ForeignKey is { } inverse)
             {
                 AddRelationship(inverse);

@@ -14,9 +14,9 @@ public sealed class GraphSafeMigrationTests
     }
 
     /// <summary>Gets explicitly selected native targets without multiplying the ordinary engine matrix.</summary>
-    public static IEnumerable<object[]> Targets => GraphMigrationTargets
+    public static IEnumerable<TheoryDataRow<string>> Targets => GraphMigrationTargets
         .Selected()
-        .Select(target => new object[] { target });
+        .Select(static target => new TheoryDataRow<string>(target));
 
     /// <summary>Verifies real package build assets register exactly one design service for each provider.</summary>
     [Theory]
@@ -40,7 +40,7 @@ public sealed class GraphSafeMigrationTests
         // Assert
         var registration = Assert.Single(registrations);
         var type = Type.GetType(registration.TypeName, throwOnError: true)!;
-        Assert.IsAssignableFrom<IDesignTimeServices>(Activator.CreateInstance(type));
+        Assert.IsType<IDesignTimeServices>(Activator.CreateInstance(type), exactMatch: false);
         Assert.Contains("SafeMigrations",
             type.Assembly.GetName()
                 .Name!,

@@ -5,13 +5,13 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// </summary>
 public sealed class GraphGuardCoverageTests
 {
-    private static readonly long[] s_expectedLong1L = new[] { 1L };
-    private static readonly long[] s_expectedLong11L = new[] { 11L };
-    private static readonly long[] s_expectedLong10L20L20L30L = new[] { 10L, 20L, 20L, 30L };
-    private static readonly bool[] s_expectedBoolTrueTrueFalseTrue = new[] { true, true, false, true };
-    private static readonly long[] s_expectedLong10L = new[] { 10L };
-    private static readonly long[] s_expectedLong20L = new[] { 20L };
-    private static readonly long[] s_expectedLong10L20L30L = new[] { 10L, 20L, 30L };
+    private static readonly long[] s_expectedLong1L = [1L];
+    private static readonly long[] s_expectedLong11L = [11L];
+    private static readonly long[] s_expectedLong10L20L20L30L = [10L, 20L, 20L, 30L];
+    private static readonly bool[] s_expectedBoolTrueTrueFalseTrue = [true, true, false, true];
+    private static readonly long[] s_expectedLong10L = [10L];
+    private static readonly long[] s_expectedLong20L = [20L];
+    private static readonly long[] s_expectedLong10L20L30L = [10L, 20L, 30L];
     private readonly ITestOutputHelper _output;
     private readonly GraphDatabaseFixture _servers;
 
@@ -1018,6 +1018,10 @@ public sealed class GraphGuardCoverageTests
         });
 
         fault.Armed = false;
+
+        // WHY: Release derived protection before measuring the retained ledger and compensating the rejected
+        // boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         protection.Dispose();
         var retained = execution.RetainedRecords;
         await frame.CompensateAsync(
@@ -1808,6 +1812,10 @@ public sealed class GraphGuardCoverageTests
         });
 
         var marker = boundary.HasQualifiedRollbackMarker;
+
+        // WHY: Release the captured replay/source/maintenance view before compensating or completing its frame and
+        // inspecting ownership/lock results.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
         await frame.CompensateAsync(failure ?? new IOException("The point control completed."), CancellationToken.None);
 
@@ -1934,7 +1942,13 @@ public sealed class GraphGuardCoverageTests
         });
 
         var marker = boundary.HasQualifiedRollbackMarker;
+
+        // WHY: Release the captured replay/source/maintenance view before compensating or completing its frame and
+        // inspecting ownership/lock results.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
         await frame.CompensateAsync(
             failure ?? new IOException("The protected point control completed."),
@@ -2327,7 +2341,12 @@ public sealed class GraphGuardCoverageTests
             "ALTER TABLE `SourceControlNodes` ADD COLUMN `AfterSavepoint` int NULL",
             cancellationToken));
 
+        // WHY: Release Graph maintenance/frame ownership before the Host transaction is ended and a competing DDL
+        // writer is retried.
+        // ReSharper disable once DisposeOnUsingVariable
         engine.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await transaction.RollbackAsync(cancellationToken);
         var released = await Record.ExceptionAsync(() => MaintenanceFixture.ExecuteAsync(
@@ -2431,7 +2450,13 @@ public sealed class GraphGuardCoverageTests
         }
 
         var conversions = codec.Calls - capturedCalls;
+
+        // WHY: Release the captured replay/source/maintenance view before compensating or completing its frame and
+        // inspecting ownership/lock results.
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
         await frame.CompensateAsync(new IOException("End the captured scope control."), CancellationToken.None);
 
@@ -2581,7 +2606,7 @@ public sealed class GraphGuardCoverageTests
             };
 
         using var observation = database.Probe.Observe();
-        var count = 0;
+        int count;
 
         // Act
         using (var root = MySqlGraphWriterSourceQuery.BindAddress(
@@ -2726,6 +2751,9 @@ public sealed class GraphGuardCoverageTests
             "ALPHA",
             cancellationToken);
 
+        // WHY: Release the captured replay/source/maintenance view before compensating or completing its frame and
+        // inspecting ownership/lock results.
+        // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
         await frame.CompensateAsync(new IOException("End the native replay mapping control."), CancellationToken.None);
 
@@ -2834,6 +2862,9 @@ public sealed class GraphGuardCoverageTests
 
         if (disposeOrigin)
         {
+            // WHY: The disposeOrigin theory branch intentionally revokes the originating scope before testing its
+            // dependent replay.
+            // ReSharper disable once DisposeOnUsingVariable
             origin.Dispose();
         }
 
@@ -2853,9 +2884,18 @@ public sealed class GraphGuardCoverageTests
             }
         });
 
+        // WHY: Release the captured replay/source/maintenance view before compensating or completing its frame and
+        // inspecting ownership/lock results.
+        // ReSharper disable once DisposeOnUsingVariable
         dependent.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         origin.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
         await frame.CompensateAsync(
             failure ?? new IOException("The dependent source control completed."),
@@ -2944,8 +2984,16 @@ public sealed class GraphGuardCoverageTests
         }
 
         var conversions = codec.Calls - capturedCalls;
+
+        // WHY: Release the captured replay/source/maintenance view before compensating or completing its frame and
+        // inspecting ownership/lock results.
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         features.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
         await frame.CompensateAsync(new IOException("The auxiliary replay control completed."), CancellationToken.None);
 
@@ -3045,6 +3093,10 @@ public sealed class GraphGuardCoverageTests
         }
 
         var marker = boundary.HasQualifiedRollbackMarker;
+
+        // WHY: Release the captured replay/source/maintenance view before compensating or completing its frame and
+        // inspecting ownership/lock results.
+        // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
         await frame.CompensateAsync(new IOException("The auxiliary lock control completed."), CancellationToken.None);
 
@@ -3110,7 +3162,7 @@ public sealed class GraphGuardCoverageTests
         var binding = GraphBinding.Create(host, typeof(SourceControlGraph));
         var source = binding.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
         var tenant = source.Metadata.FindProperty(nameof(SourceControlEdge.Tenant))!;
-        var id = source.Metadata.FindProperty(nameof(SourceControlEdge.Id))!;
+        _ = source.Metadata.FindProperty(nameof(SourceControlEdge.Id));
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 256 },
             cancellationToken);
@@ -3174,7 +3226,7 @@ public sealed class GraphGuardCoverageTests
             : $$"""{{maximumQuery}}; {{suffix}}""";
 
         // Act
-        using (var observation = frame.BeginNativeScalarObservation(cancellationToken))
+        using (frame.BeginNativeScalarObservation(cancellationToken))
         {
             var read = await MySqlGraphCommand.ReadProtectionAsync(
                 frame.Lease,
@@ -3232,6 +3284,9 @@ public sealed class GraphGuardCoverageTests
             "UPDATE `SourceControlEdges` SET `From` = 2 WHERE `Tenant` = 'ALPHA' AND `Id` = 10",
             cancellationToken));
 
+        // WHY: Release the captured replay/source/maintenance view before compensating or completing its frame and
+        // inspecting ownership/lock results.
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompensateAsync(
             new IOException("The bounded scoped-page probe completed."),
@@ -3465,6 +3520,10 @@ public sealed class GraphGuardCoverageTests
             while (!pending.IsCompleted)
             {
                 wait = await WriterReadBasisFixture.ReadLockWaitAsync(
+
+                    // WHY: Every call to this local observer is awaited before its captured native resources are
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     observer,
                     other.ServerThread,
                     connection.ServerThread,
@@ -3851,6 +3910,9 @@ public sealed class GraphGuardCoverageTests
             $"Maximum reads: {maximumReads}; payload reads: {payloadReads}; "
             + $"peak retained records: {execution.PeakRetainedRecords}.");
 
+        // WHY: Release the captured replay/source/maintenance view before compensating or completing its frame and
+        // inspecting ownership/lock results.
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompensateAsync(
             new IOException("The scoped physical-page control completed."),
@@ -3953,12 +4015,17 @@ public sealed class GraphGuardCoverageTests
                 CancellationToken operationCancellationToken
             )
         {
+            // WHY: Every call to this local observer is awaited before its captured native resources are disposed.
+            // ReSharper disable once AccessToDisposedClosure
             var pending = competitor.Database.ExecuteSqlRawAsync(sql, operationCancellationToken);
             WriterLockWaitObservation? wait = null;
             int? affected = null;
 
             while (!pending.IsCompleted)
             {
+                // WHY: Every call to this local observer is awaited before its captured native resources are
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 wait = await WriterReadBasisFixture.ReadLockWaitAsync(observer,
                     waiterId,
                     holderId,
@@ -3990,6 +4057,9 @@ public sealed class GraphGuardCoverageTests
 
             if (failure is not null)
             {
+                // WHY: Every call to this local observer is awaited before its captured native resources are
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 foreach (var command in database.Probe.Commands.Where(command => command.Kind == "reader"
                     && command.Sql.Contains("SourceControl", StringComparison.Ordinal)
                     && command.Sql.Contains("FOR UPDATE", StringComparison.Ordinal)))
@@ -4811,7 +4881,7 @@ public sealed class GraphGuardCoverageTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAliasDatabaseAsync(target, cancellationToken);
         await using var ordinary = database.CreateContext();
-        using var services = GraphWorksetModelTests.DesignServices(ordinary);
+        await using var services = GraphWorksetModelTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -4887,7 +4957,7 @@ public sealed class GraphGuardCoverageTests
         var request = context
             .Graph<AliasGraph>()
             .InGraph(7L)
-            .CreateRequest(GraphStructuralOperation.ContainsNode, "first", default!, false);
+            .CreateRequest(GraphStructuralOperation.ContainsNode, "first", null!, false);
 
         var identity = new MySqlGraphIdentityResolution<long, string, Guid>(request);
         var source = request.Binding.Descriptor.Sources.Single(source => source.Kind is GraphSourceKind.Edge);
@@ -5805,6 +5875,10 @@ public sealed class GraphGuardCoverageTests
 
         var retained = execution.RetainedRecords;
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Release the captured replay/source/maintenance view before compensating or completing its frame and
+        // inspecting ownership/lock results.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await transaction.RollbackAsync(cancellationToken);
         var released = await Record.ExceptionAsync(() => MaintenanceFixture.ExecuteAsync(
@@ -6169,7 +6243,7 @@ public sealed class GraphGuardCoverageTests
             }
         }
 
-        var side = GraphAdjacencyEndpointSide.To;
+        const GraphAdjacencyEndpointSide side = GraphAdjacencyEndpointSide.To;
         await RewriteAsync(side, 0, operationCancellationToken: cancellationToken);
 
         if (!directed)

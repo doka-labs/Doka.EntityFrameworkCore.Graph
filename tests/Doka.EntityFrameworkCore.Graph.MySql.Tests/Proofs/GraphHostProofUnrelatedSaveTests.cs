@@ -112,6 +112,9 @@ public sealed class GraphHostProofUnrelatedSaveTests
         // Act
         var written = asynchronous
             ? await context.SaveChangesAsync(cancellationToken)
+
+            // WHY: The theory must exercise the synchronous Host SaveChanges interception path separately.
+            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
             : context.SaveChanges();
 
         var saveCommands = database.Probe.Commands;

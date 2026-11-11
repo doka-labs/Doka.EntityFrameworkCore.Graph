@@ -5,9 +5,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed class GraphScalabilityTests
 {
     private static readonly string[] s_expectedStringNeighborContinuedNeighborFirst =
-        new[] { "neighbor-continued", "neighbor-first" };
+        ["neighbor-continued", "neighbor-first"];
 
-    private static readonly long[] s_expectedLong1L = new[] { 1L };
+    private static readonly long[] s_expectedLong1L = [1L];
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
 
@@ -162,6 +162,8 @@ public sealed class GraphScalabilityTests
         var capture = false;
         var explain = NativeSourceExplainObserver.Create(command =>
         {
+            // WHY: The observer deliberately reads the gate changed around the measured operation, not a frozen copy.
+            // ReSharper disable once AccessToModifiedClosure
             if (!capture
                 || !command
                     .CommandText

@@ -298,8 +298,8 @@ public sealed class CalendarBoundsTests
 
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var cursor = rule.Open(CalendarTestFixtures.Range(day, day.AddDays(1)), scope);
@@ -364,9 +364,12 @@ public sealed class CalendarBoundsTests
             new GraphCalendarWindow.StartWithDuration(TimeSpan.Zero, TimeSpan.FromDays(20)),
             new GraphCalendarPattern.Daily(30));
 
+        // WHY: Seek to the preceding complete 30-day period using intentional integer floor arithmetic.
+        const long periodTicks = 30L * TimeSpan.TicksPerDay;
+        var completedPeriods = day.Ticks / periodTicks;
         var start = CalendarTestFixtures
             .Utc(1, 1, 1)
-            .AddDays(30 * (day.Ticks / TimeSpan.TicksPerDay / 30));
+            .AddTicks(completedPeriods * periodTicks);
 
         var request = CalendarTestFixtures.Range(start.AddDays(19), start.AddDays(21));
 
@@ -442,8 +445,8 @@ public sealed class CalendarBoundsTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 64 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var request = CalendarTestFixtures.Range(
@@ -573,8 +576,8 @@ public sealed class CalendarBoundsTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 64 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var cursor = rule.Open(CalendarTestFixtures.Range(day.AddHours(10), day.AddHours(11)), execution);

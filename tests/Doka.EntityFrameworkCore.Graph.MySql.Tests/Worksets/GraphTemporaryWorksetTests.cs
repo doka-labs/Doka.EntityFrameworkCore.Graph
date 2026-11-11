@@ -2,9 +2,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed class GraphTemporaryWorksetTests
 {
-    private static readonly string[] s_caseDistinctInputs = new[] { "Case", "CASE" };
-    private static readonly string[] s_expectedOrdinalCaseValues = new[] { "CASE", "Case" };
-    private static readonly string[] s_expectedStringOperationIdG0Sequence = new[] { "OperationId", "G0", "Sequence" };
+    private static readonly string[] s_caseDistinctInputs = ["Case", "CASE"];
+    private static readonly string[] s_expectedOrdinalCaseValues = ["CASE", "Case"];
+    private static readonly string[] s_expectedStringOperationIdG0Sequence = ["OperationId", "G0", "Sequence"];
 
     private readonly GraphDatabaseFixture _fixture;
 
@@ -128,6 +128,8 @@ public sealed class GraphTemporaryWorksetTests
         Assert.All(database.Probe.Commands, command => Assert.True(command.HasTransaction));
         Assert.DoesNotContain(
             database.Probe.Commands,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
             command => Regex.IsMatch(
                 command.Sql,
                 @"\b(TRUNCATE|ALTER|COMMIT)\b",
@@ -423,6 +425,8 @@ public sealed class GraphTemporaryWorksetTests
 
         Assert.DoesNotContain(
             database.Probe.Commands,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
             command => Regex.IsMatch(
                 command.Sql,
                 @"\b(TRUNCATE|ALTER|COMMIT)\b",
@@ -696,14 +700,14 @@ public sealed class GraphTemporaryWorksetTests
         using var observation = database.Probe.Observe();
 
         // Act
-        canceled.Cancel();
+        await canceled.CancelAsync();
         var error = await Record.ExceptionAsync(async () => await workset.ReadCurrentAsync(1, canceled.Token));
         await workset.DisposeAsync();
         var gone = await Record.ExceptionAsync(async () =>
             await ScalarAsync(context, $$"""SELECT COUNT(*) FROM {{table}}""", cancellationToken));
 
         // Assert
-        Assert.IsAssignableFrom<OperationCanceledException>(error);
+        Assert.IsType<OperationCanceledException>(error, exactMatch: false);
         Assert.Equal(
             1146,
             Assert.IsType<MySqlException>(gone)
@@ -783,6 +787,8 @@ public sealed class GraphTemporaryWorksetTests
         Assert.Equal(1, Convert.ToInt32(retainedRows, CultureInfo.InvariantCulture));
         Assert.DoesNotContain(
             commandsBeforeCleanup,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
             command => Regex.IsMatch(
                 command.Sql,
                 @"^\s*(INSERT|UPDATE|DELETE)\b",
@@ -879,6 +885,8 @@ public sealed class GraphTemporaryWorksetTests
 
         Assert.DoesNotContain(
             commands,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
             command => Regex.IsMatch(
                 command.Sql,
                 @"^\s*(INSERT|UPDATE|DELETE)\b",
@@ -1009,6 +1017,9 @@ public sealed class GraphTemporaryWorksetTests
             native.ScopeParameters(),
             cancellationToken);
 
+        // WHY: Dispose the populated workset before recording cleanup SQL and checking installed/temporary state
+        // removal.
+        // ReSharper disable once DisposeOnUsingVariable
         await workset.DisposeAsync();
         var commands = database.Probe.Commands;
 
@@ -1333,7 +1344,9 @@ public sealed class GraphTemporaryWorksetTests
             DbCommand command
         )
         {
-            var match = Regex.Match(command.CommandText, @"^CREATE TEMPORARY TABLE (?<table>`[^`]+`)");
+            var match = GraphNativeSqlPatterns
+                .TemporaryTable()
+                .Match(command.CommandText);
 
             if (Triggered || !match.Success)
             {

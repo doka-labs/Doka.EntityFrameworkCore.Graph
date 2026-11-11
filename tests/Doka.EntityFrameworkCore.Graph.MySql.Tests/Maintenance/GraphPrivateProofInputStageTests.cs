@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Probes lossless comparison inputs independently of private proof or participation authority.</summary>
 public sealed class GraphPrivateProofInputStageTests
 {
-    private static readonly long[] s_expectedLong0L1L2L = new[] { 0L, 1L, 2L };
+    private static readonly long[] s_expectedLong0L1L2L = [0L, 1L, 2L];
     private readonly GraphDatabaseFixture _servers;
 
     public GraphPrivateProofInputStageTests(

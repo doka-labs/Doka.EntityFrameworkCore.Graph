@@ -178,6 +178,10 @@ public sealed class GraphNativeTableEpochTests
                 _ = data.GetInt64(0);
             }
 
+            // WHY: Release read before the following parent proof/frame finalization (await
+            // read.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+            // completion/accounting boundary.
+            // ReSharper disable once DisposeOnUsingVariable
             await read.DisposeAsync();
             await read.CompleteAsync(cancellationToken);
             var cache = scope.GetNativeTableFactsCache();

@@ -6,7 +6,8 @@
          actual referenced package versions only at pack time; changing ProjectReference metadata
          would also change the separately reviewed restore-lock representation. -->
     <ItemGroup>
-      <_ProjectReferencesWithVersions Condition="'%(_ProjectReferencesWithVersions.Filename)' == 'Doka.Graph'
+      <_ProjectReferencesWithVersions
+        Condition="'%(_ProjectReferencesWithVersions.Filename)' == 'Doka.Graph'
                                               or '%(_ProjectReferencesWithVersions.Filename)' == 'Doka.EntityFrameworkCore.Graph'">
         <ProjectVersion>[%(_ProjectReferencesWithVersions.ProjectVersion)]</ProjectVersion>
       </_ProjectReferencesWithVersions>

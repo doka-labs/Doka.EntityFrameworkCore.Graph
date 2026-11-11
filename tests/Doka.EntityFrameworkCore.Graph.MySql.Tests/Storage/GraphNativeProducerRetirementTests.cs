@@ -94,9 +94,18 @@ public sealed class GraphNativeProducerRetirementTests
 
         expired.Dispose();
         var currentRemainsOwned = observation.IsActive;
+
+        // WHY: Release current before the following parent proof/frame finalization (var completed =
+        // !observation.IsActive;); otherwise retained child ownership changes the tested completion/accounting
+        // boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
         var completed = !observation.IsActive;
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The explicit release of frame creates the expired/released-owner state tested by the following
+        // operation (Assert.True(currentRemainsOwned);); automatic scope cleanup occurs too late.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert

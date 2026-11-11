@@ -247,6 +247,9 @@ public sealed class GraphWorksetConventionTests
             sequences.Add((portion.FirstSequence, portion.LastSequence));
         }
 
+        // WHY: Dispose the workset before constructing the observation so its RetainedRecords value represents
+        // completed cleanup.
+        // ReSharper disable once DisposeOnUsingVariable
         await workset.DisposeAsync();
 
         return new FrontierObservation(

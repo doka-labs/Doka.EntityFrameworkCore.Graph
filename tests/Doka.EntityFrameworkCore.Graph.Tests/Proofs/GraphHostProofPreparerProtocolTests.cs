@@ -97,6 +97,8 @@ public sealed class GraphHostProofPreparerProtocolTests
         }
         else
         {
+            // WHY: This theory explicitly verifies the synchronous reset branch separately from ResetStateAsync.
+            // ReSharper disable once MethodHasAsyncOverload
             wrapper.ResetState();
         }
 
@@ -245,12 +247,13 @@ public sealed class GraphHostProofPreparerProtocolTests
             .BatchCommands(call.Entries, call.Adapter);
 
         // WHY: Bind the operation once; the second attempt must reject reuse of this single-consumer source.
-        // The lambda resolves generic GetEnumerator before var inference; the bare method group is ambiguous.
+        // The invocation selects the generic enumerator; the inherited method group has no unambiguous natural type.
+        // ReSharper disable once ConvertClosureToMethodGroup
         var open = () => batches.GetEnumerator();
         using var iterator = open();
 
         // Act
-        var repeated = Record.Exception(() => open());
+        var repeated = Record.Exception(open);
         var rewind = Record.Exception(iterator.Reset);
 
         // Assert
@@ -745,7 +748,7 @@ public sealed class GraphHostProofPreparerProtocolTests
         fixture.Context.Dispose();
 
         // Act
-        var error = Record.Exception(() => batches.GetEnumerator());
+        var error = Record.Exception(batches.GetEnumerator);
 
         // Assert
         Assert.IsType<ObjectDisposedException>(error);

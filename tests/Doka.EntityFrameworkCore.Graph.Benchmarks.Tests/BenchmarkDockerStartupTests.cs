@@ -14,7 +14,7 @@ public sealed class BenchmarkDockerStartupTests
         var failure = Record.Exception(() => GraphDockerStartupProcess.RequireExecutedResult("Skip", successfulExit));
 
         // Assert
-        Assert.IsAssignableFrom<XunitException>(failure);
+        Assert.IsType<XunitException>(failure, exactMatch: false);
     }
 
     /// <summary>A child matching no facts is rejected even if its ordinary runner exits successfully.</summary>
@@ -36,7 +36,7 @@ public sealed class BenchmarkDockerStartupTests
         });
 
         // Assert
-        Assert.IsAssignableFrom<XunitException>(failure);
+        Assert.IsType<XunitException>(failure, exactMatch: false);
     }
 
     /// <summary>Already canceled calls cannot launch or execute an owned startup.</summary>
@@ -45,7 +45,7 @@ public sealed class BenchmarkDockerStartupTests
     {
         // Arrange
         using var canceled = new CancellationTokenSource();
-        canceled.Cancel();
+        await canceled.CancelAsync();
 
         // Act
         var failure = await Record.ExceptionAsync(async () =>
@@ -59,7 +59,7 @@ public sealed class BenchmarkDockerStartupTests
         });
 
         // Assert
-        Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
     }
 
     /// <summary>The native benchmark branch configures the first real cached client in a fresh process.</summary>

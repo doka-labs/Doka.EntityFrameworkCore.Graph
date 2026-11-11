@@ -590,7 +590,7 @@ internal static class GraphJourneyFootprintFixtures
         var execution = new GraphExecutionScope(
             scene.Options,
             observations: diagnostics.Observations,
-            timeProvider: default,
+            timeProvider: null,
             cancellationToken: cancellationToken);
 
         var state = new GraphJourneyStateStore<string, int>(
@@ -1008,7 +1008,7 @@ internal static class GraphJourneyFootprintFixtures
             case FailureCase.Cancellation:
                 Assert.Equal(
                     control.OperationToken,
-                    Assert.IsAssignableFrom<OperationCanceledException>(run.Error)
+                    Assert.IsType<OperationCanceledException>(run.Error, exactMatch: false)
                         .CancellationToken);
 
                 break;

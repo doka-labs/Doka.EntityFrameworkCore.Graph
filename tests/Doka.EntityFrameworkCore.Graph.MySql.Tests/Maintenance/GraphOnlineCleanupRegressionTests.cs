@@ -268,7 +268,7 @@ public sealed class GraphOnlineCleanupRegressionTests
             }
             else
             {
-                Assert.IsAssignableFrom<OperationCanceledException>(failure);
+                Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
             }
         }
         else

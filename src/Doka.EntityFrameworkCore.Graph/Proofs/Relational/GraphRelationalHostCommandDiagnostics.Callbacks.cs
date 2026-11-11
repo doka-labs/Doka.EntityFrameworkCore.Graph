@@ -287,6 +287,8 @@ internal sealed partial class GraphRelationalHostCommandDiagnostics
 
             try
             {
+                // WHY: Host callbacks can violate annotations; a null replacement still preserves the primary failure.
+                // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
                 result?.Dispose();
             }
             catch (Exception cleanup)
@@ -413,6 +415,8 @@ internal sealed partial class GraphRelationalHostCommandDiagnostics
 
             try
             {
+                // WHY: Host callbacks can violate annotations; a null replacement still preserves the primary failure.
+                // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
                 if (result is not null)
                 {
                     await result
@@ -447,6 +451,9 @@ internal sealed partial class GraphRelationalHostCommandDiagnostics
     )
     {
         var observing = _loan;
+
+        // WHY: Scalar completion has no reader; the async overload only disposes rejected readers.
+        // ReSharper disable once MethodHasAsyncOverload
         observing?.Executed(command, commandId, null);
         var result = await Inner
             .CommandScalarExecutedAsync(
@@ -484,6 +491,9 @@ internal sealed partial class GraphRelationalHostCommandDiagnostics
     )
     {
         var observing = _loan;
+
+        // WHY: Nonquery completion has no reader; the async overload only disposes rejected readers.
+        // ReSharper disable once MethodHasAsyncOverload
         observing?.Executed(command, commandId, null);
         var result = await Inner
             .CommandNonQueryExecutedAsync(

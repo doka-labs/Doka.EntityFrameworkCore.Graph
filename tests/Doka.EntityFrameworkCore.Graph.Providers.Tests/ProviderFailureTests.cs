@@ -111,7 +111,7 @@ public sealed class ProviderFailureTests
             .Nodes;
 
         using var canceled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        canceled.Cancel();
+        await canceled.CancelAsync();
 
         // Act
         var exact = await Record.ExceptionAsync(() => query.ToListAsync(canceled.Token));
@@ -123,17 +123,17 @@ public sealed class ProviderFailureTests
         // Assert
         Assert.Equal(
             canceled.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(exact)
+            Assert.IsType<OperationCanceledException>(exact, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(
             canceled.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(explored)
+            Assert.IsType<OperationCanceledException>(explored, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(
             canceled.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(page)
+            Assert.IsType<OperationCanceledException>(page, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(

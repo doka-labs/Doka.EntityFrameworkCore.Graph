@@ -72,8 +72,9 @@ internal static class MySqlGraphCheckGrammar
 
             foreach (var expected in _expected)
             {
-                expected
-                    ?.Dispose();
+                // WHY: Constructor failure leaves unprepared array slots null before Dispose releases the inventory.
+                // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
+                expected?.Dispose();
             }
         }
 

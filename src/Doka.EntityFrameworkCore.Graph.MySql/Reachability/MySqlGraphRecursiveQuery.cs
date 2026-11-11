@@ -465,7 +465,7 @@ internal static class MySqlGraphRecursiveQuery
 
             return $$"""
                 CASE WHEN {{condition}} THEN {{mapping.GenerateSqlLiteral(true)}} ELSE
-                 {{mapping.GenerateSqlLiteral(false)}} END AS {{Quote(property.GetColumnName() ?? name)}}
+                 {{mapping.GenerateSqlLiteral(false)}} END AS {{Quote(property.GetColumnName())}}
                 """;
         }
 

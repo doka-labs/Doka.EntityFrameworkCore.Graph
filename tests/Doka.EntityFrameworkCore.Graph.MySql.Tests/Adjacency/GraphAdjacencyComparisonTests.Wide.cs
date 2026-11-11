@@ -146,7 +146,7 @@ public sealed partial class GraphAdjacencyComparisonTests
                 // WHY: The awaited Host save and comparison callback finish before this test disposes the context.
                 // ReSharper disable once AccessToDisposedClosure
                 context.SaveGraphHostChangesAsync(
-                    callbackCancellationToken => context.SaveChangesAsync(callbackCancellationToken),
+                    context.SaveChangesAsync,
                     operationCancellationToken),
             operationCancellationToken: cancellationToken);
 
@@ -169,7 +169,7 @@ public sealed partial class GraphAdjacencyComparisonTests
                 // WHY: The awaited Host save and comparison callback finish before this test disposes the context.
                 // ReSharper disable once AccessToDisposedClosure
                 context.SaveGraphHostChangesAsync(
-                    callbackCancellationToken => context.SaveChangesAsync(callbackCancellationToken),
+                    context.SaveChangesAsync,
                     operationCancellationToken),
             operationCancellationToken: cancellationToken);
 

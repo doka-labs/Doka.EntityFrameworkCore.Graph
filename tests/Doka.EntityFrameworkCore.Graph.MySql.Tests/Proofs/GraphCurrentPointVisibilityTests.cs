@@ -169,7 +169,13 @@ public sealed class GraphCurrentPointVisibilityTests
             cancellationToken);
 
         page?.Dispose();
+
+        // WHY: Release current and maintenance before the following parent proof/frame finalization (if (failure is
+        // null)); otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
 
         if (failure is null)
@@ -181,6 +187,10 @@ public sealed class GraphCurrentPointVisibilityTests
             await frame.CompensateAsync(failure, cancellationToken);
         }
 
+        // WHY: The Act phase deliberately closes frame before _output.WriteLine( and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         _output.WriteLine(
             JsonSerializer.Serialize(
@@ -337,6 +347,8 @@ public sealed class GraphCurrentPointVisibilityTests
         {
             if (useGraphPath)
             {
+                // WHY: If the following awaited native step throws, the diagnostic must retain this last reached stage.
+                // ReSharper disable once RedundantAssignment
                 stage = "graph-protection";
                 maintenance = await MySqlGraphWriteProtection.InspectAsync(frame, binding, 7L, cancellationToken);
                 current = maintenance.OpenSource(source);
@@ -349,6 +361,8 @@ public sealed class GraphCurrentPointVisibilityTests
                     throw new InvalidOperationException("The ON current source returned a false missing page.");
                 }
 
+                // WHY: If the following awaited native step throws, the diagnostic must retain this last reached stage.
+                // ReSharper disable once RedundantAssignment
                 stage = "graph-point-validation";
                 await page.EnsureNativeRelationAsync(cancellationToken);
                 _ = page.NativeRelation.Query;
@@ -358,6 +372,8 @@ public sealed class GraphCurrentPointVisibilityTests
             {
                 // WHY: This theory case owns another database/session. Its full clustered-PK
                 // reference read never takes the Graph case's lock or consumes its conflict first.
+                // WHY: If the following awaited native step throws, the diagnostic must retain this last reached stage.
+                // ReSharper disable once RedundantAssignment
                 stage = "direct-clustered-record";
                 currentKey = await ScalarAsync(
                     context,
@@ -396,6 +412,11 @@ public sealed class GraphCurrentPointVisibilityTests
 
         var cleanup = boundary.CleanupFailures.ToArray();
         var gatesReleasedBeforeDisposal = boundary.GatesReleased;
+
+        // WHY: The Act phase deliberately closes frame before var stillCommitted = await ScalarAsync( and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var stillCommitted = await ScalarAsync(
             writer,

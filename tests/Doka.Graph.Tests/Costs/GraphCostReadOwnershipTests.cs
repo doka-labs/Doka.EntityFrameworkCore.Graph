@@ -10,8 +10,8 @@ public sealed class GraphCostReadOwnershipTests
         var comparer = new ThrowOnHashComparer(marker);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var state = new GraphWeightedState<string, int, long, ExactInteger, GraphLongCostArithmetic>(
@@ -73,8 +73,8 @@ public sealed class GraphCostReadOwnershipTests
         var comparer = new ThrowOnHashComparer(marker);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 10 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var state = new GraphWeightedState<string, int, long, ExactInteger, GraphLongCostArithmetic>(
@@ -124,8 +124,8 @@ public sealed class GraphCostReadOwnershipTests
         // WHY: Demand cancellation must be observed even when the operation itself cannot be canceled.
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: CancellationToken.None);
 
         var source = new GraphCostReadSourceFixture<int, long>(
@@ -134,6 +134,10 @@ public sealed class GraphCostReadOwnershipTests
 
         var expansion = new GraphCostExpansion<string, int, int, long>(execution);
         await expansion.OpenAsync(source, 0, GraphTraversalDirection.Forward, TestContext.Current.CancellationToken);
+
+        // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read and
+        // its ownership state.
+        // ReSharper disable once MethodHasAsyncOverload
         demand.Cancel();
 
         // Act
@@ -141,7 +145,7 @@ public sealed class GraphCostReadOwnershipTests
         var completed = await expansion.CloseAsync(failure);
 
         // Assert
-        var canceled = Assert.IsAssignableFrom<OperationCanceledException>(completed);
+        var canceled = Assert.IsType<OperationCanceledException>(completed, exactMatch: false);
         Assert.Equal(demand.Token, canceled.CancellationToken);
         Assert.False(execution.CancellationToken.CanBeCanceled);
         Assert.Equal(0, source.CostReadCalls);
@@ -175,7 +179,7 @@ public sealed class GraphCostReadOwnershipTests
                 0,
                 1,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -190,8 +194,8 @@ public sealed class GraphCostReadOwnershipTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 1 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var batch = new GraphCostEdgeBatch<string, int, long>(execution, 1);
@@ -213,8 +217,8 @@ public sealed class GraphCostReadOwnershipTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 10 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var batch = new GraphCostEdgeBatch<string, int, long>(execution, 1);
@@ -406,7 +410,7 @@ public sealed class GraphCostReadOwnershipTests
                     0,
                     0,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: TestContext.Current.CancellationToken);
             }
             else
@@ -415,7 +419,7 @@ public sealed class GraphCostReadOwnershipTests
                     0,
                     1,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: TestContext.Current.CancellationToken);
             }
         });
@@ -541,11 +545,15 @@ public sealed class GraphCostReadOwnershipTests
             .AsTask();
 
         await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
+
+        // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read and
+        // its ownership state.
+        // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
         var error = await Record.ExceptionAsync(async () => await pending);
 
         // Assert
-        var canceled = Assert.IsAssignableFrom<OperationCanceledException>(error);
+        var canceled = Assert.IsType<OperationCanceledException>(error, exactMatch: false);
         Assert.Equal(cancellation.Token, canceled.CancellationToken);
         Assert.Equal(0, source.LastExecution!.RetainedRecords);
         Assert.Equal(0, source.LiveCursors);
@@ -580,7 +588,7 @@ public sealed class GraphCostReadOwnershipTests
                 0,
                 1,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken)
             .AsTask();
 
@@ -619,7 +627,7 @@ public sealed class GraphCostReadOwnershipTests
                 0,
                 1,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken)
             .AsTask();
 
@@ -684,6 +692,8 @@ public sealed class GraphCostReadOwnershipTests
             {
                 // WHY: This one-edge fixture retains nine search/read records before reconstruction.
                 // The tenth is the reserved output step, before any candidate can be completed.
+                // WHY: This deterministic probe intentionally observes live state changes during execution.
+                // ReSharper disable once AccessToModifiedClosure
                 observed |= armed && source?.LastExecution?.RetainedRecords == 10;
 
                 return observed
@@ -778,14 +788,14 @@ public sealed class GraphCostReadOwnershipTests
             0,
             2,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var second = await traversal.MinimumCostAsync(
             1,
             2,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -804,8 +814,8 @@ public sealed class GraphCostReadOwnershipTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var state = new GraphWeightedState<int, int, long, ExactInteger, GraphLongCostArithmetic>(
@@ -1025,7 +1035,7 @@ public sealed class GraphCostReadOwnershipTests
             0,
             3,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -1045,8 +1055,8 @@ public sealed class GraphCostReadOwnershipTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxExaminedTransitions = 1 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var arc = new GraphArc<int, int>(
@@ -1083,8 +1093,8 @@ public sealed class GraphCostReadOwnershipTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxExaminedTransitions = 1 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var arc = new GraphArc<int, int>(

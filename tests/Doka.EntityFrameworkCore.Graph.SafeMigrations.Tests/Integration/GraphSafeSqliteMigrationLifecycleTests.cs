@@ -145,7 +145,7 @@ public sealed class GraphSafeSqliteMigrationLifecycleTests
         Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
         Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
         Assert.Equal(retired.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
-        using var context = database.CreateContext(retired.Stage, retired.Assembly);
+        await using var context = database.CreateContext(retired.Stage, retired.Assembly);
         AssertPreparedHostKeys(context);
         Assert.False(context.Database.HasPendingModelChanges());
     }
@@ -182,7 +182,7 @@ public sealed class GraphSafeSqliteMigrationLifecycleTests
         Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
         Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
         Assert.Equal(parents.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
-        using var context = database.CreateContext(parents.Stage, parents.Assembly);
+        await using var context = database.CreateContext(parents.Stage, parents.Assembly);
         AssertPreparedHostKeys(context);
         Assert.False(context.Database.HasPendingModelChanges());
     }
@@ -230,7 +230,7 @@ public sealed class GraphSafeSqliteMigrationLifecycleTests
         Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
         Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
         Assert.Equal(unprepared.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
-        using var context = database.CreateContext(unprepared.Stage, unprepared.Assembly);
+        await using var context = database.CreateContext(unprepared.Stage, unprepared.Assembly);
         Assert.False(context.Database.HasPendingModelChanges());
     }
 

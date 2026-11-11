@@ -500,7 +500,7 @@ public sealed class GraphAdjacencyRebuildTests
                                 // WHY: string.Join consumes this projection while the native column reader is still
                                 // open.
                                 // ReSharper disable once AccessToDisposedClosure
-                                .Select(index => actualColumns.GetString(index))));
+                                .Select(actualColumns.GetString)));
                 }
             }
         }

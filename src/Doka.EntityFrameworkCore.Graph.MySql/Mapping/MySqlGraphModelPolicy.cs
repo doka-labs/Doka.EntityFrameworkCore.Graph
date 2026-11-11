@@ -751,7 +751,7 @@ internal sealed partial class MySqlGraphModelPolicy : IGraphProviderModelPolicy
 
             foreach (var property in entity
                 .GetProperties()
-                .Where(property => physical.Contains(property)))
+                .Where(physical.Contains))
             {
                 properties.AddRange(
                     CapturePropertyCore(

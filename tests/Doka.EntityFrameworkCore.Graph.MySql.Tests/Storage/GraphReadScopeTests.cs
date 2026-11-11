@@ -184,6 +184,8 @@ public sealed class GraphReadScopeTests
         Assert.Equal(EntityState.Added, pendingState);
         Assert.DoesNotContain(
             database.Probe.Commands,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
             command => Regex.IsMatch(
                 command.Sql,
                 @"\b(INSERT|UPDATE|DELETE|COMMIT|ROLLBACK)\b",
@@ -505,15 +507,21 @@ public sealed class GraphReadScopeTests
         NativeContext? current = null;
         IDbContextTransaction? replacement = null;
         var interceptor = new NativeReadBoundaryInterceptor(
-            sql => Regex.IsMatch(
-                sql,
-                @"\b(?:FROM|JOIN)\s+`NativeEdges`(?:\s|$)",
-                RegexOptions.CultureInvariant),
+            sql => GraphNativeSqlPatterns
+                .NativeEdgeSource()
+                .IsMatch(sql),
             () =>
             {
+                // WHY: The interceptor deliberately uses the current context assigned before dispatch and replaces
+                // its transaction.
+                // ReSharper disable once AccessToModifiedClosure
                 var previous = current!.Database.CurrentTransaction!;
                 previous.Rollback();
                 previous.Dispose();
+
+                // WHY: The interceptor deliberately uses the current context assigned before dispatch and replaces
+                // its transaction.
+                // ReSharper disable once AccessToModifiedClosure
                 replacement = current.Database.BeginTransaction(IsolationLevel.RepeatableRead);
             });
 
@@ -818,8 +826,9 @@ public sealed class GraphReadScopeTests
                 "CREATE TEMPORARY TABLE ",
                 StringComparison.Ordinal)))
             {
-                var table = Regex
-                    .Match(command.Sql, @"^CREATE TEMPORARY TABLE (?<table>`[^`]+`)")
+                var table = GraphNativeSqlPatterns
+                    .TemporaryTable()
+                    .Match(command.Sql)
                     .Groups["table"].Value;
 
                 absentTables.Add(
@@ -934,6 +943,8 @@ public sealed class GraphReadScopeTests
 
         Assert.DoesNotContain(
             workspaceCommands,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
             command => Regex.IsMatch(
                 command.Sql,
                 @"^\s*(DROP|UPDATE|DELETE|COMMIT|START TRANSACTION)\b",
@@ -1075,9 +1086,17 @@ public sealed class GraphReadScopeTests
         using var observation = database.Probe.Observe();
 
         // Act
+        // WHY: Ending original precedes the next host-wrapper/context/visibility action (await using var replacement
+        // = await context.Database.UseTransactionAsync(native, cancellationToken);); this native identity transition
+        // is part of the assertion, while using remains exception-safe fallback.
+        // ReSharper disable once DisposeOnUsingVariable
         await original!.DisposeAsync();
         await using var replacement = await context.Database.UseTransactionAsync(native, cancellationToken);
         var error = Record.Exception(read.Validate);
+
+        // WHY: This explicit read.DisposeAsync call is the lifecycle action whose completion/failure or immediate
+        // rejection is observed; lexical cleanup cannot replace that timed test action.
+        // ReSharper disable once DisposeOnUsingVariable
         var cleanupError = await Record.ExceptionAsync(async () => await read.DisposeAsync());
         var fresh = await MySqlGraphReadScope.OpenAsync(binding, execution, true, cancellationToken);
         fresh.Validate();

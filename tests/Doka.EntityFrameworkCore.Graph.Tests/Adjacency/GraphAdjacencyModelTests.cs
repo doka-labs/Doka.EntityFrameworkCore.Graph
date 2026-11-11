@@ -265,6 +265,10 @@ public sealed class GraphAdjacencyModelTests
             model.HasGraph<BasicGraph>(graph => graph.Adjacency(storage => storage.ToTables("TenantSymbol")));
             model
                 .Entity<BasicNode>()
+
+                // WHY: The filter deliberately observes the initialized context owner after model declaration, not
+                // its initial null.
+                // ReSharper disable once AccessToModifiedClosure
                 .HasQueryFilter(row => row.TenantId == owner!.TenantId);
         });
 

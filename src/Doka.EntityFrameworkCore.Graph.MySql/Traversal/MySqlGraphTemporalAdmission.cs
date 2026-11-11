@@ -14,7 +14,7 @@ internal sealed class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey>
     private readonly MySqlGraphReadSource<TGraphKey, TNodeKey, TEdgeKey> _source;
     private readonly MySqlGraphSetTable _tables;
     private string _edges = null!;
-    private string _nodes = null!;
+    private string? _nodes;
 
     private MySqlGraphTemporalAdmission(
         GraphReadRequest<TGraphKey, TNodeKey, TEdgeKey> request,
@@ -159,7 +159,8 @@ internal sealed class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey>
                         .AppendAsync(
                             edge
                                 ? admission._edges
-                                : admission._nodes,
+                                : admission._nodes
+                                ?? throw new InvalidOperationException("Restricted nodes have no admission table."),
                             columns,
                             accepted.Rows,
                             cancellationToken)
@@ -200,7 +201,8 @@ internal sealed class MySqlGraphTemporalAdmission<TGraphKey, TNodeKey, TEdgeKey>
         var root = _tables.Root(
             edge
                 ? _edges
-                : _nodes);
+                : _nodes
+                ?? throw new InvalidOperationException("Restricted nodes have no admission table."));
 
         var admitted = Expression.Parameter(root.ElementType, "temporallyAdmitted");
         Expression predicate;

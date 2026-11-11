@@ -346,6 +346,10 @@ public sealed class GraphWriterReadBasisTests
         var externalSentinel = await fixture.ReadFreshSentinelAsync(1, cancellationToken);
         var commands = fixture.Probe.Commands;
         await transaction.RollbackAsync(cancellationToken);
+
+        // WHY: Dispose the rolled-back EF transaction wrapper before restoring the original session isolation and
+        // read-view configuration.
+        // ReSharper disable once DisposeOnUsingVariable
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         var restored = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
@@ -471,6 +475,10 @@ public sealed class GraphWriterReadBasisTests
             .ToArray();
 
         var cleanup = await Record.ExceptionAsync(() => transaction.RollbackAsync(cancellationToken));
+
+        // WHY: Dispose the rolled-back EF transaction wrapper before restoring the original session isolation and
+        // read-view configuration.
+        // ReSharper disable once DisposeOnUsingVariable
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
@@ -560,6 +568,8 @@ public sealed class GraphWriterReadBasisTests
 
         Assert.DoesNotContain(
             commands,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
             command => Regex.IsMatch(
                 command.Sql,
                 @"^\s*(COMMIT|ROLLBACK|START TRANSACTION|SET)\b",
@@ -662,6 +672,10 @@ public sealed class GraphWriterReadBasisTests
             .ToArray();
 
         var cleanup = await Record.ExceptionAsync(() => transaction.RollbackAsync(cancellationToken));
+
+        // WHY: Dispose the rolled-back EF transaction wrapper before restoring the original session isolation and
+        // read-view configuration.
+        // ReSharper disable once DisposeOnUsingVariable
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
@@ -761,6 +775,8 @@ public sealed class GraphWriterReadBasisTests
 
         Assert.DoesNotContain(
             commands,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
             command => Regex.IsMatch(
                 command.Sql,
                 @"^\s*(COMMIT|ROLLBACK|START TRANSACTION|SET)\b",
@@ -854,6 +870,10 @@ public sealed class GraphWriterReadBasisTests
             transaction.RollbackToSavepointAsync("writer_basis", cancellationToken));
 
         await transaction.RollbackAsync(cancellationToken);
+
+        // WHY: Dispose the rolled-back EF transaction wrapper before restoring the original session isolation and
+        // read-view configuration.
+        // ReSharper disable once DisposeOnUsingVariable
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
@@ -904,6 +924,8 @@ public sealed class GraphWriterReadBasisTests
         Assert.Single(nativeCommands, command => command.Sql.Contains("LOCK IN SHARE MODE", StringComparison.Ordinal));
         Assert.DoesNotContain(
             commands,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
             command => Regex.IsMatch(
                 command.Sql,
                 @"^\s*(COMMIT|ROLLBACK|START TRANSACTION|SET)\b",
@@ -1046,6 +1068,10 @@ public sealed class GraphWriterReadBasisTests
         var externalSentinel = await fixture.ReadFreshSentinelAsync(1, cancellationToken);
         var commands = fixture.Probe.Commands;
         var cleanup = await Record.ExceptionAsync(() => transaction.RollbackAsync(cancellationToken));
+
+        // WHY: Dispose the rolled-back EF transaction wrapper before restoring the original session isolation and
+        // read-view configuration.
+        // ReSharper disable once DisposeOnUsingVariable
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
@@ -1170,6 +1196,10 @@ public sealed class GraphWriterReadBasisTests
         var afterFacts = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
         var commands = fixture.Probe.Commands;
         await transaction.RollbackAsync(cancellationToken);
+
+        // WHY: Dispose the rolled-back EF transaction wrapper before restoring the original session isolation and
+        // read-view configuration.
+        // ReSharper disable once DisposeOnUsingVariable
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
@@ -1278,7 +1308,7 @@ public sealed class GraphWriterReadBasisTests
                     .Where(row => row.Enabled))
             .SingleOrDefaultAsync(cancellationToken);
 
-        var changed = 0;
+        int changed;
 
         // Act
         if (change == "own")
@@ -1386,6 +1416,10 @@ public sealed class GraphWriterReadBasisTests
             .ToArray();
 
         var cleanup = await Record.ExceptionAsync(() => transaction.RollbackAsync(cancellationToken));
+
+        // WHY: Dispose the rolled-back EF transaction wrapper before restoring the original session isolation and
+        // read-view configuration.
+        // ReSharper disable once DisposeOnUsingVariable
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
@@ -1585,6 +1619,10 @@ public sealed class GraphWriterReadBasisTests
             .ToArray();
 
         var cleanup = await Record.ExceptionAsync(() => transaction.RollbackAsync(cancellationToken));
+
+        // WHY: Dispose the rolled-back EF transaction wrapper before restoring the original session isolation and
+        // read-view configuration.
+        // ReSharper disable once DisposeOnUsingVariable
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
@@ -1784,6 +1822,10 @@ public sealed class GraphWriterReadBasisTests
         var sentinel = await fixture.ReadFreshSentinelAsync(1, cancellationToken);
         var commands = fixture.Probe.Commands;
         var cleanup = await Record.ExceptionAsync(() => transaction.RollbackAsync(cancellationToken));
+
+        // WHY: Dispose the rolled-back EF transaction wrapper before restoring the original session isolation and
+        // read-view configuration.
+        // ReSharper disable once DisposeOnUsingVariable
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
@@ -1958,6 +2000,10 @@ public sealed class GraphWriterReadBasisTests
             .ToArray();
 
         var cleanup = await Record.ExceptionAsync(() => transaction.RollbackAsync(cancellationToken));
+
+        // WHY: Dispose the rolled-back EF transaction wrapper before restoring the original session isolation and
+        // read-view configuration.
+        // ReSharper disable once DisposeOnUsingVariable
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
@@ -2056,6 +2102,10 @@ public sealed class GraphWriterReadBasisTests
                         7,
                         WriterReadBasisFixture.PrimaryNodeId,
                         WriterReadLock.Share)
+
+                    // WHY: The test deliberately changes this capture between separate executions to verify fresh
+                    // parameter binding.
+                    // ReSharper disable once AccessToModifiedClosure
                     .Where(row => row.Enabled && row.Version >= minimumVersion))
             : WriterReadBasisFixture.ProjectNodes(
                 WriterReadBasisFixture
@@ -2064,6 +2114,10 @@ public sealed class GraphWriterReadBasisTests
                         7,
                         WriterReadBasisFixture.PrimaryNodeId,
                         WriterReadLock.Share)
+
+                    // WHY: The test deliberately changes this capture between separate executions to verify fresh
+                    // parameter binding.
+                    // ReSharper disable once AccessToModifiedClosure
                     .Where(row => row.Enabled && row.Version >= minimumVersion));
 
         using var observation = fixture.Probe.Observe();
@@ -2088,6 +2142,10 @@ public sealed class GraphWriterReadBasisTests
             .ToArray();
 
         await transaction.RollbackAsync(cancellationToken);
+
+        // WHY: Dispose the rolled-back EF transaction wrapper before restoring the original session isolation and
+        // read-view configuration.
+        // ReSharper disable once DisposeOnUsingVariable
         await transaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(host, owned, cancellationToken);
         WriteEvidence(
@@ -2231,7 +2289,13 @@ public sealed class GraphWriterReadBasisTests
         var commands = fixture.Probe.Commands;
         await firstTransaction.RollbackAsync(cancellationToken);
         await otherTransaction.RollbackAsync(cancellationToken);
+
+        // WHY: Dispose the rolled-back EF transaction wrapper before restoring the original session isolation and
+        // read-view configuration.
+        // ReSharper disable once DisposeOnUsingVariable
         await firstTransaction.DisposeAsync();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await otherTransaction.DisposeAsync();
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(first, firstOwned, cancellationToken);
         await WriterReadBasisFixture.RestoreOwnedSessionAsync(other, otherOwned, cancellationToken);

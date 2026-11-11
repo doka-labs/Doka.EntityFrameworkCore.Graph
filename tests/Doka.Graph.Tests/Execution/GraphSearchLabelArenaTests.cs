@@ -311,7 +311,7 @@ public sealed class GraphSearchLabelArenaTests
                     : null,
             },
             clock,
-            observations: default,
+            observations: null,
             cancellationToken: cancellation.Token);
 
         var arena = new GraphSearchLabelArena<Payload>(execution);
@@ -382,7 +382,7 @@ public sealed class GraphSearchLabelArenaTests
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 1 },
             observations: observations,
-            timeProvider: default,
+            timeProvider: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var arena = new GraphSearchLabelArena<Payload>(execution);
@@ -446,7 +446,7 @@ public sealed class GraphSearchLabelArenaTests
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 2 },
             observations: observations,
-            timeProvider: default,
+            timeProvider: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var arena = new GraphSearchLabelArena<Payload>(execution);
@@ -538,7 +538,7 @@ public sealed class GraphSearchLabelArenaTests
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = depth },
             observations: observations,
-            timeProvider: default,
+            timeProvider: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var arena = new GraphSearchLabelArena<Payload>(execution);
@@ -578,8 +578,8 @@ public sealed class GraphSearchLabelArenaTests
         long maximum
     ) => new(
         new GraphQueryOptions { MaxRetainedSearchStates = maximum },
-        timeProvider: default,
-        observations: default,
+        timeProvider: null,
+        observations: null,
         cancellationToken: TestContext.Current.CancellationToken);
 
     private static int Create(

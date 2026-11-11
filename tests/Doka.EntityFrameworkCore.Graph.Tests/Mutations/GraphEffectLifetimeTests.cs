@@ -14,6 +14,10 @@ public sealed class GraphEffectLifetimeTests
 
         // Act
         var tracked = lifetime.TrackAsync(operation.Task, cancellation.Token);
+
+        // WHY: Inject cancellation synchronously while the native count is unresolved, then observe draining before
+        // settling it.
+        // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
         var closing = lifetime
             .CloseAsync()
@@ -48,6 +52,10 @@ public sealed class GraphEffectLifetimeTests
 
         // Act
         var tracked = lifetime.TrackAsync(operation.Task, cancellation.Token);
+
+        // WHY: Inject cancellation synchronously while the native count is unresolved, then observe draining before
+        // settling it.
+        // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
         var closing = lifetime
             .CloseAsync()

@@ -172,8 +172,8 @@ public sealed class CalendarCountTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var starts = CalendarClockCandidates.Create(scope, 15, 75);
@@ -291,8 +291,8 @@ public sealed class CalendarCountTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 64 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var cursor = rule.Open(CalendarTestFixtures.Range(day, day.AddDays(3)), execution);

@@ -181,6 +181,10 @@ public sealed class GraphVirtualSourceLiteralTests
             await scope.CompensateAsync(failure, CancellationToken.None);
         }
 
+        // WHY: The Act phase deliberately closes scope before await transaction.RollbackAsync(cancellationToken); and
+        // the subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the
+        // Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await transaction.RollbackAsync(cancellationToken);
 
@@ -324,7 +328,7 @@ public sealed class GraphVirtualSourceLiteralTests
         CancellationToken operationCancellationToken
     )
     {
-        using var services = GraphWorksetModelTests.DesignServices(ordinary);
+        await using var services = GraphWorksetModelTests.DesignServices(ordinary);
         var options = new CompiledModelCodeGenerationOptions
         {
             ContextType = typeof(NativeContext),

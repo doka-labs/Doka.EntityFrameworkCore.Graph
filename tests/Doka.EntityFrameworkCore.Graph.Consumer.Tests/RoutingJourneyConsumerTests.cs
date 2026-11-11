@@ -630,7 +630,7 @@ public sealed partial class RoutingJourneyConsumerTests
 
         Assert.Equal(
             canceled.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(cancellation)
+            Assert.IsType<OperationCanceledException>(cancellation, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(epoch.AddSeconds(1), resultJourney.ArrivalUtc);
@@ -693,7 +693,7 @@ public sealed partial class RoutingJourneyConsumerTests
         Assert.IsType<GraphBudgetExceededException>(exact);
         Assert.Equal(
             canceled.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(cancellation)
+            Assert.IsType<OperationCanceledException>(cancellation, exactMatch: false)
                 .CancellationToken);
 
         Assert.True(recovered);

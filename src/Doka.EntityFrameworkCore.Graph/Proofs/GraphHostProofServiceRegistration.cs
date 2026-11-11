@@ -331,7 +331,7 @@ internal static class GraphHostProofServiceRegistration
                 (provider, _) => (original.ImplementationFactory ?? throw TopologyFailure())(provider),
                 original.Lifetime);
 
-        var wrapper = ServiceDescriptor.Scoped<TService>(provider => create(provider));
+        var wrapper = ServiceDescriptor.Scoped<TService>(create);
         if (openGenericSource is null)
         {
             services.Remove(original);

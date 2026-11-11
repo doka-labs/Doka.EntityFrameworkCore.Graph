@@ -16,7 +16,7 @@ public sealed class GraphNativeQualificationGapTests
         NonParticipating,
     }
 
-    private static readonly bool[] s_expectedBoolFalseTrueTrue = new[] { false, true, true };
+    private static readonly bool[] s_expectedBoolFalseTrueTrue = [false, true, true];
 
     private static readonly Guid s_start = new("11111111-1111-1111-1111-111111111111");
     private static readonly Guid s_goal = new("22222222-2222-2222-2222-222222222222");

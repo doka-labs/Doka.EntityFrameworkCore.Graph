@@ -37,9 +37,17 @@ internal sealed class GraphRelationalCanonicalComparer<TKey> : IEqualityComparer
     /// <summary>Hashes the same complete provider values used by stored-representative equality.</summary>
     public int GetHashCode(
         TKey obj
-    ) => obj is null
-        ? 0
-        : _hash(obj);
+    )
+    {
+        // WHY: Runtime comparer callers can supply null despite TKey's static notnull constraint.
+        // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
+        if (obj is null)
+        {
+            return 0;
+        }
+
+        return _hash(obj);
+    }
 
     /// <summary>Reuses the original exact-provider representative comparer without per-lookup leaf arrays.</summary>
     internal static GraphRelationalCanonicalComparer<TKey> Get(
@@ -320,8 +328,16 @@ internal sealed class GraphRelationalCanonicalComparer<TKey> : IEqualityComparer
 
         public int GetHashCode(
             TKey obj
-        ) => obj is null
-            ? 0
-            : _hash(obj);
+        )
+        {
+            // WHY: Runtime comparer callers can supply null despite TKey's static notnull constraint.
+            // ReSharper disable once ConditionIsAlwaysTrueOrFalseAccordingToNullableAPIContract
+            if (obj is null)
+            {
+                return 0;
+            }
+
+            return _hash(obj);
+        }
     }
 }

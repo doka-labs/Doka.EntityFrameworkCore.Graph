@@ -90,7 +90,7 @@ internal sealed partial class MySqlGraphQueryExecutor : GraphRelationalQueryExec
         var execution = new GraphExecutionScope(
             request.Binding.Options,
             observations: request.Binding.Options.Algorithms?.StructuralObservations,
-            timeProvider: default,
+            timeProvider: null,
             cancellationToken: cancellationToken);
 
         GraphReachabilityExploration? result = null;

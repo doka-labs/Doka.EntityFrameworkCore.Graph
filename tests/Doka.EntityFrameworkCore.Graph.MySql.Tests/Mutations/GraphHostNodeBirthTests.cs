@@ -140,10 +140,10 @@ public sealed class GraphHostNodeBirthTests
                             // WHY: The awaited mutation or Host-save operation finishes its callback before this
                             // context is disposed.
                             // ReSharper disable once AccessToDisposedClosure
-                            saved = await host.SaveGraphHostChangesAsync(innerCancellationToken =>
+                            saved = await host.SaveGraphHostChangesAsync(
 
-                                    // ReSharper disable once AccessToDisposedClosure
-                                    host.SaveChangesAsync(innerCancellationToken),
+                                // ReSharper disable once AccessToDisposedClosure
+                                host.SaveChangesAsync,
                                 saveCancellationToken);
 
                             if (fail)
@@ -276,7 +276,7 @@ public sealed class GraphHostNodeBirthTests
                 {
                     host.AddRange(node, edge);
                     saved = await host.SaveGraphHostChangesAsync(
-                        innerCancellationToken => host.SaveChangesAsync(innerCancellationToken),
+                        host.SaveChangesAsync,
                         callbackCancellationToken);
                 },
                 async (effects, callbackCancellationToken) =>

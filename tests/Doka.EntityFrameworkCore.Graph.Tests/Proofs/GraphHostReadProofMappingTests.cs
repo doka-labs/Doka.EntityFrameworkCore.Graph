@@ -375,10 +375,10 @@ public sealed class GraphHostReadProofMappingTests
 
         // Assert
         Assert.IsType<InvalidOperationException>(conflict);
-        Assert.Single(definition.HostReadProofs);
+        var singleProof = Assert.Single(definition.HostReadProofs);
         Assert.StartsWith(
             "HostNode:",
-            Assert.Single(definition.HostReadProofs[0].SourcePaths),
+            Assert.Single(singleProof.SourcePaths),
             StringComparison.Ordinal);
 
         Assert.Equal(0, fixture.Guard.OpenAttempts);
@@ -2031,8 +2031,8 @@ public sealed class GraphHostReadProofMappingTests
         Assert.DoesNotContain(v2, first.SelectedWriteProperties);
         Assert.Contains(v2, second.SelectedWriteProperties);
         Assert.DoesNotContain(v1, second.SelectedWriteProperties);
-        Assert.Contains(first.SelectedWriteProperties, property => entry.IsModified(property));
-        Assert.DoesNotContain(second.SelectedWriteProperties, property => entry.IsModified(property));
+        Assert.Contains(first.SelectedWriteProperties, entry.IsModified);
+        Assert.DoesNotContain(second.SelectedWriteProperties, entry.IsModified);
         Assert.Equal(0, fixture.Guard.OpenAttempts);
     }
 

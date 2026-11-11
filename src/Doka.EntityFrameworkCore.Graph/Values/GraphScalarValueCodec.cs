@@ -262,6 +262,8 @@ internal static class GraphScalarValueCodec
 
             var payload = element[1];
 
+            // WHY: Decode these three payload shapes before accessing text; each guard returns its exact CLR kind.
+            // ReSharper disable once ConvertIfStatementToSwitchStatement
             if (tag == "null")
             {
                 return payload.ValueKind == JsonValueKind.Null
@@ -280,7 +282,7 @@ internal static class GraphScalarValueCodec
             }
 
             var text = payload.GetString() ?? throw new FormatException("A scalar payload is missing.");
-            var integer = NumberStyles.AllowLeadingSign;
+            const NumberStyles integer = NumberStyles.AllowLeadingSign;
             var invariant = CultureInfo.InvariantCulture;
 
             return tag switch

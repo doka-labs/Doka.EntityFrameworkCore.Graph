@@ -34,7 +34,6 @@ internal sealed class SqliteGraphModelPolicy
         return property.ValueGenerated is ValueGenerated.OnAdd
             && key?.Properties.Count == 1
             && key.Properties[0] == property
-            && type is not null
             && (type == typeof(int) || type == typeof(long) || type == typeof(short))
             && StringComparer.OrdinalIgnoreCase.Equals(
                 Mapping(property)

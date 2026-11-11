@@ -31,7 +31,7 @@ public sealed class GraphOnlineCoordinateTests
     public void UnknownCoordinateHasNoPersistedColumn()
     {
         // Arrange
-        var coordinate = (GraphAdjacencyOnlineCoordinate)int.MaxValue;
+        const GraphAdjacencyOnlineCoordinate coordinate = (GraphAdjacencyOnlineCoordinate)int.MaxValue;
 
         // Act
         var failure = Assert.Throws<ArgumentOutOfRangeException>(() =>

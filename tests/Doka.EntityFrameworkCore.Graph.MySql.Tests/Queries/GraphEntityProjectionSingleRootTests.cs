@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed class GraphEntityProjectionSingleRootTests
 {
     private static readonly string[] s_expectedStringProjectionFirstProjectionSecond =
-        new[] { "ProjectionFirst", "ProjectionSecond" };
+        ["ProjectionFirst", "ProjectionSecond"];
 
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
@@ -290,7 +290,7 @@ public sealed class GraphEntityProjectionSingleRootTests
         // Act
         var entities = await CaptureFailureSqlAsync(
             database,
-            operationCancellationToken => query.ToListAsync(operationCancellationToken),
+            query.ToListAsync,
             operationCancellationToken: cancellationToken);
 
         // Assert

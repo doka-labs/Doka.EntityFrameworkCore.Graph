@@ -35,7 +35,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model =>
+        await using var ordinary = fixture.Create(model =>
         {
             if (mode is "multi-domain")
             {
@@ -51,7 +51,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             }
         });
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var expected = Assert.Single(
             GraphModelMapping.GetHostProofIndex(ordinary.Model)
@@ -66,7 +66,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadModel(result.Load()));
         var index = GraphModelMapping.GetHostProofIndex(restored.Model);
         var actual = Assert.Single(index.Definitions);
         var proof = Assert.Single(actual.HostReadProofs);
@@ -132,7 +132,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model =>
+        await using var ordinary = fixture.Create(model =>
         {
             GraphHostReadProofMappingTests.Configure(model);
 
@@ -160,7 +160,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             }
         });
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
         var design = ordinary.GetService<IDesignTimeModel>()
@@ -251,7 +251,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var invalid = fixture.Create(model: ReadModel(result.Load()));
+        await using var invalid = fixture.Create(model: ReadModel(result.Load()));
 
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
@@ -271,8 +271,8 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => GraphHostReadProofMappingTests.Configure(model));
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var ordinary = fixture.Create(model => GraphHostReadProofMappingTests.Configure(model));
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
         var replacements = 0;
@@ -300,7 +300,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var invalid = fixture.Create(model: ReadModel(result.Load()));
+        await using var invalid = fixture.Create(model: ReadModel(result.Load()));
 
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
@@ -319,8 +319,8 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(GraphHostReadProofMappingTests.ConfigureFixedValue);
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var ordinary = fixture.Create(GraphHostReadProofMappingTests.ConfigureFixedValue);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
         var manifest = (string)ordinary
@@ -356,7 +356,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var invalid = fixture.Create(model: ReadModel(result.Load()));
+        await using var invalid = fixture.Create(model: ReadModel(result.Load()));
 
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
@@ -415,13 +415,13 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(
+        await using var ordinary = fixture.Create(
             model => GraphHostReadProofMappingTests.ConfigureStructuralFixed(model, true),
             conventions: conventions => conventions
                 .Properties<byte[]>()
                 .HaveMaxLength(16));
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
 
@@ -432,7 +432,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadModel(result.Load()));
         var descriptor = GraphModelMapping
             .GetHostProofIndex(restored.Model)
             .Definitions
@@ -474,13 +474,13 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(
+        await using var ordinary = fixture.Create(
             model => GraphHostReadProofMappingTests.ConfigureStructuralFixed(model, true),
             conventions: conventions => conventions
                 .Properties<byte[]>()
                 .HaveMaxLength(16));
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
         var manifest = (string)ordinary
@@ -511,7 +511,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var invalid = fixture.Create(model: ReadModel(result.Load()));
+        await using var invalid = fixture.Create(model: ReadModel(result.Load()));
 
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
@@ -581,10 +581,10 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model =>
+        await using var ordinary = fixture.Create(model =>
             GraphHostReadProofMappingTests.ConfigureSourceBindings(model, fixedGraph, aliases));
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
 
@@ -595,7 +595,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadModel(result.Load()));
         var index = GraphModelMapping.GetHostProofIndex(restored.Model);
         var definition = index.Definitions.Single();
         var proof = definition.HostReadProofs.Single();
@@ -671,10 +671,10 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model =>
+        await using var ordinary = fixture.Create(model =>
             GraphHostReadProofMappingTests.ConfigureIndependentOwners(model, aliases));
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
 
@@ -685,7 +685,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadModel(result.Load()));
         var index = GraphModelMapping.GetHostProofIndex(restored.Model);
         var entity = restored.Model.FindEntityType(
             aliases
@@ -784,12 +784,12 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => GraphHostReadProofMappingTests.ConfigureCreation(
+        await using var ordinary = fixture.Create(model => GraphHostReadProofMappingTests.ConfigureCreation(
             model,
             mode,
             proofs));
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var expected = GraphModelMapping.Get(ordinary.Model, typeof(GraphHostReadProofMappingTests.CreationGraph));
         var files = Generate(ordinary, services);
@@ -801,7 +801,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadModel(result.Load()));
         var actual = GraphModelMapping.Get(restored.Model, typeof(GraphHostReadProofMappingTests.CreationGraph));
         var manifest = (string)restored.Model.FindAnnotation(GraphManifest.AnnotationName)!.Value!;
         using var document = JsonDocument.Parse(manifest);
@@ -883,10 +883,10 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model =>
+        await using var ordinary = fixture.Create(model =>
             GraphHostReadProofMappingTests.ConfigureCreation(model, "literal"));
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
         var manifest = (string)ordinary
@@ -980,7 +980,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var invalid = fixture.Create(model: ReadModel(result.Load()));
+        await using var invalid = fixture.Create(model: ReadModel(result.Load()));
         var failure = Record.Exception(() => GraphModelMapping.Get(
 
             // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
@@ -1008,13 +1008,13 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => GraphHostReadProofMappingTests.ConfigureCreation(
+        await using var ordinary = fixture.Create(model => GraphHostReadProofMappingTests.ConfigureCreation(
             model,
             "literal",
             proofs,
             mixed: true));
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
 
@@ -1025,7 +1025,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadModel(result.Load()));
         var generated = GraphModelMapping.Get(restored.Model, typeof(GraphHostReadProofMappingTests.CreationGraph));
         var trivial = GraphModelMapping.Get(restored.Model, typeof(GraphHostReadProofMappingTests.OtherCreationGraph));
         var index = GraphModelMapping.GetHostProofIndex(restored.Model);
@@ -1070,14 +1070,14 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model =>
+        await using var ordinary = fixture.Create(model =>
         {
             MappingDefinitions.ConfigureBasic(model);
             model.HasGraph<BasicGraph>(graph => graph.Edges<BasicEdge>(edge => edge
                 .HasData(new GraphData<EdgeKind>("kind-data"), data => data.Value(row => row.Kind))));
         });
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
         var shift = new ValueConverter<EdgeKind, EdgeKind>(
@@ -1097,8 +1097,8 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var baseline = fixture.Create(model: ReadModel(baselineResult.Load()));
-        using var changed = fixture.Create(model: ReadModel(changedResult.Load()));
+        await using var baseline = fixture.Create(model: ReadModel(baselineResult.Load()));
+        await using var changed = fixture.Create(model: ReadModel(changedResult.Load()));
 
         // WHY: EF binds runtime model dependencies before its selected type mappings are read;
         // mutate the initialized model before Graph creates or caches any typed binding.
@@ -1153,12 +1153,12 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var provider = fixture.Create(MappingDefinitions.ConfigureBasic);
+        await using var provider = fixture.Create(MappingDefinitions.ConfigureBasic);
         var policy = provider
             .GetService<IEnumerable<IGraphProviderModelPolicy>>()
             .Single();
 
-        using var ordinary = fixture.Create(model => ConfigureStandalonePrivate(
+        await using var ordinary = fixture.Create(model => ConfigureStandalonePrivate(
             model,
             mode,
             policy,
@@ -1168,7 +1168,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             // ReSharper disable once AccessToDisposedClosure
             provider.GetService<ITypeMappingSource>()));
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var access = StandalonePrivateAccess(mode);
         var expected = GraphModelMapping.Get(ordinary.Model, access);
@@ -1203,7 +1203,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadModel(result.Load()));
         var actual = GraphModelMapping.Get(restored.Model, access);
         var scalarCarrier = mode is "instance-source" or "instance" or "family";
         var ddl = scalarCarrier
@@ -1294,7 +1294,7 @@ public sealed class GraphHostReadProofCompiledModelTests
                 carrier.GetRelationalTypeMapping()
                     .StoreType);
 
-            var entity = Assert.IsAssignableFrom<IEntityType>(carrier.DeclaringType);
+            var entity = Assert.IsType<IEntityType>(carrier.DeclaringType, exactMatch: false);
 
             Assert.Null(entity.GetTableName());
             Assert.Null(entity.GetViewName());
@@ -1409,12 +1409,12 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var provider = fixture.Create(MappingDefinitions.ConfigureBasic);
+        await using var provider = fixture.Create(MappingDefinitions.ConfigureBasic);
         var policy = provider
             .GetService<IEnumerable<IGraphProviderModelPolicy>>()
             .Single();
 
-        using var ordinary = fixture.Create(model =>
+        await using var ordinary = fixture.Create(model =>
         {
             if (variant.StartsWith("auxiliary-", StringComparison.Ordinal))
             {
@@ -1461,7 +1461,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             _ => typeof(RetainedPrivateGraph),
         };
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var expected = GraphModelMapping.Get(ordinary.Model, access);
         var files = Generate(ordinary, services);
@@ -1582,7 +1582,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadModel(result.Load()));
 
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
@@ -1623,7 +1623,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model =>
+        await using var ordinary = fixture.Create(model =>
         {
             if (mode is "coverage")
             {
@@ -1640,7 +1640,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             ? typeof(GraphHostReadProofMappingTests.CoverageGraph)
             : typeof(FixedGraph);
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var expected = GraphModelMapping.Get(ordinary.Model, access);
         var files = Generate(ordinary, services);
@@ -1650,7 +1650,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var baseline = fixture.Create(model: ReadModel(baselineResult.Load()));
+        await using var baseline = fixture.Create(model: ReadModel(baselineResult.Load()));
         var current = GraphModelMapping.Get(baseline.Model, access);
         var manifest = (string)ordinary
             .GetService<IDesignTimeModel>()
@@ -1668,7 +1668,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadModel(result.Load()));
 
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
@@ -1719,12 +1719,12 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var provider = fixture.Create(MappingDefinitions.ConfigureBasic);
+        await using var provider = fixture.Create(MappingDefinitions.ConfigureBasic);
         var policy = provider
             .GetService<IEnumerable<IGraphProviderModelPolicy>>()
             .Single();
 
-        using var ordinary = fixture.Create(model => ConfigureStandalonePrivate(
+        await using var ordinary = fixture.Create(model => ConfigureStandalonePrivate(
             model,
             "carrier-only",
             policy,
@@ -1734,7 +1734,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             // ReSharper disable once AccessToDisposedClosure
             provider.GetService<ITypeMappingSource>()));
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var expected = GraphModelMapping.Get(ordinary.Model, typeof(RetainedPrivateGraph));
         var files = Generate(ordinary, services);
@@ -1746,7 +1746,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadModel(result.Load()));
         var actual = GraphModelMapping.Get(restored.Model, typeof(RetainedPrivateGraph));
 
         // Assert
@@ -1767,12 +1767,12 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var provider = fixture.Create(MappingDefinitions.ConfigureBasic);
+        await using var provider = fixture.Create(MappingDefinitions.ConfigureBasic);
         var policy = provider
             .GetService<IEnumerable<IGraphProviderModelPolicy>>()
             .Single();
 
-        using var ordinary = fixture.Create(model => ConfigureStandalonePrivate(
+        await using var ordinary = fixture.Create(model => ConfigureStandalonePrivate(
             model,
             "carrier-only",
             policy,
@@ -1782,7 +1782,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             // ReSharper disable once AccessToDisposedClosure
             provider.GetService<ITypeMappingSource>()));
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
         var manifest = (string)ordinary
@@ -1815,8 +1815,8 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var baseline = fixture.Create(model: ReadModel(baselineResult.Load()));
-        using var changed = fixture.Create(model: ReadModel(changedResult.Load()));
+        await using var baseline = fixture.Create(model: ReadModel(baselineResult.Load()));
+        await using var changed = fixture.Create(model: ReadModel(changedResult.Load()));
 
         // WHY: Runtime mapping dependencies must be initialized before mutation, while Graph's
         // own binding/cache must still be absent for this real converter-drift counterexample.
@@ -1866,7 +1866,7 @@ public sealed class GraphHostReadProofCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(
+        await using var ordinary = fixture.Create(
             model => ConfigureAddressModel(model, mode),
             conventions:
             mode.StartsWith("legacy", StringComparison.Ordinal)
@@ -1878,7 +1878,7 @@ public sealed class GraphHostReadProofCompiledModelTests
         var design = ordinary.GetService<IDesignTimeModel>()
             .Model;
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
 
@@ -1889,7 +1889,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadModel(result.Load()));
         var actual = GraphModelMapping.Get(restored.Model, access);
         var migration = ordinary
             .GetService<IMigrationsModelDiffer>()
@@ -1970,7 +1970,7 @@ public sealed class GraphHostReadProofCompiledModelTests
         // Arrange
         using var fixture = new OfflineModelFixture();
         var optional = variant is "lift";
-        using var ordinary = fixture.Create(model => ConfigureAddressModel(
+        await using var ordinary = fixture.Create(model => ConfigureAddressModel(
             model,
             optional
                 ? "optional"
@@ -1982,7 +1982,7 @@ public sealed class GraphHostReadProofCompiledModelTests
                 : "scalar");
 
         var expected = GraphModelMapping.Get(ordinary.Model, access);
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
 
@@ -2007,7 +2007,7 @@ public sealed class GraphHostReadProofCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadModel(result.Load()));
         var runtime = restored.Model;
 
         if (variant is "codec" or "alias")

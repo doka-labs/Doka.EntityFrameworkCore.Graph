@@ -89,7 +89,7 @@ public sealed class GraphCleanupHostTimeoutTests
         capture.Address = await tables.CreateAsync(forward.Token);
         int nativeDefault;
 
-        using (var command = context
+        await using (var command = context
             .Database
             .GetDbConnection()
             .CreateCommand())
@@ -98,9 +98,18 @@ public sealed class GraphCleanupHostTimeoutTests
         }
 
         // Act
+        // WHY: The test synchronously interrupts the pending native actor before releasing or inspecting cleanup.
+        // ReSharper disable once MethodHasAsyncOverload
         forward.Cancel();
         capture.Enabled = true;
+
+        // WHY: The Act phase deliberately closes tables and session before Assert.NotEmpty(capture.Commands); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await tables.DisposeAsync();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await session.DisposeAsync();
 
         // Assert

@@ -418,7 +418,7 @@ internal sealed class GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>
                     result.Path = new GraphPathResult<TGraphKey, TNodeKey, TEdgeKey>(
                         new GraphPath<TGraphKey, TNodeKey, TEdgeKey>(
                             new NodeReference<TGraphKey, TNodeKey>(_source.Graph, inspectedStart.CanonicalKey),
-                            Array.Empty<GraphStep<TGraphKey, TNodeKey, TEdgeKey>>()));
+                            []));
                 }
             }
             else if (requiresTarget
@@ -699,11 +699,11 @@ internal sealed class GraphTraversal<TGraphKey, TNodeKey, TEdgeKey>
         {
             if (kind is RequestKind.ReachableSet or RequestKind.Neighbors)
             {
-                Nodes = new List<NodeReference<TGraphKey, TNodeKey>>();
+                Nodes = [];
             }
             else if (kind is RequestKind.Edges)
             {
-                Edges = new List<EdgeReference<TGraphKey, TNodeKey, TEdgeKey>>();
+                Edges = [];
             }
         }
 

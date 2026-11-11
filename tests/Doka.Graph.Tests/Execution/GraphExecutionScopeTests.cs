@@ -120,7 +120,7 @@ public sealed class GraphExecutionScopeTests
         var scope = new GraphExecutionScope(
             options,
             timeProvider: new ForbiddenTimeProvider(),
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -208,8 +208,8 @@ public sealed class GraphExecutionScopeTests
         // Act
         var error = Record.Exception(() => new GraphExecutionScope(
             options,
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -226,8 +226,8 @@ public sealed class GraphExecutionScopeTests
         // Act
         var error = Record.Exception(() => new GraphExecutionScope(
             options,
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -241,7 +241,7 @@ public sealed class GraphExecutionScopeTests
         var scope = new GraphExecutionScope(
             GraphQueryOptions.Resolve(),
             timeProvider: new ForbiddenTimeProvider(),
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -267,7 +267,7 @@ public sealed class GraphExecutionScopeTests
         var scope = new GraphExecutionScope(
             OptionsFor(dimension, 1),
             timeProvider: new ForbiddenTimeProvider(),
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -294,8 +294,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxExaminedTransitions = 2 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -319,8 +319,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxExaminedTransitions = 0 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -340,8 +340,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 3 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -364,8 +364,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 0 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -386,8 +386,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 5 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         scope.Retain(5);
@@ -412,8 +412,8 @@ public sealed class GraphExecutionScopeTests
                 MaxExaminedTransitions = 2,
                 MaxRetainedSearchStates = 2,
             },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -435,8 +435,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxExaminedTransitions = 4 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -456,8 +456,8 @@ public sealed class GraphExecutionScopeTests
         var options = new GraphQueryOptions { MaxExaminedTransitions = 1 };
         var previous = new GraphExecutionScope(
             options,
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         previous.AcquireTransition();
@@ -465,8 +465,8 @@ public sealed class GraphExecutionScopeTests
         // Act
         var next = new GraphExecutionScope(
             options,
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         next.AcquireTransition();
@@ -532,8 +532,8 @@ public sealed class GraphExecutionScopeTests
                 MaxExaminedTransitions = 5,
                 MaxRetainedSearchStates = 10,
             },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         scope.AcquireTransition();
@@ -560,8 +560,8 @@ public sealed class GraphExecutionScopeTests
                 MaxExaminedTransitions = 5,
                 MaxRetainedSearchStates = 10,
             },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         scope.AcquireTransition();
@@ -583,8 +583,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = long.MaxValue },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -602,8 +602,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 3 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         scope.Retain(2);
@@ -634,8 +634,8 @@ public sealed class GraphExecutionScopeTests
                     ? 10
                     : null,
             },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -737,7 +737,7 @@ public sealed class GraphExecutionScopeTests
         var scope = new GraphExecutionScope(
             GraphQueryOptions.Resolve(),
             new ForbiddenTimeProvider(),
-            observations: default,
+            observations: null,
             cancellationToken: cancellation.Token);
 
         cancellation.Cancel();
@@ -777,7 +777,7 @@ public sealed class GraphExecutionScopeTests
                 MaxElapsedTime = TimeSpan.FromTicks(10),
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         clock.Advance(10);
@@ -817,7 +817,7 @@ public sealed class GraphExecutionScopeTests
                 MaxRetainedSearchStates = 2,
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         scope.Retain(2);
@@ -848,7 +848,7 @@ public sealed class GraphExecutionScopeTests
         var scope = new GraphExecutionScope(
             options,
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         clock.Advance(9);
@@ -873,7 +873,7 @@ public sealed class GraphExecutionScopeTests
                 MaxRetainedSearchStates = 1,
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -910,7 +910,7 @@ public sealed class GraphExecutionScopeTests
                 MaxElapsedTime = TimeSpan.FromTicks(limitTicks),
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         clock.Advance(elapsedUnits);
@@ -942,7 +942,7 @@ public sealed class GraphExecutionScopeTests
                 MaxElapsedTime = TimeSpan.FromTicks(10),
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -967,7 +967,7 @@ public sealed class GraphExecutionScopeTests
                 MaxElapsedTime = TimeSpan.MaxValue,
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -993,7 +993,7 @@ public sealed class GraphExecutionScopeTests
         var error = Record.Exception(() => new GraphExecutionScope(
             options,
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -1018,8 +1018,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var scope = new GraphExecutionScope(
             OptionsFor(dimension, limit),
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var attempts = new Task<bool>[128];
@@ -1058,8 +1058,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         scope.Retain(128);
@@ -1083,8 +1083,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 4 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -1110,8 +1110,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 1 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         scope.Retain(1);
@@ -1178,7 +1178,7 @@ public sealed class GraphExecutionScopeTests
         var other = new GraphExecutionScope(
             OptionsFor(dimension, 0),
             timeProvider: new ManualTimeProvider(),
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -1227,7 +1227,7 @@ public sealed class GraphExecutionScopeTests
         var execution = new GraphExecutionScope(
             OptionsFor(dimension, 0),
             timeProvider: new ManualTimeProvider(),
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -1293,7 +1293,7 @@ public sealed class GraphExecutionScopeTests
         var execution = new GraphExecutionScope(
             resolved,
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: cancellationToken);
 
         // Act
@@ -1484,8 +1484,8 @@ public sealed class GraphExecutionScopeTests
                 MaxRetainedSearchStates = cap,
                 MaxExaminedTransitions = 3,
             },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var initial = execution.PeakRetainedRecords;
@@ -1519,8 +1519,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions(),
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -1540,8 +1540,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 6 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         execution.Retain(2);
@@ -1578,8 +1578,8 @@ public sealed class GraphExecutionScopeTests
             {
                 MaxRetainedSearchStates = long.MaxValue,
             },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -1600,8 +1600,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 3 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var before = execution.RetainedRecords;
@@ -1625,8 +1625,8 @@ public sealed class GraphExecutionScopeTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 2 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var batch = new GraphJourneyWindowBatch(execution, 1);
@@ -1664,7 +1664,7 @@ public sealed class GraphExecutionScopeTests
                     : null,
             },
             clock,
-            observations: default,
+            observations: null,
             cancellationToken: cancellation.Token);
 
         execution.Retain(2);
@@ -1693,7 +1693,7 @@ public sealed class GraphExecutionScopeTests
         }
         else
         {
-            Assert.IsAssignableFrom<OperationCanceledException>(error);
+            Assert.IsType<OperationCanceledException>(error, exactMatch: false);
         }
 
         Assert.Equal(2, retained);
@@ -1725,8 +1725,8 @@ public sealed class GraphExecutionScopeTests
         var cancellationToken = TestContext.Current.CancellationToken;
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = total },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: cancellationToken);
 
         var arrived = 0;
@@ -1851,7 +1851,7 @@ public sealed class GraphExecutionScopeTests
         var execution = new GraphExecutionScope(
             OptionsFor(dimension, 0),
             timeProvider: new ManualTimeProvider(),
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         try

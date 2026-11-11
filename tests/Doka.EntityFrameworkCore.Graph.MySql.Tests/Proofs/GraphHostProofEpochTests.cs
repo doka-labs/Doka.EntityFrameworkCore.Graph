@@ -152,6 +152,9 @@ public sealed class GraphHostProofEpochTests
         // Act
         await using var host = asynchronous
             ? await context.Database.BeginTransactionAsync(cancellationToken)
+
+            // WHY: The theory independently qualifies synchronous transaction-birth callbacks.
+            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
             : context.Database.BeginTransaction();
 
         var authority = MySqlGraphSessionLease.PeekAuthority(connection);
@@ -163,6 +166,8 @@ public sealed class GraphHostProofEpochTests
         }
         else
         {
+            // WHY: The selected synchronous branch must qualify synchronous transaction-completion callbacks.
+            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
             host.Rollback();
         }
 
@@ -198,6 +203,11 @@ public sealed class GraphHostProofEpochTests
         // Act
         await using var first = await context.Database.UseTransactionAsync(native, cancellationToken);
         var original = MySqlGraphSessionLease.PeekAuthority(connection);
+
+        // WHY: Ending first precedes the next host-wrapper/context/visibility action (await using var replacement =
+        // await context.Database.UseTransactionAsync(native, cancellationToken);); this native identity transition is
+        // part of the assertion, while using remains exception-safe fallback.
+        // ReSharper disable once DisposeOnUsingVariable
         await first!.DisposeAsync();
         await using var replacement = await context.Database.UseTransactionAsync(native, cancellationToken);
         var repeated = MySqlGraphSessionLease.PeekAuthority(connection);
@@ -337,15 +347,24 @@ public sealed class GraphHostProofEpochTests
             }
             else if (commit)
             {
+                // WHY: The selected synchronous branch must qualify synchronous transaction-completion callbacks.
+                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                 host.Commit();
             }
             else
             {
+                // WHY: The selected synchronous branch must qualify synchronous transaction-completion callbacks.
+                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                 host.Rollback();
             }
         });
 
         await frame.CompensateAsync(error!, CancellationToken.None);
+
+        // WHY: The Act phase deliberately closes frame before var stillActive = facts.FinalTransactionActive; and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var stillActive = facts.FinalTransactionActive;
         await host.RollbackAsync(cancellationToken);
@@ -423,6 +442,11 @@ public sealed class GraphHostProofEpochTests
         frame.Validate(cancellationToken);
         var retiredBeforeCompletion = authority?.IsRetired;
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -496,8 +520,18 @@ public sealed class GraphHostProofEpochTests
                 cancellationToken));
 
         await child.Database.ExecuteSqlRawAsync("SELECT 1", cancellationToken);
+
+        // WHY: The Act phase deliberately closes first before using var second =
+        // nativeFrame.BeginEfChild(participant); and the subsequent native-state/cleanup assertions; the using
+        // declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         first.Dispose();
         using var second = nativeFrame.BeginEfChild(participant);
+
+        // WHY: The Act phase deliberately closes first before var blockedDuringSecond = await
+        // Record.ExceptionAsync(async () => and the subsequent native-state/cleanup assertions; the using declaration
+        // remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         first.Dispose();
         var blockedDuringSecond = await Record.ExceptionAsync(async () =>
             await MySqlGraphSessionLease.OpenAsync(
@@ -507,9 +541,18 @@ public sealed class GraphHostProofEpochTests
                     .CurrentTransaction,
                 cancellationToken));
 
+        // WHY: Release second before the following parent proof/frame finalization
+        // (state.ReleaseNativeParticipation(participant);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         second.Dispose();
         state.ReleaseNativeParticipation(participant);
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before await using var after = await
+        // MySqlGraphSessionLease.OpenAsync( and the subsequent native-state/cleanup assertions; the using declaration
+        // remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await using var after = await MySqlGraphSessionLease.OpenAsync(
             childRental,
@@ -519,6 +562,11 @@ public sealed class GraphHostProofEpochTests
             cancellationToken);
 
         after.ValidateNativeTransaction();
+
+        // WHY: The Act phase deliberately closes after before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await after.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -617,6 +665,11 @@ public sealed class GraphHostProofEpochTests
 
         // Act
         await first.RollbackAsync(cancellationToken);
+
+        // WHY: Ending first precedes the next host-wrapper/context/visibility action (await using var second = await
+        // context.Database.BeginTransactionAsync(cancellationToken);); this native identity transition is part of the
+        // assertion, while using remains exception-safe fallback.
+        // ReSharper disable once DisposeOnUsingVariable
         await first.DisposeAsync();
         await using var second = await context.Database.BeginTransactionAsync(cancellationToken);
         var next = MySqlGraphSessionLease.PeekAuthority(connection);
@@ -711,12 +764,22 @@ public sealed class GraphHostProofEpochTests
         first.Dispose();
         await host.RollbackToSavepointAsync("graph_owned_epoch_point", cancellationToken);
         await host.ReleaseSavepointAsync("graph_owned_epoch_point", cancellationToken);
+
+        // WHY: Release current before the following parent proof/frame finalization (var validation =
+        // Record.Exception(() => frame.Validate(cancellationToken));); otherwise retained child ownership changes the
+        // tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
 
         // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var validation = Record.Exception(() => frame.Validate(cancellationToken));
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -795,12 +858,23 @@ public sealed class GraphHostProofEpochTests
             }
             else
             {
+                // WHY: The theory independently qualifies the synchronous EF batch-execution authority path.
+                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                 executor.Execute(batches, connection);
             }
         });
 
+        // WHY: Release loan before the following parent proof/frame finalization (await
+        // frame.CompensateAsync(primary!, CancellationToken.None);); otherwise retained child ownership changes the
+        // tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         loan.Dispose();
         await frame.CompensateAsync(primary!, CancellationToken.None);
+
+        // WHY: The Act phase deliberately closes frame before await preparer.ResetStateAsync(cancellationToken); and
+        // the subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the
+        // Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await preparer.ResetStateAsync(cancellationToken);
         await host.RollbackAsync(cancellationToken);
@@ -857,8 +931,17 @@ public sealed class GraphHostProofEpochTests
 
         var authority = MySqlGraphSessionLease.PeekAuthority(lease.NativeConnection)!;
         using var membership = authority.Join(lease, GraphContextRental.Capture(context, context.Model));
+
+        // WHY: The explicit release of lease creates the expired/released-owner state tested by the following
+        // operation (await host.RollbackAsync(cancellationToken);); automatic scope cleanup occurs too late.
+        // ReSharper disable once DisposeOnUsingVariable
         await lease.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
+
+        // WHY: Ending host precedes the next host-wrapper/context/visibility action (await
+        // context.Database.CloseConnectionAsync();); this native identity transition is part of the assertion, while
+        // using remains exception-safe fallback.
+        // ReSharper disable once DisposeOnUsingVariable
         await host.DisposeAsync();
 
         // Act
@@ -904,6 +987,11 @@ public sealed class GraphHostProofEpochTests
         // ReSharper disable once AccessToDisposedClosure
         var rejected = Record.Exception(() => authority.Join(lease, foreignRental));
         var commands = database.Probe.Commands;
+
+        // WHY: The Act phase deliberately closes lease before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await lease.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -953,8 +1041,16 @@ public sealed class GraphHostProofEpochTests
             .GetService<GraphHostProofScopeState>()
             .BindNativeParticipation(oldParticipation);
 
+        // WHY: The Act phase deliberately closes lease before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await lease.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
+
+        // WHY: Ending host precedes the next host-wrapper/context/visibility action (await original.DisposeAsync(););
+        // this native identity transition is part of the assertion, while using remains exception-safe fallback.
+        // ReSharper disable once DisposeOnUsingVariable
         await host.DisposeAsync();
 
         // Act
@@ -982,6 +1078,10 @@ public sealed class GraphHostProofEpochTests
             .GetService<GraphHostProofScopeState>()
             .ReleaseNativeParticipation(nextParticipation);
 
+        // WHY: The Act phase deliberately closes nextLease before await nextHost.RollbackAsync(cancellationToken);
+        // and the subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if
+        // the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await nextLease.DisposeAsync();
         await nextHost.RollbackAsync(cancellationToken);
 
@@ -1050,20 +1150,31 @@ public sealed class GraphHostProofEpochTests
                 reached.TrySetResult();
                 released
                     .Task
+
+                    // WHY: The model-read barrier is released and its worker joined before the captured owners are
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     .WaitAsync(deadline.Token)
                     .GetAwaiter()
                     .GetResult();
             }
         };
 
-        Exception? completion = null;
-        Exception? loanFailure = null;
+        Exception? completion;
+        Exception? loanFailure;
 
         // Act
         var pending = Task.Run(
             () => Record.Exception(() =>
             {
-                using var loan = frame.NativeFrame!.BeginEfChild(membership);
+                // WHY: The model-read barrier is released and its worker joined before the captured owners are
+                // disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                using var loan = frame.NativeFrame!.BeginEfChild(
+
+                    // WHY: The worker is released and joined before this membership loan is disposed.
+                    // ReSharper disable once AccessToDisposedClosure
+                    membership);
             }),
             deadline.Token);
 
@@ -1083,6 +1194,10 @@ public sealed class GraphHostProofEpochTests
             completion ?? new InvalidOperationException("Completion unexpectedly succeeded."),
             CancellationToken.None);
 
+        // WHY: The Act phase deliberately closes frame before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -1161,6 +1276,10 @@ public sealed class GraphHostProofEpochTests
             error ?? new InvalidOperationException("The nested Host fault was ignored."),
             CancellationToken.None);
 
+        // WHY: The Act phase deliberately closes frame before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -1203,7 +1322,7 @@ public sealed class GraphHostProofEpochTests
             cancellationToken: cancellationToken);
 
         var created = CreateLoggedContext(database, creation, executionLogging);
-        using var provider = created.Provider;
+        await using var provider = created.Provider;
         await using var context = created.Context;
         var gate = created.Gate;
         await using var host = await context.Database.BeginTransactionAsync(cancellationToken);
@@ -1249,6 +1368,11 @@ public sealed class GraphHostProofEpochTests
         var stillCurrent = !authority.IsRetired;
         var sameWrapper = ReferenceEquals(wrapper, frame.Lease.CommandDiagnostics);
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -1291,7 +1415,7 @@ public sealed class GraphHostProofEpochTests
 
         var interceptor = new CreationReenteringHostFault();
         var created = CreateLoggedContext(database, true, false, interceptor);
-        using var provider = created.Provider;
+        await using var provider = created.Provider;
         await using var context = created.Context;
         await using var host = await context.Database.BeginTransactionAsync(cancellationToken);
         await using var child = CreateContext(database);
@@ -1340,6 +1464,10 @@ public sealed class GraphHostProofEpochTests
             error ?? new InvalidOperationException("Creation reentry was ignored."),
             CancellationToken.None);
 
+        // WHY: The Act phase deliberately closes frame before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -1429,10 +1557,11 @@ public sealed class GraphHostProofEpochTests
 
         // WHY: Native fault observation preserves this test gate as its exact scoped original.
         // Follow that explicit composition contract; never bypass arbitrary logger layers or errors.
-        var diagnostics = Assert.IsAssignableFrom<IGraphHostProofCommandDiagnostics>(
-            context.GetService<IRelationalCommandDiagnosticsLogger>());
+        var diagnostics = Assert.IsType<IGraphHostProofCommandDiagnostics>(
+            context.GetService<IRelationalCommandDiagnosticsLogger>(),
+            exactMatch: false);
 
-        var actual = Assert.IsAssignableFrom<CommandLoggerGate>(diagnostics.Original);
+        var actual = Assert.IsType<CommandLoggerGate>(diagnostics.Original, exactMatch: false);
         var scopedServices = context.GetInfrastructure();
         Assert.Same(
             actual,
@@ -1460,7 +1589,7 @@ public sealed class GraphHostProofEpochTests
 
         var interceptor = new CreationReenteringHostFault { Trigger = "SELECT 7 AS `OuterEpochReader`" };
         var created = CreateLoggedContext(database, true, false, interceptor);
-        using var provider = created.Provider;
+        await using var provider = created.Provider;
         await using var context = created.Context;
         await using var host = await context.Database.BeginTransactionAsync(cancellationToken);
         await using var child = CreateContext(database);
@@ -1496,6 +1625,10 @@ public sealed class GraphHostProofEpochTests
             error ?? new InvalidOperationException("Reader creation unexpectedly succeeded."),
             CancellationToken.None);
 
+        // WHY: The Act phase deliberately closes frame before var hostStillOwned = native.State; and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var hostStillOwned = native.State;
         var hostTransactionStillActive = facts.FinalTransactionActive;
@@ -1568,6 +1701,11 @@ public sealed class GraphHostProofEpochTests
             {
                 using var dispatch = authority.ObserveGraphDispatch(frame.Lease, false);
                 var (command, values) = MySqlGraphCommand.Create(frame.Lease, SuppressingHostReader.Trigger);
+
+                // WHY: The sync profile must transfer and reject the actual synchronous Host reader.
+                // ReSharper disable once MethodHasAsyncOverloadWithCancellation
+                // WHY: This explicit sync profile must retain synchronous reader cleanup and fault transfer.
+                // ReSharper disable once UseAwaitUsing
                 using var unexpected = command.ExecuteReader(values);
             }
             else
@@ -1589,6 +1727,9 @@ public sealed class GraphHostProofEpochTests
         {
             try
             {
+                // WHY: The test owns this leaked synchronous reader and must observe its exact synchronous cleanup
+                // failure.
+                // ReSharper disable once MethodHasAsyncOverload
                 transferred.Dispose();
             }
             catch (Exception cleanup) when (ReferenceEquals(cleanup, transferred.CleanupFailure))
@@ -1602,6 +1743,9 @@ public sealed class GraphHostProofEpochTests
             error ?? new InvalidOperationException("The transferred reader was returned."),
             CancellationToken.None);
 
+        // WHY: The explicit release of frame creates the expired/released-owner state tested by the following
+        // operation (await host.RollbackAsync(cancellationToken);); automatic scope cleanup occurs too late.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -1615,12 +1759,11 @@ public sealed class GraphHostProofEpochTests
         Assert.Equal(1, attemptsBeforeTestCleanup);
         Assert.True(closedBeforeTestCleanup);
         Assert.Same(error, facts.PrimaryFailure);
-        Assert.Collection(
-            facts.CleanupFailures,
-            cleanup => Assert.Same(
-                Assert.IsType<TransferredReader>(transferred)
-                    .CleanupFailure,
-                cleanup));
+        var cleanupFailure = Assert.Single(facts.CleanupFailures);
+        Assert.Same(
+            Assert.IsType<TransferredReader>(transferred)
+                .CleanupFailure,
+            cleanupFailure);
 
         Assert.True(facts.MarkerRolledBack);
         Assert.True(facts.MarkerReleased);
@@ -1660,9 +1803,17 @@ public sealed class GraphHostProofEpochTests
             .GetService<GraphHostProofScopeState>()
             .BindNativeParticipation(old);
 
+        // WHY: The Act phase deliberately closes lease before await child.DisposeAsync(); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await lease.DisposeAsync();
 
         // Act
+        // WHY: Ending child precedes the next host-wrapper/context/visibility action (var detached =
+        // Record.Exception(old.Validate);); this native identity transition is part of the assertion, while using
+        // remains exception-safe fallback.
+        // ReSharper disable once DisposeOnUsingVariable
         await child.DisposeAsync();
         var detached = Record.Exception(old.Validate);
         var parentStillCurrent = !authority.IsRetired;
@@ -1670,6 +1821,11 @@ public sealed class GraphHostProofEpochTests
         using var parent = authority.Join(next, rental);
         old.Dispose();
         var parentValidation = Record.Exception(parent.Validate);
+
+        // WHY: The Act phase deliberately closes next before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await next.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -1785,8 +1941,16 @@ public sealed class GraphHostProofEpochTests
             error ?? new InvalidOperationException("The expected native abort did not occur."),
             CancellationToken.None);
 
+        // WHY: The explicit release of frame creates the expired/released-owner state tested by the following
+        // operation (var retiredAfterFreshProbe = authority.IsRetired;); automatic scope cleanup occurs too late.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var retiredAfterFreshProbe = authority.IsRetired;
+
+        // WHY: Ending host precedes the next host-wrapper/context/visibility action (await
+        // context.Database.CloseConnectionAsync();); this native identity transition is part of the assertion, while
+        // using remains exception-safe fallback.
+        // ReSharper disable once DisposeOnUsingVariable
         await host.DisposeAsync();
         await context.Database.CloseConnectionAsync();
 
@@ -1845,6 +2009,10 @@ public sealed class GraphHostProofEpochTests
         await using var lease = await MySqlGraphSessionLease.OpenAsync(rental, execution, host, cancellationToken);
         var authority = MySqlGraphSessionLease.PeekAuthority(lease.NativeConnection)!;
         using var participation = authority.Join(lease, rental);
+
+        // WHY: The explicit release of lease creates the expired/released-owner state tested by the following
+        // operation (await native.DisposeAsync();); automatic scope cleanup occurs too late.
+        // ReSharper disable once DisposeOnUsingVariable
         await lease.DisposeAsync();
 
         // Act
@@ -1856,6 +2024,11 @@ public sealed class GraphHostProofEpochTests
         var rejection = Record.Exception(participation.Validate);
         var commands = database.Probe.Commands;
         var retiredAfterUse = authority.IsRetired;
+
+        // WHY: Ending host precedes the next host-wrapper/context/visibility action
+        // (Assert.False(retiredBeforeUse);); this native identity transition is part of the assertion, while using
+        // remains exception-safe fallback.
+        // ReSharper disable once DisposeOnUsingVariable
         await host.DisposeAsync();
 
         // Assert

@@ -109,7 +109,7 @@ public sealed class DynamicReachabilityOnlineStudyTests
 
                         original.ToId = 75;
                         await writer.SaveGraphHostChangesAsync(
-                            innerCancellationToken => writer.SaveChangesAsync(innerCancellationToken),
+                            writer.SaveChangesAsync,
                             callbackCancellationToken);
 
                         await change.CommitAsync(callbackCancellationToken);
@@ -299,7 +299,7 @@ public sealed class DynamicReachabilityOnlineStudyTests
                 },
                 cancellationToken);
 
-        await using (var read =
+        await using (
             await reopened.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken))
         {
             var study = new NativeDynamicReachabilityStudy(reopened, (StudyReachabilityStrategy)strategy);

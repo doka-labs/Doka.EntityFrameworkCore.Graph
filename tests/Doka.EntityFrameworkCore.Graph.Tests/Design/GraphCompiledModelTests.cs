@@ -1,6 +1,6 @@
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
-public sealed class GraphCompiledModelTests
+public sealed partial class GraphCompiledModelTests
 {
     // WHY: These finite name/key inputs are only read or copied; reuse their arrays across cases.
     private static readonly int[] s_indices1 = [1];
@@ -37,7 +37,7 @@ public sealed class GraphCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model =>
+        await using var ordinary = fixture.Create(model =>
         {
             var scopes = model
                 .Entity<BroadStorageScope>()
@@ -96,7 +96,7 @@ public sealed class GraphCompiledModelTests
             });
         });
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -130,8 +130,8 @@ public sealed class GraphCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadGeneratedModel(result.Load()));
-        using var changed = fixture.Create(model: ReadGeneratedModel(changedResult.Load()));
+        await using var restored = fixture.Create(model: ReadGeneratedModel(result.Load()));
+        await using var changed = fixture.Create(model: ReadGeneratedModel(changedResult.Load()));
         var after = OfflineModelFixture.Descriptor<BroadStorageGraph>(restored);
         var owner = after.Workset.Model.FindEntityType(after.Workset.OwnerEntityName)!;
         var current = after.Workset.Model.FindEntityType(after.Workset.CurrentEntityName)!;
@@ -210,10 +210,10 @@ public sealed class GraphCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model =>
+        await using var ordinary = fixture.Create(model =>
             GraphReferenceBindingTests.ConfigureSelectedTextComparison(model, profile));
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -258,7 +258,7 @@ public sealed class GraphCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadGeneratedModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadGeneratedModel(result.Load()));
         var graph = restored
             .Graph<GraphReferenceBindingTests.TextReferenceGraph>()
             .InGraph(consumerKey);
@@ -365,10 +365,10 @@ public sealed class GraphCompiledModelTests
             _ => variant,
         };
 
-        using var ordinary = fixture.Create(model =>
+        await using var ordinary = fixture.Create(model =>
             GraphReferenceBindingTests.ConfigureSelectedTextComparison(model, profile));
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -392,7 +392,7 @@ public sealed class GraphCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var baseline = fixture.Create(model: ReadGeneratedModel(baselineResult.Load()));
+        await using var baseline = fixture.Create(model: ReadGeneratedModel(baselineResult.Load()));
         var converted = profile is "inherited-converted-provider";
         var sourceKey = converted
             ? "616c706861"
@@ -458,12 +458,12 @@ public sealed class GraphCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var altered = fixture.Create(model: ReadGeneratedModel(alteredResult.Load()));
+        await using var altered = fixture.Create(model: ReadGeneratedModel(alteredResult.Load()));
 
         // Act
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
-        var error = Record.Exception(() => altered.Graph<GraphReferenceBindingTests.TextReferenceGraph>());
+        var error = Record.Exception(altered.Graph<GraphReferenceBindingTests.TextReferenceGraph>);
 
         // Assert
         Assert.True(baselineResult.ExitCode == 0, baselineResult.Output);
@@ -484,7 +484,7 @@ public sealed class GraphCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model =>
+        await using var ordinary = fixture.Create(model =>
         {
             GraphReferenceBindingTests.ConfigureText(model, true);
 
@@ -500,7 +500,7 @@ public sealed class GraphCompiledModelTests
                 .ValueGeneratedNever();
         });
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -532,7 +532,7 @@ public sealed class GraphCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadGeneratedModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadGeneratedModel(result.Load()));
         var graph = restored
             .Graph<GraphReferenceBindingTests.TextReferenceGraph>()
             .InGraph("ALPHA");
@@ -589,8 +589,8 @@ public sealed class GraphCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => GraphReferenceBindingTests.ConfigureText(model, true));
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var ordinary = fixture.Create(model => GraphReferenceBindingTests.ConfigureText(model, true));
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -614,7 +614,7 @@ public sealed class GraphCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var baseline = fixture.Create(model: ReadGeneratedModel(baselineResult.Load()));
+        await using var baseline = fixture.Create(model: ReadGeneratedModel(baselineResult.Load()));
         var positive = baseline
             .Graph<GraphReferenceBindingTests.TextReferenceGraph>()
             .InGraph("alpha");
@@ -660,12 +660,12 @@ public sealed class GraphCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var altered = fixture.Create(model: ReadGeneratedModel(alteredResult.Load()));
+        await using var altered = fixture.Create(model: ReadGeneratedModel(alteredResult.Load()));
 
         // Act
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
-        var error = Record.Exception(() => altered.Graph<GraphReferenceBindingTests.TextReferenceGraph>());
+        var error = Record.Exception(altered.Graph<GraphReferenceBindingTests.TextReferenceGraph>);
 
         // Assert
         Assert.Equal(0, baselineResult.ExitCode);
@@ -693,13 +693,13 @@ public sealed class GraphCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => GraphLiteralKeyComponentTests.Configure(
+        await using var ordinary = fixture.Create(model => GraphLiteralKeyComponentTests.Configure(
             model,
             adjacency: true,
             compactNodes: compactNodes,
             compactOriginals: compactOriginals));
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -725,7 +725,7 @@ public sealed class GraphCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadGeneratedModel(result.Load()));
+        await using var restored = fixture.Create(model: ReadGeneratedModel(result.Load()));
         var actual = OfflineModelFixture.Descriptor<GraphLiteralKeyComponentTests.LiteralGraph>(restored);
 
         // Assert
@@ -773,8 +773,10 @@ public sealed class GraphCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => GraphLiteralKeyComponentTests.Configure(model, adjacency: true));
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var ordinary =
+            fixture.Create(model => GraphLiteralKeyComponentTests.Configure(model, adjacency: true));
+
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -798,7 +800,7 @@ public sealed class GraphCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var baseline = fixture.Create(model: ReadGeneratedModel(baselineResult.Load()));
+        await using var baseline = fixture.Create(model: ReadGeneratedModel(baselineResult.Load()));
         var expected = OfflineModelFixture.Descriptor<GraphLiteralKeyComponentTests.LiteralGraph>(baseline);
         var manifest = (string)design.FindAnnotation(GraphManifest.AnnotationName)!.Value!;
         var root = JsonNode.Parse(manifest)!;
@@ -883,12 +885,12 @@ public sealed class GraphCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var invalid = fixture.Create(model: ReadGeneratedModel(altered.Load()));
+        await using var invalid = fixture.Create(model: ReadGeneratedModel(altered.Load()));
 
         // Act
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
-        var error = Record.Exception(() => invalid.Graph<GraphLiteralKeyComponentTests.LiteralGraph>());
+        var error = Record.Exception(invalid.Graph<GraphLiteralKeyComponentTests.LiteralGraph>);
 
         // Assert
         Assert.Equal(0, baselineResult.ExitCode);
@@ -908,13 +910,13 @@ public sealed class GraphCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(
+        await using var ordinary = fixture.Create(
             MappingDefinitions.ConfigureFixed,
             conventions: conventions => conventions
                 .Properties<FamilyId>()
                 .HaveConversion<CountedFamilyIdConverter>());
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -939,8 +941,8 @@ public sealed class GraphCompiledModelTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         var model = ReadGeneratedModel(result.Load());
-        using var first = fixture.Create(model: model);
-        using var second = fixture.Create(model: model);
+        await using var first = fixture.Create(model: model);
+        await using var second = fixture.Create(model: model);
         var firstModel = first.Model;
         var secondModel = second.Model;
         var key = new FamilyId(Guid.Empty);
@@ -1001,8 +1003,8 @@ public sealed class GraphCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(MappingDefinitions.ConfigureBasic);
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var ordinary = fixture.Create(MappingDefinitions.ConfigureBasic);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var design = ordinary.GetService<IDesignTimeModel>()
             .Model;
@@ -1026,7 +1028,7 @@ public sealed class GraphCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var baseline = fixture.Create(model: ReadGeneratedModel(baselineResult.Load()));
+        await using var baseline = fixture.Create(model: ReadGeneratedModel(baselineResult.Load()));
         var reference = baseline
             .Graph<BasicGraph>()
             .InGraph(Guid.Empty)
@@ -1078,11 +1080,11 @@ public sealed class GraphCompiledModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var altered = fixture.Create(model: ReadGeneratedModel(alteredResult.Load()));
+        await using var altered = fixture.Create(model: ReadGeneratedModel(alteredResult.Load()));
 
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
-        var error = Record.Exception(() => altered.Graph<BasicGraph>());
+        var error = Record.Exception(altered.Graph<BasicGraph>);
         _output.WriteLine(
             variant
             + ": native generated compiler exit="
@@ -1114,7 +1116,6 @@ public sealed class GraphCompiledModelTests
             }
             """;
 
-        const string typePattern = @"typeof\(\s*(?:global::)?(?:GraphAcceptance\.KnownIdentity\.)?MappedRow\s*\)";
         using var compiler = new GraphCompilerDriver();
         using var fixture = new OfflineModelFixture();
         var firstLoad = new SharedProductLoadContext();
@@ -1139,7 +1140,7 @@ public sealed class GraphCompiledModelTests
                 .Load(secondLoad)
                 .GetType("GraphAcceptance.KnownIdentity.MappedRow")!;
 
-            using var ordinary = fixture.Create(model =>
+            await using var ordinary = fixture.Create(model =>
             {
                 MappingDefinitions.ConfigureBasic(model);
                 foreach (var name in s_namesKnownAlphaKnownBeta)
@@ -1156,7 +1157,7 @@ public sealed class GraphCompiledModelTests
                 }
             });
 
-            using var services = GraphModelParityTests.DesignServices(ordinary);
+            await using var services = GraphModelParityTests.DesignServices(ordinary);
             var design = ordinary.GetService<IDesignTimeModel>()
                 .Model;
 
@@ -1182,7 +1183,7 @@ public sealed class GraphCompiledModelTests
                 cancellationToken: TestContext.Current.CancellationToken);
 
             var baselineModel = ReadGeneratedModel(baselineResult.Load(firstLoad));
-            using var baseline = fixture.Create(model: baselineModel);
+            await using var baseline = fixture.Create(model: baselineModel);
             var reference = baseline
                 .Graph<BasicGraph>()
                 .InGraph(Guid.Empty)
@@ -1192,7 +1193,8 @@ public sealed class GraphCompiledModelTests
                 .Where(file => file.Code.Contains(
                         "\"KnownBeta\"",
                         StringComparison.Ordinal)
-                    && Regex.IsMatch(file.Code, typePattern))
+                    && KnownMappedRowType()
+                        .IsMatch(file.Code))
                 .ToArray();
 
             var identityFilePath = identityFiles
@@ -1221,10 +1223,10 @@ public sealed class GraphCompiledModelTests
                     var code = file.Code.Replace(originalLiteral, alteredLiteral, StringComparison.Ordinal);
 
                     return file.Path == identityFilePath
-                        ? Regex.Replace(
-                            code,
-                            typePattern,
-                            "global::Doka.EntityFrameworkCore.Graph.Tests.AmbiguousKnownTypeProbe.ClrType")
+                        ? KnownMappedRowType()
+                            .Replace(
+                                code,
+                                "global::Doka.EntityFrameworkCore.Graph.Tests.AmbiguousKnownTypeProbe.ClrType")
                         : code;
                 });
 
@@ -1237,11 +1239,11 @@ public sealed class GraphCompiledModelTests
 
             AmbiguousKnownTypeProbe.Current.Value = secondType;
             var alteredModel = ReadGeneratedModel(alteredResult.Load(firstLoad));
-            using var altered = fixture.Create(model: alteredModel);
+            await using var altered = fixture.Create(model: alteredModel);
 
             // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
             // ReSharper disable once AccessToDisposedClosure
-            var error = Record.Exception(() => altered.Graph<BasicGraph>());
+            var error = Record.Exception(altered.Graph<BasicGraph>);
             var alpha = alteredModel.FindEntityType("KnownAlpha")!;
             var beta = alteredModel.FindEntityType("KnownBeta")!;
             _output.WriteLine(
@@ -1299,8 +1301,8 @@ public sealed class GraphCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => MappingDefinitions.ConfigureSimpleOwners(model, kind));
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var ordinary = fixture.Create(model => MappingDefinitions.ConfigureSimpleOwners(model, kind));
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -1335,7 +1337,7 @@ public sealed class GraphCompiledModelTests
             .GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
             .GetValue(null)!;
 
-        using var compiled = fixture.Create(model: model);
+        await using var compiled = fixture.Create(model: model);
         var accessType = kind switch
         {
             GraphKind.Directed => typeof(OwnerDirectedGraph),
@@ -1469,9 +1471,9 @@ public sealed class GraphCompiledModelTests
                 .GetMethod("Configure")!
                 .CreateDelegate<Action<ModelBuilder>>();
 
-            using var ordinary = fixture.Create(configure);
+            await using var ordinary = fixture.Create(configure);
             var oldBinding = BindVersioned(ordinary, oldAccess);
-            using var services = GraphModelParityTests.DesignServices(ordinary);
+            await using var services = GraphModelParityTests.DesignServices(ordinary);
             var options = new CompiledModelCodeGenerationOptions
             {
                 ContextType = typeof(MappingContext),
@@ -1507,7 +1509,7 @@ public sealed class GraphCompiledModelTests
                 .GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
                 .GetValue(null)!;
 
-            using var compiled = fixture.Create(model: model);
+            await using var compiled = fixture.Create(model: model);
             var currentBinding = BindVersioned(compiled, currentAccess);
             var descriptor = GraphModelMapping.Get(compiled.Model, currentAccess);
             var reference = currentBinding.InGraph(Guid.Empty)
@@ -1559,8 +1561,8 @@ public sealed class GraphCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(MappingDefinitions.ConfigureJoinedEndpoints);
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var ordinary = fixture.Create(MappingDefinitions.ConfigureJoinedEndpoints);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -1595,7 +1597,7 @@ public sealed class GraphCompiledModelTests
             .GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
             .GetValue(null)!;
 
-        using var compiled = fixture.Create(model: model);
+        await using var compiled = fixture.Create(model: model);
         var key = new ScopeKey(Guid.NewGuid(), Guid.NewGuid());
         var simpleReference = compiled
             .Graph<JoinedSimpleGraph>()
@@ -1650,8 +1652,8 @@ public sealed class GraphCompiledModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create();
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var ordinary = fixture.Create();
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var design = ordinary.GetService<IDesignTimeModel>()
             .Model;
@@ -1686,7 +1688,7 @@ public sealed class GraphCompiledModelTests
             .GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
             .GetValue(null)!;
 
-        using var compiled = fixture.Create(model: model);
+        await using var compiled = fixture.Create(model: model);
         var references = new object[]
         {
             compiled
@@ -1768,7 +1770,7 @@ public sealed class GraphCompiledModelTests
         // Arrange
         var offset = TimeSpan.FromHours(3);
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model =>
+        await using var ordinary = fixture.Create(model =>
         {
             MappingDefinitions.ConfigureBasic(model);
             model.HasGraph<BasicGraph>(graph => graph.Time(time => time.UseInputConverter(value =>
@@ -1785,7 +1787,7 @@ public sealed class GraphCompiledModelTests
             0,
             DateTimeKind.Unspecified);
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -1821,8 +1823,11 @@ public sealed class GraphCompiledModelTests
             .GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
             .GetValue(null)!;
 
-        using var compiled = fixture.Create(model: model);
-        var capturedError = Record.Exception(() => compiled.Graph<BasicGraph>());
+        await using var compiled = fixture.Create(model: model);
+
+        // WHY: Record.Exception invokes this callback synchronously before the owning using scope ends.
+        // ReSharper disable once AccessToDisposedClosure
+        var capturedError = Record.Exception(compiled.Graph<BasicGraph>);
 
         // Assert
         var error = Assert.IsType<GraphMappingException>(capturedError);
@@ -1859,10 +1864,15 @@ public sealed class GraphCompiledModelTests
         };
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the owning using scope ends.
+        // ReSharper disable once AccessToDisposedClosure
         var capturedError = Record.Exception(() => services
             .GetRequiredService<ICompiledModelCodeGeneratorSelector>()
             .Select(options)
             .GenerateModel(
+
+                // WHY: Record.Exception invokes this callback synchronously before the owning using scope ends.
+                // ReSharper disable once AccessToDisposedClosure
                 ordinary.GetService<IDesignTimeModel>()
                     .Model,
                 options));
@@ -1897,6 +1907,10 @@ public sealed class GraphCompiledModelTests
         .Single(method => method is { Name: nameof(GraphContextExtensions.Graph), IsGenericMethodDefinition: true })
         .MakeGenericMethod(accessType)
         .Invoke(null, [context])!;
+
+    /// <summary>Recognizes the mapped CLR type spelling in generated model source.</summary>
+    [GeneratedRegex(@"typeof\(\s*(?:global::)?(?:GraphAcceptance\.KnownIdentity\.)?MappedRow\s*\)")]
+    private static partial Regex KnownMappedRowType();
 
     /// <summary>Defines broad canonical nodes independently of their physical source identities.</summary>
     public sealed class BroadStorageGraph : GraphAccess<string, string>;

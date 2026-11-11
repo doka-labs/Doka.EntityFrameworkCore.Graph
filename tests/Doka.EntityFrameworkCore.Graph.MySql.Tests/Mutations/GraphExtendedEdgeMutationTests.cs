@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Verifies extended mutations against independent authoritative native rows.</summary>
 public sealed class GraphExtendedEdgeMutationTests
 {
-    private static readonly string[] s_expectedStringFirstSecond = new[] { "first", "second" };
+    private static readonly string[] s_expectedStringFirstSecond = ["first", "second"];
 
     private static readonly GraphData<Values> s_data = new("extended.data");
     private readonly GraphDatabaseFixture _fixture;

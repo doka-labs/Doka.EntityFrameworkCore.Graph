@@ -14,8 +14,8 @@ public sealed class GraphRelationalMutationRowTests
         byte[] input = [1, 2, 3];
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 10 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var row = new GraphRelationalMutationRow(
@@ -49,8 +49,8 @@ public sealed class GraphRelationalMutationRowTests
         var key = source.Key!;
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 10 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var row = new GraphRelationalMutationRow(
@@ -84,8 +84,8 @@ public sealed class GraphRelationalMutationRowTests
         var property = source.Metadata.FindProperty(nameof(BasicNode.Id))!;
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 3 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var row = new GraphRelationalMutationRow(
@@ -118,8 +118,8 @@ public sealed class GraphRelationalMutationRowTests
         var property = source.Metadata.FindProperty(nameof(BasicNode.Id))!;
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 10 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act

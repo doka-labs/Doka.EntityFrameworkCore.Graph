@@ -117,6 +117,8 @@ public sealed class ProviderSessionTests
             .Nodes
             .LongCountAsync(cancellationToken));
 
+        // WHY: Release the active iterator before proving the same Host context can execute another node query.
+        // ReSharper disable once DisposeOnUsingVariable
         await iterator.DisposeAsync();
         var recovered = await ProviderSeed
             .Scope(host)
@@ -178,7 +180,7 @@ public sealed class ProviderSessionTests
         IReadOnlyList<Exception> failures = failure is AggregateException aggregate
             ? aggregate.Flatten()
                 .InnerExceptions
-            : new List<Exception> { Assert.IsAssignableFrom<Exception>(failure) };
+            : new List<Exception> { Assert.IsType<Exception>(failure, exactMatch: false) };
 
         Assert.NotEmpty(failures);
         Assert.All(

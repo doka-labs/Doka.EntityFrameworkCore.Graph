@@ -384,7 +384,7 @@ public sealed class ProviderPairWorksetTests
                 Assert.False(exploration.IsComplete);
                 break;
             case PairMode.Cancellation:
-                Assert.IsAssignableFrom<OperationCanceledException>(failure);
+                Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
                 Assert.True(cancellation.IsCancellationRequested);
                 Assert.True(probe.CanceledAfterExecution);
                 break;

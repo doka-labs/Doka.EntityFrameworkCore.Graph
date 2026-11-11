@@ -25,7 +25,7 @@ public sealed class GraphExceptionHierarchyTests
     )
     {
         // Arrange
-        var message = "Mapping contract failed.";
+        const string? message = "Mapping contract failed.";
 
         // Act
         var failure = new GraphMappingException(reason, message);
@@ -36,14 +36,14 @@ public sealed class GraphExceptionHierarchyTests
         Assert.Equal(reason, failure.Reason);
         Assert.Equal(expectedDiagnostic, failure.DiagnosticCode);
         Assert.Equal(message, common.Message);
-        Assert.IsAssignableFrom<InvalidOperationException>(common);
+        Assert.IsType<InvalidOperationException>(common, exactMatch: false);
     }
 
     [Fact]
     public void UnclassifiedMappingConstructorRetainsInvalidModelDiagnostic()
     {
         // Arrange
-        var message = "Unclassified mapping failure.";
+        const string? message = "Unclassified mapping failure.";
 
         // Act
         var failure = new GraphMappingException(message);
@@ -73,7 +73,7 @@ public sealed class GraphExceptionHierarchyTests
     )
     {
         // Arrange
-        var message = "Query qualification failed.";
+        const string? message = "Query qualification failed.";
 
         // Act
         var failure = new GraphQueryException(reason, message);
@@ -83,7 +83,7 @@ public sealed class GraphExceptionHierarchyTests
         Assert.Equal(expectedCode, common.Code);
         Assert.Equal(reason, failure.Reason);
         Assert.Equal(message, common.Message);
-        Assert.IsAssignableFrom<InvalidOperationException>(common);
+        Assert.IsType<InvalidOperationException>(common, exactMatch: false);
     }
 
     /// <summary>Preserves a classified schema failure's original cause for host diagnostics.</summary>
@@ -92,7 +92,7 @@ public sealed class GraphExceptionHierarchyTests
     {
         // Arrange
         var cause = new InvalidOperationException("The mapped column is absent.");
-        var message = "The mapped source no longer matches its installed columns.";
+        const string? message = "The mapped source no longer matches its installed columns.";
 
         // Act
         var failure = new GraphQueryException(GraphQueryFailureReason.UnsupportedCombination, message, cause);
@@ -109,7 +109,7 @@ public sealed class GraphExceptionHierarchyTests
     public void SchemaQualificationRejectsAMissingCause()
     {
         // Arrange
-        var reason = GraphQueryFailureReason.UnsupportedCombination;
+        const GraphQueryFailureReason reason = GraphQueryFailureReason.UnsupportedCombination;
 
         // Act
         var error = Record.Exception(() => new GraphQueryException(reason, "Schema mismatch.", null!));
@@ -176,7 +176,7 @@ public sealed class GraphExceptionHierarchyTests
         };
 
         // Act
-        var error = Record.Exception(() => create());
+        var error = Record.Exception(create);
 
         // Assert
         var failure = Assert.IsType<ArgumentNullException>(error);

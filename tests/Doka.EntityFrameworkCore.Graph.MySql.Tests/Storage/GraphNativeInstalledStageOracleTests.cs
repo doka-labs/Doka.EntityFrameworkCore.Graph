@@ -214,8 +214,8 @@ public sealed class GraphNativeInstalledStageOracleTests
             IsolationLevel.RepeatableRead,
             clock.Token);
 
-        var firstKey = "00000000000000000000000000000001";
-        var secondKey = "00000000000000000000000000000002";
+        const string? firstKey = "00000000000000000000000000000001";
+        const string? secondKey = "00000000000000000000000000000002";
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         await Task.WhenAll(
             PrepareGapAsync(first, firstTransaction, "GapRowsA", firstKey, clock.Token),

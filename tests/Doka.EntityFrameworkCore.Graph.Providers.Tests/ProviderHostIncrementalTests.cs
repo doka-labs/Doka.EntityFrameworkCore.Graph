@@ -3,7 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 /// <summary>Checks that ordinary Host persistence visits affected owners rather than unrelated graph rows.</summary>
 public sealed class ProviderHostIncrementalTests
 {
-    private static readonly string[] s_expectedProviderHostIncremental1 = new[] { "node", "node" };
+    private static readonly string[] s_expectedProviderHostIncremental1 = ["node", "node"];
     private readonly ProviderDatabaseFixture _fixture;
 
     public ProviderHostIncrementalTests(

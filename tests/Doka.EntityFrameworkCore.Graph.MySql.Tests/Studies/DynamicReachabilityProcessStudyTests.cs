@@ -62,7 +62,7 @@ public sealed class DynamicReachabilityProcessStudyTests
             }
         }
 
-        await using (var reopened = await context.Database.BeginTransactionAsync(
+        await using (await context.Database.BeginTransactionAsync(
             IsolationLevel.RepeatableRead,
             cancellationToken))
         {

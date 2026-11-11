@@ -16,8 +16,8 @@ public sealed partial class GraphMigrationDatabase
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        using var context = CreateContext(stage, priorChain?.Assembly);
-        using var services = CreateDesignServices(context);
+        await using var context = CreateContext(stage, priorChain?.Assembly);
+        await using var services = CreateDesignServices(context);
         var migration = services
             .GetRequiredService<IMigrationsScaffolder>()
             .ScaffoldMigration(name, "Graph.Generated", "Migrations", "C#");

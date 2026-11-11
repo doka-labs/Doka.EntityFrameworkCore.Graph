@@ -9,8 +9,8 @@ public sealed class GraphRecurrenceOccurrenceTests
         var rule = GraphDurationContributionTests.Rule(0, 3, 1, 3);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var selector = new UtcPeriodOccurrenceCursor(rule, new GraphPeriodicIndexRange(0, 2), execution);
@@ -91,8 +91,8 @@ public sealed class GraphRecurrenceOccurrenceTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var selector = new CalendarOccurrenceCursor(rule, CalendarTestFixtures.Range(day, day.AddDays(1)), execution);
@@ -127,8 +127,8 @@ public sealed class GraphRecurrenceOccurrenceTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 1 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var selected = new CalendarResolvedOccurrence(execution);
@@ -258,8 +258,8 @@ public sealed class GraphRecurrenceOccurrenceTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         execution.Retain(1);
@@ -310,8 +310,8 @@ public sealed class GraphRecurrenceOccurrenceTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         execution.Retain(1);
@@ -377,8 +377,8 @@ public sealed class GraphRecurrenceOccurrenceTests
         var source = new GraphRecurringDurationSource(template, GraphDurationContributionTests.Rule(0, 3, 10, 1));
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 16 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         execution.Retain(1);
@@ -429,8 +429,8 @@ public sealed class GraphRecurrenceOccurrenceTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 3 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         execution.Retain(1);

@@ -2,10 +2,10 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed class GraphDirectReadTests
 {
-    private static readonly string[] s_expectedString0Off = new[] { "0", "OFF" };
+    private static readonly string[] s_expectedString0Off = ["0", "OFF"];
 
     private static readonly string[] s_expectedStringNativeEdgesNativeGraphsNativeNodes =
-        new[] { "NativeEdges", "NativeGraphs", "NativeNodes" };
+        ["NativeEdges", "NativeGraphs", "NativeNodes"];
 
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;

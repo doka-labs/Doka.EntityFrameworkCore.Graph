@@ -19,6 +19,9 @@ public sealed class GraphNestedBudgetCleanupTests
             BeforeRead = () =>
             {
                 probe.Bind(
+
+                    // WHY: This deterministic probe intentionally observes live state changes during execution.
+                    // ReSharper disable once AccessToModifiedClosure
                     source?.LastExecution
                     ?? throw new InvalidOperationException("The forward read has no actual execution."));
 
@@ -251,8 +254,8 @@ public sealed class GraphNestedBudgetCleanupTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 0 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var probe = new CleanupProbe(1);

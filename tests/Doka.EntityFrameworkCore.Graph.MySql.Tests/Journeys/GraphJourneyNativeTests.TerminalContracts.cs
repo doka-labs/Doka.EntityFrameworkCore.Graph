@@ -205,6 +205,10 @@ public sealed partial class GraphJourneyNativeTests
         {
             GraphJourneyObjective.Any => await query.FindAsync(cancellationToken),
             GraphJourneyObjective.Fastest => await query.FastestAsync(cancellationToken),
+
+            // WHY: This route-bearing contract excludes the existence and arrival-only terminal forms.
+            GraphJourneyObjective.Existence or GraphJourneyObjective.EarliestArrival
+                => throw new ArgumentOutOfRangeException(nameof(objective)),
             _ => throw new ArgumentOutOfRangeException(nameof(objective)),
         };
 

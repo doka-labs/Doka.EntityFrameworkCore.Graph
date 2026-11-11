@@ -170,7 +170,7 @@ internal sealed class WriterReadBasisFixture : IAsyncDisposable
         var table = StoreObjectIdentifier.Table(entity.GetTableName()!, entity.GetSchema());
         var sql = context.GetService<ISqlGenerationHelper>();
         var projection = keyOnly
-            ? new[] { nameof(WriterReadNode.StorageId) }
+            ? [nameof(WriterReadNode.StorageId)]
             : s_nodeColumns;
 
         var columns = string.Join(

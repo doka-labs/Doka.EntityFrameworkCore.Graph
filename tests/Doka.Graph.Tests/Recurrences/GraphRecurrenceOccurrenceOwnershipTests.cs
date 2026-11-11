@@ -24,8 +24,8 @@ public sealed class GraphRecurrenceOccurrenceOwnershipTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = capacity },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var selector = new CalendarOccurrenceCursor(rule, CalendarTestFixtures.Range(day, day.AddDays(1)), execution);
@@ -80,8 +80,8 @@ public sealed class GraphRecurrenceOccurrenceOwnershipTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var selector = new CalendarOccurrenceCursor(rule, CalendarTestFixtures.Range(day, day.AddDays(1)), execution);
@@ -114,7 +114,7 @@ public sealed class GraphRecurrenceOccurrenceOwnershipTests
                 MaxRetainedSearchStates = 128,
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var rule = CalendarTestFixtures.Prepare(
@@ -170,7 +170,7 @@ public sealed class GraphRecurrenceOccurrenceOwnershipTests
         // Assert
         Assert.Equal(
             cancellation.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(error)
+            Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(0, execution.RetainedRecords);

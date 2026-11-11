@@ -95,7 +95,7 @@ public sealed class GraphPhysicalParentInputTests
         var dependency = inputs.Dependency;
         var copiedDependency = dependency;
         Assert.Equal(2, inputs.Count);
-        using var command = context
+        await using var command = context
             .Database
             .GetDbConnection()
             .CreateCommand();
@@ -170,7 +170,7 @@ public sealed class GraphPhysicalParentInputTests
             MySqlGraphNativeReadDependency.ObservePhysicalParentRow(frame, anotherBinding, parent, page, 0));
 
         await using (var foreignContext = database.CreateContext())
-        await using (var foreignHost = await foreignContext.Database.BeginTransactionAsync(cancellationToken))
+        await using (await foreignContext.Database.BeginTransactionAsync(cancellationToken))
         {
             var foreignBinding = foreignContext
                 .Graph<NativeDirectedGraph>()
@@ -205,10 +205,24 @@ public sealed class GraphPhysicalParentInputTests
         Assert.Equal(retained, execution.RetainedRecords);
         Assert.Equal(0, codec.Encoded);
         Assert.Equal(0, codec.Decoded);
+
+        // WHY: Release page, cursor and range before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         cursor.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(0L, execution.RetainedRecords); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -282,14 +296,24 @@ public sealed class GraphPhysicalParentInputTests
         switch (owner)
         {
             case "page":
+                // WHY: This explicit page.Dispose call is the lifecycle action whose completion/failure or immediate
+                // rejection is observed; lexical cleanup cannot replace that timed test action.
+                // ReSharper disable once DisposeOnUsingVariable
                 page.Dispose();
 
                 break;
             case "range":
+                // WHY: This explicit range.Dispose call is the lifecycle action whose completion/failure or immediate
+                // rejection is observed; lexical cleanup cannot replace that timed test action.
+                // ReSharper disable once DisposeOnUsingVariable
                 range.Dispose();
 
                 break;
             case "frame":
+                // WHY: Frame is explicitly released at the selected test transition and again on the final
+                // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using
+                // owner.
+                // ReSharper disable once DisposeOnUsingVariable
                 await frame.DisposeAsync();
 
                 break;
@@ -297,16 +321,35 @@ public sealed class GraphPhysicalParentInputTests
                 throw new InvalidOperationException("The original borrowed owner is absent.");
         }
 
-        Assert.ThrowsAny<InvalidOperationException>(() => inputs.RequireCurrent());
+        Assert.ThrowsAny<InvalidOperationException>(inputs.RequireCurrent);
+
+        // WHY: A bound method group copies this value-type receiver; the lambda preserves its variable access.
+        // ReSharper disable once ConvertClosureToMethodGroup
         Assert.ThrowsAny<InvalidOperationException>(() => copy.RequireCurrent());
         Assert.ThrowsAny<InvalidOperationException>(() => operand.Parameter(operand.Property, "revoked"));
+
+        // WHY: Page is explicitly released at the selected test transition and again on the final cleanup/idempotence
+        // path (2 source call sites); keep the transition and the failure-path using owner.
+        // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
+
+        // WHY: Release cursor before the following parent proof/frame finalization (range.Dispose();); otherwise
+        // retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         cursor.Dispose();
+
+        // WHY: Range is explicitly released at the selected test transition and again on the final
+        // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
 
         if (owner != "frame")
         {
             await frame.CompleteAsync(cancellationToken);
+
+            // WHY: Frame is explicitly released at the selected test transition and again on the final
+            // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+            // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
         }
 

@@ -181,7 +181,7 @@ public sealed class GraphDurationArithmeticTests
 
         // Assert
         Assert.False(success);
-        Assert.Equal(default, actual);
+        Assert.Equal(TimeSpan.Zero, actual);
     }
 
     [Fact]

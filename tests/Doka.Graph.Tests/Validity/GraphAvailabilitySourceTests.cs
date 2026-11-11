@@ -8,8 +8,8 @@ public sealed class GraphAvailabilitySourceTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 64 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var source = new GraphWindowSetAvailabilitySource(
@@ -47,8 +47,8 @@ public sealed class GraphAvailabilitySourceTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var finite = new GraphWindowSetAvailabilitySource(GraphWindowSet.Create([new GraphTimeWindow(Utc(3), Utc(7))]));
@@ -121,8 +121,8 @@ public sealed class GraphAvailabilitySourceTests
         var source = new GraphUnionAvailabilitySource([]);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 64 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -152,8 +152,8 @@ public sealed class GraphAvailabilitySourceTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 64 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var cursor = await source.OpenAsync(

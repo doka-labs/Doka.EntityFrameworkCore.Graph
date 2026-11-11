@@ -46,7 +46,7 @@ internal static class GraphQueryKeyBinding
 
         for (var index = 0; index < path.Count && value is not null; index++)
         {
-            var flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
             if (type.GetProperty(path[index], flags) is { } property)
             {

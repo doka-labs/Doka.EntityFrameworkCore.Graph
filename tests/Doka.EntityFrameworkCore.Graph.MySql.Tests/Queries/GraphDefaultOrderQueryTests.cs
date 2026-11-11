@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Checks mapping default order through public list, stream and Host projection terminals.</summary>
 public sealed class GraphDefaultOrderQueryTests
 {
-    private static readonly string[] s_expectedString2010 = new[] { "20", "10" };
+    private static readonly string[] s_expectedString2010 = ["20", "10"];
     private readonly GraphDatabaseFixture _fixture;
 
     /// <summary>Initializes the service with the borrowed Host context.</summary>

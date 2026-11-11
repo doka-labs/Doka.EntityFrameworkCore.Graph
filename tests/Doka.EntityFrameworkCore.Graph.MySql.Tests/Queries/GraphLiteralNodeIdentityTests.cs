@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed class GraphLiteralNodeIdentityTests
 {
     private static readonly string[] s_expectedStringLiteralGroupGroupsLiteralUserGroups =
-        new[] { "LiteralGroupGroups", "LiteralUserGroups" };
+        ["LiteralGroupGroups", "LiteralUserGroups"];
 
     private readonly GraphDatabaseFixture _fixture;
 
@@ -226,9 +226,9 @@ public sealed class GraphLiteralNodeIdentityTests
                 Assert.IsType<GraphPathResult<long, ByteKey, SimpleEdgeKey<ByteKey>>>(answer)
                     .Path);
 
-            Assert.Single(path);
-            Assert.Equal(from, path[0].From.Key);
-            Assert.Equal(to, path[0].To.Key);
+            var step = Assert.Single(path);
+            Assert.Equal(from, step.From.Key);
+            Assert.Equal(to, step.To.Key);
         }
         else
         {

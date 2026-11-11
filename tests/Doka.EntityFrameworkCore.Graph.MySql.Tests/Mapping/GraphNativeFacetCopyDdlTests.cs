@@ -155,7 +155,7 @@ public sealed class GraphNativeFacetCopyDdlTests
             var failure = Record.Exception(() => context.Database.GenerateCreateScript());
 
             // Assert
-            var probe = Assert.IsAssignableFrom<IFacetDriftProbe>(s_currentDrift.Value);
+            var probe = Assert.IsType<IFacetDriftProbe>(s_currentDrift.Value, exactMatch: false);
             Assert.True(probe.Triggered);
             Assert.True(probe.CaptureImmediatelyFollows);
             Assert.True(probe.CachedMappingPreserved);
@@ -188,12 +188,12 @@ public sealed class GraphNativeFacetCopyDdlTests
     )
     {
         // Arrange
-        using var context = Create<WithGraph>(target, profile);
+        await using var context = Create<WithGraph>(target, profile);
         var design = context.GetService<IDesignTimeModel>()
             .Model;
 
         var expected = GraphModelMapping.Get(design, typeof(FacetGraph<string>));
-        using var services = GraphWorksetModelTests.DesignServices(context);
+        await using var services = GraphWorksetModelTests.DesignServices(context);
         using var compiler = new GraphCompilerDriver();
         var source = services
             .GetRequiredService<IMigrationsCodeGeneratorSelector>()
@@ -251,12 +251,12 @@ public sealed class GraphNativeFacetCopyDdlTests
     )
     {
         // Arrange
-        using var context = Create<WithGraph>(target, profile);
+        await using var context = Create<WithGraph>(target, profile);
         var design = context.GetService<IDesignTimeModel>()
             .Model;
 
         var expected = GraphModelMapping.Get(design, typeof(FacetGraph<string>));
-        using var services = GraphWorksetModelTests.DesignServices(context);
+        await using var services = GraphWorksetModelTests.DesignServices(context);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -287,7 +287,7 @@ public sealed class GraphNativeFacetCopyDdlTests
         var restored = (IModel)type.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
             .GetValue(null)!;
 
-        using var compiled = Create<WithGraph>(target, profile, restored);
+        await using var compiled = Create<WithGraph>(target, profile, restored);
         var actual = GraphModelMapping.Get(compiled.Model, typeof(FacetGraph<string>));
         actual.Workset.ValidateAddresses(actual);
 
@@ -695,7 +695,7 @@ public sealed class GraphNativeFacetCopyDdlTests
                 .Alias;
 
             var field = model.FindEntityType(addressName)!.FindProperty(alias)!;
-            var mapping = Assert.IsAssignableFrom<RelationalTypeMapping>(field.FindTypeMapping());
+            var mapping = Assert.IsType<RelationalTypeMapping>(field.FindTypeMapping(), exactMatch: false);
             var before = field.GetColumnType();
             ((IMutableProperty)field).SetColumnType(
                 typeof(TDrift) == typeof(ChangedCollation)

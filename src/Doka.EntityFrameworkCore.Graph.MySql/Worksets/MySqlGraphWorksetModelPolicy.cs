@@ -1271,7 +1271,7 @@ internal sealed partial class MySqlGraphWorksetModelPolicy
                         destination,
                         prefix + index.ToString(CultureInfo.InvariantCulture),
                         source,
-                        Array.AsReadOnly(new[] { property }),
+                        Array.AsReadOnly<IConventionProperty>([property]),
                         false);
                 }
             }

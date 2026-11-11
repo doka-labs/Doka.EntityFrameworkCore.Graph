@@ -227,7 +227,7 @@ public sealed class GraphTemporalCoverageTests
             cancellation.Token);
 
         var input = GraphWindowSet.Create([new GraphTimeWindow(s_epoch, s_epoch.AddHours(1))]);
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await GraphTemporalCoverage.RelatesAsync(
@@ -239,7 +239,7 @@ public sealed class GraphTemporalCoverageTests
             cancellation.Token));
 
         // Assert
-        var canceled = Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        var canceled = Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.Equal(cancellation.Token, canceled.CancellationToken);
         Assert.Equal(0L, execution.RetainedRecords);
     }

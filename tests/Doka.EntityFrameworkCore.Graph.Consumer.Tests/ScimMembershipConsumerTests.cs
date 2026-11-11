@@ -3,11 +3,11 @@ namespace Doka.Graph.Consumer.Tests;
 /// <summary>Exercises SCIM membership through public Graph APIs from an assembly without friend access.</summary>
 public sealed class ScimMembershipConsumerTests
 {
-    private static readonly string[] s_expectedScimMembershipConsumer1 = new[] { "A", "B" };
-    private static readonly string[] s_expectedScimMembershipConsumer2 = new[] { "A", "B", "C", "D" };
-    private static readonly bool[] s_expectedScimMembershipConsumer3 = new[] { true, true, false, false };
-    private static readonly string[] s_expectedScimMembershipConsumer4 = new[] { "B", "C" };
-    private static readonly string[] s_expectedScimMembershipConsumer5 = new[] { "C", "D" };
+    private static readonly string[] s_expectedScimMembershipConsumer1 = ["A", "B"];
+    private static readonly string[] s_expectedScimMembershipConsumer2 = ["A", "B", "C", "D"];
+    private static readonly bool[] s_expectedScimMembershipConsumer3 = [true, true, false, false];
+    private static readonly string[] s_expectedScimMembershipConsumer4 = ["B", "C"];
+    private static readonly string[] s_expectedScimMembershipConsumer5 = ["C", "D"];
 
     internal static readonly Guid DirectoryId = Guid.Parse("936e3415-8986-4496-b2bc-e5b6ee75727a");
     internal static readonly ScimResourceKey UserKey = new(ScimResourceKinds.User, "user:'\\opaque");

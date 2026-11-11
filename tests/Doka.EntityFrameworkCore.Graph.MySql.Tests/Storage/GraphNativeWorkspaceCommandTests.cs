@@ -3,8 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Requires actual native workspace completion independently of Host aggregate results.</summary>
 public sealed class GraphNativeWorkspaceCommandTests
 {
-    private static readonly int[] s_expectedInt0 = new[] { 0 };
-    private static readonly int[] s_expectedInt01 = new[] { 0, 1 };
+    private static readonly int[] s_expectedInt0 = [0];
+    private static readonly int[] s_expectedInt01 = [0, 1];
     private readonly GraphDatabaseFixture _servers;
 
     public GraphNativeWorkspaceCommandTests(
@@ -241,6 +241,10 @@ public sealed class GraphNativeWorkspaceCommandTests
             await frame.CompensateAsync(failure, CancellationToken.None);
         }
 
+        // WHY: The Act phase deliberately closes frame before var live = await ScalarAsync(context, "SELECT 1",
+        // cancellationToken); and the subsequent native-state/cleanup assertions; the using declaration remains a
+        // failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var live = await ScalarAsync(context, "SELECT 1", cancellationToken);
 
@@ -304,7 +308,7 @@ public sealed class GraphNativeWorkspaceCommandTests
                 case "cancel-create":
                     Assert.Equal(
                         operation.Token,
-                        Assert.IsAssignableFrom<OperationCanceledException>(primary)
+                        Assert.IsType<OperationCanceledException>(primary, exactMatch: false)
                             .CancellationToken);
 
                     Assert.Null(cleanup);
@@ -403,6 +407,11 @@ public sealed class GraphNativeWorkspaceCommandTests
 
         var remaining = await CountAsync(context, name, cancellationToken);
         var mutationBoundary = session.ReadScope.Lease.MutationBoundary;
+
+        // WHY: The Act phase deliberately closes session before Assert.Equal(0, created); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await session.DisposeAsync();
 
         // Assert
@@ -468,7 +477,7 @@ public sealed class GraphNativeWorkspaceCommandTests
         var mapping = (RelationalTypeMapping)original.WithComposedConverter(
             new ValueConverter<long, long>(value => counter.Encode(value), value => value));
 
-        using var nativeBinding = frame.Lease.NativeConnection.CreateCommand();
+        await using var nativeBinding = frame.Lease.NativeConnection.CreateCommand();
         var encoded = Assert.IsType<MySqlParameter>(
             MySqlGraphCommand.BindNativeParameter(
                 nativeBinding,
@@ -529,6 +538,10 @@ public sealed class GraphNativeWorkspaceCommandTests
             await frame.CompensateAsync(failure, CancellationToken.None);
         }
 
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(1, counter.Calls); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -644,6 +657,11 @@ public sealed class GraphNativeWorkspaceCommandTests
         }
 
         var remaining = await CountAsync(context, name, cancellationToken);
+
+        // WHY: The Act phase deliberately closes session before var live = await ScalarAsync(context, "SELECT 1",
+        // cancellationToken); and the subsequent native-state/cleanup assertions; the using declaration remains a
+        // failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await session.DisposeAsync();
         var live = await ScalarAsync(context, "SELECT 1", cancellationToken);
 

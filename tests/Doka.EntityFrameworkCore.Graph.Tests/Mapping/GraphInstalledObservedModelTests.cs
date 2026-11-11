@@ -201,12 +201,12 @@ public sealed class GraphInstalledObservedModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => Configure(model, true, mode));
+        await using var ordinary = fixture.Create(model => Configure(model, true, mode));
         var expected = OfflineModelFixture.Descriptor<InstalledGraph>(ordinary);
         var design = ordinary.GetService<IDesignTimeModel>()
             .Model;
 
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
         var snapshotCode = services
@@ -221,7 +221,7 @@ public sealed class GraphInstalledObservedModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(compiled.Load()));
+        await using var restored = fixture.Create(model: ReadModel(compiled.Load()));
         var actual = OfflineModelFixture.Descriptor<InstalledGraph>(restored);
         var snapshot = await compiler.CompileAsync(
             new Dictionary<string, string> { ["Snapshot.cs"] = snapshotCode },
@@ -287,10 +287,10 @@ public sealed class GraphInstalledObservedModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => Configure(model, true, "timestamp"));
+        await using var ordinary = fixture.Create(model => Configure(model, true, "timestamp"));
         var definition = OfflineModelFixture.Descriptor<InstalledGraph>(ordinary);
         var expected = Installed(definition);
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var files = Generate(ordinary, services);
 
@@ -314,7 +314,7 @@ public sealed class GraphInstalledObservedModelTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var restored = fixture.Create(model: ReadModel(compilation.Load()));
+        await using var restored = fixture.Create(model: ReadModel(compilation.Load()));
         var runtime = restored.Model;
 
         if (variant is not ("owner-missing" or "rows-missing"))

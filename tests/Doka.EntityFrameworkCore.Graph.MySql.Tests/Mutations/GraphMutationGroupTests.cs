@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Exercises one real atomic boundary, scoped effects and exact initial-to-final relations.</summary>
 public sealed class GraphMutationGroupTests
 {
-    private static readonly long[] s_expectedLong3L = new[] { 3L };
+    private static readonly long[] s_expectedLong3L = [3L];
     private readonly GraphDatabaseFixture _fixture;
 
     public GraphMutationGroupTests(
@@ -120,10 +120,10 @@ public sealed class GraphMutationGroupTests
         Assert.True(receipt.HasDirectChanges);
         Assert.Equal(2L, count);
         Assert.NotNull(owned);
-        Assert.Single(owned);
-        Assert.Equal(0L, owned[0].OperationIndex);
-        Assert.Equal(1L, owned[0].Edge.Source);
-        Assert.Equal(2L, owned[0].Edge.Target);
+        var ownedDelta = Assert.Single(owned);
+        Assert.Equal(0L, ownedDelta.OperationIndex);
+        Assert.Equal(1L, ownedDelta.Edge.Source);
+        Assert.Equal(2L, ownedDelta.Edge.Target);
         Assert.IsType<ObjectDisposedException>(expired);
         Assert.Equal(0, stored);
         Assert.Same(transaction, host.Database.CurrentTransaction);
@@ -387,9 +387,9 @@ public sealed class GraphMutationGroupTests
             Assert.Null(failure);
             Assert.True(workStarted);
             Assert.NotNull(lost);
-            Assert.Single(lost);
-            Assert.Equal(1L, lost[0].Source.Key);
-            Assert.Equal(2L, lost[0].Target.Key);
+            var lostPair = Assert.Single(lost);
+            Assert.Equal(1L, lostPair.Source.Key);
+            Assert.Equal(2L, lostPair.Target.Key);
         }
     }
 
@@ -529,10 +529,10 @@ public sealed class GraphMutationGroupTests
                     // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
                     // disposed.
                     // ReSharper disable once AccessToDisposedClosure
-                    await host.SaveGraphHostChangesAsync(innerCancellationToken =>
+                    await host.SaveGraphHostChangesAsync(
 
-                            // ReSharper disable once AccessToDisposedClosure
-                            host.SaveChangesAsync(innerCancellationToken),
+                        // ReSharper disable once AccessToDisposedClosure
+                        host.SaveChangesAsync,
                         callbackCancellationToken);
 
                     generated = journal.Id;
@@ -541,10 +541,10 @@ public sealed class GraphMutationGroupTests
                     // WHY: The awaited mutation or Host-save operation finishes its callback before this context is
                     // disposed.
                     // ReSharper disable once AccessToDisposedClosure
-                    await host.SaveGraphHostChangesAsync(innerCancellationToken =>
+                    await host.SaveGraphHostChangesAsync(
 
-                            // ReSharper disable once AccessToDisposedClosure
-                            host.SaveChangesAsync(innerCancellationToken),
+                        // ReSharper disable once AccessToDisposedClosure
+                        host.SaveChangesAsync,
                         callbackCancellationToken);
 
                     if (fail)
@@ -664,11 +664,11 @@ public sealed class GraphMutationGroupTests
                 async (_, callbackCancellationToken) =>
                 {
                     first = await host.SaveGraphHostChangesAsync(
-                        innerCancellationToken => host.SaveChangesAsync(innerCancellationToken),
+                        host.SaveChangesAsync,
                         callbackCancellationToken);
 
                     second = await host.SaveGraphHostChangesAsync(
-                        innerCancellationToken => host.SaveChangesAsync(innerCancellationToken),
+                        host.SaveChangesAsync,
                         callbackCancellationToken);
                 },
                 async (effects, callbackCancellationToken) =>

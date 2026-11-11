@@ -792,7 +792,7 @@ internal static partial class MySqlGraphNativeColumnFacts
     }
 
     private static Exception? ReleaseFiniteStorage(
-        IEnumerable<Column>? columns,
+        IEnumerable<Column?>? columns,
         Exception? primary
     )
     {
@@ -803,6 +803,7 @@ internal static partial class MySqlGraphNativeColumnFacts
 
         foreach (var column in columns)
         {
+            // WHY: Installed preparation releases and clears its shared array before this cleanup visits it.
             if (column?.NativeFiniteMemberHex is NativeFiniteHex native)
             {
                 primary = native.Release(primary);

@@ -149,13 +149,13 @@ public sealed class GraphReferenceStoreBindingTests
     public async Task ReplacedConnectionIsRejectedBeforeAnyTerminalOpenOrDependentCommand()
     {
         // Arrange
-        using var context = GraphReferenceTestContexts.Create();
+        await using var context = GraphReferenceTestContexts.Create();
         var scope = context
             .Graph<NativeDirectedGraph>()
             .InGraph(7)
             .Structural();
 
-        using var replacement = new MySqlConnection(
+        await using var replacement = new MySqlConnection(
             "Server=127.0.0.1;Database=Other;UserID=offline;GuidFormat=Binary16;");
 
         context.Database.SetDbConnection(replacement);
@@ -434,6 +434,9 @@ public sealed class GraphReferenceStoreBindingTests
             .PathsBetween(1, 2)
             .ShortestAsync(cancellationToken);
 
+        // WHY: Close the transaction before disposing its context and proving that returned typed references remain
+        // usable independently.
+        // ReSharper disable once DisposeOnUsingVariable
         await transaction.DisposeAsync();
         await context.DisposeAsync();
         var key = consumerScope.NodeKey(result.Path!.End);
@@ -444,10 +447,10 @@ public sealed class GraphReferenceStoreBindingTests
         Assert.Equal(2, key);
         Assert.Equal(captured, path.Start.Graph);
         Assert.Equal(captured, path.End.Graph);
-        Assert.Single(path);
-        Assert.Equal(captured, path[0].Edge.Graph);
-        Assert.Same(captured.Domain, path[0].From.Graph.Domain);
-        Assert.Same(captured.Domain, path[0].To.Graph.Domain);
+        var step = Assert.Single(path);
+        Assert.Equal(captured, step.Edge.Graph);
+        Assert.Same(captured.Domain, step.From.Graph.Domain);
+        Assert.Same(captured.Domain, step.To.Graph.Domain);
         Assert.Equal(captured, consumerScope.Reference);
     }
 }

@@ -206,7 +206,7 @@ public sealed class GraphRelationalMutationBoundaryTests
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
         using var probe = new Probe();
         var primary = new OperationCanceledException(cancellation.Token);
         probe.Unit.Failure = primary;
@@ -429,8 +429,8 @@ public sealed class GraphRelationalMutationBoundaryTests
             Binding = binding;
             Execution = new GraphExecutionScope(
                 new GraphQueryOptions(),
-                timeProvider: default,
-                observations: default,
+                timeProvider: null,
+                observations: null,
                 cancellationToken: TestContext.Current.CancellationToken);
         }
 

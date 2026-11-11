@@ -56,8 +56,8 @@ internal static class GraphRecurrenceTestFixtures
     {
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: cancellationToken);
 
         var cursor = rule.Open(

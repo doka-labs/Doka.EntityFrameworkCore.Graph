@@ -53,13 +53,10 @@ public sealed class CalendarPatternTests
 
         // Assert
         Assert.Equal(
-            new DateTime?[]
-            {
-                CalendarTestFixtures.Local(2026, 1, 31),
-                CalendarTestFixtures.Local(2026, 2, 28),
-                CalendarTestFixtures.Local(2026, 3, 31),
-                CalendarTestFixtures.Local(2026, 4, 30),
-            },
+            [
+                CalendarTestFixtures.Local(2026, 1, 31), CalendarTestFixtures.Local(2026, 2, 28),
+                CalendarTestFixtures.Local(2026, 3, 31), CalendarTestFixtures.Local(2026, 4, 30),
+            ],
             dates);
     }
 
@@ -175,7 +172,7 @@ public sealed class CalendarPatternTests
 
         // Assert
         Assert.Equal(
-            new DateTime?[] { CalendarTestFixtures.Local(2026, 1, 31), null, CalendarTestFixtures.Local(2026, 3, 31) },
+            [CalendarTestFixtures.Local(2026, 1, 31), null, CalendarTestFixtures.Local(2026, 3, 31)],
             dates);
     }
 
@@ -277,30 +274,24 @@ public sealed class CalendarPatternTests
 
         // Assert
         Assert.Equal(
-            new DateTime?[]
-            {
-                CalendarTestFixtures.Local(2026, 1, 7),
-                CalendarTestFixtures.Local(2026, 1, 9),
+            [
+                CalendarTestFixtures.Local(2026, 1, 7), CalendarTestFixtures.Local(2026, 1, 9),
                 CalendarTestFixtures.Local(2026, 1, 11),
-            },
+            ],
             days);
 
         Assert.Equal(
-            new DateTime?[]
-            {
-                CalendarTestFixtures.Local(2026, 1, 12),
-                CalendarTestFixtures.Local(2026, 1, 26),
+            [
+                CalendarTestFixtures.Local(2026, 1, 12), CalendarTestFixtures.Local(2026, 1, 26),
                 CalendarTestFixtures.Local(2026, 2, 9),
-            },
+            ],
             weeks);
 
         Assert.Equal(
-            new DateTime?[]
-            {
-                CalendarTestFixtures.Local(2026, 1, 31),
-                CalendarTestFixtures.Local(2026, 3, 31),
+            [
+                CalendarTestFixtures.Local(2026, 1, 31), CalendarTestFixtures.Local(2026, 3, 31),
                 CalendarTestFixtures.Local(2026, 5, 31),
-            },
+            ],
             months);
     }
 

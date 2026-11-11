@@ -30,12 +30,12 @@ internal static partial class GraphIndexPlanner
             _definitions = definitions;
             _facts = _policy.Capture(_definition);
 
-            _indexes = new List<GraphIndexRequirement>();
-            _keys = new List<GraphPrincipalKeyRequirement>();
-            _foreignKeys = new List<GraphForeignKeyRequirement>();
-            _proofs = new List<GraphPrivateProofRequirement>();
-            _kindChecks = new List<GraphOwnerKindCheckRequirement>();
-            _obligations = new HashSet<GraphSchemaIntegrityObligation>();
+            _indexes = [];
+            _keys = [];
+            _foreignKeys = [];
+            _proofs = [];
+            _kindChecks = [];
+            _obligations = [];
             _nodes = _definition
                 .Sources
                 .Where(source => source.Kind is GraphSourceKind.Node or GraphSourceKind.HostNode)

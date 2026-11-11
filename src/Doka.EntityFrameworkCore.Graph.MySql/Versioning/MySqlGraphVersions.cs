@@ -305,7 +305,7 @@ internal static partial class MySqlGraphVersions
             : [];
 
         var address = row is null
-            ? Array.Empty<GraphVersionField>()
+            ? []
             : Address(row);
 
         var instanceIncarnation = role is GraphVersionRole.Instance

@@ -3,7 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 public sealed partial class ProviderOnlineRebuildTests
 {
     private static readonly string[] s_expectedProviderOnlineRebuildCleanup1 =
-        new[] { "ActiveGeneration", "OnlinePhase", "OnlineRevision" };
+        ["ActiveGeneration", "OnlinePhase", "OnlineRevision"];
 
     /// <summary>Creates independently interrupted bounded cleanup cases on every selected provider.</summary>
     public static TheoryData<string, string> CleanupInterruptions
@@ -248,6 +248,9 @@ public sealed partial class ProviderOnlineRebuildTests
                             // WHY: RebuildOnlineAsync joins its phase callbacks, including recovery, before this outer
                             // resource is disposed.
                             // ReSharper disable once AccessToDisposedClosure
+                            // WHY: Inject cancellation inline at this controlled callback phase before the boundary
+                            // or pending read resumes.
+                            // ReSharper disable once MethodHasAsyncOverload
                             forward.Cancel();
                         }
 
@@ -291,7 +294,7 @@ public sealed partial class ProviderOnlineRebuildTests
         }
         else if (scenario == "cancel")
         {
-            Assert.IsAssignableFrom<OperationCanceledException>(failure);
+            Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         }
         else
         {

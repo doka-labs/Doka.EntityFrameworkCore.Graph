@@ -305,6 +305,8 @@ public sealed class GraphPagePositionTests
             long.MaxValue,
         };
 
+        // WHY: The same expression is fingerprinted before and after replacing its source to verify live value capture.
+        // ReSharper disable once AccessToModifiedClosure
         Expression<Func<IEnumerable<long>>> expression = () => input;
         var original = GraphQueryFingerprint.Create("definition", [expression], []);
         object[] sequences =
@@ -333,7 +335,7 @@ public sealed class GraphPagePositionTests
 
         // Assert
         Assert.Equal(original, reordered);
-        Assert.All(hashes, hash => Assert.NotEmpty(hash));
+        Assert.All(hashes, Assert.NotEmpty);
     }
 
     [Fact]

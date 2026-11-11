@@ -435,6 +435,10 @@ public sealed class GraphTraversalAdmissionTests
             .Graph<NativeDirectedGraph>()
             .InGraph(7)
             .Structural()
+
+            // WHY: The test changes this bound between completed calls to verify that each execution reads current
+            // values.
+            // ReSharper disable once AccessToModifiedClosure
             .WhereTraversalNodes(node => node.Key <= maximumAllowed)
             .ReachabilityBetween(1, 4);
 

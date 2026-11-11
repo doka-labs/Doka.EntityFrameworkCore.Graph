@@ -125,7 +125,7 @@ public sealed class GraphArcSetTests
     public void MissingRulesPrecedesInvalidKind()
     {
         // Arrange
-        var invalidKind = (EdgeKind)17;
+        const EdgeKind invalidKind = (EdgeKind)17;
 
         // Act
         // WHY: Intentionally violate the annotated caller contract to check the runtime boundary.

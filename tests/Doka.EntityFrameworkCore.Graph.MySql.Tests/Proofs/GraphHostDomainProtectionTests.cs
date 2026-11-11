@@ -3,9 +3,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Exercises real Host proof-owner locks and separate ordinary/current observations.</summary>
 public sealed class GraphHostDomainProtectionTests
 {
-    private static readonly string[] s_expectedStringOnoff10 = new[] { "ON", "OFF", "1", "0" };
-    private static readonly bool[] s_expectedBoolTrueFalse = new[] { true, false };
-    private static readonly bool[] s_expectedBoolTrueFalseFalseTrue = new[] { true, false, false, true };
+    private static readonly string[] s_expectedStringOnoff10 = ["ON", "OFF", "1", "0"];
+    private static readonly bool[] s_expectedBoolTrueFalse = [true, false];
+    private static readonly bool[] s_expectedBoolTrueFalseFalseTrue = [true, false, false, true];
 
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
@@ -476,6 +476,11 @@ public sealed class GraphHostDomainProtectionTests
             .ToArray();
 
         protection?.Dispose();
+
+        // WHY: The Act phase deliberately closes scope before _output.WriteLine( and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         _output.WriteLine(
             "Profile={0}; primary={1}; native={2}; finalActive={3}; cleanupCount={4}",
@@ -637,6 +642,11 @@ public sealed class GraphHostDomainProtectionTests
             cancellationToken);
 
         await scope.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before await host.CommitAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await host.CommitAsync(cancellationToken);
         var released = await ExecuteAsync(writer, blockedInsert, cancellationToken);
@@ -691,7 +701,7 @@ public sealed class GraphHostDomainProtectionTests
 
         // Assert
         Assert.Same(primary, scope.Binding);
-        Assert.Equal(new object?[] { 0L, 0L }, versions);
+        Assert.Equal([0L, 0L], versions);
         Assert.False(facts.EffectsMayHaveDispatched);
         Assert.True(facts.MarkerReleased);
     }
@@ -743,6 +753,10 @@ public sealed class GraphHostDomainProtectionTests
                 effectBoundaryRows++;
             }
 
+            // WHY: Release read before the following parent proof/frame finalization (await
+            // read.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+            // completion/accounting boundary.
+            // ReSharper disable once DisposeOnUsingVariable
             await read.DisposeAsync();
             await read.CompleteAsync(cancellationToken);
         }
@@ -847,6 +861,11 @@ public sealed class GraphHostDomainProtectionTests
         await scope.CompensateAsync(primary, cancellationToken);
         var handleFailure = Record.Exception(protection.Validate);
         var valueFailure = Record.Exception(() => witness.CurrentVersion);
+
+        // WHY: The explicit release of scope creates the expired/released-owner state tested by the following
+        // operation (Assert.IsType<InvalidOperationException>(handleFailure);); automatic scope cleanup occurs too
+        // late.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
 
         // Assert
@@ -940,6 +959,10 @@ public sealed class GraphHostDomainProtectionTests
             failure ?? new InvalidOperationException("Expected missing owner."),
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes scope before var missing = await context and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var missing = await context
             .Set<Owner>()
@@ -1054,9 +1077,9 @@ public sealed class GraphHostDomainProtectionTests
         await scope.CompleteAsync(cancellationToken);
 
         // Assert
-        Assert.Equal(new object?[] { 17L, 27L }, versions);
+        Assert.Equal([17L, 27L], versions);
         Assert.Equal(s_expectedBoolTrueFalse, participation);
-        Assert.Equal(new object[] { new Domain(1, 7), secondDomain }, domains);
+        Assert.Equal([new Domain(1, 7), secondDomain], domains);
         Assert.Equal(literal, source.GraphKey is { Components: var components } && components[0].Literal is not null);
         Assert.False(facts.EffectsMayHaveDispatched);
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -1129,6 +1152,10 @@ public sealed class GraphHostDomainProtectionTests
             failure ?? new InvalidOperationException("Expected uninitialized storage."),
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes scope before var counts = new int[privateOwners.Length]; and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var counts = new int[privateOwners.Length];
 
@@ -1281,6 +1308,10 @@ public sealed class GraphHostDomainProtectionTests
             primary ?? new InvalidOperationException("Expected actual catalog failure."),
             cleanupCancellationToken);
 
+        // WHY: The Act phase deliberately closes scope before await using var probe = context and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await using var probe = context
             .Database
@@ -1310,7 +1341,7 @@ public sealed class GraphHostDomainProtectionTests
         {
             Assert.Equal(
                 cancellationToken,
-                Assert.IsAssignableFrom<OperationCanceledException>(primary)
+                Assert.IsType<OperationCanceledException>(primary, exactMatch: false)
                     .CancellationToken);
 
             Assert.Same(cleanupFailure, Assert.Single(recorded));
@@ -1432,6 +1463,10 @@ public sealed class GraphHostDomainProtectionTests
             await scope.CompleteAsync(cancellationToken);
         }
 
+        // WHY: The Act phase deliberately closes scope before var restored = await context and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var restored = await context
             .Set<Owner>()
@@ -1533,6 +1568,10 @@ public sealed class GraphHostDomainProtectionTests
             primary ?? new InvalidOperationException("Expected injected catalog failure."),
             cleanupCancellationToken);
 
+        // WHY: The Act phase deliberately closes scope before await using var probe = context and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await using var probe = context
             .Database
@@ -1554,7 +1593,7 @@ public sealed class GraphHostDomainProtectionTests
         {
             Assert.Equal(
                 cancellationToken,
-                Assert.IsAssignableFrom<OperationCanceledException>(primary)
+                Assert.IsType<OperationCanceledException>(primary, exactMatch: false)
                     .CancellationToken);
 
             Assert.Same(cleanupFailure, Assert.Single(recorded));
@@ -1653,7 +1692,7 @@ public sealed class GraphHostDomainProtectionTests
         Assert.True(command.InnerDisposed);
         Assert.True(command.Reader is { InnerDisposed: true });
         Assert.True(state is { Active: true });
-        Assert.Equal(database.Name, state?.Database);
+        Assert.Equal(database.Name, state.Value.Database);
         Assert.Same(primary, boundary.PrimaryFailure);
         Assert.Equal(ordered, boundary.CleanupFailures);
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -1712,7 +1751,7 @@ public sealed class GraphHostDomainProtectionTests
 
         // Assert
         Assert.True(state is { Active: true });
-        Assert.Equal("information_schema", state?.Database);
+        Assert.Equal("information_schema", state.Value.Database);
         Assert.True(witness.Active);
         Assert.NotNull(witness.AddressFailure);
         Assert.Same(original, scope.Lease.NativeTransaction);
@@ -1839,12 +1878,19 @@ public sealed class GraphHostDomainProtectionTests
 
         // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
-        var forward = Record.Exception(() => protection.Validate());
+        var forward = Record.Exception(protection.Validate);
         var scalar = Record.Exception(() => _ = forwardWitness.CurrentVersion);
         var held = !boundary.GatesReleased;
         var blocked = await Record.ExceptionAsync(async () => await ExecuteAsync(writer, insert, cancellationToken));
         var afterFirst = await rowProbe.ExecuteScalarAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes protection and scope before await
+        // host.CommitAsync(cancellationToken); and the subsequent native-state/cleanup assertions; the using
+        // declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         protection.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await host.CommitAsync(cancellationToken);
         int? released = null;
@@ -1964,7 +2010,7 @@ public sealed class GraphHostDomainProtectionTests
         Assert.Same(cleanupFailure, causes[1]);
         Assert.True(fault.Reader is { InnerDisposed: true });
         Assert.True(state is { Active: true });
-        Assert.Equal(database.Name, state?.Database);
+        Assert.Equal(database.Name, state.Value.Database);
         Assert.Same(primary, boundary.PrimaryFailure);
         Assert.Equal(causes, boundary.CleanupFailures);
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -2009,7 +2055,7 @@ public sealed class GraphHostDomainProtectionTests
 
         // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
-        var forward = Record.Exception(() => protection.Validate());
+        var forward = Record.Exception(protection.Validate);
         var scalar = Record.Exception(() => _ = forwardWitness.CurrentVersion);
         var rolledBack = boundary.MarkerRolledBack;
         var released = boundary.MarkerReleased;
@@ -2068,6 +2114,11 @@ public sealed class GraphHostDomainProtectionTests
 
         // Act
         var result = await protection.ReconcileRollbackAsync(scope, boundary, witness, cancellationToken);
+
+        // WHY: The explicit release of scope creates the expired/released-owner state tested by the following
+        // operation (Assert.Equal(MySqlGraphHostProtectionRollback.Unverified, result);); automatic scope cleanup
+        // occurs too late.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
 
         // Assert
@@ -2219,7 +2270,7 @@ public sealed class GraphHostDomainProtectionTests
             {
                 Assert.Equal(
                     cancellationToken,
-                    Assert.IsAssignableFrom<OperationCanceledException>(observed)
+                    Assert.IsType<OperationCanceledException>(observed, exactMatch: false)
                         .CancellationToken);
 
                 Assert.Same(cleanupFailure, Assert.Single(recorded));
@@ -2242,7 +2293,7 @@ public sealed class GraphHostDomainProtectionTests
                 Assert.Equal(2, causes.Count);
                 Assert.Equal(
                     cancellationToken,
-                    Assert.IsAssignableFrom<OperationCanceledException>(causes[0])
+                    Assert.IsType<OperationCanceledException>(causes[0], exactMatch: false)
                         .CancellationToken);
 
                 Assert.Same(cleanupFailure, causes[1]);
@@ -2322,7 +2373,7 @@ public sealed class GraphHostDomainProtectionTests
 
         if (mode is "cancel")
         {
-            canceled.Cancel();
+            await canceled.CancelAsync();
         }
 
         if (mode is "anchor-change")
@@ -2365,11 +2416,20 @@ public sealed class GraphHostDomainProtectionTests
 
         var after = execution.RetainedRecords;
         var snapshot = captured.SnapshotVersion;
+
+        // WHY: Release protection before the following parent proof/frame finalization (await
+        // scope.CompensateAsync(); otherwise retained child ownership changes the tested completion/accounting
+        // boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         protection.Dispose();
         await scope.CompensateAsync(
             failure ?? new InvalidOperationException("End participation-only control."),
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes scope before Assert.Equal(before, after); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
 
         // Assert
@@ -2390,7 +2450,7 @@ public sealed class GraphHostDomainProtectionTests
         {
             Assert.Equal(
                 canceled.Token,
-                Assert.IsAssignableFrom<OperationCanceledException>(failure)
+                Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                     .CancellationToken);
 
             Assert.Null(page);
@@ -2483,19 +2543,32 @@ public sealed class GraphHostDomainProtectionTests
                 cancellationToken);
         });
 
+        // WHY: The Act phase deliberately closes first before if (page is not null) and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         first.Dispose();
 
         if (page is not null)
         {
+            // WHY: The released page is intentionally accessed to verify that its ownership witness rejects reuse.
+            // ReSharper disable once AccessToDisposedClosure
             released = Record.Exception(() => page.Participates(0));
             page.Dispose();
         }
 
+        // WHY: Release second before the following parent proof/frame finalization (await scope.CompensateAsync();
+        // otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         second.Dispose();
         await scope.CompensateAsync(
             failure ?? new InvalidOperationException("End captured ownership control."),
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes scope before if (mode is "released") and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
 
         // Assert

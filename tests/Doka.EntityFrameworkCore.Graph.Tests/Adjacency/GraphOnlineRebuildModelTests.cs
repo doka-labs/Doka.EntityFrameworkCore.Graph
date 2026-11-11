@@ -69,7 +69,7 @@ public sealed class GraphOnlineRebuildModelTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(model =>
+        await using var context = fixture.Create(model =>
         {
             MappingDefinitions.ConfigureBasic(model);
             model.HasGraph<BasicGraph>(graph => graph.Adjacency(storage => storage
@@ -77,7 +77,7 @@ public sealed class GraphOnlineRebuildModelTests
                 .EnableOnlineRebuild()));
         });
 
-        using var services = GraphModelParityTests.DesignServices(context);
+        await using var services = GraphModelParityTests.DesignServices(context);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -107,7 +107,7 @@ public sealed class GraphOnlineRebuildModelTests
             throw new InvalidOperationException(result.Output);
         }
 
-        using var restored = fixture.Create(model: GraphCompiledModelTests.ReadGeneratedModel(result.Load()));
+        await using var restored = fixture.Create(model: GraphCompiledModelTests.ReadGeneratedModel(result.Load()));
         var before = OfflineModelFixture.Descriptor<BasicGraph>(context);
         var after = OfflineModelFixture.Descriptor<BasicGraph>(restored);
 

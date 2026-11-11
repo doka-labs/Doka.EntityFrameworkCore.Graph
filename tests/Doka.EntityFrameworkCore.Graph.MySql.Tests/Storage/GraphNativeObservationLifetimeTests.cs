@@ -126,6 +126,10 @@ public sealed class GraphNativeObservationLifetimeTests
             {
                 accepted = path == "equality"
                     ? await MySqlGraphNativeLiteralEquality.MatchMappedAsync(
+
+                        // WHY: The competing lifecycle actor and pending observation are both awaited before final
+                        // resource teardown.
+                        // ReSharper disable once AccessToDisposedClosure
                         frame,
                         mapping,
                         null,
@@ -133,6 +137,10 @@ public sealed class GraphNativeObservationLifetimeTests
                         "same",
                         cancellationToken)
                     : await MySqlGraphNativeLiteralEquality.CompareKeysAsync(
+
+                        // WHY: The competing lifecycle actor and pending observation are both awaited before final
+                        // resource teardown.
+                        // ReSharper disable once AccessToDisposedClosure
                         frame,
                         graphKey,
                         [702L],
@@ -162,12 +170,25 @@ public sealed class GraphNativeObservationLifetimeTests
                         boundary.RecordPossibleEffect();
                         break;
                     case "complete":
+                        // WHY: The competing lifecycle actor and pending observation are both awaited before final
+                        // resource teardown.
+                        // ReSharper disable once AccessToDisposedClosure
                         await frame.CompleteAsync(cancellationToken);
                         break;
                     case "compensate":
+                        // WHY: The competing lifecycle actor and pending observation are both awaited before final
+                        // resource teardown.
+                        // ReSharper disable once AccessToDisposedClosure
                         await frame.CompensateAsync(primary, cancellationToken);
                         break;
                     case "dispose":
+                        // WHY: The competing lifecycle actor and pending observation are both awaited before final
+                        // resource teardown.
+                        // ReSharper disable once AccessToDisposedClosure
+                        // WHY: Frame is explicitly released at the selected test transition and again on the final
+                        // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path
+                        // using owner.
+                        // ReSharper disable once DisposeOnUsingVariable
                         await frame.DisposeAsync();
                         break;
                     default:
@@ -184,6 +205,11 @@ public sealed class GraphNativeObservationLifetimeTests
         suspended.Release.TrySetResult(true);
         var observationFailure = await pending;
         var attemptFailure = await attempt;
+
+        // WHY: The Act phase deliberately closes range before Exception? finalizationFailure = null; and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         Exception? finalizationFailure = null;
 
@@ -205,6 +231,9 @@ public sealed class GraphNativeObservationLifetimeTests
             });
         }
 
+        // WHY: This explicit frame.DisposeAsync call is the lifecycle action whose completion/failure or immediate
+        // rejection is observed; lexical cleanup cannot replace that timed test action.
+        // ReSharper disable once DisposeOnUsingVariable
         var disposalFailure = await Record.ExceptionAsync(async () => await frame.DisposeAsync());
         await host.RollbackAsync(cancellationToken);
 
@@ -283,9 +312,22 @@ public sealed class GraphNativeObservationLifetimeTests
         var metadata = RequiredMetadata(context);
         using var range = await AcquireRangeAsync(frame, metadata, cancellationToken);
 
+        // WHY: Capture the token value without capturing its disposable source; later cancellation still reaches it.
+        var demandCancellationToken = demand.Token;
+
         // Act
         var pending = Record
-            .ExceptionAsync(() => ObserveCatalogAsync(frame, range, metadata, demand.Token))
+
+            // WHY: The competing lifecycle actor and pending observation are both awaited before final resource
+            // teardown.
+            // ReSharper disable once AccessToDisposedClosure
+            .ExceptionAsync(() => ObserveCatalogAsync(frame,
+
+                // WHY: The catalog task is released and joined before this range is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                range,
+                metadata,
+                demandCancellationToken))
             .AsTask();
 
         bool completedWhileCleanupPending;
@@ -304,6 +346,8 @@ public sealed class GraphNativeObservationLifetimeTests
                     await pending);
             }
 
+            // WHY: The test synchronously interrupts the pending native actor before releasing or inspecting cleanup.
+            // ReSharper disable once MethodHasAsyncOverload
             demand.Cancel();
             completedWhileCleanupPending = pending.IsCompleted;
             gatesReleasedWhileCleanupPending = boundary.GatesReleased;
@@ -314,8 +358,18 @@ public sealed class GraphNativeObservationLifetimeTests
         }
 
         var failure = await pending;
+
+        // WHY: Release range before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before var retainedHost = ReferenceEquals(host,
+        // context.Database.CurrentTransaction); and the subsequent native-state/cleanup assertions; the using
+        // declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var retainedHost = ReferenceEquals(host, context.Database.CurrentTransaction);
         await host.RollbackAsync(cancellationToken);
@@ -376,15 +430,34 @@ public sealed class GraphNativeObservationLifetimeTests
         // Act
         using var first = BeginObservation(frame, range, metadata, kind, cancellationToken);
         var copied = first;
+
+        // WHY: The explicit release of first creates the expired/released-owner state tested by the following
+        // operation (using var current = BeginObservation(frame, range, metadata, kind, cancellationToken););
+        // automatic scope cleanup occurs too late.
+        // ReSharper disable once DisposeOnUsingVariable
         first.Dispose();
         using var current = BeginObservation(frame, range, metadata, kind, cancellationToken);
         copied.Dispose();
         frame.Validate(cancellationToken);
         var pendingEffect = Record.Exception(frame.RequireEffectBoundary);
+
+        // WHY: Release current before the following parent proof/frame finalization (var readyEffect =
+        // Record.Exception(frame.RequireEffectBoundary);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
         var readyEffect = Record.Exception(frame.RequireEffectBoundary);
+
+        // WHY: Release range before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The explicit release of frame creates the expired/released-owner state tested by the following
+        // operation (await host.RollbackAsync(cancellationToken);); automatic scope cleanup occurs too late.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -463,10 +536,25 @@ public sealed class GraphNativeObservationLifetimeTests
 
         frame.Validate(cancellationToken);
         var pendingEffect = Record.Exception(frame.RequireEffectBoundary);
+
+        // WHY: Release original before the following parent proof/frame finalization (var readyEffect =
+        // Record.Exception(frame.RequireEffectBoundary);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         original.Dispose();
         var readyEffect = Record.Exception(frame.RequireEffectBoundary);
+
+        // WHY: Release range before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -572,12 +660,29 @@ public sealed class GraphNativeObservationLifetimeTests
         var readyEffect = Record.Exception(frame.RequireEffectBoundary);
         using var valid = frame.BeginNativeMetadataObservation(range, metadata, cancellationToken);
         var pendingEffect = Record.Exception(frame.RequireEffectBoundary);
+
+        // WHY: Release valid and range before the following parent proof/frame finalization (await
+        // otherFrame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         valid.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await otherFrame.CompleteAsync(cancellationToken);
+
+        // WHY: Release otherFrame before the following parent proof/frame finalization (await
+        // otherHost.RollbackAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         await otherFrame.DisposeAsync();
         await otherHost.RollbackAsync(cancellationToken);
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -642,7 +747,17 @@ public sealed class GraphNativeObservationLifetimeTests
 
         // Act
         var pending = Record
-            .ExceptionAsync(() => ObserveCatalogAsync(frame, range, metadata, cancellationToken))
+
+            // WHY: The competing lifecycle actor and pending observation are both awaited before final resource
+            // teardown.
+            // ReSharper disable once AccessToDisposedClosure
+            .ExceptionAsync(() => ObserveCatalogAsync(frame,
+
+                // WHY: The pending catalog task is joined before this range is explicitly disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                range,
+                metadata,
+                cancellationToken))
             .AsTask();
 
         var entered = await Task
@@ -658,6 +773,13 @@ public sealed class GraphNativeObservationLifetimeTests
 
         var effect = Record.Exception(boundary.RecordPossibleEffect);
         var disposal = Record
+
+            // WHY: The competing lifecycle actor and pending observation are both awaited before final resource
+            // teardown.
+            // ReSharper disable once AccessToDisposedClosure
+            // WHY: The Act phase deliberately closes frame before .AsTask(); and the subsequent native-state/cleanup
+            // assertions; the using declaration remains a failure-path owner if the Act phase throws.
+            // ReSharper disable once DisposeOnUsingVariable
             .ExceptionAsync(async () => await frame.DisposeAsync())
             .AsTask();
 
@@ -669,8 +791,18 @@ public sealed class GraphNativeObservationLifetimeTests
         var observationFailure = await pending;
         var disposalFailure = await disposal;
         var readyEffect = Record.Exception(frame.RequireEffectBoundary);
+
+        // WHY: Release range before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 

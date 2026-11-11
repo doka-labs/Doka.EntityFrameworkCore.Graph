@@ -304,13 +304,17 @@ public sealed class GraphMutationRegistrationTests
         services.AddEntityFrameworkDokaMySql();
         ((IDbContextOptionsExtension)extension).ApplyServices(services);
         services.AddScoped<GraphMutationExecutor, MutationForwardingExecutor>();
-        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         var guard = new OfflineConnectionGuard();
         builder
             .UseInternalServiceProvider(provider)
             .AddInterceptors(guard);
 
-        using var context = new MappingContext(builder.Options) { Configuration = MappingDefinitions.ConfigureBasic };
+        await using var context = new MappingContext(builder.Options)
+        {
+            Configuration = MappingDefinitions.ConfigureBasic,
+        };
+
         var writer = context
             .Graph<BasicGraph>()
             .InGraph(Guid.Empty)

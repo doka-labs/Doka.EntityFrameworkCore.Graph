@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Checks protected endpoint comparison domains with source-preserving native operands.</summary>
 public sealed class GraphNativeEndpointColumnDomainTests
 {
-    private static readonly bool[] s_expectedBoolTrueFalseTrue = new[] { true, false, true };
+    private static readonly bool[] s_expectedBoolTrueFalseTrue = [true, false, true];
     private readonly GraphDatabaseFixture _fixture;
 
     public GraphNativeEndpointColumnDomainTests(
@@ -100,11 +100,11 @@ public sealed class GraphNativeEndpointColumnDomainTests
             cancellationToken);
 
         bool[] matches = [false, false, false];
-        var rows = 0;
-        object? inverseValue = null;
-        int? inverseSize = null;
-        int? inverseScale = null;
-        NativeParameterObservation? inverseParameter = null;
+        int rows;
+        object? inverseValue;
+        int? inverseSize;
+        int? inverseScale;
+        NativeParameterObservation? inverseParameter;
         using var observation = database.Probe.Observe();
 
         // Act
@@ -173,7 +173,7 @@ public sealed class GraphNativeEndpointColumnDomainTests
         {
             var rawFrom = source.ProviderOperand(0, from);
             var rawTo = source.ProviderOperand(0, to);
-            using var inverseCommand = context
+            await using var inverseCommand = context
                 .Database
                 .GetDbConnection()
                 .CreateCommand();

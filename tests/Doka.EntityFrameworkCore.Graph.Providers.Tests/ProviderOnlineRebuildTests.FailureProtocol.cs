@@ -187,6 +187,7 @@ public sealed partial class ProviderOnlineRebuildTests
                         // WHY: This awaited phase deliberately disposes the still-live caller; the callback does not
                         // use it afterward.
                         // ReSharper disable once AccessToDisposedClosure
+                        // ReSharper disable once DisposeOnUsingVariable
                         await caller.DisposeAsync();
                         throw abortResponse;
                     }

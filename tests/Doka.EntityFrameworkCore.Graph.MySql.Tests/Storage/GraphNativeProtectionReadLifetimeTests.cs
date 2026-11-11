@@ -135,16 +135,26 @@ public sealed class GraphNativeProtectionReadLifetimeTests
                 if (path == "range")
                 {
                     using var later = await MySqlGraphPhysicalSource.AcquireAsync(
+
+                        // WHY: Both the pending read and competing lifecycle actor are awaited before final resource
+                        // teardown.
+                        // ReSharper disable once AccessToDisposedClosure
                         frame,
                         metadata,
                         prefix,
                         cancellationToken);
 
+                    // WHY: Both the pending read and competing lifecycle actor are awaited before final resource
+                    // teardown.
+                    // ReSharper disable once AccessToDisposedClosure
                     later.RequireCurrent(frame);
                     accepted = true;
                 }
                 else
                 {
+                    // WHY: Both the pending read and competing lifecycle actor are awaited before final resource
+                    // teardown.
+                    // ReSharper disable once AccessToDisposedClosure
                     using var page = await (cursor
                             ?? throw new InvalidOperationException("The actual native page cursor is absent."))
                         .ReadAsync(4, cancellationToken);
@@ -176,12 +186,25 @@ public sealed class GraphNativeProtectionReadLifetimeTests
                         boundary.RecordPossibleEffect();
                         break;
                     case "complete":
+                        // WHY: Both the pending read and competing lifecycle actor are awaited before final resource
+                        // teardown.
+                        // ReSharper disable once AccessToDisposedClosure
                         await frame.CompleteAsync(cancellationToken);
                         break;
                     case "compensate":
+                        // WHY: Both the pending read and competing lifecycle actor are awaited before final resource
+                        // teardown.
+                        // ReSharper disable once AccessToDisposedClosure
                         await frame.CompensateAsync(primary, cancellationToken);
                         break;
                     case "dispose":
+                        // WHY: Both the pending read and competing lifecycle actor are awaited before final resource
+                        // teardown.
+                        // ReSharper disable once AccessToDisposedClosure
+                        // WHY: Frame is explicitly released at the selected test transition and again on the final
+                        // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path
+                        // using owner.
+                        // ReSharper disable once DisposeOnUsingVariable
                         await frame.DisposeAsync();
                         break;
                     default:
@@ -198,7 +221,14 @@ public sealed class GraphNativeProtectionReadLifetimeTests
         suspended.Release.TrySetResult(true);
         var observationFailure = await pending;
         var attemptFailure = await attempt;
+
+        // WHY: The Act phase deliberately closes cursor and range before Exception? finalizationFailure = null; and
+        // the subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the
+        // Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         cursor?.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         Exception? finalizationFailure = null;
 
@@ -220,6 +250,9 @@ public sealed class GraphNativeProtectionReadLifetimeTests
             });
         }
 
+        // WHY: This explicit frame.DisposeAsync call is the lifecycle action whose completion/failure or immediate
+        // rejection is observed; lexical cleanup cannot replace that timed test action.
+        // ReSharper disable once DisposeOnUsingVariable
         var disposalFailure = await Record.ExceptionAsync(async () => await frame.DisposeAsync());
         await host.RollbackAsync(cancellationToken);
 
@@ -354,12 +387,25 @@ public sealed class GraphNativeProtectionReadLifetimeTests
                         boundary.RecordPossibleEffect();
                         break;
                     case "complete":
+                        // WHY: Both the pending read and competing lifecycle actor are awaited before final resource
+                        // teardown.
+                        // ReSharper disable once AccessToDisposedClosure
                         await frame.CompleteAsync(cancellationToken);
                         break;
                     case "compensate":
+                        // WHY: Both the pending read and competing lifecycle actor are awaited before final resource
+                        // teardown.
+                        // ReSharper disable once AccessToDisposedClosure
                         await frame.CompensateAsync(primary, cancellationToken);
                         break;
                     case "dispose":
+                        // WHY: Both the pending read and competing lifecycle actor are awaited before final resource
+                        // teardown.
+                        // ReSharper disable once AccessToDisposedClosure
+                        // WHY: Frame is explicitly released at the selected test transition and again on the final
+                        // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path
+                        // using owner.
+                        // ReSharper disable once DisposeOnUsingVariable
                         await frame.DisposeAsync();
                         break;
                     default:
@@ -381,6 +427,11 @@ public sealed class GraphNativeProtectionReadLifetimeTests
         var closedEffectFailure = Record.Exception(boundary.RecordPossibleEffect);
         var effectsBeforeCompletion = boundary.EffectsMayHaveDispatched;
         var completionFailure = await Record.ExceptionAsync(async () => await read.CompleteAsync(cancellationToken));
+
+        // WHY: The Act phase deliberately closes range before Exception? finalizationFailure = null; and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         Exception? finalizationFailure = null;
 
@@ -402,6 +453,9 @@ public sealed class GraphNativeProtectionReadLifetimeTests
             });
         }
 
+        // WHY: This explicit frame.DisposeAsync call is the lifecycle action whose completion/failure or immediate
+        // rejection is observed; lexical cleanup cannot replace that timed test action.
+        // ReSharper disable once DisposeOnUsingVariable
         var disposalFailure = await Record.ExceptionAsync(async () => await frame.DisposeAsync());
         await host.RollbackAsync(cancellationToken);
 

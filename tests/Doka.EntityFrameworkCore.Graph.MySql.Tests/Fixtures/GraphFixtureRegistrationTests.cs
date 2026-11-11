@@ -27,7 +27,7 @@ public sealed class GraphFixtureRegistrationTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
-        using var context = new DbContext(new DbContextOptionsBuilder().Options);
+        await using var context = new DbContext(new DbContextOptionsBuilder().Options);
 
         // Act
         var failure = await RegisterAfterSnapshotAsync(

@@ -262,21 +262,15 @@ internal static class GraphQueryRelation
             key = converted.Operand;
         }
 
-        string? propertyName = null;
-        Type? entityType = null;
-
-        if (key is MethodCallExpression { Method.Name: nameof(EF.Property), Arguments.Count: 2 } call
-            && call.Method.DeclaringType == typeof(EF)
-            && call.Arguments[1] is ConstantExpression { Value: string name })
+        var (propertyName, entityType) = key switch
         {
-            propertyName = name;
-            entityType = call.Arguments[0].Type;
-        }
-        else if (key is MemberExpression { Expression: { } entity } member)
-        {
-            propertyName = member.Member.Name;
-            entityType = entity.Type;
-        }
+            MethodCallExpression { Method.Name: nameof(EF.Property), Arguments.Count: 2 } call
+                when call.Method.DeclaringType == typeof(EF)
+                && call.Arguments[1] is ConstantExpression { Value: string name }
+                => (name, call.Arguments[0].Type),
+            MemberExpression { Expression: { } entity } member => (member.Member.Name, entity.Type),
+            _ => (null, null),
+        };
 
         if (propertyName is null
             || entityType is null)

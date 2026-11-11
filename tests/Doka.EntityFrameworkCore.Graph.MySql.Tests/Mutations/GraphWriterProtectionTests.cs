@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Qualifies native writer protection without publishing a production mutation protocol.</summary>
 public sealed class GraphWriterProtectionTests
 {
-    private static readonly string[] s_expectedStringGraphIdPublicId = new[] { "GraphId", "PublicId" };
+    private static readonly string[] s_expectedStringGraphIdPublicId = ["GraphId", "PublicId"];
     private readonly ITestOutputHelper _output;
 
     private readonly GraphDatabaseFixture _servers;
@@ -114,10 +114,10 @@ public sealed class GraphWriterProtectionTests
             cancellationToken);
 
         Task<int>? pending = null;
-        WriterLockWaitObservation? wait = null;
-        WriterSessionFacts? held = null;
+        WriterLockWaitObservation? wait;
+        WriterSessionFacts? held;
         var hostEnded = false;
-        var affected = 0;
+        int affected;
         using var observation = fixture.Probe.Observe();
 
         Exception? actFailure = null;
@@ -252,9 +252,9 @@ public sealed class GraphWriterProtectionTests
             .GetDatabaseName()!;
 
         Task<int>? pending = null;
-        WriterLockWaitObservation? wait = null;
-        WriterSessionFacts? held = null;
-        var affected = 0;
+        WriterLockWaitObservation? wait;
+        WriterSessionFacts? held;
+        int affected;
         var hostEnded = false;
         using var observation = fixture.Probe.Observe();
 
@@ -491,16 +491,16 @@ public sealed class GraphWriterProtectionTests
         await holder.CreateSavepointAsync("graph_local", cancellationToken);
         var before = await WriterReadBasisFixture.ReadSessionAsync(host, cancellationToken);
         var writerFacts = await WriterReadBasisFixture.ReadSessionAsync(writer, cancellationToken);
-        WriterReadRow? locked = null;
-        WriterLockWaitObservation? wait = null;
-        WriterSessionFacts? preserved = null;
-        Exception? statementError = null;
-        Exception? savepointError = null;
-        string? ownFirst = null;
-        string? ownSecond = null;
+        WriterReadRow? locked;
+        WriterLockWaitObservation? wait;
+        WriterSessionFacts? preserved;
+        Exception? statementError;
+        Exception? savepointError;
+        string? ownFirst;
+        string? ownSecond;
         Task<int>? pending = null;
         var hostEnded = false;
-        var affected = 0;
+        int affected;
         using var observation = fixture.Probe.Observe();
 
         Exception? actFailure = null;
@@ -794,10 +794,10 @@ public sealed class GraphWriterProtectionTests
             .AnyAsync(cancellationToken);
 
         Task<int>? pending = null;
-        WriterLockWaitObservation? wait = null;
-        WriterSessionFacts? held = null;
+        WriterLockWaitObservation? wait;
+        WriterSessionFacts? held;
         var hostEnded = false;
-        var affected = 0;
+        int affected;
         using var observation = fixture.Probe.Observe();
 
         Exception? actFailure = null;
@@ -889,10 +889,10 @@ public sealed class GraphWriterProtectionTests
             .AnyAsync(cancellationToken);
 
         Task<int>? pending = null;
-        WriterLockWaitObservation? wait = null;
-        WriterSessionFacts? held = null;
+        WriterLockWaitObservation? wait;
+        WriterSessionFacts? held;
         var hostEnded = false;
-        var affected = 0;
+        int affected;
         using var observation = fixture.Probe.Observe();
 
         Exception? actFailure = null;
@@ -1001,9 +1001,9 @@ public sealed class GraphWriterProtectionTests
         var writerFacts = await WriterReadBasisFixture.ReadSessionAsync(writer, cancellationToken);
         Task<string>? pending = null;
         WriterLockWaitObservation? wait = null;
-        WriterSessionFacts? held = null;
-        WriterReadRow? repeated = null;
-        string? ownSentinel = null;
+        WriterSessionFacts? held;
+        WriterReadRow? repeated;
+        string? ownSentinel;
         string? barrier = null;
         var hostEnded = false;
         using var observation = fixture.Probe.Observe();
@@ -1136,8 +1136,8 @@ public sealed class GraphWriterProtectionTests
         Task<int>? pending = null;
         Task<WriterLockWaitObservation?>? observing = null;
         Exception? original = null;
-        Exception? observed = null;
-        var returnedBeforeReadEnded = true;
+        Exception? observed;
+        bool returnedBeforeReadEnded;
         using var watchdog = Watchdog(cancellationToken);
 
         // Act
@@ -1195,7 +1195,8 @@ public sealed class GraphWriterProtectionTests
             {
                 if (observing is not null)
                 {
-                    await Record.ExceptionAsync(async () => await observing);
+                    // WHY: Drain the observation task without replacing the primary failure already owned above.
+                    _ = await Record.ExceptionAsync(async () => await observing);
                 }
             }
         }
@@ -1240,8 +1241,8 @@ public sealed class GraphWriterProtectionTests
         var finishRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Task<int>? pending = null;
         Task<WriterLockWaitObservation?>? observing = null;
-        Exception? observed = null;
-        var affected = 0;
+        Exception? observed;
+        int affected;
         using var watchdog = Watchdog(cancellationToken);
 
         // Act
@@ -1289,7 +1290,8 @@ public sealed class GraphWriterProtectionTests
             {
                 if (observing is not null)
                 {
-                    await Record.ExceptionAsync(async () => await observing);
+                    // WHY: Drain the observation task without replacing the primary failure already owned above.
+                    _ = await Record.ExceptionAsync(async () => await observing);
                 }
             }
         }

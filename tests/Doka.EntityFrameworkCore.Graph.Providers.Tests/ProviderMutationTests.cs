@@ -569,7 +569,7 @@ public sealed class ProviderMutationTests
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         int[] values = [1, 2];
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
         await using var cursor = Stream(values, cancellation.Token)
             .GetAsyncEnumerator(cancellation.Token);
 
@@ -595,7 +595,7 @@ public sealed class ProviderMutationTests
         var first = await cursor.MoveNextAsync();
 
         // Act
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
         var failure = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cursor
             .MoveNextAsync()
             .AsTask());

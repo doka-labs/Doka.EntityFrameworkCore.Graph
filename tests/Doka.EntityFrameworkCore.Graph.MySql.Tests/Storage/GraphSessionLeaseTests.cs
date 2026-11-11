@@ -84,10 +84,26 @@ public sealed class GraphSessionLeaseTests
         lease.ValidateNativeTransaction();
         var sameConnection = ReferenceEquals(connection, lease.NativeConnection);
         var answer = await GraphTemporaryWorksetTests.ScalarAsync(context, "SELECT 1", cancellationToken);
+
+        // WHY: The Act phase deliberately closes lease before var afterClose = connection.State; and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await lease.DisposeAsync();
         var afterClose = connection.State;
+
+        // WHY: The Act phase deliberately closes lease before await using var second = await
+        // MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await lease.DisposeAsync();
         await using var second = await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken);
+
+        // WHY: The Act phase deliberately closes second before Assert.Same(context, rental.Context); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await second.DisposeAsync();
 
         // Assert
@@ -164,6 +180,11 @@ public sealed class GraphSessionLeaseTests
                 cancellationToken));
 
         var originalError = Record.Exception(held.ValidateOwnership);
+
+        // WHY: The Act phase deliberately closes held before await using var fresh = await
+        // MySqlGraphSessionLease.OpenAsync( and the subsequent native-state/cleanup assertions; the using declaration
+        // remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await held.DisposeAsync();
         await using var fresh = await MySqlGraphSessionLease.OpenAsync(
             rejectedRental,
@@ -171,6 +192,9 @@ public sealed class GraphSessionLeaseTests
             rejected.Database.CurrentTransaction,
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes fresh before Assert.Equal( and the subsequent native-state/cleanup
+        // assertions; the using declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await fresh.DisposeAsync();
 
         // Assert
@@ -235,7 +259,12 @@ public sealed class GraphSessionLeaseTests
         var afterReferenceClose = context.Database.GetDbConnection()
             .State;
 
+        // WHY: Held and held is explicitly released at the selected test transition and again on the final
+        // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+        // ReSharper disable once DisposeOnUsingVariable
         await held.DisposeAsync();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await held.DisposeAsync();
         await using var fresh = await MySqlGraphSessionLease.OpenAsync(
             rental,
@@ -244,11 +273,18 @@ public sealed class GraphSessionLeaseTests
             cancellationToken);
 
         var freshThread = fresh.NativeConnection.ServerThread;
+
+        // WHY: The explicit release of fresh creates the expired/released-owner state tested by the following
+        // operation (await context.Database.CloseConnectionAsync();); automatic scope cleanup occurs too late.
+        // ReSharper disable once DisposeOnUsingVariable
         await fresh.DisposeAsync();
         await context.Database.CloseConnectionAsync();
         var afterHostOpenClose = context.Database.GetDbConnection()
             .State;
 
+        // WHY: Ending transaction precedes the next host-wrapper/context/visibility action (Assert.Equal(); this
+        // native identity transition is part of the assertion, while using remains exception-safe fallback.
+        // ReSharper disable once DisposeOnUsingVariable
         await transaction.DisposeAsync();
 
         // Assert
@@ -307,6 +343,11 @@ public sealed class GraphSessionLeaseTests
             cancellationToken);
 
         firstLease.ValidateNativeTransaction();
+
+        // WHY: The Act phase deliberately closes firstLease before await using var secondWrapper = await
+        // second.Database.UseTransactionAsync(native, cancellationToken); and the subsequent native-state/cleanup
+        // assertions; the using declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await firstLease.DisposeAsync();
         await using var secondWrapper = await second.Database.UseTransactionAsync(native, cancellationToken);
         await using var secondLease = await MySqlGraphSessionLease.OpenAsync(
@@ -320,6 +361,11 @@ public sealed class GraphSessionLeaseTests
             firstLease.Transaction!.GetDbTransaction(),
             secondLease.Transaction!.GetDbTransaction());
 
+        // WHY: The Act phase deliberately closes secondLease before var answer = await
+        // GraphTemporaryWorksetTests.ScalarAsync(second, "SELECT 1", cancellationToken); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await secondLease.DisposeAsync();
         var answer = await GraphTemporaryWorksetTests.ScalarAsync(second, "SELECT 1", cancellationToken);
 
@@ -362,6 +408,10 @@ public sealed class GraphSessionLeaseTests
         await using var lease = await MySqlGraphSessionLease.OpenAsync(rental, execution, original, cancellationToken);
 
         // Act
+        // WHY: Ending original precedes the next host-wrapper/context/visibility action (await using var replacement
+        // = await context.Database.UseTransactionAsync(native, cancellationToken);); this native identity transition
+        // is part of the assertion, while using remains exception-safe fallback.
+        // ReSharper disable once DisposeOnUsingVariable
         await original!.DisposeAsync();
         await using var replacement = await context.Database.UseTransactionAsync(native, cancellationToken);
         var ownershipError = Record.Exception(lease.ValidateOwnership);
@@ -373,6 +423,10 @@ public sealed class GraphSessionLeaseTests
         // WHY: Record.Exception completes this transaction-wrapper check before the captured lease is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var strictError = Record.Exception(() => lease.ValidateNativeTransaction(requireOriginalWrapper: true));
+
+        // WHY: This explicit lease.DisposeAsync call is the lifecycle action whose completion/failure or immediate
+        // rejection is observed; lexical cleanup cannot replace that timed test action.
+        // ReSharper disable once DisposeOnUsingVariable
         var cleanupError = await Record.ExceptionAsync(async () => await lease.DisposeAsync());
         var answer = await GraphTemporaryWorksetTests.ScalarAsync(context, "SELECT 1", cancellationToken);
 
@@ -427,8 +481,16 @@ public sealed class GraphSessionLeaseTests
             transaction,
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes fresh before var stillOwned = ReferenceEquals(transaction,
+        // context.Database.CurrentTransaction); and the subsequent native-state/cleanup assertions; the using
+        // declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await fresh.DisposeAsync();
         var stillOwned = ReferenceEquals(transaction, context.Database.CurrentTransaction);
+
+        // WHY: Ending transaction precedes the next host-wrapper/context/visibility action (Assert.Equal(); this
+        // native identity transition is part of the assertion, while using remains exception-safe fallback.
+        // ReSharper disable once DisposeOnUsingVariable
         await transaction.DisposeAsync();
 
         // Assert
@@ -475,6 +537,11 @@ public sealed class GraphSessionLeaseTests
             .State;
 
         await using var fresh = await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken);
+
+        // WHY: The Act phase deliberately closes fresh before Assert.Same(fault.OpenFailure, error); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await fresh.DisposeAsync();
 
         // Assert
@@ -512,7 +579,7 @@ public sealed class GraphSessionLeaseTests
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxElapsedTime = TimeSpan.FromTicks(1) },
             clock,
-            observations: default,
+            observations: null,
             cancellationToken: cancellationToken);
 
         // Act
@@ -526,6 +593,10 @@ public sealed class GraphSessionLeaseTests
             null,
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes fresh before var budget =
+        // Assert.IsType<GraphBudgetExceededException>(error); and the subsequent native-state/cleanup assertions; the
+        // using declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await fresh.DisposeAsync();
 
         // Assert
@@ -559,7 +630,7 @@ public sealed class GraphSessionLeaseTests
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxElapsedTime = TimeSpan.FromTicks(1) },
             new OpenConnectionClock(connection),
-            observations: default,
+            observations: null,
             cancellationToken: cancellationToken);
 
         // Act
@@ -573,6 +644,10 @@ public sealed class GraphSessionLeaseTests
             null,
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes fresh before var aggregate =
+        // Assert.IsType<AggregateException>(error); and the subsequent native-state/cleanup assertions; the using
+        // declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await fresh.DisposeAsync();
 
         // Assert
@@ -612,10 +687,20 @@ public sealed class GraphSessionLeaseTests
         await using var lease = await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken);
 
         // Act
+        // WHY: This explicit lease and lease.DisposeAsync call is the lifecycle action whose completion/failure or
+        // immediate rejection is observed; lexical cleanup cannot replace that timed test action.
+        // ReSharper disable once DisposeOnUsingVariable
         var error = await Record.ExceptionAsync(async () => await lease.DisposeAsync());
+
+        // ReSharper disable once DisposeOnUsingVariable
         var repeated = await Record.ExceptionAsync(async () => await lease.DisposeAsync());
         var attemptsBeforeFreshOwner = fault.CloseAttempts;
         await using var fresh = await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken);
+
+        // WHY: The Act phase deliberately closes fresh before Assert.Same(fault.CloseFailure, error); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await fresh.DisposeAsync();
 
         // Assert
@@ -675,6 +760,10 @@ public sealed class GraphSessionLeaseTests
             null,
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes fresh before await second.Database.CloseConnectionAsync(); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await fresh.DisposeAsync();
         await second.Database.CloseConnectionAsync();
 
@@ -791,6 +880,10 @@ public sealed class GraphSessionLeaseTests
                 // WHY: The close barrier is released and both probe tasks are drained before the captured lease leaves
                 // scope.
                 // ReSharper disable once AccessToDisposedClosure
+                // WHY: The Act phase deliberately closes lease before .AsTask(); and the subsequent
+                // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+                // phase throws.
+                // ReSharper disable once DisposeOnUsingVariable
                 .ExceptionAsync(async () => await lease.DisposeAsync())
                 .AsTask();
 
@@ -841,6 +934,11 @@ public sealed class GraphSessionLeaseTests
         GraphReadCleanup.Throw(failure);
         var attemptsBeforeFreshOwner = barrier.CloseAttempts;
         await using var fresh = await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken);
+
+        // WHY: The Act phase deliberately closes fresh before Assert.True(disposalWasImmediate); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await fresh.DisposeAsync();
 
         // Assert
@@ -887,8 +985,20 @@ public sealed class GraphSessionLeaseTests
 
         // Act
         await lease.CloseOpenReferenceAsync();
+
+        // WHY: The Act phase deliberately closes lease before await using var fresh = await
+        // MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await lease.DisposeAsync();
         await using var fresh = await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken);
+
+        // WHY: The Act phase deliberately closes fresh before
+        // Assert.IsType<InvalidOperationException>(interceptor.DisposalError); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await fresh.DisposeAsync();
 
         // Assert
@@ -1014,10 +1124,22 @@ public sealed class GraphSessionLeaseTests
                 cancellationToken);
         });
 
+        // WHY: This explicit lease.DisposeAsync call is the lifecycle action whose completion/failure or immediate
+        // rejection is observed; lexical cleanup cannot replace that timed test action.
+        // ReSharper disable once DisposeOnUsingVariable
         var disposalError = await Record.ExceptionAsync(async () => await lease.DisposeAsync());
+
+        // WHY: Lease is explicitly released at the selected test transition and again on the final
+        // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+        // ReSharper disable once DisposeOnUsingVariable
         await lease.DisposeAsync();
         var attemptsBeforeFreshOwner = interceptor.CloseAttempts;
         await using var fresh = await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken);
+
+        // WHY: The Act phase deliberately closes fresh before GraphReadCleanup.Throw(scheduleError); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await fresh.DisposeAsync();
         GraphReadCleanup.Throw(scheduleError);
 
@@ -1077,6 +1199,11 @@ public sealed class GraphSessionLeaseTests
 
         // Act
         var disposing = lease
+
+            // WHY: The Act phase deliberately closes lease before .DisposeAsync() and the subsequent
+            // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+            // throws.
+            // ReSharper disable once DisposeOnUsingVariable
             .DisposeAsync()
             .AsTask();
 
@@ -1105,6 +1232,11 @@ public sealed class GraphSessionLeaseTests
 
         var attemptsBeforeFreshOwner = interceptor.CloseAttempts;
         await using var fresh = await MySqlGraphSessionLease.OpenAsync(rental, execution, null, cancellationToken);
+
+        // WHY: The Act phase deliberately closes fresh before GraphReadCleanup.Throw(scheduleError); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await fresh.DisposeAsync();
         GraphReadCleanup.Throw(scheduleError);
 

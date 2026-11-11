@@ -112,7 +112,7 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var saved = await context.SaveGraphHostChangesAsync(
-            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken);
 
         var reaches = await context
@@ -277,7 +277,7 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var saved = await context.SaveGraphHostChangesAsync(
-            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken);
 
         var table = named
@@ -404,7 +404,7 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var saved = await context.SaveGraphHostChangesAsync(
-            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken);
 
         var reaches = await context
@@ -451,7 +451,7 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var saved = await context.SaveGraphHostChangesAsync(
-            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken);
 
         var graph = context
@@ -497,7 +497,7 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var saved = await context.SaveGraphHostChangesAsync(
-            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken);
 
         var arcs = await MaintenanceFixture.ScalarAsync(context,
@@ -551,7 +551,7 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(
-            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken));
 
         var originals =
@@ -671,8 +671,8 @@ public sealed class GraphAdjacencyHostSaveTests
         var waiter = ((MySqlConnection)host.Database.GetDbConnection()).ServerThread;
         using var watchdog = TestExecutionPolicy.CreateWatchdog(cancellationToken);
         Task<int>? pending = null;
-        WriterLockWaitObservation? blocked = null;
-        Exception? failure = null;
+        WriterLockWaitObservation? blocked;
+        Exception? failure;
 
         // Act
         try
@@ -687,7 +687,7 @@ public sealed class GraphAdjacencyHostSaveTests
             // WHY: The awaited mutation or Host-save operation finishes its callback before this context is disposed.
             // ReSharper disable once AccessToDisposedClosure
             pending = host.SaveGraphHostChangesAsync(
-                saveCancellationToken => host.SaveChangesAsync(saveCancellationToken),
+                host.SaveChangesAsync,
                 watchdog.Token);
 
             blocked = await WriterReadBasisFixture.WaitForLockAsync(audit, pending, waiter, holder, watchdog.Token);
@@ -816,6 +816,10 @@ public sealed class GraphAdjacencyHostSaveTests
             await frame.CompensateAsync(failure, cancellationToken);
         }
 
+        // WHY: The Act phase deliberately closes plan before if (capacity < 6) and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         plan.Dispose();
 
         // Assert
@@ -873,7 +877,7 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var failure = await Record.ExceptionAsync(async () => await context.SaveGraphHostChangesAsync(
-            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken));
 
         var previous = await context
@@ -956,7 +960,7 @@ public sealed class GraphAdjacencyHostSaveTests
         context.ChangeTracker.DetectChanges();
         var recovered =
             await context.SaveGraphHostChangesAsync(
-                saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+                context.SaveChangesAsync,
                 cancellationToken);
 
         var stored = await context
@@ -1109,7 +1113,7 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         await context.SaveGraphHostChangesAsync(
-            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken);
 
         var arcs = await MaintenanceFixture.ScalarAsync(context,
@@ -1208,6 +1212,9 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Assert
         Assert.True(persisted, failure?.ToString());
+
+        // WHY: The diagnostic argument must also handle null when the preceding type predicate is false.
+        // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
         Assert.True(failure is GraphReferenceException, failure?.ToString());
         Assert.Equal(GraphRollbackDisposition.ScopeRolledBackHostUsable, GraphFailures.Inspect(failure!)!.Disposition);
         Assert.Equal(1, active);
@@ -1260,7 +1267,7 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var saved = await context.SaveGraphHostChangesAsync(
-            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken);
 
         var before =
@@ -1326,7 +1333,7 @@ public sealed class GraphAdjacencyHostSaveTests
 
         // Act
         var saved = await context.SaveGraphHostChangesAsync(
-            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken);
 
         var arcs = await MaintenanceFixture.ScalarAsync(context,

@@ -733,7 +733,7 @@ internal static partial class MySqlGraphCommand
                 sql = native.CommandText;
                 timeout = native.CommandTimeout;
                 inputs = native.Parameters.Count == 0
-                    ? Array.Empty<MySqlGraphNativeParameter>()
+                    ? []
                     : new MySqlGraphNativeParameter[native.Parameters.Count];
 
                 var builder = frame
@@ -858,6 +858,9 @@ internal static partial class MySqlGraphCommand
             ? Array.Empty<MySqlGraphNativeParameter>()
             : new MySqlGraphNativeParameter[parameters.Count];
 
+        // WHY: MySqlCommand.DisposeAsync calls synchronous Dispose and returns a completed ValueTask.
+        // Synchronous disposal performs the same cleanup without an asynchronous state transition.
+        // ReSharper disable once UseAwaitUsing
         using (var binding = lease.NativeConnection.CreateCommand())
         {
             for (var index = 0; index < parameters.Count; index++)

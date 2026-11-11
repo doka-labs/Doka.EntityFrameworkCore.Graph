@@ -182,8 +182,12 @@ public sealed class GraphOwnerImageClassInsertTests
                     cancellationToken));
 
                 Assert.Equal(retained, execution.RetainedRecords);
+
+                // WHY: Release the source page before checking that the derived insert plan refuses access and
+                // dispatch.
+                // ReSharper disable once DisposeOnUsingVariable
                 page.Dispose();
-                Assert.Throws<ObjectDisposedException>(() => insert.RequireCurrent());
+                Assert.Throws<ObjectDisposedException>(insert.RequireCurrent);
                 Assert.Throws<ObjectDisposedException>(() => { _ = insert.Sql; });
                 Assert.DoesNotContain(
                     database.Probe.Commands,

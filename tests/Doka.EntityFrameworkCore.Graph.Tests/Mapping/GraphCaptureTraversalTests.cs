@@ -322,6 +322,9 @@ public sealed class GraphCaptureTraversalTests
         /// <inheritdoc />
         public override int GetHashCode()
         {
+            // WHY: This fault-injection double records forbidden hashing before throwing; ordinary value hashing is
+            // not implemented.
+            // ReSharper disable once NonReadonlyMemberInGetHashCode
             HashCalls++;
 
             throw _failure;

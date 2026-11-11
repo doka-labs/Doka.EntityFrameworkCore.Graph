@@ -358,7 +358,7 @@ public sealed class CalendarZonePartitionTests
         partition.Dispose();
 
         // Assert
-        Assert.IsAssignableFrom<ArgumentException>(deferred);
+        Assert.IsType<ArgumentException>(deferred, exactMatch: false);
         Assert.Equal(14 * TimeSpan.TicksPerHour, valid);
         Assert.Equal(0, execution.RetainedRecords);
     }
@@ -477,8 +477,8 @@ public sealed class CalendarZonePartitionTests
         var march = new DateTime(2024, 3, 1, 1, 0, 0).Ticks;
         var october = new DateTime(2024, 10, 25, 1, 0, 0).Ticks;
         var fallback = new DateTime(2024, 12, 31, 22, 0, 0).Ticks - 1;
-        var standard = TimeSpan.TicksPerHour;
-        var daylight = 2 * TimeSpan.TicksPerHour;
+        const long standard = TimeSpan.TicksPerHour;
+        const long daylight = 2 * TimeSpan.TicksPerHour;
         CalendarReferenceOracle.OffsetInterval[] literal = scenario switch
         {
             "SouthernPrevious" =>

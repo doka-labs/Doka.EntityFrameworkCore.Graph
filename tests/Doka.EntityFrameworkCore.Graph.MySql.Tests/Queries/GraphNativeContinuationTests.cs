@@ -154,6 +154,9 @@ public sealed class GraphNativeContinuationTests
             ? null
             : await ExplainAsync(context, seekCommand, cancellationToken);
 
+        // WHY: Release continuation cursor/source/workset ownership before checking bounded retained-state and
+        // closed-reader results.
+        // ReSharper disable once DisposeOnUsingVariable
         await source.DisposeAsync();
 
         // Assert
@@ -310,8 +313,16 @@ public sealed class GraphNativeContinuationTests
             && command.Sql.Contains("`Sequence` > @", StringComparison.Ordinal));
 
         var plan = await ExplainAsync(context, continued, cancellationToken);
+
+        // WHY: Release continuation cursor/source/workset ownership before checking bounded retained-state and
+        // closed-reader results.
+        // ReSharper disable once DisposeOnUsingVariable
         portion!.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await workset.DisposeAsync();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await source.DisposeAsync();
 
         // Assert
@@ -395,6 +406,10 @@ public sealed class GraphNativeContinuationTests
         // Act
         var actual = await ReadTightCursorAsync(cursor, execution, database.Probe, cancellationToken);
         execution.Release(1);
+
+        // WHY: Release continuation cursor/source/workset ownership before checking bounded retained-state and
+        // closed-reader results.
+        // ReSharper disable once DisposeOnUsingVariable
         await source.DisposeAsync();
 
         // Assert
@@ -402,8 +417,8 @@ public sealed class GraphNativeContinuationTests
         Assert.Equal(0, beforeCursor);
         Assert.Equal(
             sufficient
-                ? new long[] { 1, 2, 3 }
-                : new long[] { 1 },
+                ? [1, 2, 3]
+                : [1],
             actual.Values);
 
         Assert.Equal(
@@ -509,8 +524,16 @@ public sealed class GraphNativeContinuationTests
         // Act
         var actual = await ReadTightCursorAsync(cursor, execution, database.Probe, cancellationToken);
         execution.Release(1);
+
+        // WHY: Release continuation cursor/source/workset ownership before checking bounded retained-state and
+        // closed-reader results.
+        // ReSharper disable once DisposeOnUsingVariable
         portion!.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await workset.DisposeAsync();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await source.DisposeAsync();
 
         // Assert
@@ -520,15 +543,15 @@ public sealed class GraphNativeContinuationTests
         Assert.Equal(9, beforeCursor);
         Assert.Equal(
             sufficient
-                ? new long[]
-                {
+                ?
+                [
                     1,
                     2,
                     3,
                     4,
                     5,
-                }
-                : new long[] { 1 },
+                ]
+                : [1],
             actual.Values);
 
         Assert.Equal(
@@ -617,6 +640,9 @@ public sealed class GraphNativeContinuationTests
             .ToArrayAsync(cancellationToken);
 
         var commands = database.Probe.Commands;
+
+        // WHY: Release the denied continuation address before checking the retained-state ledger returns to zero.
+        // ReSharper disable once DisposeOnUsingVariable
         address.Dispose();
 
         // Assert

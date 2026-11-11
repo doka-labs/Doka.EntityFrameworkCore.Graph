@@ -402,6 +402,8 @@ public sealed class GraphJourneyContinuationTests
         {
             BeforeJourneyRead = () =>
             {
+                // WHY: This deterministic probe intentionally observes live state changes during execution.
+                // ReSharper disable once AccessToModifiedClosure
                 if (source!.JourneyOpenCalls < 2)
                 {
                     return;
@@ -441,7 +443,7 @@ public sealed class GraphJourneyContinuationTests
         {
             Assert.Equal(
                 operation.Token,
-                Assert.IsAssignableFrom<OperationCanceledException>(error)
+                Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                     .CancellationToken);
         }
         else
@@ -725,6 +727,8 @@ public sealed class GraphJourneyContinuationTests
         {
             BeforeJourneyRead = () =>
             {
+                // WHY: This deterministic probe intentionally observes live state changes during execution.
+                // ReSharper disable once AccessToModifiedClosure
                 if (source!.JourneyOpenCalls >= 3)
                 {
                     throw sentinel;
@@ -812,6 +816,8 @@ public sealed class GraphJourneyContinuationTests
         {
             BeforeJourneyRead = () =>
             {
+                // WHY: This deterministic probe intentionally observes live state changes during execution.
+                // ReSharper disable once AccessToModifiedClosure
                 if (source!.JourneyOpenCalls == 2)
                 {
                     throw failure;
@@ -933,7 +939,7 @@ public sealed class GraphJourneyContinuationTests
                     : null,
             },
             clock,
-            observations: default,
+            observations: null,
             cancellationToken: operation.Token);
 
         using var state = new GraphJourneyStateStore<string, int>(
@@ -992,7 +998,7 @@ public sealed class GraphJourneyContinuationTests
             {
                 Assert.Equal(
                     operation.Token,
-                    Assert.IsAssignableFrom<OperationCanceledException>(error)
+                    Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                         .CancellationToken);
             }
         }
@@ -1010,7 +1016,12 @@ public sealed class GraphJourneyContinuationTests
             }
         }
 
+        // WHY: Release the temporal agenda/state before checking zero retained records and rejection of later work
+        // against the closed state.
+        // ReSharper disable once DisposeOnUsingVariable
         await agenda.DisposeAsync();
+
+        // ReSharper disable once DisposeOnUsingVariable
         state.Dispose();
         Assert.Equal(0, execution.RetainedRecords);
 

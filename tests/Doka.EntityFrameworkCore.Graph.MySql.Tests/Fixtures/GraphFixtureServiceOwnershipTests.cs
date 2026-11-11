@@ -66,9 +66,9 @@ public sealed class GraphFixtureServiceOwnershipTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         var observer = new ProfileObserver();
-        using var first = database.CreateContext(interceptor: observer);
-        using var equivalent = database.CreateContext(interceptor: observer);
-        using var different = database.CreateContext(interceptor: new ProfileObserver());
+        await using var first = database.CreateContext(interceptor: observer);
+        await using var equivalent = database.CreateContext(interceptor: observer);
+        await using var different = database.CreateContext(interceptor: new ProfileObserver());
         var queryTag = "owned-observer-"
             + Guid
                 .NewGuid()
@@ -136,7 +136,7 @@ public sealed class GraphFixtureServiceOwnershipTests
         var configuredInterceptors = options.Options.FindExtension<CoreOptionsExtension>()!.Interceptors!.ToArray();
         var observer = new ScopedObserver();
         options.AddInterceptors(observer);
-        using var context = new NativeContext(options.Options);
+        await using var context = new NativeContext(options.Options);
         database.TrackContext(context);
 
         // Act
@@ -153,10 +153,9 @@ public sealed class GraphFixtureServiceOwnershipTests
         Assert.IsType<AlternateCacheKeyFactory>(factory);
         Assert.Equal(configuredInterceptors.Append(observer), core.Interceptors);
         Assert.Equal(
-            new ISingletonInterceptor[]
-            {
+            [
                 NativeCommandProbe.SharedMaterialization, NativeCommandProbe.SharedCompilation,
-            },
+            ],
             singletons);
 
         Assert.Null(core.ReplacedServices);
@@ -174,12 +173,15 @@ public sealed class GraphFixtureServiceOwnershipTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var first = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
         await using var second = await _fixture.CreateEmptyDatabaseAsync(target, cancellationToken);
-        using var firstContext = first.CreateContext();
-        using var secondContext = second.CreateContext();
+        await using var firstContext = first.CreateContext();
+        await using var secondContext = second.CreateContext();
         var firstFactory = firstContext.GetService<IModelCacheKeyFactory>();
         var secondFactory = secondContext.GetService<IModelCacheKeyFactory>();
 
         // Act
+        // WHY: Dispose the first database owner before proving the second context still retains the shared model
+        // services.
+        // ReSharper disable once DisposeOnUsingVariable
         await first.DisposeAsync();
         var survivingFactory = secondContext.GetService<IModelCacheKeyFactory>();
         var survivingModel = secondContext.Model;
@@ -206,6 +208,9 @@ public sealed class GraphFixtureServiceOwnershipTests
         _ = context.GetService<IModelCacheKeyFactory>();
 
         // Act
+        // WHY: Dispose the database owner before asserting rejection by both its context factory and existing
+        // context.
+        // ReSharper disable once DisposeOnUsingVariable
         await database.DisposeAsync();
 
         // Assert

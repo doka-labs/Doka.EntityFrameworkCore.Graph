@@ -67,7 +67,7 @@ public sealed partial class GraphMigrationLifecycleTests
                 StringComparison.Ordinal));
 
         Assert.DoesNotContain(catalog, row => row.Contains("MigrationAdjacency", StringComparison.Ordinal));
-        using var context = database.CreateContext(prepared.Stage, prepared.Assembly);
+        await using var context = database.CreateContext(prepared.Stage, prepared.Assembly);
         AssertHostParentKeys(context);
         Assert.False(context.Database.HasPendingModelChanges());
     }
@@ -132,7 +132,7 @@ public sealed partial class GraphMigrationLifecycleTests
             cancellationToken);
 
         // Assert
-        using var context = database.CreateContext(unchanged.Stage, unchanged.Assembly);
+        await using var context = database.CreateContext(unchanged.Stage, unchanged.Assembly);
         var migration = unchanged.GetMigration(context, unchanged.MigrationIds.Count - 1);
         Assert.Empty(migration.UpOperations);
         Assert.Empty(migration.DownOperations);

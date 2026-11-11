@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Retains exact original finite bytes with bounded ownership independently of UTF8 labels.</summary>
 public sealed class GraphNativeFiniteDomainStorageTests
 {
-    private static readonly string[] s_expectedStringAu00E9Z = new[] { "a", "\u00e9", "z" };
+    private static readonly string[] s_expectedStringAu00E9Z = ["a", "\u00e9", "z"];
     private readonly GraphDatabaseFixture _fixture;
 
     public GraphNativeFiniteDomainStorageTests(
@@ -104,7 +104,7 @@ public sealed class GraphNativeFiniteDomainStorageTests
 
                     var column = columns.RequireSource(frame, binding.Descriptor, source, property);
                     Assert.Equal(s_expectedStringAu00E9Z, column.FiniteMembers);
-                    nativeHex = Assert.IsAssignableFrom<IReadOnlyList<string>>(column.NativeFiniteMemberHex);
+                    nativeHex = Assert.IsType<IReadOnlyList<string>>(column.NativeFiniteMemberHex, exactMatch: false);
                     Assert.Equal(
                         new[]
                         {

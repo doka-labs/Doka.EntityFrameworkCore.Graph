@@ -313,7 +313,8 @@ internal readonly struct MySqlGraphNativeParameter
         ReadOnlySpan<byte> bytes
     )
     {
-        // WHY: The complete shape and lengths were checked before any string or byte-array allocation.
+        // WHY: Keep early decoder guards before shared word decoding; shape and lengths were already validated.
+        // ReSharper disable once ConvertIfStatementToSwitchStatement
         if (kind <= 3)
         {
             return kind switch
@@ -326,6 +327,7 @@ internal readonly struct MySqlGraphNativeParameter
             };
         }
 
+        // WHY: Keep the two exceptional decoders as early returns before the shared word-decoding path.
         if (kind == 16)
         {
             return new decimal(

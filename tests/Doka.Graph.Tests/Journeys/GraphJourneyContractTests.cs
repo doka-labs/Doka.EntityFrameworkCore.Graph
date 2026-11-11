@@ -224,7 +224,7 @@ public sealed class GraphJourneyContractTests
     public void ExistenceCanCompleteWithoutMandatoryWitnessReconstruction()
     {
         // Arrange
-        var objective = GraphJourneyObjective.Existence;
+        const GraphJourneyObjective objective = GraphJourneyObjective.Existence;
 
         // Act
         var result = new GraphJourneyResult<string, string, int>(objective, true);
@@ -455,7 +455,7 @@ public sealed class GraphJourneyContractTests
             "S",
             "T",
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: cancellationToken);
 
         // Assert
@@ -666,7 +666,7 @@ public sealed class GraphJourneyContractTests
 
         // Assert
         Assert.Equal(new BigInteger?[] { 100, 0 }, starts);
-        Assert.All(complete, value => Assert.True(value));
+        Assert.All(complete, Assert.True);
         Assert.Equal(
             2,
             duration
@@ -729,7 +729,7 @@ public sealed class GraphJourneyContractTests
         execution.Release(1);
 
         // Assert
-        Assert.IsAssignableFrom<OperationCanceledException>(error);
+        Assert.IsType<OperationCanceledException>(error, exactMatch: false);
         Assert.Equal(0, source.LiveJourneyCursors);
         Assert.False(source.ReaderOpen);
         Assert.Equal(0, execution.RetainedRecords);
@@ -1315,7 +1315,8 @@ public sealed class GraphJourneyContractTests
         // Arrange
         var demand = new GraphTickRange(3, 10);
         GraphJourneyTemporalCoverage? previous = new GraphJourneyTemporalCoverage(demand, 5, false);
-        var current = new GraphJourneyTemporalCoverage(demand, 7, false);
+        _ = new GraphJourneyTemporalCoverage(demand, 7, false);
+        GraphJourneyTemporalCoverage current;
         var endOfDemand = false;
 
         switch (profile)

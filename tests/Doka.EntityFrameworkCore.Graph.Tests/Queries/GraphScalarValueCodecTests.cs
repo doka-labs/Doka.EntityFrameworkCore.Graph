@@ -1,57 +1,17 @@
 namespace Doka.EntityFrameworkCore.Graph.Tests;
 
-public sealed class GraphScalarValueCodecTests
+public sealed partial class GraphScalarValueCodecTests
 {
-    public static IEnumerable<object?[]> Scalars()
-    {
-        yield return [null];
-        yield return [true];
-        yield return [sbyte.MinValue];
-        yield return [byte.MaxValue];
-        yield return [short.MinValue];
-        yield return [ushort.MaxValue];
-        yield return [int.MinValue];
-        yield return [uint.MaxValue];
-        yield return [long.MinValue];
-        yield return [long.MaxValue];
-        yield return [ulong.MaxValue];
-        yield return [decimal.MinValue];
-        yield return [decimal.MaxValue];
-        yield return [0.0000000000000000000000000001m];
-        yield return [float.MinValue];
-        yield return [BitConverter.Int32BitsToSingle(unchecked((int)0xffc01234))];
-        yield return [double.MaxValue];
-        yield return [BitConverter.Int64BitsToDouble(unchecked((long)0xfff8000012345678))];
-        yield return ["\0\u03bb\ud83d\ude80\\\""];
-        yield return ['\ud800'];
-        yield return [Guid.Parse("00112233-4455-6677-8899-aabbccddeeff")];
-        yield return
-        [
-            new byte[]
-            {
-                0,
-                1,
-                127,
-                128,
-                255,
-            },
-        ];
-
-        yield return [new DateTime(638000000000000007, DateTimeKind.Utc)];
-        yield return [new DateTime(638000000000000007, DateTimeKind.Local)];
-        yield return [new DateTimeOffset(638000000000000007, TimeSpan.FromMinutes(345))];
-        yield return [DateOnly.MaxValue];
-        yield return [TimeOnly.MaxValue];
-        yield return [TimeSpan.MinValue];
-    }
-
+    /// <summary>Roundtrips every closed scalar case with its exact runtime value and type.</summary>
+    /// <param name="caseId">The serializable identity of the scalar value variant.</param>
     [Theory]
     [MemberData(nameof(Scalars))]
     public void ClosedScalarRoundtripPreservesExactValueAndType(
-        object? value
+        ScalarCase caseId
     )
     {
         // Arrange
+        var value = CreateScalarValue(caseId);
         var bytes = new ArrayBufferWriter<byte>();
 
         // Act

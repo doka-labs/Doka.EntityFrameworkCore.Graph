@@ -599,6 +599,9 @@ public sealed class GraphMutationQualificationTests
             .Mutations()
             .Edge(1, 2);
 
+        // WHY: This test deliberately exercises synchronous context disposal and the resulting rental/lifetime
+        // boundary.
+        // ReSharper disable once MethodHasAsyncOverload
         fixture.Context.Dispose();
 
         // Act
@@ -617,7 +620,7 @@ public sealed class GraphMutationQualificationTests
         var guard = new OfflineConnectionGuard();
         var services = new ServiceCollection();
         services.AddDbContextPool<MappingContext>(options => OfflineModelFixture.Configure(options, guard), 1);
-        using var provider = services.BuildServiceProvider();
+        await using var provider = services.BuildServiceProvider();
         var firstRental = provider.CreateScope();
         var first = firstRental.ServiceProvider.GetRequiredService<MappingContext>();
         var edge = first
@@ -672,7 +675,7 @@ public sealed class GraphMutationQualificationTests
         // Arrange
         using var fixture = new MutationForwardingFixture(MutationForwardingFixture.ConfigureData);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
         var edge = fixture
             .Context
             .Graph<BasicGraph>()
@@ -692,7 +695,7 @@ public sealed class GraphMutationQualificationTests
         // Assert
         Assert.Equal(
             cancellation.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(error)
+            Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(0, values.Reads);

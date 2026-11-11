@@ -154,6 +154,8 @@ internal static partial class Net10CalendarZoneMetadata
                     parent.Fields |= bit;
                 }
 
+                // WHY: These two validated node families reset separate accumulators; other nodes leave both intact.
+                // ReSharper disable once ConvertIfStatementToSwitchStatement
                 if (kind is Node.Rule)
                 {
                     _rule = default;

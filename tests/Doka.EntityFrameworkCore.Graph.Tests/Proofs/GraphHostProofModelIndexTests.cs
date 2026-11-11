@@ -654,7 +654,7 @@ public sealed class GraphHostProofModelIndexTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => ConfigureFamilyVariant(model, variant, false));
+        await using var ordinary = fixture.Create(model => ConfigureFamilyVariant(model, variant, false));
         var expected = GraphModelMapping.GetHostProofIndex(ordinary.Model);
         var expectedManifest = GraphManifestCodeGenerator.Generate(expected.Definitions);
         using var compiler = new GraphCompilerDriver();
@@ -668,7 +668,7 @@ public sealed class GraphHostProofModelIndexTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         var compiled = ReadModel(result.Load());
-        using var context = fixture.Create(model: compiled);
+        await using var context = fixture.Create(model: compiled);
         var actual = GraphModelMapping.GetHostProofIndex(context.Model);
         var manifest = GraphManifestCodeGenerator.Generate(actual.Definitions);
 
@@ -979,7 +979,7 @@ public sealed class GraphHostProofModelIndexTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => ConfigureRepresentation<string>(
+        await using var ordinary = fixture.Create(model => ConfigureRepresentation<string>(
             model,
             first,
             second,
@@ -999,7 +999,7 @@ public sealed class GraphHostProofModelIndexTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         var model = ReadModel(result.Load());
-        using var context = fixture.Create(model: model);
+        await using var context = fixture.Create(model: model);
         var actual = GraphModelMapping.GetHostProofIndex(context.Model);
         var proof = model
             .GetEntityTypes()
@@ -1103,7 +1103,7 @@ public sealed class GraphHostProofModelIndexTests
         var native = Assert.IsType<InvalidOperationException>(failure);
         Assert.NotNull(captured);
         Assert.Equal(s_namesGraphAddress0GraphAddress1, captured.Properties);
-        Assert.Equal(new[] { typeof(byte), typeof(string) }, captured.Types);
+        Assert.Equal([typeof(byte), typeof(string)], captured.Types);
         Assert.Equal(768, captured.Length);
         Assert.Equal("varchar(768)", captured.StoreType);
         Assert.StartsWith("DGPK_", captured.Name, StringComparison.Ordinal);
@@ -1193,7 +1193,7 @@ public sealed class GraphHostProofModelIndexTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = CreateChar36Context(fixture, installed);
+        await using var ordinary = CreateChar36Context(fixture, installed);
         using var compiler = new GraphCompilerDriver();
         var sources = Generate(ordinary, "GraphAcceptance.NeutralOperations");
 
@@ -1206,7 +1206,7 @@ public sealed class GraphHostProofModelIndexTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         var model = ReadModel(result.Load());
-        using var context = CreateChar36Context(fixture, installed, model);
+        await using var context = CreateChar36Context(fixture, installed, model);
         var after = OperationalFacts(context.Model);
 
         // Assert
@@ -1505,7 +1505,7 @@ public sealed class GraphHostProofModelIndexTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => Configure(model, mode));
+        await using var ordinary = fixture.Create(model => Configure(model, mode));
         var expected = GraphModelMapping.GetHostProofIndex(ordinary.Model);
         using var compiler = new GraphCompilerDriver();
         var sources = Generate(ordinary, "GraphAcceptance.ProofIndex");
@@ -1518,7 +1518,7 @@ public sealed class GraphHostProofModelIndexTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         var model = ReadModel(result.Load());
-        using var context = fixture.Create(model: model);
+        await using var context = fixture.Create(model: model);
         var actual = GraphModelMapping.GetHostProofIndex(context.Model);
 
         // Assert
@@ -1541,7 +1541,7 @@ public sealed class GraphHostProofModelIndexTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => Configure(model, "host"));
+        await using var ordinary = fixture.Create(model => Configure(model, "host"));
         using var compiler = new GraphCompilerDriver();
         var result = await compiler.CompileAsync(
             Generate(ordinary, "GraphAcceptance.ConcurrentProofIndex"),
@@ -1549,7 +1549,7 @@ public sealed class GraphHostProofModelIndexTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var context = fixture.Create(model: ReadModel(result.Load()));
+        await using var context = fixture.Create(model: ReadModel(result.Load()));
         var model = context.Model;
 
         // Act
@@ -1608,9 +1608,9 @@ public sealed class GraphHostProofModelIndexTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(model => Configure(model, "host"));
+        await using var ordinary = fixture.Create(model => Configure(model, "host"));
         using var compiler = new GraphCompilerDriver();
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         var sources = Generate(ordinary, "GraphAcceptance.InvalidProofIndex");
         var changed = Corrupt(
             sources,
@@ -1625,7 +1625,7 @@ public sealed class GraphHostProofModelIndexTests
             assemblyName: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        using var context = fixture.Create(model: ReadModel(result.Load()));
+        await using var context = fixture.Create(model: ReadModel(result.Load()));
 
         // Act
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
@@ -1706,10 +1706,10 @@ public sealed class GraphHostProofModelIndexTests
     {
         const string inventoryPrefix = "AddAnnotation(\"Doka:Graph:KnownAccessTypes\",";
         const string entryPrefix = "AddAnnotation(\"Doka:Graph:KnownAccessTypes:1\",";
-        var selected = "typeof(global::Doka.EntityFrameworkCore.Graph.Tests."
+        const string? selected = "typeof(global::Doka.EntityFrameworkCore.Graph.Tests."
             + "GraphHostProofModelIndexTests.SelectedGraph)";
 
-        var foreign = "typeof(global::Doka.EntityFrameworkCore.Graph.Tests."
+        const string? foreign = "typeof(global::Doka.EntityFrameworkCore.Graph.Tests."
             + "GraphHostProofModelIndexTests.ForeignGraph)";
 
         var replacement = fault switch

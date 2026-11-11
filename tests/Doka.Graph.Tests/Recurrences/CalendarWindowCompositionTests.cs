@@ -296,8 +296,8 @@ public sealed class CalendarWindowCompositionTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var midnight = CalendarTestFixtures.Utc(2026, 10, 25);
@@ -447,8 +447,8 @@ public sealed class CalendarWindowCompositionTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var starts = CalendarClockCandidates.Create(scope, 75, 15);

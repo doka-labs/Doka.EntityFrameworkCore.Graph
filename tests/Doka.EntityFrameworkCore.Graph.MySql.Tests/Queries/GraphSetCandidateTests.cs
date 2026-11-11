@@ -3,10 +3,10 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Qualifies real existential and native composed-basis consumers on the joint provider.</summary>
 public sealed partial class GraphSetCandidateTests
 {
-    private static readonly int[] s_expectedInt12 = new[] { 1, 2 };
-    private static readonly int[] s_expectedInt01 = new[] { 0, 1 };
-    private static readonly int[] s_expectedInt11 = new[] { 1, 1 };
-    private static readonly string[] s_expectedStringValueValue = new[] { "value  ", "VALUE" };
+    private static readonly int[] s_expectedInt12 = [1, 2];
+    private static readonly int[] s_expectedInt01 = [0, 1];
+    private static readonly int[] s_expectedInt11 = [1, 1];
+    private static readonly string[] s_expectedStringValueValue = ["value  ", "VALUE"];
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
 
@@ -21,7 +21,7 @@ public sealed partial class GraphSetCandidateTests
 
     public static TheoryData<string> Targets => GraphDirectReadTests.SelectedTargets;
 
-    public static IEnumerable<object[]> Cases()
+    public static IEnumerable<TheoryDataRow<string, bool>> Cases()
     {
         var selectedTargets = MariaDbTarget.Selected();
 
@@ -30,12 +30,12 @@ public sealed partial class GraphSetCandidateTests
         for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
             var target = selectedTargets[targetIndex];
-            yield return [target.Alias, false];
-            yield return [target.Alias, true];
+            yield return new TheoryDataRow<string, bool>(target.Alias, false);
+            yield return new TheoryDataRow<string, bool>(target.Alias, true);
         }
     }
 
-    public static IEnumerable<object[]> IdentityCases()
+    public static IEnumerable<TheoryDataRow<string, bool, bool>> IdentityCases()
     {
         var selectedTargets = MariaDbTarget.Selected();
 
@@ -44,10 +44,10 @@ public sealed partial class GraphSetCandidateTests
         for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
             var target = selectedTargets[targetIndex];
-            yield return [target.Alias, false, false];
-            yield return [target.Alias, true, false];
-            yield return [target.Alias, false, true];
-            yield return [target.Alias, true, true];
+            yield return new TheoryDataRow<string, bool, bool>(target.Alias, false, false);
+            yield return new TheoryDataRow<string, bool, bool>(target.Alias, true, false);
+            yield return new TheoryDataRow<string, bool, bool>(target.Alias, false, true);
+            yield return new TheoryDataRow<string, bool, bool>(target.Alias, true, true);
         }
     }
 

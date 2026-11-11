@@ -214,7 +214,7 @@ public sealed class GraphWorksetReaderCleanupTests
                 command =>
                     command.Sql.StartsWith("INSERT INTO ", StringComparison.Ordinal));
 
-            var native = Assert.IsAssignableFrom<MySqlGraphWorkset<NativeNodeKey>>(workset);
+            var native = Assert.IsType<MySqlGraphWorkset<NativeNodeKey>>(workset, exactMatch: false);
             Assert.False(native.RequiresHostAbort);
             Assert.False(native.RequiresSessionDiscard);
         }

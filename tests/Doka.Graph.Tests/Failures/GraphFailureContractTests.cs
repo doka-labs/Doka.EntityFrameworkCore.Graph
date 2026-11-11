@@ -26,7 +26,7 @@ public sealed class GraphFailureContractTests
         var failure = new GraphException(code, "Graph-owned failure.", cause);
 
         // Assert
-        Assert.IsAssignableFrom<InvalidOperationException>(failure);
+        Assert.IsType<InvalidOperationException>(failure, exactMatch: false);
         Assert.Equal(code, failure.Code);
         Assert.Equal("Graph-owned failure.", failure.Message);
         Assert.Same(cause, failure.InnerException);
@@ -55,7 +55,7 @@ public sealed class GraphFailureContractTests
     public void NullGraphMessageIsRejected()
     {
         // Arrange
-        var code = GraphErrorCode.InvalidData;
+        const GraphErrorCode code = GraphErrorCode.InvalidData;
 
         // Act
         var error = Record.Exception(() => new GraphException(code, null!));
@@ -74,7 +74,7 @@ public sealed class GraphFailureContractTests
     )
     {
         // Arrange
-        var message = "Required operand is absent.";
+        const string? message = "Required operand is absent.";
 
         // Act
         var failure = new GraphReferenceException(role, message);
@@ -150,14 +150,14 @@ public sealed class GraphFailureContractTests
     public void NumericRangeRetainsItsSpecificExceptionType()
     {
         // Arrange
-        var expectedCode = GraphErrorCode.ResultNotRepresentable;
+        const GraphErrorCode expectedCode = GraphErrorCode.ResultNotRepresentable;
 
         // Act
         var failure = new GraphCostRangeException();
 
         // Assert
         Assert.Equal(expectedCode, failure.Code);
-        Assert.IsAssignableFrom<GraphException>(failure);
+        Assert.IsType<GraphException>(failure, exactMatch: false);
     }
 
     [Theory]
@@ -435,7 +435,7 @@ public sealed class GraphFailureContractTests
             cleanup!));
 
         // Assert
-        var failure = Assert.IsAssignableFrom<ArgumentException>(error);
+        var failure = Assert.IsType<ArgumentException>(error, exactMatch: false);
         Assert.Equal("cleanupFailures", failure.ParamName);
         Assert.Same(before, GraphFailures.Inspect(primary));
     }
@@ -444,7 +444,7 @@ public sealed class GraphFailureContractTests
     public void AttachmentRejectsNullPrimary()
     {
         // Arrange
-        var disposition = GraphRollbackDisposition.Unknown;
+        const GraphRollbackDisposition disposition = GraphRollbackDisposition.Unknown;
 
         // Act
         var error = Record.Exception(() =>
@@ -527,7 +527,7 @@ public sealed class GraphFailureContractTests
 
         // Assert
         Assert.Same(primary, Assert.IsType<ProbeProviderException>(error));
-        Assert.IsAssignableFrom<DbException>(error);
+        Assert.IsType<DbException>(error, exactMatch: false);
         var info = GraphFailures.Inspect(primary)!;
         Assert.Equal(GraphRollbackDisposition.HostAlreadyRolledBack, info.Disposition);
         Assert.Same(cleanup, Assert.Single(info.CleanupFailures));

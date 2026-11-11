@@ -14,13 +14,13 @@ public sealed class GraphModelParityTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(model => GraphLiteralKeyComponentTests.Configure(
+        await using var context = fixture.Create(model => GraphLiteralKeyComponentTests.Configure(
             model,
             adjacency: true,
             compactNodes: compactNodes,
             compactOriginals: compactOriginals));
 
-        using var services = DesignServices(context);
+        await using var services = DesignServices(context);
         using var compiler = new GraphCompilerDriver();
         var design = context.GetService<IDesignTimeModel>()
             .Model;
@@ -114,8 +114,8 @@ public sealed class GraphModelParityTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create();
-        using var services = DesignServices(context);
+        await using var context = fixture.Create();
+        await using var services = DesignServices(context);
         using var compiler = new GraphCompilerDriver();
         var design = context.GetService<IDesignTimeModel>()
             .Model;

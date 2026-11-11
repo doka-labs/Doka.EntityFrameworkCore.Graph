@@ -353,7 +353,7 @@ public sealed class ProviderAdjacencyContractTests
         // Act
         List<NodeReference<long, long>> maintained;
 
-        await using (var transaction =
+        await using (
             await host.Database.BeginTransactionAsync(database.Target.ReadIsolation, cancellationToken))
         {
             maintained = await ProviderSeed
@@ -364,7 +364,7 @@ public sealed class ProviderAdjacencyContractTests
 
         List<NodeReference<long, long>> reference;
 
-        await using (var transaction = await direct.Database.BeginTransactionAsync(
+        await using (await direct.Database.BeginTransactionAsync(
             database.Target.ReadIsolation,
             cancellationToken))
         {

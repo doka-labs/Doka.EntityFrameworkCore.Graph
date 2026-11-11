@@ -2,7 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed partial class GraphSetCandidateTests
 {
-    public static IEnumerable<object[]> VolatileCases()
+    public static IEnumerable<TheoryDataRow<string, string>> VolatileCases()
     {
         var selectedTargets = MariaDbTarget.Selected();
 
@@ -21,7 +21,7 @@ public sealed partial class GraphSetCandidateTests
                     "Host-filter",
                 })
             {
-                yield return [target.Alias, shape];
+                yield return new TheoryDataRow<string, string>(target.Alias, shape);
             }
         }
     }
@@ -135,7 +135,7 @@ public sealed partial class GraphSetCandidateTests
         Assert.Same(transaction, host.Database.CurrentTransaction);
     }
 
-    public static IEnumerable<object[]> GeneratedColumnCases()
+    public static IEnumerable<TheoryDataRow<string, bool>> GeneratedColumnCases()
     {
         var selectedTargets = MariaDbTarget.Selected();
 
@@ -144,8 +144,8 @@ public sealed partial class GraphSetCandidateTests
         for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
             var target = selectedTargets[targetIndex];
-            yield return [target.Alias, false];
-            yield return [target.Alias, true];
+            yield return new TheoryDataRow<string, bool>(target.Alias, false);
+            yield return new TheoryDataRow<string, bool>(target.Alias, true);
         }
     }
 

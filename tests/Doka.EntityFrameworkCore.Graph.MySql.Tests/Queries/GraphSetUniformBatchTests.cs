@@ -102,7 +102,12 @@ public sealed class GraphSetUniformBatchTests
             tables.ReadParameters(address, cancellationToken),
             cancellationToken);
 
+        // WHY: Release set tables and their borrowed session before checking uniform-origin failure/row results and
+        // the closed resource ledger.
+        // ReSharper disable once DisposeOnUsingVariable
         await tables.DisposeAsync();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await session.DisposeAsync();
 
         // Assert

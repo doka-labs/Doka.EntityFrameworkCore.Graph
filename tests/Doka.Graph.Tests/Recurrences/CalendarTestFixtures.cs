@@ -133,8 +133,8 @@ internal static class CalendarTestFixtures
     {
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: cancellationToken);
 
         var cursor = rule.Open(
@@ -169,8 +169,8 @@ internal static class CalendarTestFixtures
     {
         execution ??= new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         using var resolver = new CalendarClockResolver(rule.Zone, execution);

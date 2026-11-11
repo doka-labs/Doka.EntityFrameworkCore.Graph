@@ -82,7 +82,7 @@ public sealed partial class ProviderOnlineRebuildTests
         IDbContextTransaction? heldTransaction = null;
         var phases = new List<GraphRebuildPhaseKind>();
         Exception? failure;
-        var remainedHostOwned = false;
+        bool remainedHostOwned;
 
         // Act
         try

@@ -25,8 +25,8 @@ public sealed class GraphDurationContributionOwnershipTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = capacity },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         IGraphDurationContributionCursor? cursor = null;
@@ -96,8 +96,8 @@ public sealed class GraphDurationContributionOwnershipTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 3 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         execution.Retain(1);
@@ -149,7 +149,7 @@ public sealed class GraphDurationContributionOwnershipTests
                 MaxElapsedTime = TimeSpan.FromTicks(10),
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         execution.Retain(1);
@@ -203,8 +203,8 @@ public sealed class GraphDurationContributionOwnershipTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 4 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         execution.Retain(1);
@@ -238,8 +238,8 @@ public sealed class GraphDurationContributionOwnershipTests
         var source = Source(cuts);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         execution.Retain(1);
@@ -287,6 +287,10 @@ public sealed class GraphDurationContributionOwnershipTests
             .AsTask();
 
         var suspended = cuts.ReadStarted && !pending.IsCompleted;
+
+        // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read and
+        // its ownership state.
+        // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
         var error = await Record.ExceptionAsync(async () => await pending);
         await cursor.DisposeAsync();
@@ -296,7 +300,7 @@ public sealed class GraphDurationContributionOwnershipTests
         Assert.True(suspended);
         Assert.Equal(
             cancellation.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(error)
+            Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(1, cuts.DisposeCalls);
@@ -311,8 +315,8 @@ public sealed class GraphDurationContributionOwnershipTests
         var cuts = new ContributionCutProbe([]) { Complete = false };
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 128 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         execution.Retain(1);
@@ -352,7 +356,7 @@ public sealed class GraphDurationContributionOwnershipTests
                 MaxRetainedSearchStates = 256,
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         execution.Retain(1);
@@ -388,7 +392,7 @@ public sealed class GraphDurationContributionOwnershipTests
                 MaxRetainedSearchStates = 128,
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         execution.Retain(1);
@@ -427,8 +431,8 @@ public sealed class GraphDurationContributionOwnershipTests
                 MaxExaminedTransitions = 0,
                 MaxRetainedSearchStates = 128,
             },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         execution.Retain(1);

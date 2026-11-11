@@ -104,7 +104,7 @@ public sealed class GraphAdjacencyMaintenanceTests
         // Arrange
         var probe = new Probe();
         using var cancellation = new CancellationTokenSource();
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
 
         // Act
         var error = await Record.ExceptionAsync(async () =>

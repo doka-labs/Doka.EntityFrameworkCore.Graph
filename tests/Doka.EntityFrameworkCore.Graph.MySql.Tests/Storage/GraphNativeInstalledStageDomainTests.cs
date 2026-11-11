@@ -170,7 +170,13 @@ public sealed class GraphNativeInstalledStageDomainTests
             operationId,
             cancellationToken);
 
+        // WHY: Release source and range before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         source.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompleteAsync(cancellationToken);
 
@@ -370,7 +376,14 @@ public sealed class GraphNativeInstalledStageDomainTests
 
         await pending.DisposeAsync();
         domains?.Dispose();
+
+        // WHY: Release columns and range before the following parent proof/frame finalization (await
+        // frame.CompensateAsync(); otherwise retained child ownership changes the tested completion/accounting
+        // boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         columns.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompensateAsync(
             failure ?? throw new InvalidOperationException("Actual schema drift qualified."),
@@ -476,7 +489,13 @@ public sealed class GraphNativeInstalledStageDomainTests
             operationId,
             cancellationToken);
 
+        // WHY: Release source and range before the following parent proof/frame finalization (await
+        // frame.CompensateAsync(); otherwise retained child ownership changes the tested completion/accounting
+        // boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         source.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompensateAsync(
             failure ?? throw new InvalidOperationException("The duplicate acquired ownership."),
@@ -592,7 +611,13 @@ public sealed class GraphNativeInstalledStageDomainTests
             cancellationToken);
 
         domains?.Dispose();
+
+        // WHY: Release source and range before the following parent proof/frame finalization (fault.Armed = false;);
+        // otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         source.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         fault.Armed = false;
         if (failure is not null

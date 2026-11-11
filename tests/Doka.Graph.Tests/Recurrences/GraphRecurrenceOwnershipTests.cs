@@ -8,8 +8,8 @@ public sealed class GraphRecurrenceOwnershipTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 0 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var source = new ProbeRecurrenceRanges(new GraphRecurrenceSegment(0, 10));
@@ -36,8 +36,8 @@ public sealed class GraphRecurrenceOwnershipTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 0 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var source = new ProbeRecurrenceRanges(new GraphRecurrenceSegment(0, 10));
@@ -66,8 +66,8 @@ public sealed class GraphRecurrenceOwnershipTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = capacity },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var source = new ProbeRecurrenceRanges(
@@ -102,8 +102,8 @@ public sealed class GraphRecurrenceOwnershipTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 3 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var rule = GraphRecurrencePreparation.Prepare(GraphRecurrenceTestFixtures.Rule(0, 1, 2, 1));
@@ -142,7 +142,7 @@ public sealed class GraphRecurrenceOwnershipTests
                 MaxRetainedSearchStates = 8,
             },
             clock,
-            observations: default,
+            observations: null,
             cancellationToken: cancellation.Token);
 
         var source = new ProbeRecurrenceRanges(new GraphRecurrenceSegment(-10, -1));
@@ -172,7 +172,7 @@ public sealed class GraphRecurrenceOwnershipTests
         {
             Assert.Equal(
                 cancellation.Token,
-                Assert.IsAssignableFrom<OperationCanceledException>(error)
+                Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                     .CancellationToken);
         }
         else
@@ -202,7 +202,7 @@ public sealed class GraphRecurrenceOwnershipTests
                 MaxRetainedSearchStates = 16,
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var rule = GraphRecurrencePreparation.Prepare(GraphRecurrenceTestFixtures.Rule(0, 2, 4, 3));
@@ -240,7 +240,7 @@ public sealed class GraphRecurrenceOwnershipTests
                 MaxExaminedTransitions = 0,
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var rule = GraphRecurrencePreparation.Prepare(GraphRecurrenceTestFixtures.Rule(0, 2, 4, 3));
@@ -277,13 +277,17 @@ public sealed class GraphRecurrenceOwnershipTests
         var first = await cursor.ReadNextAsync(1, cancellation.Token);
         first!.Dispose();
         var before = cursor.Coverage;
+
+        // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read and
+        // its ownership state.
+        // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
         var error = await Record.ExceptionAsync(async () => await cursor.ReadNextAsync(1, cancellation.Token));
 
         // Assert
         Assert.Equal(
             cancellation.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(error)
+            Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(before, cursor.Coverage);
@@ -297,8 +301,8 @@ public sealed class GraphRecurrenceOwnershipTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 32 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var rule = GraphRecurrencePreparation.Prepare(GraphRecurrenceTestFixtures.Rule(0, 2, 4, 3));
@@ -325,8 +329,8 @@ public sealed class GraphRecurrenceOwnershipTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 4 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var batch = new GraphWindowBatch(execution, 1);
@@ -355,8 +359,8 @@ public sealed class GraphRecurrenceOwnershipTests
         var sourceCleanup = new ArgumentException("source cleanup");
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 16 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var source = new ProbeRecurrenceRanges(new GraphRecurrenceSegment(0, 10))
@@ -402,8 +406,8 @@ public sealed class GraphRecurrenceOwnershipTests
         var primary = new ArgumentException("second native read");
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 16 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         long? retainedAtFailure = null;
@@ -447,8 +451,8 @@ public sealed class GraphRecurrenceOwnershipTests
         var primary = new ArgumentException("second native read");
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = capacity },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         long? retainedAtFailure = null;
@@ -510,8 +514,8 @@ public sealed class GraphRecurrenceOwnershipTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 16 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var rule = GraphRecurrencePreparation.Prepare(GraphRecurrenceTestFixtures.Rule(0, 5, 10, 1));
@@ -564,6 +568,10 @@ public sealed class GraphRecurrenceOwnershipTests
             .AsTask();
 
         var wasSuspended = !pending.IsCompleted;
+
+        // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read and
+        // its ownership state.
+        // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
         var error = await Record.ExceptionAsync(async () => await pending);
 
@@ -571,7 +579,7 @@ public sealed class GraphRecurrenceOwnershipTests
         Assert.True(wasSuspended);
         Assert.Equal(
             cancellation.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(error)
+            Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(1, cuts.OpenCalls);
@@ -593,8 +601,8 @@ public sealed class GraphRecurrenceOwnershipTests
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 16 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var cuts = new ProbeRecurrenceExceptions(GraphRecurrenceTestFixtures.Cuts(2, 4)) { DisposeGate = gate };
@@ -626,8 +634,8 @@ public sealed class GraphRecurrenceOwnershipTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 16 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var cuts = new ProbeRecurrenceExceptions(GraphRecurrenceTestFixtures.Cuts(1, 2, 5, 6));

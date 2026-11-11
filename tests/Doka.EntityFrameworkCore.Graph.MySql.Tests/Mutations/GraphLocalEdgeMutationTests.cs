@@ -1644,6 +1644,8 @@ public sealed class GraphLocalEdgeMutationTests
         var failure = await Record.ExceptionAsync(() => graph.AddEdgeAsync(1L, 2L, cancellationToken));
 
         // Assert
+        // WHY: The message must remain null-safe when the type predicate fails before Assert.True returns.
+        // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
         Assert.True(failure is GraphMutationRejectedException, failure?.ToString());
         Assert.Equal(
             GraphMutationRejectionReason.StateInvariantViolation,
@@ -1733,6 +1735,8 @@ public sealed class GraphLocalEdgeMutationTests
             .SingleAsync(cancellationToken);
 
         // Assert
+        // WHY: The message must remain null-safe when the type predicate fails before Assert.True returns.
+        // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
         Assert.True(failure is MySqlException, failure?.ToString());
         var native = Assert.IsType<MySqlException>(failure);
         Assert.Equal(
@@ -1849,6 +1853,8 @@ public sealed class GraphLocalEdgeMutationTests
 
         if (snapshot && database.Target.IsMariaDb)
         {
+            // WHY: The message must remain null-safe when the type predicate fails before Assert.True returns.
+            // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
             Assert.True(failure is MySqlException, failure?.ToString());
             var native = Assert.IsType<MySqlException>(failure);
             Assert.Equal(1020, native.Number);

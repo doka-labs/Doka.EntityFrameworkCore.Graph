@@ -105,7 +105,7 @@ public sealed class GraphConnectionConfigurationCacheTests
     public async Task ConcurrentConfigurationCaptureParsesOnce()
     {
         // Arrange
-        using var connection = new SqliteConnection();
+        await using var connection = new SqliteConnection();
         var calls = 0;
         var cache = new GraphConnectionConfigurationCache<Projection>(text =>
             new Projection(Interlocked.Increment(ref calls), text.Length));

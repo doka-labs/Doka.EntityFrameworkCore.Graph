@@ -94,7 +94,7 @@ public sealed class ExactCostTests
     )
     {
         // Arrange
-        var maximum = long.MaxValue;
+        const long maximum = long.MaxValue;
 
         // Act
         var result = compact
@@ -121,7 +121,7 @@ public sealed class ExactCostTests
     )
     {
         // Arrange
-        var minimum = long.MinValue;
+        const long minimum = long.MinValue;
 
         // Act
         var result = compact
@@ -183,7 +183,7 @@ public sealed class ExactCostTests
     )
     {
         // Arrange
-        var input = long.MinValue;
+        const long input = long.MinValue;
         var expected = BigInteger.One << 63;
 
         // Act
@@ -240,7 +240,7 @@ public sealed class ExactCostTests
     )
     {
         // Arrange
-        var value = long.MaxValue;
+        const long value = long.MaxValue;
 
         // Act
         var result = compact
@@ -274,7 +274,7 @@ public sealed class ExactCostTests
     )
     {
         // Arrange
-        var largePrefix = long.MaxValue;
+        const long largePrefix = long.MaxValue;
         const long smaller = 7;
 
         // Act
@@ -639,7 +639,7 @@ public sealed class ExactCostTests
     )
     {
         // Arrange
-        var maximum = decimal.MaxValue;
+        const decimal maximum = decimal.MaxValue;
         const decimal fraction = 0.10m;
 
         // Act

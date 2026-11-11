@@ -111,6 +111,10 @@ public sealed class GraphNativeMarkerBoundaryTests
             error ?? throw new InvalidOperationException("The first effect was admitted."),
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes scope before var rows = await ScalarAsync( and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var rows = await ScalarAsync(
             context,
@@ -188,6 +192,11 @@ public sealed class GraphNativeMarkerBoundaryTests
         var before = await Record.ExceptionAsync(async () => await ExecuteAsync(writer, insert, cancellationToken));
         await scope.CompensateAsync(primary, cancellationToken);
         var after = await Record.ExceptionAsync(async () => await ExecuteAsync(writer, insert, cancellationToken));
+
+        // WHY: The Act phase deliberately closes scope before await host.CommitAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await host.CommitAsync(cancellationToken);
         int? inserted = null;
@@ -268,6 +277,10 @@ public sealed class GraphNativeMarkerBoundaryTests
             error ?? throw new InvalidOperationException("The failed proof was admitted."),
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes scope before var beforeAbort = await ScalarAsync( and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var beforeAbort = await ScalarAsync(
             context,
@@ -352,6 +365,11 @@ public sealed class GraphNativeMarkerBoundaryTests
             cancellationToken);
 
         await scope.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before var rows = await ScalarAsync( and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var rows = await ScalarAsync(
             context,
@@ -407,17 +425,37 @@ public sealed class GraphNativeMarkerBoundaryTests
 
         // Act
         var pending = Record
-            .ExceptionAsync(() => ProtectAsync(scope, context, cancellationToken))
+
+            // WHY: This probe races disposal against a pending read and joins every actor before final resource
+            // teardown.
+            // ReSharper disable once AccessToDisposedClosure
+            .ExceptionAsync(() => ProtectAsync(scope,
+
+                // WHY: The pending protection task is released and awaited before the context is disposed.
+                // ReSharper disable once AccessToDisposedClosure
+                context,
+                cancellationToken))
             .AsTask();
 
         await suspended.Entered.Task.WaitAsync(cancellationToken);
         var beforeRelease = pending.IsCompleted;
         var disposal = Record
+
+            // WHY: This probe races disposal against a pending read and joins every actor before final resource
+            // teardown.
+            // ReSharper disable once AccessToDisposedClosure
+            // WHY: Scope is explicitly released at the selected test transition and again on the final
+            // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+            // ReSharper disable once DisposeOnUsingVariable
             .ExceptionAsync(async () => await scope.DisposeAsync())
             .AsTask();
 
         var effect = Record
             .ExceptionAsync(async () => await MySqlGraphCommand.ExecuteAsync(
+
+                // WHY: This probe races disposal against a pending read and joins every actor before final resource
+                // teardown.
+                // ReSharper disable once AccessToDisposedClosure
                 scope.Lease,
                 execution,
                 "INSERT INTO `NativeGraphs` (`Id`) VALUES (702)",
@@ -432,6 +470,10 @@ public sealed class GraphNativeMarkerBoundaryTests
         var disposalFailure = await disposal;
         var effectFailure = await effect;
         await scope.CompleteAsync(cancellationToken);
+
+        // WHY: Scope is explicitly released at the selected test transition and again on the final
+        // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -499,6 +541,11 @@ public sealed class GraphNativeMarkerBoundaryTests
             var primary = error ?? new InvalidOperationException("Close the unqualified marker control.");
             primary = await MySqlGraphMutationCleanup.DisposeAsync(facts, read, primary) ?? primary;
             await scope.CompensateAsync(primary, cancellationToken);
+
+            // WHY: The Act phase deliberately closes scope before await host.RollbackAsync(cancellationToken); and
+            // the subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if
+            // the Act phase throws.
+            // ReSharper disable once DisposeOnUsingVariable
             await scope.DisposeAsync();
             await host.RollbackAsync(cancellationToken);
         }
@@ -544,6 +591,11 @@ public sealed class GraphNativeMarkerBoundaryTests
         var replay = await Record.ExceptionAsync(async () => await read.CompleteAsync(cancellationToken));
         var afterReplay = database.Probe.Commands.Count;
         await scope.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -601,6 +653,10 @@ public sealed class GraphNativeMarkerBoundaryTests
             .ExceptionAsync(async () =>
             {
                 var read = await ReadClosedAsync(
+
+                    // WHY: This probe races disposal against a pending read and joins every actor before final
+                    // resource teardown.
+                    // ReSharper disable once AccessToDisposedClosure
                     scope,
                     table,
                     new Dictionary<IProperty, object?> { [key] = 999L },
@@ -613,11 +669,22 @@ public sealed class GraphNativeMarkerBoundaryTests
 
         await suspended.Entered.Task.WaitAsync(cancellationToken);
         var disposal = Record
+
+            // WHY: This probe races disposal against a pending read and joins every actor before final resource
+            // teardown.
+            // ReSharper disable once AccessToDisposedClosure
+            // WHY: The Act phase deliberately closes scope before .AsTask(); and the subsequent native-state/cleanup
+            // assertions; the using declaration remains a failure-path owner if the Act phase throws.
+            // ReSharper disable once DisposeOnUsingVariable
             .ExceptionAsync(async () => await scope.DisposeAsync())
             .AsTask();
 
         var effect = Record
             .ExceptionAsync(async () => await MySqlGraphCommand.ExecuteAsync(
+
+                // WHY: This probe races disposal against a pending read and joins every actor before final resource
+                // teardown.
+                // ReSharper disable once AccessToDisposedClosure
                 scope.Lease,
                 execution,
                 "INSERT INTO `NativeGraphs` (`Id`) VALUES (702)",
@@ -639,6 +706,10 @@ public sealed class GraphNativeMarkerBoundaryTests
             await scope.CompleteAsync(cancellationToken);
         }
 
+        // WHY: The Act phase deliberately closes scope before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 

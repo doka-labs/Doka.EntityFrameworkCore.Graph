@@ -3,10 +3,10 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Preserves every principal interpretation when undirected endpoints share one physical column.</summary>
 public sealed class GraphPrivateProofSharedCoordinateTests
 {
-    private static readonly bool[] s_expectedBoolFalseFalseTrueTrue = new[] { false, false, true, true };
+    private static readonly bool[] s_expectedBoolFalseFalseTrueTrue = [false, false, true, true];
 
     private static readonly string[] s_expectedStringSharedProofNodesSharedProofEdgesSharedProofStorage =
-        new[] { "SharedProofNodes", "SharedProofEdges", "SharedProofStorage" };
+        ["SharedProofNodes", "SharedProofEdges", "SharedProofStorage"];
 
     private readonly GraphDatabaseFixture _servers;
 
@@ -122,11 +122,11 @@ public sealed class GraphPrivateProofSharedCoordinateTests
             cancellationToken);
 
         var source = definition.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Edge);
-        var principal = definition.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Node);
+        _ = definition.Descriptor.Sources.Single(candidate => candidate.Kind is GraphSourceKind.Node);
         var binding = GraphPrivateProofSchema.Bind(definition.Descriptor, source);
-        var forward = false;
-        var reverse = true;
-        EdgeKind? kind = null;
+        bool forward;
+        bool reverse;
+        EdgeKind? kind;
         long[] claims;
         using var observation = database.Probe.Observe();
 
@@ -283,7 +283,7 @@ public sealed class GraphPrivateProofSharedCoordinateTests
                 var retained = execution.RetainedRecords;
                 var commands = database.Probe.Commands.Count;
                 using var canceled = new CancellationTokenSource();
-                canceled.Cancel();
+                await canceled.CancelAsync();
                 await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
                     MySqlGraphPrivateProofPrincipalRead
                         .OpenObservedAsync(
@@ -314,7 +314,7 @@ public sealed class GraphPrivateProofSharedCoordinateTests
                     Principal,
                     cancellationToken);
 
-                MySqlGraphPhysicalSource.ProviderOperand? operand = null;
+                MySqlGraphPhysicalSource.ProviderOperand? operand;
 
                 try
                 {
@@ -322,7 +322,7 @@ public sealed class GraphPrivateProofSharedCoordinateTests
 
                     if (reader.Count != 1)
                     {
-                        Assert.Throws<GraphMutationRejectedException>(() => reader.Operand());
+                        Assert.Throws<GraphMutationRejectedException>(reader.Operand);
 
                         continue;
                     }
@@ -356,7 +356,7 @@ public sealed class GraphPrivateProofSharedCoordinateTests
 
                 var commandsAfterRelease = database.Probe.Commands.Count;
                 Assert.Throws<ObjectDisposedException>(() => _ = reader.Count);
-                Assert.Throws<ObjectDisposedException>(() => reader.Operand());
+                Assert.Throws<ObjectDisposedException>(reader.Operand);
 
                 if (operand is not null)
                 {

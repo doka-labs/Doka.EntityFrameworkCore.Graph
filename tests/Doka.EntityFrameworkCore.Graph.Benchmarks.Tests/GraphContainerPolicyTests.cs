@@ -54,7 +54,7 @@ public sealed class GraphContainerPolicyTests
 
         // Assert
         Assert.Equal(Timeout.InfiniteTimeSpan, client.Options.Timeout);
-        Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
     }
 
     /// <summary>An interrupted header observer preserves its original failure and drains the request.</summary>
@@ -133,13 +133,16 @@ public sealed class GraphContainerPolicyTests
                 // WHY: ObserveAndDrainAsync awaits this observer before either cancellation source leaves its using
                 // scope.
                 // ReSharper disable once AccessToDisposedClosure
+                // WHY: Inject cancellation inline at this controlled callback phase before the boundary or pending
+                // read resumes.
+                // ReSharper disable once MethodHasAsyncOverload
                 headerCancellation.Cancel();
                 await incomplete;
             },
             TestContext.Current.CancellationToken));
 
         // Assert
-        Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.True(headerCancellation.IsCancellationRequested);
         Assert.True(cancellation.IsCancellationRequested);
         Assert.True(pending.IsCompleted);
@@ -193,7 +196,7 @@ public sealed class GraphContainerPolicyTests
             Hard = inherited,
         };
 
-        var limits = Array.AsReadOnly(new[] { other, previous, previous });
+        var limits = Array.AsReadOnly<Ulimit>([other, previous, previous]);
         var host = new HostConfig
         {
             NetworkMode = "existing-network",
@@ -244,9 +247,9 @@ public sealed class GraphContainerPolicyTests
         const long gibibyte = 1024L * 1024 * 1024;
 
         // Act
-        var native = GraphContainerPolicy.NativeMemoryBytes;
-        var postgres = GraphContainerPolicy.PostgresMemoryBytes;
-        var sqlServer = GraphContainerPolicy.SqlServerMemoryBytes;
+        const long native = GraphContainerPolicy.NativeMemoryBytes;
+        const long postgres = GraphContainerPolicy.PostgresMemoryBytes;
+        const long sqlServer = GraphContainerPolicy.SqlServerMemoryBytes;
 
         // Assert
         Assert.Equal(2 * gibibyte, native);
@@ -379,7 +382,7 @@ public sealed class GraphContainerPolicyTests
 
         // WHY: A failed accept/read must not leave the unlimited request alive. Keep its transport open
         // until cancellation is sent and the task is observed, independently of the observer's token.
-        var cancellationFailure = Record.Exception(() => cancellation.Cancel());
+        var cancellationFailure = Record.Exception(cancellation.Cancel);
 
         if (cancellationFailure is not null)
         {

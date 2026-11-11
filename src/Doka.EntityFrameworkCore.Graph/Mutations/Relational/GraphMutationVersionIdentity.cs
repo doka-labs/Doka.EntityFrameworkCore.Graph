@@ -57,6 +57,9 @@ internal static class GraphMutationVersionIdentity
         var graph = new GraphReference<TGraphKey>(state.Domain, typedGraph);
         GraphValue<TNodeKey> node = default;
         GraphValue<TEdgeKey> edge = default;
+
+        // WHY: Keep validation and assignments flat; separate case scopes would add nesting to these role branches.
+        // ReSharper disable once ConvertIfStatementToSwitchStatement
         if (state.Role is GraphVersionRole.Instance)
         {
             if (state.LogicalIdentity.Count != 0

@@ -123,7 +123,7 @@ public sealed class GraphInvalidModelTests
 
         Assert.NotNull(source);
         Assert.True(
-            Assert.IsAssignableFrom<AnnotatableBase>(source)
+            Assert.IsType<AnnotatableBase>(source, exactMatch: false)
                 .IsReadOnly);
 
         Assert.True(hadIndexOwnership);
@@ -265,6 +265,8 @@ public sealed class GraphInvalidModelTests
         using var context = fixture.Create(model => MappingDefinitions.ConfigureMalformedSimpleOwner(model, kind));
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the owning using scope ends.
+        // ReSharper disable once AccessToDisposedClosure
         var capturedError = Record.Exception(() => context.Model);
 
         // Assert
@@ -304,6 +306,8 @@ public sealed class GraphInvalidModelTests
         });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the owning using scope ends.
+        // ReSharper disable once AccessToDisposedClosure
         var capturedError = Record.Exception(() => context.Model);
 
         // Assert
@@ -320,6 +324,9 @@ public sealed class GraphInvalidModelTests
         // Arrange
         using var fixture = new OfflineModelFixture();
         using var captured = fixture.Create(MappingDefinitions.ConfigureBasic);
+
+        // WHY: This negative model deliberately captures the live context so validation must reject the mapping.
+        // ReSharper disable once AccessToDisposedClosure
         var converter = new ValueConverter<long, long>(value => value + captured.TenantId, value => value);
         using var context = fixture.Create(model =>
         {
@@ -331,6 +338,8 @@ public sealed class GraphInvalidModelTests
         });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the owning using scope ends.
+        // ReSharper disable once AccessToDisposedClosure
         var capturedError = Record.Exception(() => context.Model);
 
         // Assert
@@ -350,6 +359,8 @@ public sealed class GraphInvalidModelTests
             wrongMappedType: true));
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the owning using scope ends.
+        // ReSharper disable once AccessToDisposedClosure
         var capturedError = Record.Exception(() => context.Model);
 
         // Assert
@@ -469,6 +480,8 @@ public sealed class GraphInvalidModelTests
         });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the owning using scope ends.
+        // ReSharper disable once AccessToDisposedClosure
         var capturedError = Record.Exception(() => context.Model);
 
         // Assert
@@ -491,6 +504,8 @@ public sealed class GraphInvalidModelTests
         });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the owning using scope ends.
+        // ReSharper disable once AccessToDisposedClosure
         var capturedError = Record.Exception(() => context.Model);
 
         // Assert
@@ -538,7 +553,7 @@ public sealed class GraphInvalidModelTests
         // Act
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
-        var error = Record.Exception(() => context.Graph<RouteGraph>());
+        var error = Record.Exception(context.Graph<RouteGraph>);
 
         // Assert
         if (hostDefault)
@@ -573,10 +588,16 @@ public sealed class GraphInvalidModelTests
         {
             MappingDefinitions.ConfigureBasic(model);
             model.HasGraph<BasicGraph>(graph => graph.Nodes<BasicNode>(node =>
+
+                // WHY: This negative model deliberately captures the live context so validation must reject the
+                // mapping.
+                // ReSharper disable once AccessToDisposedClosure
                 node.WhereSource(row => row.TenantId == captured.TenantId)));
         });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the owning using scope ends.
+        // ReSharper disable once AccessToDisposedClosure
         var capturedError = Record.Exception(() => context.Model);
 
         // Assert
@@ -599,6 +620,8 @@ public sealed class GraphInvalidModelTests
         });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the owning using scope ends.
+        // ReSharper disable once AccessToDisposedClosure
         var capturedError = Record.Exception(() => context.Model);
 
         // Assert
@@ -667,6 +690,8 @@ public sealed class GraphInvalidModelTests
         });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the owning using scope ends.
+        // ReSharper disable once AccessToDisposedClosure
         var capturedError = Record.Exception(() => context.Model);
 
         // Assert
@@ -724,6 +749,8 @@ public sealed class GraphInvalidModelTests
         });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the owning using scope ends.
+        // ReSharper disable once AccessToDisposedClosure
         var capturedError = Record.Exception(() => context.Model);
 
         // Assert
@@ -945,6 +972,8 @@ public sealed class GraphInvalidModelTests
         });
 
         // Act
+        // WHY: Record.Exception invokes this callback synchronously before the owning using scope ends.
+        // ReSharper disable once AccessToDisposedClosure
         var capturedError = Record.Exception(() => context.Model);
 
         // Assert
@@ -1145,10 +1174,14 @@ public sealed class GraphInvalidModelTests
             throw new InvalidOperationException("The ambiguous component constructor must not execute.");
         }
 
+        // WHY: This malformed declaration must be inspected without materializing the fixture.
+        // ReSharper disable once UnassignedGetOnlyAutoProperty
         public Guid Id { get; }
 
         // WHY: Id and ID must coexist to exercise ordinal member ambiguity.
         // ReSharper disable once InconsistentNaming
+        // WHY: This malformed declaration must be inspected without materializing the fixture.
+        // ReSharper disable once UnassignedGetOnlyAutoProperty
         public Guid ID { get; }
     }
 
@@ -1162,12 +1195,19 @@ public sealed class GraphInvalidModelTests
             throw new InvalidOperationException("Component constructor was executed during declaration.");
         }
 
+        // WHY: This malformed declaration must be inspected without materializing the fixture.
+        // ReSharper disable once UnassignedGetOnlyAutoProperty
         public byte Kind { get; }
+
+        // WHY: This malformed declaration must be inspected without materializing the fixture.
+        // ReSharper disable once UnassignedGetOnlyAutoProperty
         public long LocalId { get; }
     }
 
     private class BaseParts
     {
+        // WHY: This malformed declaration must be inspected without materializing the fixture.
+        // ReSharper disable once UnassignedGetOnlyAutoProperty
         public byte Kind { get; }
     }
 

@@ -135,7 +135,7 @@ public sealed class GraphFailureAttachmentTests
         // Assert
         Assert.Equal(
             parameterName,
-            Assert.IsAssignableFrom<ArgumentException>(error)
+            Assert.IsType<ArgumentException>(error, exactMatch: false)
                 .ParamName);
 
         Assert.Same(previous, current);
@@ -241,6 +241,9 @@ public sealed class GraphFailureAttachmentTests
 
         public override int GetHashCode()
         {
+            // WHY: This fault-injection double records forbidden hashing before throwing; ordinary value hashing is
+            // not implemented.
+            // ReSharper disable once NonReadonlyMemberInGetHashCode
             IdentityCalls++;
 
             throw new InvalidOperationException("Host exception hashing must not be invoked.");

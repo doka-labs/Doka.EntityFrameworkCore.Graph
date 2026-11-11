@@ -212,7 +212,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
                     {
                         _command = null;
                         _commandDecorator = null;
-                        _commandId = default;
+                        _commandId = Guid.Empty;
                         _stage = Stage.Unknown;
                         _nativeReader = null;
                         _readerExecuted = false;
@@ -638,7 +638,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
             {
                 _stage = Stage.Unknown;
                 _command = null;
-                _commandId = default;
+                _commandId = Guid.Empty;
                 _commandDecorator = null;
             }
         }
@@ -764,7 +764,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
     {
         _envelope = default;
         _command = null;
-        _commandId = default;
+        _commandId = Guid.Empty;
         _commandDecorator = null;
         _callbackOwner = null;
         _callbackActive = false;
@@ -776,7 +776,7 @@ internal sealed partial class MySqlGraphCommandExecutionObservation
         _readerExecuted = false;
         _nativeNonQueryCount = null;
         _nativeNonQueryCommand = null;
-        _nativeNonQueryCommandId = default;
+        _nativeNonQueryCommandId = Guid.Empty;
         _workspaceFailure = null;
         _metadataFailure = null;
         _typedCreatedCommand = null;

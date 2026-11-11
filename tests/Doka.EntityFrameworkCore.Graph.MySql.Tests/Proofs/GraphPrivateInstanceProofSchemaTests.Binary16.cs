@@ -114,7 +114,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         if (compiled)
         {
             await using var design = database.CreateContext();
-            using var services = GraphWorksetModelTests.DesignServices(design);
+            await using var services = GraphWorksetModelTests.DesignServices(design);
             var options = new CompiledModelCodeGenerationOptions
             {
                 ContextType = typeof(NativeContext),
@@ -196,7 +196,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         // Act
         var saved = await context.SaveGraphHostChangesAsync(
-            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken);
 
         var keys = await scope

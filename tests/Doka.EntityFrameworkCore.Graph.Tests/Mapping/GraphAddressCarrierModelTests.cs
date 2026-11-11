@@ -38,7 +38,7 @@ public sealed class GraphAddressCarrierModelTests
             rows,
             row =>
             {
-                var carrier = Assert.IsAssignableFrom<IEntityType>(row.Carrier);
+                var carrier = Assert.IsType<IEntityType>(row.Carrier, exactMatch: false);
                 Assert.Null(carrier.GetTableName());
                 Assert.Null(carrier.GetViewName());
                 Assert.Empty(carrier.GetKeys());

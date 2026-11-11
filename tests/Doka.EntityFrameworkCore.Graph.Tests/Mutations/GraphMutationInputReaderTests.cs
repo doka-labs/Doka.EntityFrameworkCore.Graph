@@ -69,6 +69,9 @@ public sealed class GraphMutationInputReaderTests
             // the separately arranged cleanup failure; neither cleanup owner is skipped.
             try
             {
+                // WHY: The faulting reader deliberately closes its synchronous backing owner before exposing its
+                // arranged cleanup failure.
+                // ReSharper disable once MethodHasAsyncOverload
                 _inner.Dispose();
             }
             finally

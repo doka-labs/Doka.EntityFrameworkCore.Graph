@@ -11,7 +11,7 @@ public sealed class GraphCompilerCancellationTests
         using var compiler = new GraphCompilerDriver();
         using var cancellation = new CancellationTokenSource();
         var sources = new Dictionary<string, string> { ["Valid.cs"] = "public sealed class Valid { }" };
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
 
         // Act
         var failure = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>

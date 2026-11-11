@@ -288,7 +288,7 @@ public sealed class GraphCostOracleTests
             0,
             target,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -331,7 +331,7 @@ public sealed class GraphCostOracleTests
             0,
             target,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -368,7 +368,7 @@ public sealed class GraphCostOracleTests
             0,
             2,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -411,7 +411,7 @@ public sealed class GraphCostOracleTests
             0,
             2,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -471,7 +471,7 @@ public sealed class GraphCostOracleTests
             start,
             target,
             direction,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -523,7 +523,7 @@ public sealed class GraphCostOracleTests
             start,
             target,
             direction,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert

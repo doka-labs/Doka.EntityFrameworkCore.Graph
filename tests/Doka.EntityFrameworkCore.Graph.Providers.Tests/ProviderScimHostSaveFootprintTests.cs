@@ -3,7 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 /// <summary>Measures local coordinated Host writes using the actual SCIM proof and compact-adjacency mapping.</summary>
 public sealed class ProviderScimHostSaveFootprintTests
 {
-    private static readonly string[] s_expectedProviderScimHostSaveFootprint1 = new[] { "A", "B", "D" };
+    private static readonly string[] s_expectedProviderScimHostSaveFootprint1 = ["A", "B", "D"];
     private readonly ProviderDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
 

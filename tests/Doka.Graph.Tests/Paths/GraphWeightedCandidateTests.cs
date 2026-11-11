@@ -150,7 +150,7 @@ public sealed class GraphWeightedCandidateTests
                     0,
                     1,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: TestContext.Current.CancellationToken)
             : await GraphCostTraversal
                 .ForLong(source, strategy: strategy)
@@ -158,7 +158,7 @@ public sealed class GraphWeightedCandidateTests
                     0,
                     1,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -434,7 +434,7 @@ public sealed class GraphWeightedCandidateTests
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
             observations: observations,
-            timeProvider: default,
+            timeProvider: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var state = new GraphWeightedState<int, int, long, ExactInteger, GraphLongCostArithmetic>(
@@ -473,7 +473,7 @@ public sealed class GraphWeightedCandidateTests
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 1000 },
             observations: observations,
-            timeProvider: default,
+            timeProvider: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         execution.Retain(3);

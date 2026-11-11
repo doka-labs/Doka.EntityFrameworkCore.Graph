@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed class GraphPrivateProofFilterTests
 {
     private static readonly string[] s_expectedStringPairedProofOwnersPairedProofStorage =
-        new[] { "PairedProofOwners", "PairedProofStorage" };
+        ["PairedProofOwners", "PairedProofStorage"];
 
     private readonly GraphDatabaseFixture _servers;
 

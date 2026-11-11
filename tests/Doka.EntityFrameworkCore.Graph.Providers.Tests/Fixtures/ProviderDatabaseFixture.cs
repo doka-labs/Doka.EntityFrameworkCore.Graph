@@ -25,7 +25,11 @@ public sealed class ProviderDatabaseFixture : IAsyncLifetime, INotifyTestAssembl
     public async ValueTask DisposeAsync()
     {
         // WHY: Pending shared startup ends with its owner even if every waiting case has canceled.
-        _lifetimeCancellation?.Cancel();
+        if (_lifetimeCancellation is { } lifetimeCancellation)
+        {
+            await lifetimeCancellation.CancelAsync();
+        }
+
         var failures = new List<Exception>();
 
         foreach (var database in _databases.Values)

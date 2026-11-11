@@ -224,86 +224,98 @@ internal static class GraphRelationalInputProjection
         QueryCompilationContext compilation
     )
     {
-        if (IsTuple(carrier.Type)
-            && TryParameter(carrier, out var parameter))
+        // WHY: Tuple Rest chains can be arbitrarily deep; consume each tail without growing the call stack.
+        while (true)
         {
-            var values = Expression.Property(
-                QueryCompilationContext.QueryContextParameter,
-                nameof(QueryContext.Parameters));
-
-            var supplied = Expression.Convert(
-                Expression.Property(
-                    values,
-                    "Item",
-                    Expression.Constant(parameter.Name)),
-                carrier.Type);
-
-            CollectParameterTuple(supplied, cells, compilation);
-
-            return;
-        }
-
-        // WHY: A provider can fold an entirely constant tuple or tuple tail in the final shaper.
-        // The standard ValueTuple field order retains its exact scalar cells without running client code.
-        if (carrier is ConstantExpression { Value: ITuple tuple }
-            && IsTuple(carrier.Type))
-        {
-            var types = new List<Type>();
-            CollectTypes(carrier.Type, types);
-
-            if (tuple.Length != types.Count)
+            if (IsTuple(carrier.Type)
+                && TryParameter(carrier, out var parameter))
             {
-                throw Unsupported();
+                var values = Expression.Property(
+                    QueryCompilationContext.QueryContextParameter,
+                    nameof(QueryContext.Parameters));
+
+                var supplied = Expression.Convert(
+                    Expression.Property(
+                        values,
+                        "Item",
+                        Expression.Constant(parameter.Name)),
+                    carrier.Type);
+
+                CollectParameterTuple(supplied, cells, compilation);
+
+                return;
             }
 
-            for (var index = 0; index < types.Count; index++)
+            // WHY: A provider can fold an entirely constant tuple or tuple tail in the final shaper.
+            // The standard ValueTuple field order retains its exact scalar cells without running client code.
+            if (carrier is ConstantExpression { Value: ITuple tuple }
+                && IsTuple(carrier.Type))
             {
-                var value = tuple[index];
-                var scalar = Expression.Constant(value, value?.GetType() ?? types[index]);
-                cells.Add(
-                    scalar.Type == types[index]
-                        ? scalar
-                        : Expression.Convert(scalar, types[index]));
+                var types = new List<Type>();
+                CollectTypes(carrier.Type, types);
+
+                if (tuple.Length != types.Count)
+                {
+                    throw Unsupported();
+                }
+
+                // WHY: Pair each flattened tuple value with its declared scalar type at the same ordinal.
+                // ReSharper disable once ForCanBeConvertedToForeach
+                for (var index = 0; index < types.Count; index++)
+                {
+                    var value = tuple[index];
+                    var scalar = Expression.Constant(value, value?.GetType() ?? types[index]);
+                    cells.Add(
+                        scalar.Type == types[index]
+                            ? scalar
+                            : Expression.Convert(scalar, types[index]));
+                }
+
+                return;
+            }
+
+            if (carrier is NewArrayExpression { NodeType: ExpressionType.NewArrayInit } array
+                && array.Type == typeof(object[]))
+            {
+                // WHY: Append indexed array-expression cells in their declared projection order.
+                // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
+                for (var index = 0; index < array.Expressions.Count; index++)
+                {
+                    cells.Add(array.Expressions[index]);
+                }
+
+                return;
+            }
+
+            if (carrier is not NewExpression created
+                || !IsTuple(created.Type))
+            {
+                throw new GraphQueryException(
+                    GraphQueryFailureReason.UnsupportedCombination,
+                    "Native scalar input has an unsupported carrier node "
+                    + carrier.NodeType
+                    + " of type "
+                    + carrier.Type.FullName
+                    + ".");
+            }
+
+            var count = Math.Min(7, created.Arguments.Count);
+
+            // WHY: Append head arguments before following Rest, preserving their indexed constructor order.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < count; index++)
+            {
+                cells.Add(created.Arguments[index]);
+            }
+
+            if (created.Arguments.Count == 8)
+            {
+                carrier = created.Arguments[7];
+
+                continue;
             }
 
             return;
-        }
-
-        if (carrier is NewArrayExpression { NodeType: ExpressionType.NewArrayInit } array
-            && array.Type == typeof(object[]))
-        {
-            // WHY: Append indexed array-expression cells in their declared projection order.
-            // ReSharper disable once ForCanBeConvertedToForeach, LoopCanBeConvertedToQuery
-            for (var index = 0; index < array.Expressions.Count; index++)
-            {
-                cells.Add(array.Expressions[index]);
-            }
-
-            return;
-        }
-
-        if (carrier is not NewExpression created
-            || !IsTuple(created.Type))
-        {
-            throw new GraphQueryException(
-                GraphQueryFailureReason.UnsupportedCombination,
-                "Native scalar input has an unsupported carrier node "
-                + carrier.NodeType
-                + " of type "
-                + carrier.Type.FullName
-                + ".");
-        }
-
-        var count = Math.Min(7, created.Arguments.Count);
-
-        for (var index = 0; index < count; index++)
-        {
-            cells.Add(created.Arguments[index]);
-        }
-
-        if (created.Arguments.Count == 8)
-        {
-            Collect(created.Arguments[7], cells, compilation);
         }
     }
 
@@ -353,22 +365,30 @@ internal static class GraphRelationalInputProjection
         QueryCompilationContext compilation
     )
     {
-        var arguments = tuple.Type.GenericTypeArguments;
-        var count = Math.Min(7, arguments.Length);
-
-        for (var index = 0; index < count; index++)
+        // WHY: Register scalar cells in head-to-tail order without a recursive call for every Rest field.
+        while (true)
         {
-            var field = Expression.Field(tuple, "Item" + (index + 1).ToString(CultureInfo.InvariantCulture));
-            var name = "__doka_graph_input_cell_" + cells.Count.ToString(CultureInfo.InvariantCulture);
-            cells.Add(
-                compilation.RegisterRuntimeParameter(
-                    name,
-                    Expression.Lambda(field, QueryCompilationContext.QueryContextParameter)));
-        }
+            var arguments = tuple.Type.GenericTypeArguments;
+            var count = Math.Min(7, arguments.Length);
 
-        if (arguments.Length == 8)
-        {
-            CollectParameterTuple(Expression.Field(tuple, "Rest"), cells, compilation);
+            // WHY: Item field names and registered parameter ordinals depend on the same ordered head index.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < count; index++)
+            {
+                var field = Expression.Field(tuple, "Item" + (index + 1).ToString(CultureInfo.InvariantCulture));
+                var name = "__doka_graph_input_cell_" + cells.Count.ToString(CultureInfo.InvariantCulture);
+                cells.Add(
+                    compilation.RegisterRuntimeParameter(
+                        name,
+                        Expression.Lambda(field, QueryCompilationContext.QueryContextParameter)));
+            }
+
+            if (arguments.Length != 8)
+            {
+                return;
+            }
+
+            tuple = Expression.Field(tuple, "Rest");
         }
     }
 
@@ -377,17 +397,25 @@ internal static class GraphRelationalInputProjection
         List<Type> types
     )
     {
-        var arguments = tuple.GenericTypeArguments;
-        var count = Math.Min(7, arguments.Length);
-
-        for (var index = 0; index < count; index++)
+        // WHY: Follow the tuple's single Rest type directly, retaining field order with constant call-stack usage.
+        while (true)
         {
-            types.Add(arguments[index]);
-        }
+            var arguments = tuple.GenericTypeArguments;
+            var count = Math.Min(7, arguments.Length);
 
-        if (arguments.Length == 8)
-        {
-            CollectTypes(arguments[7], types);
+            // WHY: Append only the seven scalar head types before following the eighth Rest type.
+            // ReSharper disable once ForCanBeConvertedToForeach
+            for (var index = 0; index < count; index++)
+            {
+                types.Add(arguments[index]);
+            }
+
+            if (arguments.Length != 8)
+            {
+                return;
+            }
+
+            tuple = arguments[7];
         }
     }
 

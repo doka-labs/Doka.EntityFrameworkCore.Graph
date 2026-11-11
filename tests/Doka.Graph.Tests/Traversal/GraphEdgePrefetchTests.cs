@@ -18,8 +18,8 @@ public sealed class GraphEdgePrefetchTests
                 MaxExaminedTransitions = 10,
                 MaxRetainedSearchStates = 100,
             },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var cache = new GraphEdgePrefetchCache<string, int>(execution, StringComparer.OrdinalIgnoreCase);
@@ -92,7 +92,7 @@ public sealed class GraphEdgePrefetchTests
         await cache.DisposeAsync();
 
         // Assert
-        var cancellation = Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        var cancellation = Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.Equal(demand.Token, observedCancellationToken);
         Assert.Equal(demand.Token, cancellation.CancellationToken);
         Assert.True(cursor.Disposed);
@@ -129,7 +129,7 @@ public sealed class GraphEdgePrefetchTests
         await cache.DisposeAsync();
 
         // Assert
-        Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.True(cursor.Disposed);
         Assert.Equal(0L, execution.RetainedRecords);
     }
@@ -143,8 +143,8 @@ public sealed class GraphEdgePrefetchTests
         var cleanup = new InvalidOperationException("cleanup");
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 100 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var cache = new GraphEdgePrefetchCache<string, int>(execution, StringComparer.Ordinal);
@@ -189,8 +189,8 @@ public sealed class GraphEdgePrefetchTests
         var comparer = new ThrowingComparer();
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 100 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var cache = new GraphEdgePrefetchCache<string, int>(execution, comparer);
@@ -237,8 +237,8 @@ public sealed class GraphEdgePrefetchTests
         var comparer = new ThrowingComparer();
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 100 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var cache = new GraphEdgePrefetchCache<string, int>(execution, comparer);

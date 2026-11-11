@@ -3,23 +3,23 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Verifies the single-source native transport of independent temporal endpoint flags.</summary>
 public sealed class GraphTemporalAdmissionMaskTests
 {
-    private static readonly int[] s_expectedInt00000 = new[]
-    {
+    private static readonly int[] s_expectedInt00000 =
+    [
         0,
         0,
         0,
         0,
         0,
-    };
+    ];
 
-    private static readonly int[] s_expectedInt33120 = new[]
-    {
+    private static readonly int[] s_expectedInt33120 =
+    [
         3,
         3,
         1,
         2,
         0,
-    };
+    ];
 
     private readonly GraphDatabaseFixture _fixture;
 

@@ -24,8 +24,8 @@ public sealed class CalendarOwnershipTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = capacity },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var cursor = rule.Open(CalendarTestFixtures.Range(day, day.AddDays(4)), execution);
@@ -81,7 +81,7 @@ public sealed class CalendarOwnershipTests
                 MaxRetainedSearchStates = 64,
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var rule = CalendarTestFixtures.Prepare(
@@ -132,7 +132,7 @@ public sealed class CalendarOwnershipTests
                 MaxExaminedTransitions = 0,
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var day = CalendarTestFixtures.Utc(2026, 1, 1);
@@ -171,8 +171,8 @@ public sealed class CalendarOwnershipTests
 
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 0 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var cuts = new ProbeRecurrenceExceptions(GraphWindowSet.Unbounded);
@@ -201,7 +201,7 @@ public sealed class CalendarOwnershipTests
                 MaxRetainedSearchStates = 64,
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var day = CalendarTestFixtures.Utc(2026, 1, 1);
@@ -273,6 +273,10 @@ public sealed class CalendarOwnershipTests
             .AsTask();
 
         var suspended = !pending.IsCompleted;
+
+        // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read and
+        // its ownership state.
+        // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
         var failure = await Record.ExceptionAsync(async () => await pending);
         await cursor.DisposeAsync();
@@ -281,7 +285,7 @@ public sealed class CalendarOwnershipTests
         Assert.True(suspended);
         Assert.Equal(
             cancellation.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(failure)
+            Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                 .CancellationToken);
 
         Assert.False(cursor.Coverage.IsComplete);
@@ -298,8 +302,8 @@ public sealed class CalendarOwnershipTests
         var cutCleanup = new ArgumentException("calendar cut cleanup");
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 64 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var day = CalendarTestFixtures.Utc(2026, 1, 1);
@@ -361,14 +365,14 @@ public sealed class CalendarOwnershipTests
         var secondCuts = new ProbeRecurrenceExceptions(GraphWindowSet.Empty) { OpenGate = gate };
         var firstExecution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var secondExecution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var firstCursor = rule.Open(request, firstExecution, firstCuts);
@@ -417,7 +421,7 @@ public sealed class CalendarOwnershipTests
                 MaxRetainedSearchStates = 64,
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var rule = CalendarTestFixtures.Prepare(
@@ -437,7 +441,7 @@ public sealed class CalendarOwnershipTests
         await cursor.DisposeAsync();
 
         // Assert
-        Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
 
         // WHY: This counts deterministic checkpoints after cancellation, not wall-clock latency.
         // Replaying the remaining three-month prefix cannot satisfy this bounded-work assertion.
@@ -487,10 +491,16 @@ public sealed class CalendarOwnershipTests
 
         if (cancelScope)
         {
+            // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read
+            // and its ownership state.
+            // ReSharper disable once MethodHasAsyncOverload
             scopeCancellation.Cancel();
         }
         else
         {
+            // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read
+            // and its ownership state.
+            // ReSharper disable once MethodHasAsyncOverload
             demandCancellation.Cancel();
         }
 
@@ -505,7 +515,7 @@ public sealed class CalendarOwnershipTests
         // Assert
         Assert.True(suspended);
         Assert.True(nativeSawCancellation);
-        Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.False(cursor.Coverage.IsComplete);
         Assert.Equal(0, execution.RetainedRecords);
     }

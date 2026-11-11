@@ -268,8 +268,8 @@ public sealed class UtcPeriodCursorTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 0 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var rule = GraphRecurrencePreparation.Prepare(GraphRecurrenceTestFixtures.Rule(10, 11, 7, lastStart: 9));

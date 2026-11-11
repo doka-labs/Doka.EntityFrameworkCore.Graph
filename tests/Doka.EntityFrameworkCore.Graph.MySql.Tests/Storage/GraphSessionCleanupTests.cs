@@ -82,9 +82,16 @@ public sealed class GraphSessionCleanupTests
                 && sql.Contains("`NativeNodes`", StringComparison.Ordinal),
             () =>
             {
+                // WHY: The interceptor deliberately uses the current context assigned before dispatch and replaces
+                // its transaction.
+                // ReSharper disable once AccessToModifiedClosure
                 var previous = current!.Database.CurrentTransaction!;
                 previous.Rollback();
                 previous.Dispose();
+
+                // WHY: The interceptor deliberately uses the current context assigned before dispatch and replaces
+                // its transaction.
+                // ReSharper disable once AccessToModifiedClosure
                 replacement = current.Database.BeginTransaction(IsolationLevel.RepeatableRead);
             });
 

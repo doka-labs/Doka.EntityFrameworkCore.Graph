@@ -363,8 +363,8 @@ public sealed class GraphSharedSourceAcceptanceTests
     {
         // Arrange
         using var fixture = new OfflineModelFixture();
-        using var ordinary = fixture.Create(ConfigureDualNodes);
-        using var services = GraphModelParityTests.DesignServices(ordinary);
+        await using var ordinary = fixture.Create(ConfigureDualNodes);
+        await using var services = GraphModelParityTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -400,7 +400,7 @@ public sealed class GraphSharedSourceAcceptanceTests
         var model = (IModel)modelType.GetProperty("Instance", BindingFlags.Public | BindingFlags.Static)!
             .GetValue(null)!;
 
-        using var compiledContext = fixture.Create(model: model);
+        await using var compiledContext = fixture.Create(model: model);
         var compiled = OfflineModelFixture.Descriptor<BasicGraph>(compiledContext);
         var nodeNames = compiled
             .Sources

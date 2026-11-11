@@ -233,8 +233,8 @@ public sealed class GraphTelemetryTests
         using var listener = new GraphTelemetryProbe();
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxExaminedTransitions = 0 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -267,7 +267,7 @@ public sealed class GraphTelemetryTests
         // Arrange
         using var listener = new GraphTelemetryProbe();
         using var cancellation = new CancellationTokenSource();
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
 
         // Act
         var failure = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
@@ -394,6 +394,10 @@ public sealed class GraphTelemetryTests
 
         // Act
         original!.Complete(null);
+
+        // WHY: Dispose the completed original observation before resuming a captured ExecutionContext to prove it
+        // cannot hide a later independent operation.
+        // ReSharper disable once DisposeOnUsingVariable
         original.Dispose();
         ExecutionContext.Run(
             captured!,
@@ -444,6 +448,10 @@ public sealed class GraphTelemetryTests
 
         var executing = Activity.Current;
         observation?.Complete(null);
+
+        // WHY: Stop and dispose the observation before capturing Activity.Current to prove the Host activity is
+        // restored even if listeners fail.
+        // ReSharper disable once DisposeOnUsingVariable
         observation?.Dispose();
         var restored = Activity.Current;
 

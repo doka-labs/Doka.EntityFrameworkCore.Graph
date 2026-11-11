@@ -75,8 +75,9 @@ public sealed class GraphAuxiliaryPrivateProofPlannerTests
             {
                 var source = Assert.IsType<GraphBoundSource>(requirement.Source);
                 var primary = source.EntityType.FindPrimaryKey()!;
-                var components = Assert.IsAssignableFrom<IReadOnlyList<GraphBoundKeyComponent>>(
-                    requirement.OwnerComponents);
+                var components = Assert.IsType<IReadOnlyList<GraphBoundKeyComponent>>(
+                    requirement.OwnerComponents,
+                    exactMatch: false);
 
                 Assert.True(GraphSourceScope.IsAuxiliary(source.Kind));
                 Assert.Equal(2, primary.Properties.Count);

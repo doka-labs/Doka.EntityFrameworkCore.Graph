@@ -239,7 +239,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var fixture = await NativeFixture.OpenAsync(cancellationToken);
         using var canceled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        canceled.Cancel();
+        await canceled.CancelAsync();
         var cardinality = new GraphRelationalWorkspaceCardinality(CountSql, long.MaxValue, 3, false);
 
         // Act
@@ -258,7 +258,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
         // Assert
         Assert.Equal(
             canceled.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(failure)
+            Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(3L, actual);
@@ -314,7 +314,7 @@ public sealed class GraphRelationalWorkspaceCommandTests
         // Assert
         Assert.Equal(
             forward.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(failure)
+            Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(3L, published);
@@ -331,6 +331,10 @@ public sealed class GraphRelationalWorkspaceCommandTests
         var cancellationToken = TestContext.Current.CancellationToken;
         using var forward = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         await using var fixture = await NativeFixture.OpenAsync(forward.Token);
+
+        // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read and
+        // its ownership state.
+        // ReSharper disable once MethodHasAsyncOverload
         forward.Cancel();
         var cardinality = new GraphRelationalWorkspaceCardinality(CountSql, long.MaxValue, 3, false);
         long? published = null;

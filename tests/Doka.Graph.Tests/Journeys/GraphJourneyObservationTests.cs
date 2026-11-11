@@ -673,7 +673,7 @@ public sealed class GraphJourneyObservationTests
         Assert.Equal(0, target.LiveCursors);
         Assert.Equal(
             cancellation.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(error)
+            Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                 .CancellationToken);
 
         AssertScanStoppedInsideFirstBatch(source, target, clock, final);
@@ -726,7 +726,7 @@ public sealed class GraphJourneyObservationTests
         var execution = new GraphExecutionScope(
             Measured(),
             observations: diagnostics.Observations,
-            timeProvider: default,
+            timeProvider: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var comparer = new CountingComparer();

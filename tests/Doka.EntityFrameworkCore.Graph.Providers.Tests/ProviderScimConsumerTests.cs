@@ -3,10 +3,10 @@ namespace Doka.Graph.Providers.Tests;
 /// <summary>Runs the published SCIM mapping and service through public Graph APIs on portable engines.</summary>
 public sealed class ProviderScimConsumerTests
 {
-    private static readonly string[] s_expectedProviderScimConsumer1 = new[] { "A", "B" };
-    private static readonly string[] s_expectedProviderScimConsumer2 = new[] { "A", "B", "C", "D" };
-    private static readonly bool[] s_expectedProviderScimConsumer3 = new[] { true, true, false, false };
-    private static readonly string[] s_expectedProviderScimConsumer4 = new[] { "B", "C" };
+    private static readonly string[] s_expectedProviderScimConsumer1 = ["A", "B"];
+    private static readonly string[] s_expectedProviderScimConsumer2 = ["A", "B", "C", "D"];
+    private static readonly bool[] s_expectedProviderScimConsumer3 = [true, true, false, false];
+    private static readonly string[] s_expectedProviderScimConsumer4 = ["B", "C"];
 
     internal static readonly Guid DirectoryId = Guid.Parse("936e3415-8986-4496-b2bc-e5b6ee75727a");
     internal static readonly ScimResourceKey Subject = new(ScimResourceKinds.User, "user:'\\opaque");

@@ -344,13 +344,13 @@ public sealed class GraphIndexAcceptanceTests
             .ToArray();
 
         // Assert
-        Assert.Single(constraints);
-        Assert.Contains("edge_direction", constraints[0].Sql, StringComparison.Ordinal);
+        var singleConstraint = Assert.Single(constraints);
+        Assert.Contains("edge_direction", singleConstraint.Sql, StringComparison.Ordinal);
         Assert.Matches(
             @"edge_direction`?\s*=\s*" + ((int)expected).ToString(CultureInfo.InvariantCulture),
-            constraints[0].Sql);
+            singleConstraint.Sql);
 
-        Assert.DoesNotContain("`Kind`", constraints[0].Sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("`Kind`", singleConstraint.Sql, StringComparison.Ordinal);
         Assert.Null(parent.FindProperty("Direction"));
         if (kind == GraphKind.Directed)
         {
@@ -774,7 +774,7 @@ public sealed class GraphIndexAcceptanceTests
         // Act
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
-        var error = Record.Exception(() => context.Graph<TextGraph>());
+        var error = Record.Exception(context.Graph<TextGraph>);
 
         // Assert
         if (incompatible)

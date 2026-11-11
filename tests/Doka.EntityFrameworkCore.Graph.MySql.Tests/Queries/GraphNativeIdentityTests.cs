@@ -127,10 +127,10 @@ public sealed class GraphNativeIdentityTests
             var path = Assert.IsType<GraphPath<NativeScopeKey, NativeNodeKey, SimpleEdgeKey<NativeNodeKey>>>(
                 route.Path);
 
-            Assert.Single(path);
-            Assert.Equal(new NativeNodeKey(2, "a"), path[0].From.Key);
-            Assert.Equal(new NativeNodeKey(9, "b"), path[0].To.Key);
-            Assert.Equal(new NativeScopeKey(tenant, graphId), path[0].Edge.Graph.Key);
+            var step = Assert.Single(path);
+            Assert.Equal(new NativeNodeKey(2, "a"), step.From.Key);
+            Assert.Equal(new NativeNodeKey(9, "b"), step.To.Key);
+            Assert.Equal(new NativeScopeKey(tenant, graphId), step.Edge.Graph.Key);
         }
 
         Assert.Equal(0, database.Probe.HostMaterializations);
@@ -202,7 +202,7 @@ public sealed class GraphNativeIdentityTests
         Assert.True(exists);
         Assert.Equal(GraphPathOutcome.Found, result.Outcome);
         var path = Assert.IsType<GraphPath<long, NativeCode, SimpleEdgeKey<NativeCode>>>(result.Path);
-        Assert.Single(path);
+        var step = Assert.Single(path);
         Assert.Equal(new NativeCode("Caf\u00e9"), path.Start.Key);
         Assert.Equal(new NativeCode("Fin"), path.End.Key);
         Assert.Equal(
@@ -210,7 +210,7 @@ public sealed class GraphNativeIdentityTests
                 new NativeCode("Caf\u00e9"),
                 new NativeCode("Fin"),
                 EdgeKind.Directed),
-            path[0].Edge.Key);
+            step.Edge.Key);
 
         Assert.Equal(0, database.Probe.HostMaterializations);
         Assert.Equal(0, database.Probe.OpenReaders);

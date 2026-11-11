@@ -163,6 +163,10 @@ public sealed class GraphFeatureReadTests
         Assert.All(windowPage.Rows, row => Assert.Equal(new DateTime(2026, 1, 1), row.Values[0]));
         Assert.Empty(context.ChangeTracker.Entries());
         Assert.Equal(0, database.Probe.OpenReaders);
+
+        // WHY: Release the target page before checking that its dependent feature-window cursor rejects further
+        // reads.
+        // ReSharper disable once DisposeOnUsingVariable
         targetPage.Dispose();
         var failure = await Record.ExceptionAsync(async () => await windows.ReadAsync(128, cancellationToken));
         Assert.IsType<ObjectDisposedException>(failure);

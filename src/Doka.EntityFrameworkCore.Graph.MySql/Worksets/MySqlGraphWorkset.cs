@@ -817,6 +817,8 @@ internal abstract partial class MySqlGraphWorkset<TNodeKey> : GraphWorkset<TNode
         CancellationToken cancellationToken
     )
     {
+        // WHY: This qualified MySQL session creates MySqlCommand; its DisposeAsync only calls synchronous Dispose.
+        // ReSharper disable once UseAwaitUsing
         using var binding = Session
             .Context
             .Database

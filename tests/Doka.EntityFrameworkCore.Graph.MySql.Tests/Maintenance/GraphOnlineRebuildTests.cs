@@ -165,7 +165,7 @@ public sealed partial class GraphOnlineRebuildTests
                 Assert.Equal(GraphRebuildPhaseKind.PrepareCapture, result.Boundary.FailedPhase);
                 break;
             case "cancel":
-                Assert.IsAssignableFrom<OperationCanceledException>(result.Failure);
+                Assert.IsType<OperationCanceledException>(result.Failure, exactMatch: false);
                 Assert.Contains(GraphRebuildPhaseKind.Abort, result.Phases);
                 Assert.False(result.AbortWasCanceled);
                 Assert.Equal(GraphRebuildActivationState.NoReplacementActive, result.After.Activation);

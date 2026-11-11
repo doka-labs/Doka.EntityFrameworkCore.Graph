@@ -121,7 +121,7 @@ public sealed class PublicQueryFailureTests
             .Nodes;
 
         using var canceled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        canceled.Cancel();
+        await canceled.CancelAsync();
 
         // Act
         var exact = await Record.ExceptionAsync(() => query.ToListAsync(canceled.Token));
@@ -133,17 +133,17 @@ public sealed class PublicQueryFailureTests
         // Assert
         Assert.Equal(
             canceled.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(exact)
+            Assert.IsType<OperationCanceledException>(exact, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(
             canceled.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(exploratory)
+            Assert.IsType<OperationCanceledException>(exploratory, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(
             canceled.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(page)
+            Assert.IsType<OperationCanceledException>(page, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(
@@ -269,7 +269,7 @@ public sealed class PublicQueryFailureTests
         var returned = 0;
 
         // Act
-        await foreach (var node in query
+        await foreach (var _ in query
             .AsAsyncEnumerable(cancellationToken)
 
             // WHY: AsAsyncEnumerable already receives the same token;

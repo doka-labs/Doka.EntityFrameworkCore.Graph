@@ -72,8 +72,8 @@ public sealed class GraphTelemetryExecutionTests
         // Act
         var execution = new GraphExecutionScope(
             options,
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -96,8 +96,8 @@ public sealed class GraphTelemetryExecutionTests
                 Task.FromResult(
                     new GraphExecutionScope(
                         options,
-                        timeProvider: default,
-                        observations: default,
+                        timeProvider: null,
+                        observations: null,
                         cancellationToken: operationCancellationToken).Observations),
             null,
             TestContext.Current.CancellationToken);
@@ -123,14 +123,14 @@ public sealed class GraphTelemetryExecutionTests
             {
                 var first = new GraphExecutionScope(
                     new GraphQueryOptions { MaxRetainedSearchStates = 3 },
-                    timeProvider: default,
-                    observations: default,
+                    timeProvider: null,
+                    observations: null,
                     cancellationToken: operationCancellationToken);
 
                 var second = new GraphExecutionScope(
                     new GraphQueryOptions { MaxRetainedSearchStates = 4 },
-                    timeProvider: default,
-                    observations: default,
+                    timeProvider: null,
+                    observations: null,
                     cancellationToken: operationCancellationToken);
 
                 first.Retain(3, GraphRetainedRole.LabelPayload);
@@ -180,8 +180,8 @@ public sealed class GraphTelemetryExecutionTests
             {
                 var execution = new GraphExecutionScope(
                     new GraphQueryOptions(),
-                    timeProvider: default,
-                    observations: default,
+                    timeProvider: null,
+                    observations: null,
                     cancellationToken: operationCancellationToken);
 
                 execution.AcquireTransition();
@@ -199,8 +199,8 @@ public sealed class GraphTelemetryExecutionTests
             _ =>
                 stale = new GraphExecutionScope(
                     new GraphQueryOptions(),
-                    timeProvider: default,
-                    observations: default,
+                    timeProvider: null,
+                    observations: null,
                     cancellationToken: TestContext.Current.CancellationToken).Observations,
             null);
 
@@ -247,8 +247,8 @@ public sealed class GraphTelemetryExecutionTests
             {
                 new GraphExecutionScope(
                     new GraphQueryOptions(),
-                    timeProvider: default,
-                    observations: default,
+                    timeProvider: null,
+                    observations: null,
                     cancellationToken: operationCancellationToken).AcquireTransition();
 
                 return Task.FromException<bool>(error);

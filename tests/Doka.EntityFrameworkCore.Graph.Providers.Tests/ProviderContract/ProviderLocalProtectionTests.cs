@@ -153,10 +153,10 @@ public sealed class ProviderLocalProtectionTests
         var rollbackFailure = new InvalidOperationException("rollback failure");
         var callbackFailure = new InvalidOperationException("cancellation callback failure");
         var operationFailure = new OperationCanceledException("waiter cancellation", waiterCancellation.Token);
-        using var completionRegistration =
+        await using var completionRegistration =
             waiterCancellation.Token.Register(() => waiter.TrySetException(operationFailure));
 
-        using var failingRegistration = waiterCancellation.Token.Register(() => throw callbackFailure);
+        await using var failingRegistration = waiterCancellation.Token.Register(() => throw callbackFailure);
 
         // Act
         var failure = await ReleaseAndJoinWaiterAsync(

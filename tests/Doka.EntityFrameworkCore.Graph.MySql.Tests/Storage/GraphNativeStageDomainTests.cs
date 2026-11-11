@@ -132,7 +132,13 @@ public sealed class GraphNativeStageDomainTests
             domains?.Dispose();
         }
 
+        // WHY: Release source and range before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         source.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompleteAsync(cancellationToken);
 
@@ -253,7 +259,13 @@ public sealed class GraphNativeStageDomainTests
 
         await workspace.CleanupAsync(cancellationToken);
         domains?.Dispose();
+
+        // WHY: Release source and range before the following parent proof/frame finalization (if (failure is null));
+        // otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         source.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         if (failure is null)
         {
@@ -281,7 +293,7 @@ public sealed class GraphNativeStageDomainTests
             }
             else if (mode is "cancel")
             {
-                Assert.IsAssignableFrom<OperationCanceledException>(failure);
+                Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
             }
             else if (mode is "dispose-source")
             {
@@ -361,6 +373,9 @@ public sealed class GraphNativeStageDomainTests
         // Act
         if (mode is "source-disposed")
         {
+            // WHY: Source is explicitly released at the selected test transition and again on the final
+            // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+            // ReSharper disable once DisposeOnUsingVariable
             source.Dispose();
         }
 
@@ -371,6 +386,9 @@ public sealed class GraphNativeStageDomainTests
 
         if (mode is "domains-disposed")
         {
+            // WHY: Domains is explicitly released at the selected test transition and again on the final
+            // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+            // ReSharper disable once DisposeOnUsingVariable
             domains.Dispose();
         }
 
@@ -382,13 +400,24 @@ public sealed class GraphNativeStageDomainTests
                 cancellationToken);
         }
 
+        // WHY: The synchronous field probe intentionally submits the expired or foreign ownership witness.
+        // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => domains.RequireField(
             mode is "frame"
+
+                // WHY: The synchronous field probe intentionally submits the expired or foreign ownership witness.
+                // ReSharper disable once AccessToDisposedClosure
                 ? otherFrame
+
+                // WHY: The synchronous field probe intentionally submits the expired or foreign ownership witness.
+                // ReSharper disable once AccessToDisposedClosure
                 : frame,
             mode is "binding"
                 ? otherBinding
                 : binding,
+
+            // WHY: The synchronous field probe intentionally submits the expired or foreign ownership witness.
+            // ReSharper disable once AccessToDisposedClosure
             domains.Table,
             mode is "layout"
                 ? Layout(binding)
@@ -399,8 +428,18 @@ public sealed class GraphNativeStageDomainTests
                 : layout.Fields[0].Carrier));
 
         await workspace.CleanupAsync(cancellationToken);
+
+        // WHY: Domains and source is explicitly released at the selected test transition and again on the final
+        // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+        // ReSharper disable once DisposeOnUsingVariable
         domains.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         source.Dispose();
+
+        // WHY: Release range before the following parent proof/frame finalization (if (mode is not "rollback"));
+        // otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         if (mode is not "rollback")
         {
@@ -494,7 +533,14 @@ public sealed class GraphNativeStageDomainTests
         });
 
         await workspace.CleanupAsync(cancellationToken);
+
+        // WHY: Release source and range before the following parent proof/frame finalization (await
+        // frame.CompensateAsync(); otherwise retained child ownership changes the tested completion/accounting
+        // boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         source.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompensateAsync(
             failure ?? throw new InvalidOperationException("The wrong image qualified."),
@@ -585,7 +631,14 @@ public sealed class GraphNativeStageDomainTests
         }
 
         await workspace.CleanupAsync(cancellationToken);
+
+        // WHY: Release source and range before the following parent proof/frame finalization (await
+        // frame.CompensateAsync(); otherwise retained child ownership changes the tested completion/accounting
+        // boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         source.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompensateAsync(
             failure ?? throw new InvalidOperationException("The full budget was ignored."),

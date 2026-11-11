@@ -88,7 +88,7 @@ public sealed class GraphNativeInstalledStageConcurrencyTests
 
         // Assert
         Assert.Equal(2, barrier.Entered);
-        Assert.All(results, result => Assert.Null(result));
+        Assert.All(results, Assert.Null);
         Assert.Equal(new long[] { 0, 0 }, counts);
         Assert.Equal(0, database.Probe.OpenReaders);
     }
@@ -185,6 +185,10 @@ public sealed class GraphNativeInstalledStageConcurrencyTests
             }
 
             columns.Dispose();
+
+            // WHY: Release range before the following parent proof/frame finalization (if (primary is not null));
+            // otherwise retained child ownership changes the tested completion/accounting boundary.
+            // ReSharper disable once DisposeOnUsingVariable
             range.Dispose();
             if (primary is not null)
             {

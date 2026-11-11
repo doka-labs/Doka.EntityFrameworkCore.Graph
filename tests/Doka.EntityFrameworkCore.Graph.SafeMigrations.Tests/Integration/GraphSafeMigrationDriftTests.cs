@@ -14,9 +14,9 @@ public sealed class GraphSafeMigrationDriftTests
     }
 
     /// <summary>Gets the explicitly selected migration targets.</summary>
-    public static IEnumerable<object[]> Targets => GraphMigrationTargets
+    public static IEnumerable<TheoryDataRow<string>> Targets => GraphMigrationTargets
         .Selected()
-        .Select(target => new object[] { target });
+        .Select(static target => new TheoryDataRow<string>(target));
 
     /// <summary>Rejects a conflicting pending Graph index before recording or executing the upgrade.</summary>
     [Theory]

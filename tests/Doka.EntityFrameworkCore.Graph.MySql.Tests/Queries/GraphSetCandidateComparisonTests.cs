@@ -17,7 +17,7 @@ public sealed class GraphSetCandidateComparisonTests
         _output = output;
     }
 
-    public static IEnumerable<object[]> Cases()
+    public static IEnumerable<TheoryDataRow<string, string, bool, bool>> Cases()
     {
         var selectedTargets = MariaDbTarget.Selected();
 
@@ -28,9 +28,9 @@ public sealed class GraphSetCandidateComparisonTests
             var target = selectedTargets[targetIndex];
             foreach (var shape in new[] { "cycle", "converging" })
             {
-                yield return [target.Alias, shape, false, false];
-                yield return [target.Alias, shape, true, false];
-                yield return [target.Alias, shape, true, true];
+                yield return new TheoryDataRow<string, string, bool, bool>(target.Alias, shape, false, false);
+                yield return new TheoryDataRow<string, string, bool, bool>(target.Alias, shape, true, false);
+                yield return new TheoryDataRow<string, string, bool, bool>(target.Alias, shape, true, true);
             }
         }
     }
@@ -175,7 +175,7 @@ public sealed class GraphSetCandidateComparisonTests
             host,
             database,
             measurements,
-            operationCancellationToken => origins.ToListAsync(operationCancellationToken),
+            origins.ToListAsync,
             operationCancellationToken: cancellationToken);
 
         var warm = await NativeOperationComparison.MeasureAsync(
@@ -183,7 +183,7 @@ public sealed class GraphSetCandidateComparisonTests
             host,
             database,
             measurements,
-            operationCancellationToken => origins.ToListAsync(operationCancellationToken),
+            origins.ToListAsync,
             operationCancellationToken: cancellationToken);
 
         var owned = await NativeOperationComparison.MeasureAsync(

@@ -102,6 +102,8 @@ internal sealed class GraphRelationalAvailabilityPreparation<TNodeKey> : IDispos
                     continue;
                 }
 
+                // WHY: Only these two child families contribute availability; keep their actions directly visible.
+                // ReSharper disable once ConvertIfStatementToSwitchStatement
                 if (child.Kind is GraphSourceKind.Window)
                 {
                     await ReadWindowsAsync(child, originals, result, cancellationToken)

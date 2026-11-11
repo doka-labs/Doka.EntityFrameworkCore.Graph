@@ -5,8 +5,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Exercises generated proof-address DDL, independently of mutation permits or proof freshness.</summary>
 public sealed partial class GraphPrivateInstanceProofSchemaTests
 {
-    private static readonly string[] s_expectedStringU0001F600Z = new[] { "\U0001F600", "z" };
-    private static readonly string[] s_expectedStringZu0001F600 = new[] { "z", "\U0001F600" };
+    private static readonly string[] s_expectedStringU0001F600Z = ["\U0001F600", "z"];
+    private static readonly string[] s_expectedStringZu0001F600 = ["z", "\U0001F600"];
 
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
@@ -759,7 +759,7 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
 
         await mode.ExecuteNonQueryAsync(cancellationToken);
         await context.Database.EnsureCreatedAsync(cancellationToken);
-        var left = "\U0001F600";
+        const string? left = "\U0001F600";
         var binding = GraphBinding.Create(context, typeof(RangeGraph<string>));
         var metadata = context.Model.FindEntityType(typeof(RangeA<string>))
             ?? throw new InvalidOperationException("The actual finite source is absent.");
@@ -919,6 +919,9 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         var failure = await Record.ExceptionAsync(async () =>
             await MySqlGraphWorksetModelPolicy.ValidateInstalledSchemaAsync(session, cancellationToken));
 
+        // WHY: The Act phase deliberately closes session before Assert.Equal( and the subsequent native-state/cleanup
+        // assertions; the using declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await session.DisposeAsync();
 
         // Assert
@@ -1088,6 +1091,9 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         var failure = await Record.ExceptionAsync(async () =>
             await MySqlGraphWorksetModelPolicy.ValidateInstalledSchemaAsync(session, cancellationToken));
 
+        // WHY: The Act phase deliberately closes session before Assert.Equal( and the subsequent native-state/cleanup
+        // assertions; the using declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await session.DisposeAsync();
 
         // Assert
@@ -1428,6 +1434,9 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             values.Add(candidateReader.GetString(0));
         }
 
+        // WHY: Close candidateReader before reusing the same native command/connection for query.CommandText = """;
+        // delaying closure to lexical scope exit would leave a native reader active.
+        // ReSharper disable once DisposeOnUsingVariable
         await candidateReader.DisposeAsync();
         query.CommandText = """
         SELECT (SELECT a.`Id` = b.`Id` FROM `RangeA` a CROSS
@@ -1503,6 +1512,9 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             values.Add(valuesReader.GetString(0));
         }
 
+        // WHY: Close valuesReader before reusing the same native command/connection for query.CommandText = """;
+        // delaying closure to lexical scope exit would leave a native reader active.
+        // ReSharper disable once DisposeOnUsingVariable
         await valuesReader.DisposeAsync();
         query.CommandText = """
         SELECT (SELECT a.`Id` = b.`Id` FROM `RangeA` a CROSS
@@ -1514,6 +1526,10 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         await comparison.ReadAsync(cancellationToken);
         var sourceEquality = comparison.GetBoolean(0);
         var storedEquality = comparison.GetBoolean(1);
+
+        // WHY: Close comparison before reusing the same native command/connection for query.CommandText = """;
+        // delaying closure to lexical scope exit would leave a native reader active.
+        // ReSharper disable once DisposeOnUsingVariable
         await comparison.DisposeAsync();
         query.CommandText = """
         SELECT DATA_TYPE FROM information_schema.COLUMNS
@@ -2039,7 +2055,14 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         var added = await workset.AddNextBatchAsync(new long[] { 2, 2 }, cancellationToken);
         var advanced = await workset.AdvanceAsync(cancellationToken);
         var second = await GraphTemporaryWorksetTests.DrainAsync(workset, 2, cancellationToken);
+
+        // WHY: The Act phase deliberately closes workset and session before Assert.Equal(new long[] { 1 }, first);
+        // and the subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if
+        // the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await workset.DisposeAsync();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await session.DisposeAsync();
 
         // Assert
@@ -2197,6 +2220,9 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             actual.Add(ReadNativeValue(reader, modelType));
         }
 
+        // WHY: Close reader before reusing the same native command/connection for query.CommandText = "SELECT `Id`
+        // FROM `RangeA`";; delaying closure to lexical scope exit would leave a native reader active.
+        // ReSharper disable once DisposeOnUsingVariable
         await reader.DisposeAsync();
 
         // WHY: UNION coerces fixed widths and BIT result metadata before the test can observe
@@ -2215,6 +2241,10 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         await equalityReader.ReadAsync(TestContext.Current.CancellationToken);
         var sourceEquality = equalityReader.GetBoolean(0);
         var proofEquality = equalityReader.GetBoolean(1);
+
+        // WHY: Close equalityReader before reusing the same native command/connection for query.CommandText = """;
+        // delaying closure to lexical scope exit would leave a native reader active.
+        // ReSharper disable once DisposeOnUsingVariable
         await equalityReader.DisposeAsync();
         query.CommandText = """
         SELECT DATA_TYPE FROM information_schema.COLUMNS
@@ -2448,6 +2478,9 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
             values.Add(valuesReader.GetString(0));
         }
 
+        // WHY: Close valuesReader before reusing the same native command/connection for query.CommandText = """;
+        // delaying closure to lexical scope exit would leave a native reader active.
+        // ReSharper disable once DisposeOnUsingVariable
         await valuesReader.DisposeAsync();
         query.CommandText = """
         SELECT (SELECT a.`Id` = b.`Id` FROM `RangeA` a CROSS
@@ -2459,6 +2492,10 @@ public sealed partial class GraphPrivateInstanceProofSchemaTests
         await comparison.ReadAsync(cancellationToken);
         var sourceEquality = comparison.GetBoolean(0);
         var storedEquality = comparison.GetBoolean(1);
+
+        // WHY: Close comparison before reusing the same native command/connection for query.CommandText = """;
+        // delaying closure to lexical scope exit would leave a native reader active.
+        // ReSharper disable once DisposeOnUsingVariable
         await comparison.DisposeAsync();
         query.CommandText = """
         SELECT DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, COLLATION_NAME FROM information_schema.COLUMNS

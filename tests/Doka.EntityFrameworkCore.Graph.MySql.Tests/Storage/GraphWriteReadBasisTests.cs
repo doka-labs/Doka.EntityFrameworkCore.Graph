@@ -4,11 +4,11 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed class GraphWriteReadBasisTests
 {
     private const string SharedName = "CurrentSource.Shared";
-    private static readonly int[] s_expectedInt11 = new[] { 1, 1 };
-    private static readonly string[] s_expectedStringBeforeSecond = new[] { "before", "second" };
-    private static readonly long[] s_expectedLong11L = new[] { 11L };
-    private static readonly long[] s_expectedLong22L = new[] { 22L };
-    private static readonly string[] s_expectedStringBefore = new[] { "before" };
+    private static readonly int[] s_expectedInt11 = [1, 1];
+    private static readonly string[] s_expectedStringBeforeSecond = ["before", "second"];
+    private static readonly long[] s_expectedLong11L = [11L];
+    private static readonly long[] s_expectedLong22L = [22L];
+    private static readonly string[] s_expectedStringBefore = ["before"];
     private static readonly CurrentScopeKey s_scope = new(1, 7);
     private readonly ITestOutputHelper _output;
     private readonly GraphDatabaseFixture _servers;
@@ -312,6 +312,9 @@ public sealed class GraphWriteReadBasisTests
             }
         });
 
+        // WHY: Release root before the following parent proof/frame finalization (if (error is not null)); otherwise
+        // retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
 
         if (error is not null)
@@ -323,6 +326,10 @@ public sealed class GraphWriteReadBasisTests
             await frame.CompleteAsync(cancellationToken);
         }
 
+        // WHY: The Act phase deliberately closes frame before Assert.Equal("before", old); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -421,8 +428,17 @@ public sealed class GraphWriteReadBasisTests
             payloads.Add((string?)root.Value(values, source.Metadata.FindProperty("Payload")!));
         }
 
+        // WHY: Release root before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(new[] { Id(1), Id(2) }, ids); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -482,11 +498,11 @@ public sealed class GraphWriteReadBasisTests
         var source = Source(host);
         using var root = Address(frame, source, Id(1), updateLock);
         Task<int>? pending = null;
-        WriterLockWaitObservation? wait = null;
+        WriterLockWaitObservation? wait;
         var hostEnded = false;
         string? payload = null;
-        var count = 0;
-        var affected = 0;
+        int count;
+        int affected;
         Exception? actFailure = null;
         using var watchdog = TestExecutionPolicy.CreateWatchdog(cancellationToken);
 
@@ -503,8 +519,17 @@ public sealed class GraphWriteReadBasisTests
                 }
             }
 
+            // WHY: Release root before the following parent proof/frame finalization (await
+            // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+            // completion/accounting boundary.
+            // ReSharper disable once DisposeOnUsingVariable
             root.Dispose();
             await frame.CompleteAsync(cancellationToken);
+
+            // WHY: The Act phase deliberately closes frame before var selected = Query(writer, "flat") and the
+            // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the
+            // Act phase throws.
+            // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
             var selected = Query(writer, "flat")
                 .Where(row => row.Tenant == 1 && row.Graph == 7 && row.StorageId == 101);
@@ -534,6 +559,10 @@ public sealed class GraphWriteReadBasisTests
         }
         finally
         {
+            // WHY: The Act phase deliberately closes root before var failure = await
+            // GraphReadCleanup.CaptureAsync(frame, actFailure); and the subsequent native-state/cleanup assertions;
+            // the using declaration remains a failure-path owner if the Act phase throws.
+            // ReSharper disable once DisposeOnUsingVariable
             root.Dispose();
             var failure = await GraphReadCleanup.CaptureAsync(frame, actFailure);
 
@@ -686,8 +715,18 @@ public sealed class GraphWriteReadBasisTests
             }
 
             results.Add(ids.ToArray());
+
+            // WHY: Release root before the following parent proof/frame finalization (await
+            // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+            // completion/accounting boundary.
+            // ReSharper disable once DisposeOnUsingVariable
             root.Dispose();
             await frame.CompleteAsync(cancellationToken);
+
+            // WHY: The Act phase deliberately closes frame before await transaction.RollbackAsync(cancellationToken);
+            // and the subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner
+            // if the Act phase throws.
+            // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
             await transaction.RollbackAsync(cancellationToken);
         }
@@ -818,7 +857,7 @@ public sealed class GraphWriteReadBasisTests
         int ordinaryReaders;
         int ordinaryCommands;
 
-        using (var ordinaryObservation = database.Probe.Observe())
+        using (database.Probe.Observe())
         {
             ordinary = await OrdinaryPayload(host, Source(host), Id(1))
                 .ToListAsync(cancellationToken);
@@ -917,8 +956,17 @@ public sealed class GraphWriteReadBasisTests
             }
         }
 
+        // WHY: Release root before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(1, count); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -978,6 +1026,9 @@ public sealed class GraphWriteReadBasisTests
             using var unexpected = await root.ReadAsync(execution, 4, cancellationToken);
         });
 
+        // WHY: Release root before the following parent proof/frame finalization (await frame.CompensateAsync(error!,
+        // cancellationToken);); otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
         await frame.CompensateAsync(error!, cancellationToken);
 
@@ -986,7 +1037,7 @@ public sealed class GraphWriteReadBasisTests
         {
             Assert.Equal(
                 operation.Token,
-                Assert.IsAssignableFrom<OperationCanceledException>(error)
+                Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                     .CancellationToken);
         }
         else
@@ -1034,6 +1085,11 @@ public sealed class GraphWriteReadBasisTests
 
         // Act
         using var rows = await root.ReadAsync(execution, 1, cancellationToken);
+
+        // WHY: The Act phase deliberately closes root before Assert.Null(rows); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
 
         // Assert
@@ -1109,8 +1165,8 @@ public sealed class GraphWriteReadBasisTests
         var source = Source(host);
         using var first = Address(frame, source, Id(1));
         using var second = Address(frame, source, Id(2));
-        var firstCount = 0;
-        var secondCount = 0;
+        int firstCount;
+        int secondCount;
         using var observation = database.Probe.Observe();
 
         // Act
@@ -1119,6 +1175,10 @@ public sealed class GraphWriteReadBasisTests
             firstCount = rows?.Count ?? 0;
         }
 
+        // WHY: The Act phase deliberately closes first before using (var rows = await second.ReadAsync(execution, 1,
+        // cancellationToken)) and the subsequent native-state/cleanup assertions; the using declaration remains a
+        // failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         first.Dispose();
 
         using (var rows = await second.ReadAsync(execution, 1, cancellationToken))
@@ -1126,10 +1186,19 @@ public sealed class GraphWriteReadBasisTests
             secondCount = rows?.Count ?? 0;
         }
 
+        // WHY: Release second before the following parent proof/frame finalization (var runtime = await
+        // frame.GetRuntimeFactsAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         second.Dispose();
         var runtime = await frame.GetRuntimeFactsAsync(cancellationToken);
         var reused = await frame.GetRuntimeFactsAsync(cancellationToken);
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(1, firstCount); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1194,6 +1263,11 @@ public sealed class GraphWriteReadBasisTests
         }
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before var retainedBefore = execution.RetainedRecords; and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var retainedBefore = execution.RetainedRecords;
         using var observation = database.Probe.Observe();
@@ -1204,6 +1278,10 @@ public sealed class GraphWriteReadBasisTests
             using var unexpected = await root.ReadAsync(execution, 1, cancellationToken);
         });
 
+        // WHY: The Act phase deliberately closes root before Assert.IsType<InvalidOperationException>(error); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
 
         // Assert
@@ -1316,7 +1394,7 @@ public sealed class GraphWriteReadBasisTests
         // Assert
         Assert.Equal(
             operation.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(error)
+            Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                 .CancellationToken);
 
         Assert.Empty(forwardCommands);
@@ -1451,8 +1529,16 @@ public sealed class GraphWriteReadBasisTests
             ids.Add((Guid)root.Value(rows[0], source.Metadata.FindProperty(nameof(CurrentRow.PublicId))!)!);
         }
 
+        // WHY: Release root before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.Equal( and the subsequent native-state/cleanup
+        // assertions; the using declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1561,8 +1647,18 @@ public sealed class GraphWriteReadBasisTests
 
         // Act
         using var current = await root.ReadAsync(execution, 1, cancellationToken);
+
+        // WHY: Release root before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(s_expectedStringBefore, before); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1631,8 +1727,18 @@ public sealed class GraphWriteReadBasisTests
         }
 
         var afterEnd = execution.RetainedRecords;
+
+        // WHY: Release root before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(new[] { Id(1), Id(2) }, ids); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1712,11 +1818,19 @@ public sealed class GraphWriteReadBasisTests
         var readersAfterFailure = database.Probe.OpenReaders;
         using var terminal = await root.ReadAsync(execution, 1, cancellationToken);
         published?.Dispose();
+
+        // WHY: Release root before the following parent proof/frame finalization (await frame.CompensateAsync();
+        // otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
         await frame.CompensateAsync(
             error ?? new InvalidOperationException("The successor unexpectedly succeeded."),
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(1, first); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1779,12 +1893,20 @@ public sealed class GraphWriteReadBasisTests
 
         var afterFailure = execution.RetainedRecords;
         published?.Dispose();
+
+        // WHY: Release root before the following parent proof/frame finalization (await frame.CompensateAsync();
+        // otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
         await frame.CompensateAsync(
             error
             ?? new InvalidOperationException("The scalar command unexpectedly succeeded."),
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(1, first); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1828,10 +1950,10 @@ public sealed class GraphWriteReadBasisTests
             MySqlGraphWriterSourceQuery.BindScope(frame, Source(host), s_scope, MySqlGraphWriterLock.Share);
 
         MySqlGraphRows<object?[]>? published = null;
-        Exception? error = null;
-        var opened = 0;
-        long? during = null;
-        long? afterFailure = null;
+        Exception? error;
+        int opened;
+        long? during;
+        long? afterFailure;
         using var observation = database.Probe.Observe();
 
         // Act
@@ -1854,6 +1976,10 @@ public sealed class GraphWriteReadBasisTests
             error = await Record.ExceptionAsync(async () => published = await pending);
             afterFailure = execution.RetainedRecords;
             published?.Dispose();
+
+            // WHY: Release root before the following parent proof/frame finalization (await frame.CompensateAsync();
+            // otherwise retained child ownership changes the tested completion/accounting boundary.
+            // ReSharper disable once DisposeOnUsingVariable
             root.Dispose();
         }
 
@@ -1862,6 +1988,9 @@ public sealed class GraphWriteReadBasisTests
             ?? new InvalidOperationException("The interrupted read unexpectedly succeeded."),
             cancellationToken);
 
+        // WHY: The explicit release of frame creates the expired/released-owner state tested by the following
+        // operation (Assert.Equal(1, opened);); automatic scope cleanup occurs too late.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1873,7 +2002,7 @@ public sealed class GraphWriteReadBasisTests
         Assert.True(barrier.OrdinarySource);
         Assert.Equal(
             operation.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(error)
+            Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                 .CancellationToken);
 
         Assert.Null(published);
@@ -1933,10 +2062,10 @@ public sealed class GraphWriteReadBasisTests
         NativeCommandObservation page;
         string plan;
         Guid? first = null;
-        var count = 0;
-        long? retainedDuring = null;
-        var affected = 0;
-        var completedBeforeHostEnd = false;
+        int count;
+        long? retainedDuring;
+        int affected;
+        bool completedBeforeHostEnd;
         var hostEnded = false;
         Exception? actFailure = null;
 
@@ -1954,8 +2083,16 @@ public sealed class GraphWriteReadBasisTests
                 }
             }
 
+            // WHY: Root is explicitly released at the selected test transition and again on the final
+            // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+            // ReSharper disable once DisposeOnUsingVariable
             root.Dispose();
             await frame.CompleteAsync(cancellationToken);
+
+            // WHY: The Act phase deliberately closes frame before page = database.Probe.Commands.Single(command =>
+            // command.Sql.Contains( and the subsequent native-state/cleanup assertions; the using declaration remains
+            // a failure-path owner if the Act phase throws.
+            // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
             page = database.Probe.Commands.Single(command => command.Sql.Contains(
                     "CurrentNodes",
@@ -2000,6 +2137,9 @@ public sealed class GraphWriteReadBasisTests
         }
         finally
         {
+            // WHY: Root is explicitly released at the selected test transition and again on the final
+            // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+            // ReSharper disable once DisposeOnUsingVariable
             root.Dispose();
             var failure = await GraphReadCleanup.CaptureAsync(frame, actFailure);
 
@@ -2625,6 +2765,8 @@ public sealed class GraphWriteReadBasisTests
         string profile
     )
     {
+        // WHY: The stable predicate must retain its captured EF parameter instead of becoming a query literal.
+        // ReSharper disable once ConvertToConstant.Local
         var minimum = 102L;
 
         return profile switch

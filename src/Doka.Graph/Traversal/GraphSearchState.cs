@@ -27,7 +27,7 @@ internal sealed class GraphSearchState<TNodeKey, TEdgeKey> : IDisposable
         if (retainWitnesses)
         {
             _witnessByNode = new Dictionary<TNodeKey, int>(comparer);
-            _witnesses = new List<GraphWitness<TNodeKey, TEdgeKey>>();
+            _witnesses = [];
         }
         else if (trackDiscoveries)
         {

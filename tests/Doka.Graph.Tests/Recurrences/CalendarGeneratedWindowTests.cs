@@ -25,8 +25,8 @@ public sealed class CalendarGeneratedWindowTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var rule = CalendarTestFixtures.Prepare(

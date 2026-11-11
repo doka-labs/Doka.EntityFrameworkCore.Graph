@@ -90,6 +90,8 @@ internal static partial class GraphCompiledModelBindings
                         .EnumerateArray()
                         .Select(Expr);
 
+                    // WHY: Each closed serialized tag admits only its own forms from the wider framework enum.
+                    // ReSharper disable once SwitchExpressionHandlesSomeKnownEnumValuesWithExceptionInDefault
                     return EnumValue<ExpressionType>(value[1]) switch
                     {
                         ExpressionType.NewArrayInit => Expression.NewArrayInit(element, expressions),
@@ -106,6 +108,8 @@ internal static partial class GraphCompiledModelBindings
                             .Select(Expr));
                 case "type-test":
 
+                    // WHY: Each closed serialized tag admits only its own forms from the wider framework enum.
+                    // ReSharper disable once SwitchExpressionHandlesSomeKnownEnumValuesWithExceptionInDefault
                     return EnumValue<ExpressionType>(value[1]) switch
                     {
                         ExpressionType.TypeIs => Expression.TypeIs(Expr(value[2]), Resolve(value[3])),

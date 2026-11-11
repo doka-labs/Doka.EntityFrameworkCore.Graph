@@ -5,11 +5,11 @@ public sealed class GraphPairGuardConcurrencyTests
 {
     private const string FirstName = "r\u00e9sum\u00e9 ";
     private const string SecondName = "target";
-    private static readonly string[] s_expectedStringGraphTenantStorageId = new[] { "Graph", "Tenant", "StorageId" };
-    private static readonly ulong[] s_expectedUlong1Ul2Ul3Ul = new[] { 1UL, 2UL, 3UL };
+    private static readonly string[] s_expectedStringGraphTenantStorageId = ["Graph", "Tenant", "StorageId"];
+    private static readonly ulong[] s_expectedUlong1Ul2Ul3Ul = [1UL, 2UL, 3UL];
 
     private static readonly string[] s_expectedStringGraphTenantFromStorageId =
-        new[] { "Graph", "Tenant", "FromStorageId" };
+        ["Graph", "Tenant", "FromStorageId"];
 
     private static readonly GuardScopeKey s_scope = new(4, 1, 7);
     private static readonly string[] s_layoutNames = ["none", "native", "nodes", "originals", "both"];
@@ -352,8 +352,15 @@ public sealed class GraphPairGuardConcurrencyTests
             .GetRelationalTypeMapping()
             .Converter;
 
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         protection.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -368,7 +375,7 @@ public sealed class GraphPairGuardConcurrencyTests
 
         Assert.Equal(
             layout is "none"
-                ? Array.Empty<ulong>()
+                ? []
                 : [1UL, 2UL],
             retained);
 
@@ -428,6 +435,10 @@ public sealed class GraphPairGuardConcurrencyTests
             }
 
             await frame.CompleteAsync(cancellationToken);
+
+            // WHY: Close the Graph frame but keep its Host transaction active before testing whether the independent
+            // native writer remains correctly blocked.
+            // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
             pending = InsertOriginalAsync(
                 writer,
@@ -532,6 +543,10 @@ public sealed class GraphPairGuardConcurrencyTests
         {
             using var protection = await operation.Protect(frame, cancellationToken);
             await frame.CompleteAsync(cancellationToken);
+
+            // WHY: Close the Graph frame but keep its Host transaction active before testing whether the independent
+            // native writer remains correctly blocked.
+            // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
             pending = writer
                 .Set<GuardOriginalA>()
@@ -631,6 +646,10 @@ public sealed class GraphPairGuardConcurrencyTests
         });
 
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -680,6 +699,10 @@ public sealed class GraphPairGuardConcurrencyTests
         });
 
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var headers = await CountRoleAsync(
             host,
@@ -744,6 +767,10 @@ public sealed class GraphPairGuardConcurrencyTests
         await frame.CompensateAsync(primary, cancellationToken);
         var rollback = protection.ReconcileRollback();
         var stale = Record.Exception(protection.Validate);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var headers = await CountRoleAsync(host, binding.Descriptor, GraphAdjacencyTableRole.Scope, cancellationToken);
         var generations = await CountRoleAsync(
@@ -814,6 +841,10 @@ public sealed class GraphPairGuardConcurrencyTests
         });
 
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var headers = await CountRoleAsync(host, binding.Descriptor, GraphAdjacencyTableRole.Scope, cancellationToken);
 
@@ -861,8 +892,8 @@ public sealed class GraphPairGuardConcurrencyTests
         var holder = ((MySqlConnection)host.Database.GetDbConnection()).ServerThread;
         var waiter = ((MySqlConnection)writer.Database.GetDbConnection()).ServerThread;
         Task<int>? pending = null;
-        var affected = 0;
-        var holderStillActive = false;
+        int affected;
+        bool holderStillActive;
         var commandStart = database.Probe.Commands.Count;
 
         // Act
@@ -914,6 +945,10 @@ public sealed class GraphPairGuardConcurrencyTests
             await writerTransaction.CommitAsync(cancellationToken);
             holderStillActive = await MySqlTestSessionFacts.ReadTransactionActiveAsync(host, cancellationToken);
             await frame.CompleteAsync(cancellationToken);
+
+            // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+            // disposition and independent native rows.
+            // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
         }
         catch (Exception primary)
@@ -923,6 +958,10 @@ public sealed class GraphPairGuardConcurrencyTests
             try
             {
                 await frame.CompensateAsync(primary, CancellationToken.None);
+
+                // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+                // disposition and independent native rows.
+                // ReSharper disable once DisposeOnUsingVariable
                 await frame.DisposeAsync();
             }
             catch (Exception cleanup)
@@ -998,6 +1037,10 @@ public sealed class GraphPairGuardConcurrencyTests
             .ToArray();
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1068,6 +1111,10 @@ public sealed class GraphPairGuardConcurrencyTests
         });
 
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1138,6 +1185,10 @@ public sealed class GraphPairGuardConcurrencyTests
         {
             using var protection = await MySqlGraphWriteProtection.LocalAsync(frame, request, cancellationToken);
             await frame.CompleteAsync(cancellationToken);
+
+            // WHY: Close the Graph frame but keep its Host transaction active before testing whether the independent
+            // native writer remains correctly blocked.
+            // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
             pending = InsertOriginalAsync(
                 writer,
@@ -1235,6 +1286,10 @@ public sealed class GraphPairGuardConcurrencyTests
 
         var protectionCommands = database.Probe.Commands.Count;
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1280,6 +1335,10 @@ public sealed class GraphPairGuardConcurrencyTests
         });
 
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1338,6 +1397,10 @@ public sealed class GraphPairGuardConcurrencyTests
             .ToArray();
 
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1397,6 +1460,10 @@ public sealed class GraphPairGuardConcurrencyTests
         var active = protection.GenerationState.ActiveGeneration;
         var targetGeneration = protection.GenerationState.TargetGeneration;
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1456,12 +1523,16 @@ public sealed class GraphPairGuardConcurrencyTests
             .ToArray();
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
         Assert.Equal(GraphEndpointBindingKind.PrincipalJoin, source.SourceKey.BindingKind);
         Assert.Equal(s_expectedStringGraphTenantFromStorageId, tuple);
-        Assert.Equal(new object?[] { 7L, 1L, s_firstNode }, nativeTuple);
+        Assert.Equal([7L, 1L, s_firstNode], nativeTuple);
         Assert.Contains(
             originalCommands,
             command => command.Sql.Contains("FromStorageId", StringComparison.Ordinal)
@@ -1521,6 +1592,10 @@ public sealed class GraphPairGuardConcurrencyTests
         var discarded = oldProtection.GenerationState.TargetGeneration;
         await firstFrame.CompensateAsync(primary, cancellationToken);
         var rollback = oldProtection.ReconcileRollback();
+
+        // WHY: Close the rolled-back or first frame before testing fresh-generation authority or the independent
+        // second owner.
+        // ReSharper disable once DisposeOnUsingVariable
         await firstFrame.DisposeAsync();
         Exception? stale;
         int staleCommands;
@@ -1558,6 +1633,10 @@ public sealed class GraphPairGuardConcurrencyTests
             cancellationToken);
 
         await secondFrame.CompleteAsync(cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await secondFrame.DisposeAsync();
 
         // Assert
@@ -1642,6 +1721,10 @@ public sealed class GraphPairGuardConcurrencyTests
 
             await frame.CompensateAsync(primary, cancellationToken);
             reconciliation = protection.ReconcileRollback();
+
+            // WHY: Close the Graph frame but keep its Host transaction active before testing whether the independent
+            // native writer remains correctly blocked.
+            // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
             rolledBackCount = await CountAsync(host, "GuardOriginalA", cancellationToken);
             beforeAbortSentinel = await ScalarAsync(
@@ -1774,6 +1857,10 @@ public sealed class GraphPairGuardConcurrencyTests
             .ToArrayAsync(cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1827,6 +1914,10 @@ public sealed class GraphPairGuardConcurrencyTests
         var from = protection.From;
         var to = protection.To;
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1880,6 +1971,10 @@ public sealed class GraphPairGuardConcurrencyTests
         });
 
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1949,6 +2044,10 @@ public sealed class GraphPairGuardConcurrencyTests
             .Components(protection.From.Source.Key!, protection.From.Values)[0];
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var otherFamily = await CountAsync(host, "GuardOriginalA", cancellationToken);
 
@@ -2029,6 +2128,10 @@ public sealed class GraphPairGuardConcurrencyTests
         var storedTo = original.Value(original.Source.Metadata.FindProperty(nameof(GuardOriginalA.To))!);
         var arcs = protection.Arcs.Count;
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -2082,6 +2185,10 @@ public sealed class GraphPairGuardConcurrencyTests
         var protectedTo = protection.To is not null;
         var generations = protection.GenerationState.Generations.ToArray();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -2097,7 +2204,7 @@ public sealed class GraphPairGuardConcurrencyTests
         Assert.Equal(!named, protectedTo);
         Assert.Equal(
             layout is "none"
-                ? Array.Empty<ulong>()
+                ? []
                 : [1UL, 2UL],
             generations);
 
@@ -2200,6 +2307,10 @@ public sealed class GraphPairGuardConcurrencyTests
         {
             using var protection = await operation.Protect(frame, cancellationToken);
             await frame.CompleteAsync(cancellationToken);
+
+            // WHY: Close the Graph frame but keep its Host transaction active before testing whether the independent
+            // native writer remains correctly blocked.
+            // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
 
             // WHY: An unchanged ordinary non-FK value still needs the derived row's exclusive
@@ -2321,6 +2432,10 @@ public sealed class GraphPairGuardConcurrencyTests
         });
 
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -2799,6 +2914,10 @@ public sealed class GraphPairGuardConcurrencyTests
             using var protection = await operation.Protect(frame, cancellationToken);
             originals = protection.Originals.Count;
             await frame.CompleteAsync(cancellationToken);
+
+            // WHY: Close the Graph frame but keep its Host transaction active before testing whether the independent
+            // native writer remains correctly blocked.
+            // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
 
             // WHY: This is hostile derived DML, not a legitimate Graph original insertion. Every
@@ -2952,6 +3071,10 @@ public sealed class GraphPairGuardConcurrencyTests
             using var protection = await operation.Protect(frame, cancellationToken);
             originals = protection.Originals.Count;
             await frame.CompleteAsync(cancellationToken);
+
+            // WHY: Close the Graph frame but keep its Host transaction active before testing whether the independent
+            // native writer remains correctly blocked.
+            // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
             pending = InsertPhysicalRowAsync(writer, table, candidate, watchdog.Token);
             blocked = await WriterReadBasisFixture.WaitForLockAsync(audit, pending, waiter, holder, watchdog.Token);
@@ -3033,7 +3156,13 @@ public sealed class GraphPairGuardConcurrencyTests
         var secondOriginals = secondProtection.Originals.Count;
         await firstFrame.CompleteAsync(cancellationToken);
         await secondFrame.CompleteAsync(cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await firstFrame.DisposeAsync();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await secondFrame.DisposeAsync();
 
         // Assert
@@ -3112,6 +3241,10 @@ public sealed class GraphPairGuardConcurrencyTests
         }
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -3172,6 +3305,10 @@ public sealed class GraphPairGuardConcurrencyTests
         });
 
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Close the completed/compensated pair-guard frame before observing retained ownership, rollback
+        // disposition and independent native rows.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var generations = await CountRoleAsync(
             host,
@@ -3937,7 +4074,7 @@ public sealed class GraphPairGuardConcurrencyTests
         Exception? failure
     )
     {
-        await RollbackAsync(holder);
+        failure = await RollbackAsync(holder, failure);
 
         if (pending is not null)
         {
@@ -3954,18 +4091,19 @@ public sealed class GraphPairGuardConcurrencyTests
             }
         }
 
-        await RollbackAsync(writer);
+        failure = await RollbackAsync(writer, failure);
 
         return failure;
 
-        async Task RollbackAsync(
-            IDbContextTransaction transaction
+        static async Task<Exception?> RollbackAsync(
+            IDbContextTransaction transaction,
+            Exception? currentFailure
         )
         {
             if (transaction.GetDbTransaction()
                 .Connection is null)
             {
-                return;
+                return currentFailure;
             }
 
             try
@@ -3974,8 +4112,10 @@ public sealed class GraphPairGuardConcurrencyTests
             }
             catch (Exception cleanup)
             {
-                failure = GraphReadCleanup.Combine(failure, cleanup);
+                return GraphReadCleanup.Combine(currentFailure, cleanup);
             }
+
+            return currentFailure;
         }
     }
 

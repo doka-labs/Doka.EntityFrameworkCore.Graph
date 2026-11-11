@@ -12,8 +12,8 @@ public sealed class GraphWeightedArenaIntegrationTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 20 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var state = new GraphWeightedState<string, string, long, ExactInteger, GraphLongCostArithmetic>(
@@ -86,8 +86,8 @@ public sealed class GraphWeightedArenaIntegrationTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var state = new GraphWeightedState<int, int, long, ExactInteger, GraphLongCostArithmetic>(
@@ -144,8 +144,8 @@ public sealed class GraphWeightedArenaIntegrationTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 10 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var state = new GraphWeightedState<int, int, long, ExactInteger, GraphLongCostArithmetic>(
@@ -197,8 +197,8 @@ public sealed class GraphWeightedArenaIntegrationTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var state = new GraphWeightedState<int, int, long, ExactInteger, GraphLongCostArithmetic>(
@@ -242,8 +242,8 @@ public sealed class GraphWeightedArenaIntegrationTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = cap },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var state = new GraphWeightedState<int, int, long, ExactInteger, GraphLongCostArithmetic>(

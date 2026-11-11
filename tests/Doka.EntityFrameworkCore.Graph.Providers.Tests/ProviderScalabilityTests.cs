@@ -4,7 +4,7 @@ namespace Doka.Graph.Providers.Tests;
 [Collection(GraphScalabilityIsolation.Name)]
 public sealed class ProviderScalabilityTests
 {
-    private static readonly string[] s_expectedProviderScalability1 = new[] { "neighbor-continued", "neighbor-first" };
+    private static readonly string[] s_expectedProviderScalability1 = ["neighbor-continued", "neighbor-first"];
     private readonly ProviderDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
 
@@ -86,6 +86,8 @@ public sealed class ProviderScalabilityTests
             JsonValueKind.Array,
             command =>
             {
+                // WHY: The observer reads the live capture gate; it is armed only after awaited setup has completed.
+                // ReSharper disable once AccessToModifiedClosure
                 if (!capture
                     || !command
                         .CommandText

@@ -264,6 +264,8 @@ internal sealed class GraphRelationalConfiguredValues : IDisposable
 
         foreach (var child in Children(source))
         {
+            // WHY: Only these two child families contribute availability; keep their actions directly visible.
+            // ReSharper disable once ConvertIfStatementToSwitchStatement
             if (child.Kind is GraphSourceKind.Window)
             {
                 await ReadWindowsAsync(child, _owner, _windows, cancellationToken)

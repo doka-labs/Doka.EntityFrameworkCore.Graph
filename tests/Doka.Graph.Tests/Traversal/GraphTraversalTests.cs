@@ -40,8 +40,8 @@ public sealed class GraphTraversalTests
             start,
             direction,
             includeAnchor: false,
-            outputPredicate: default,
-            options: default,
+            outputPredicate: null,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -71,7 +71,7 @@ public sealed class GraphTraversalTests
             outputPredicate: static key => key == 2,
             direction: GraphTraversalDirection.Forward,
             includeAnchor: false,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -99,8 +99,8 @@ public sealed class GraphTraversalTests
             0,
             direction: GraphTraversalDirection.Forward,
             includeAnchor: false,
-            outputPredicate: default,
-            options: default,
+            outputPredicate: null,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -124,8 +124,8 @@ public sealed class GraphTraversalTests
             7,
             includeAnchor: true,
             direction: GraphTraversalDirection.Forward,
-            outputPredicate: default,
-            options: default,
+            outputPredicate: null,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -149,7 +149,7 @@ public sealed class GraphTraversalTests
                 0,
                 9,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -173,7 +173,7 @@ public sealed class GraphTraversalTests
                 outputPredicate: static _ => false,
                 direction: GraphTraversalDirection.Forward,
                 includeAnchor: false,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -194,7 +194,7 @@ public sealed class GraphTraversalTests
             0,
             2,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -218,7 +218,7 @@ public sealed class GraphTraversalTests
             0,
             2,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -247,8 +247,8 @@ public sealed class GraphTraversalTests
             "USER",
             direction: GraphTraversalDirection.Forward,
             includeAnchor: false,
-            outputPredicate: default,
-            options: default,
+            outputPredicate: null,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -298,18 +298,13 @@ public sealed class GraphTraversalTests
         var values = await traversal.NeighborsAsync(
             0,
             direction: GraphTraversalDirection.Forward,
-            outputPredicate: default,
-            options: default,
+            outputPredicate: null,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(
-            new HashSet<int>
-            {
-                0,
-                1,
-                2,
-            },
+            [0, 1, 2],
             NodeKeys(values));
 
         Assert.Equal(1, source.OpenCalls);
@@ -343,8 +338,8 @@ public sealed class GraphTraversalTests
         var values = await traversal.EdgesAsync(
             0,
             direction,
-            outputPredicate: default,
-            options: default,
+            outputPredicate: null,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -379,7 +374,7 @@ public sealed class GraphTraversalTests
                 0,
                 1,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -421,8 +416,8 @@ public sealed class GraphTraversalTests
             0,
             direction: GraphTraversalDirection.Forward,
             includeAnchor: false,
-            outputPredicate: default,
-            options: default,
+            outputPredicate: null,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -445,16 +440,16 @@ public sealed class GraphTraversalTests
             0,
             direction: GraphTraversalDirection.Forward,
             includeAnchor: false,
-            outputPredicate: default,
-            options: default,
+            outputPredicate: null,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var second = await traversal.ReachableAsync(
             2,
             direction: GraphTraversalDirection.Forward,
             includeAnchor: false,
-            outputPredicate: default,
-            options: default,
+            outputPredicate: null,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -478,8 +473,8 @@ public sealed class GraphTraversalTests
         var values = await traversal.EdgesAsync(
             0,
             direction: GraphTraversalDirection.Forward,
-            outputPredicate: default,
-            options: default,
+            outputPredicate: null,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert

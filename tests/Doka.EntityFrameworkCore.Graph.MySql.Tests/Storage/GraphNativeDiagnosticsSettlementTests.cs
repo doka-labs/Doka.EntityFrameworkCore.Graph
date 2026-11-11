@@ -110,7 +110,7 @@ public sealed class GraphNativeDiagnosticsSettlementTests
             ? preserving
             : frame.Lease.CommandDiagnostics;
 
-        using var command = frame.Lease.NativeConnection.CreateCommand();
+        await using var command = frame.Lease.NativeConnection.CreateCommand();
         command.Transaction = (MySqlTransaction?)frame.Lease.NativeTransaction;
         command.CommandText = ExpectedSql;
         var commandId = Guid.NewGuid();
@@ -122,24 +122,63 @@ public sealed class GraphNativeDiagnosticsSettlementTests
             .ExceptionAsync(async () =>
             {
                 var result = mode is "sync"
+
+                    // WHY: The sync profile must verify settlement and suppression of the synchronous Host callback.
+                    // ReSharper disable once MethodHasAsyncOverloadWithCancellation
                     ? diagnostics.CommandReaderExecuting(
+
+                        // WHY: The suspended callback is released and joined before these captured command owners are
+                        // disposed.
+                        // ReSharper disable once AccessToDisposedClosure
                         frame.Lease.Connection,
+
+                        // WHY: The suspended callback is released and joined before these captured command owners are
+                        // disposed.
+                        // ReSharper disable once AccessToDisposedClosure
                         command,
                         ExpectedSql,
+
+                        // WHY: The suspended callback is released and joined before these captured command owners are
+                        // disposed.
+                        // ReSharper disable once AccessToDisposedClosure
                         context,
                         commandId,
+
+                        // WHY: The suspended callback is released and joined before these captured command owners are
+                        // disposed.
+                        // ReSharper disable once AccessToDisposedClosure
                         frame.Lease.Connection.ConnectionId,
                         DateTimeOffset.UtcNow,
                         CommandSource.Unknown)
                     : await diagnostics.CommandReaderExecutingAsync(
+
+                        // WHY: The suspended callback is released and joined before these captured command owners are
+                        // disposed.
+                        // ReSharper disable once AccessToDisposedClosure
                         frame.Lease.Connection,
+
+                        // WHY: The suspended callback is released and joined before these captured command owners are
+                        // disposed.
+                        // ReSharper disable once AccessToDisposedClosure
                         command,
                         ExpectedSql,
+
+                        // WHY: The suspended callback is released and joined before these captured command owners are
+                        // disposed.
+                        // ReSharper disable once AccessToDisposedClosure
                         context,
                         commandId,
+
+                        // WHY: The suspended callback is released and joined before these captured command owners are
+                        // disposed.
+                        // ReSharper disable once AccessToDisposedClosure
                         frame.Lease.Connection.ConnectionId,
                         DateTimeOffset.UtcNow,
                         CommandSource.Unknown,
+
+                        // WHY: The suspended callback is released and joined before these captured command owners are
+                        // disposed.
+                        // ReSharper disable once AccessToDisposedClosure
                         demand.Token);
 
                 Assert.False(result.HasResult);
@@ -149,6 +188,9 @@ public sealed class GraphNativeDiagnosticsSettlementTests
         if (mode is "pending")
         {
             await callback.Entered.Task.WaitAsync(cancellationToken);
+
+            // WHY: The test synchronously interrupts the pending native actor before releasing or inspecting cleanup.
+            // ReSharper disable once MethodHasAsyncOverload
             demand.Cancel();
             Assert.False(pending.IsCompleted);
             Assert.NotNull(frame.Lease.ExecutionObservation);
@@ -159,11 +201,23 @@ public sealed class GraphNativeDiagnosticsSettlementTests
         var failure = await pending;
         callback.Armed = false;
         var observedFailure = producer.OriginalMetadataFailure();
+
+        // WHY: Release loan and producer before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         loan.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         producer.Dispose();
         await frame.CompleteAsync(cancellationToken);
         Assert.True(boundary.CompletionValidated);
         Assert.True(boundary.CloseCompleted);
+
+        // WHY: The Act phase deliberately closes frame before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -242,7 +296,7 @@ public sealed class GraphNativeDiagnosticsSettlementTests
                 ? boundary
                 : null);
 
-        using var command = frame.Lease.NativeConnection.CreateCommand();
+        await using var command = frame.Lease.NativeConnection.CreateCommand();
         command.Transaction = (MySqlTransaction?)frame.Lease.NativeTransaction;
         command.CommandText = ExpectedSql;
         callback.Armed = true;
@@ -252,18 +306,41 @@ public sealed class GraphNativeDiagnosticsSettlementTests
         var pending = Record
             .ExceptionAsync(async () =>
                 await diagnostics.CommandReaderExecutingAsync(
+
+                    // WHY: The suspended callback is released and joined before these captured command owners are
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     frame.Lease.Connection,
+
+                    // WHY: The suspended callback is released and joined before these captured command owners are
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     command,
                     ExpectedSql,
+
+                    // WHY: The suspended callback is released and joined before these captured command owners are
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     context,
                     Guid.NewGuid(),
+
+                    // WHY: The suspended callback is released and joined before these captured command owners are
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     frame.Lease.Connection.ConnectionId,
                     DateTimeOffset.UtcNow,
                     CommandSource.Unknown,
+
+                    // WHY: The suspended callback is released and joined before these captured command owners are
+                    // disposed.
+                    // ReSharper disable once AccessToDisposedClosure
                     demand.Token))
             .AsTask();
 
         await callback.Entered.Task.WaitAsync(cancellationToken);
+
+        // WHY: The test synchronously interrupts the pending native actor before releasing or inspecting cleanup.
+        // ReSharper disable once MethodHasAsyncOverload
         demand.Cancel();
         Assert.False(pending.IsCompleted);
         callback.Release.TrySetResult();
@@ -272,10 +349,20 @@ public sealed class GraphNativeDiagnosticsSettlementTests
         reader.Release.TrySetResult();
         var failure = await pending;
         callback.Armed = false;
+
+        // WHY: Release producer before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         producer.Dispose();
         await frame.CompleteAsync(cancellationToken);
         Assert.True(boundary.CompletionValidated);
         Assert.True(boundary.CloseCompleted);
+
+        // WHY: The Act phase deliberately closes frame before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -289,7 +376,8 @@ public sealed class GraphNativeDiagnosticsSettlementTests
         if (mutationCleanup)
         {
             Assert.IsType<GraphQueryException>(failure);
-            Assert.Collection(boundary.CleanupFailures, value => Assert.Same(cleanup, value));
+            var cleanupFailure = Assert.Single(boundary.CleanupFailures);
+            Assert.Same(cleanup, cleanupFailure);
         }
         else
         {
@@ -339,7 +427,7 @@ public sealed class GraphNativeDiagnosticsSettlementTests
                 ? boundary
                 : null);
 
-        using var command = frame.Lease.NativeConnection.CreateCommand();
+        await using var command = frame.Lease.NativeConnection.CreateCommand();
         command.Transaction = (MySqlTransaction?)frame.Lease.NativeTransaction;
         command.CommandText = ExpectedSql;
         callback.Armed = true;
@@ -379,6 +467,11 @@ public sealed class GraphNativeDiagnosticsSettlementTests
         await frame.CompleteAsync(cancellationToken);
         Assert.True(boundary.CompletionValidated);
         Assert.True(boundary.CloseCompleted);
+
+        // WHY: The Act phase deliberately closes frame before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -396,7 +489,8 @@ public sealed class GraphNativeDiagnosticsSettlementTests
                 Assert.IsType<GraphQueryException>(failure)
                     .Reason);
 
-            Assert.Collection(boundary.CleanupFailures, value => Assert.Same(cleanup, value));
+            var cleanupFailure = Assert.Single(boundary.CleanupFailures);
+            Assert.Same(cleanup, cleanupFailure);
         }
         else
         {
@@ -452,11 +546,13 @@ public sealed class GraphNativeDiagnosticsSettlementTests
         prefix.RequireCurrent(frame, table);
         var firstCatalog = PrivateField(firstProtection, "_sourceWitnesses");
         var secondCatalog = PrivateField(secondProtection, "_sourceWitnesses");
-        var firstWitnesses = Assert.IsAssignableFrom<IDictionary>(
-            PrivateField(firstCatalog, "_witnesses"));
+        var firstWitnesses = Assert.IsType<IDictionary>(
+            PrivateField(firstCatalog, "_witnesses"),
+            exactMatch: false);
 
-        var secondWitnesses = Assert.IsAssignableFrom<IDictionary>(
-            PrivateField(secondCatalog, "_witnesses"));
+        var secondWitnesses = Assert.IsType<IDictionary>(
+            PrivateField(secondCatalog, "_witnesses"),
+            exactMatch: false);
 
         var ownWitness = secondWitnesses[source];
         Exception? failure;
@@ -475,11 +571,23 @@ public sealed class GraphNativeDiagnosticsSettlementTests
         }
 
         Assert.Same(original, secondProtection.TryRequireSourceScope(source));
+
+        // WHY: Release second and first before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         second.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         first.Dispose();
         await frame.CompleteAsync(cancellationToken);
         Assert.True(boundary.CompletionValidated);
         Assert.True(boundary.CloseCompleted);
+
+        // WHY: The Act phase deliberately closes frame before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 

@@ -254,7 +254,7 @@ public sealed partial class ProviderOnlineRebuildTests
             .InspectOnlineRebuildAsync(cancellationToken);
 
         // Assert
-        Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.True(aborted);
         Assert.False(abortWasCanceled);
         Assert.Equal(GraphRebuildActivationState.NoReplacementActive, status.Activation);
@@ -347,6 +347,7 @@ public sealed partial class ProviderOnlineRebuildTests
                         // WHY: This awaited phase deliberately disposes the still-live caller; the callback does not
                         // use it afterward.
                         // ReSharper disable once AccessToDisposedClosure
+                        // ReSharper disable once DisposeOnUsingVariable
                         await caller.DisposeAsync();
                     }
                 },

@@ -66,7 +66,7 @@ public sealed class GraphSimpleTemporalHostSaveTests
 
         // Act
         var saved = await context.SaveGraphHostChangesAsync(
-            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken);
 
         var edge = await context

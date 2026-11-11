@@ -176,7 +176,7 @@ public sealed partial class GraphAdjacencyComparisonTests
                 : GraphAddOutcome.Added,
             second?.Outcome);
 
-        Assert.Single(stored);
+        var storedRow = Assert.Single(stored);
         var actualWait = Assert.IsType<WriterLockWaitObservation>(wait);
         Assert.Equal(firstThread, actualWait.BlockingThreadId);
         Assert.Equal(secondThread, actualWait.WaitingThreadId);
@@ -184,16 +184,16 @@ public sealed partial class GraphAdjacencyComparisonTests
             commit
                 ? from
                 : to,
-            stored[0].From);
+            storedRow.From);
 
         Assert.Equal(
             commit
                 ? to
                 : from,
-            stored[0].To);
+            storedRow.To);
 
-        Assert.Equal(stored[0].From, second?.Edge.Source);
-        Assert.Equal(stored[0].To, second?.Edge.Target);
+        Assert.Equal(storedRow.From, second?.Edge.Source);
+        Assert.Equal(storedRow.To, second?.Edge.Target);
         Assert.Equal(0, database.Probe.OpenReaders);
         Assert.Equal(0, audit.NativeOpenReaders);
     }

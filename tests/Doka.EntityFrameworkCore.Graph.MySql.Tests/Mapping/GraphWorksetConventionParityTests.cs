@@ -4,17 +4,16 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed class GraphWorksetConventionParityTests
 {
     private static readonly string[] s_expectedStringConventionEdgesConventionGraphsConventionNodes =
-        new[] { "ConventionEdges", "ConventionGraphs", "ConventionNodes" };
+        ["ConventionEdges", "ConventionGraphs", "ConventionNodes"];
 
     private static readonly string[] s_expectedStringEndpointIntegrityValidGraphExistsReachableSourceExistsTargetExist =
-        new[]
-        {
-            "EndpointIntegrityValid",
-            "GraphExists",
-            "Reachable",
-            "SourceExists",
-            "TargetExists",
-        };
+    [
+        "EndpointIntegrityValid",
+        "GraphExists",
+        "Reachable",
+        "SourceExists",
+        "TargetExists",
+    ];
 
     private readonly GraphDatabaseFixture _fixture;
 
@@ -46,7 +45,7 @@ public sealed class GraphWorksetConventionParityTests
 
         await using var ordinary = GraphWorksetConventionTests.CreateContext(database);
         await GraphWorksetConventionTests.SeedAsync(ordinary, cancellationToken);
-        using var services = GraphWorksetModelTests.DesignServices(ordinary);
+        await using var services = GraphWorksetModelTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var runtime = ordinary.Model;
         var design = ordinary.GetService<IDesignTimeModel>()
@@ -139,7 +138,7 @@ public sealed class GraphWorksetConventionParityTests
 
         await using var ordinary = GraphWorksetConventionTests.CreateContext(database);
         await GraphWorksetConventionTests.SeedAsync(ordinary, cancellationToken);
-        using var services = GraphWorksetModelTests.DesignServices(ordinary);
+        await using var services = GraphWorksetModelTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var runtime = ordinary.Model;
         var design = ordinary.GetService<IDesignTimeModel>()
@@ -290,41 +289,47 @@ public sealed class GraphWorksetConventionParityTests
     {
         var host = model.FindEntityType(typeof(GraphWorksetConventionTests.ConventionNode).FullName!)!;
         var node = model.FindEntityType(workset.NodeEntityName)!;
-        var graphConverter = Assert.IsAssignableFrom<ValueConverter>(
+        var graphConverter = Assert.IsType<ValueConverter>(
             host
                 .FindProperty(nameof(GraphWorksetConventionTests.ConventionNode.GraphId))!
                 .GetTypeMapping()
-                .Converter);
+                .Converter,
+            exactMatch: false);
 
-        var nodeConverter = Assert.IsAssignableFrom<ValueConverter>(
+        var nodeConverter = Assert.IsType<ValueConverter>(
             host
                 .FindProperty(nameof(GraphWorksetConventionTests.ConventionNode.Id))!
                 .GetTypeMapping()
-                .Converter);
+                .Converter,
+            exactMatch: false);
 
-        var booleanConverter = Assert.IsAssignableFrom<ValueConverter>(
+        var booleanConverter = Assert.IsType<ValueConverter>(
             host
                 .FindProperty(nameof(GraphWorksetConventionTests.ConventionNode.Enabled))!
                 .GetTypeMapping()
-                .Converter);
+                .Converter,
+            exactMatch: false);
 
-        var guidConverter = Assert.IsAssignableFrom<ValueConverter>(
+        var guidConverter = Assert.IsType<ValueConverter>(
             host
                 .FindProperty(nameof(GraphWorksetConventionTests.ConventionNode.HostToken))!
                 .GetTypeMapping()
-                .Converter);
+                .Converter,
+            exactMatch: false);
 
-        var graphAddressConverter = Assert.IsAssignableFrom<ValueConverter>(
+        var graphAddressConverter = Assert.IsType<ValueConverter>(
             node
                 .FindProperty("G0")!
                 .GetTypeMapping()
-                .Converter);
+                .Converter,
+            exactMatch: false);
 
-        var nodeAddressConverter = Assert.IsAssignableFrom<ValueConverter>(
+        var nodeAddressConverter = Assert.IsType<ValueConverter>(
             node
                 .FindProperty("K0")!
                 .GetTypeMapping()
-                .Converter);
+                .Converter,
+            exactMatch: false);
 
         var token = new Guid("00112233-4455-6677-8899-aabbccddeeff");
 

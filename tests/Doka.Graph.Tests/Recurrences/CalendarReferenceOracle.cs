@@ -157,8 +157,8 @@ internal static class CalendarReferenceOracle
             MaxRetainedSearchStates = capacity,
             MaxExaminedTransitions = 0,
         },
-        timeProvider: default,
-        observations: default,
+        timeProvider: null,
+        observations: null,
         cancellationToken: TestContext.Current.CancellationToken);
 
     /// <summary>Defines one explicitly supplied UTC interval and its actual offset.</summary>

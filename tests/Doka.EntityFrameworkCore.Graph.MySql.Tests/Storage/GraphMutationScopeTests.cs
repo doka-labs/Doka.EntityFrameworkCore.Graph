@@ -90,6 +90,11 @@ public sealed class GraphMutationScopeTests
         });
 
         var releasedBeforeDispose = facts.GatesReleased;
+
+        // WHY: The explicit release of scope creates the expired/released-owner state tested by the following
+        // operation (var own = await ReadRelationAsync(context, cancellationToken);); automatic scope cleanup occurs
+        // too late.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var own = await ReadRelationAsync(context, cancellationToken);
         await using var observer = database.CreateContext();
@@ -105,6 +110,11 @@ public sealed class GraphMutationScopeTests
 
         var retainedThread = ((MySqlConnection)context.Database.GetDbConnection()).ServerThread;
         await host.CommitAsync(cancellationToken);
+
+        // WHY: Ending host precedes the next host-wrapper/context/visibility action (var committed = await
+        // ReadRelationAsync(observer, cancellationToken);); this native identity transition is part of the assertion,
+        // while using remains exception-safe fallback.
+        // ReSharper disable once DisposeOnUsingVariable
         await host.DisposeAsync();
         var committed = await ReadRelationAsync(observer, cancellationToken);
 
@@ -180,6 +190,11 @@ public sealed class GraphMutationScopeTests
             cancellationToken));
 
         await scope.CompensateAsync(primary!, cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before var restored = await ReadRelationAsync(context,
+        // cancellationToken); and the subsequent native-state/cleanup assertions; the using declaration remains a
+        // failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var restored = await ReadRelationAsync(context, cancellationToken);
         var active = await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken);
@@ -230,7 +245,7 @@ public sealed class GraphMutationScopeTests
         await HostBeforeAsync(context, cancellationToken);
         var options = new GraphQueryOptions { MaxElapsedTime = TimeSpan.FromTicks(1) };
         var execution =
-            new GraphExecutionScope(options, clock, observations: default, cancellationToken: operation.Token);
+            new GraphExecutionScope(options, clock, observations: null, cancellationToken: operation.Token);
 
         var facts = new MySqlGraphMutationBoundary();
         await using var scope = await MySqlGraphMutationScope.OpenAsync(
@@ -253,6 +268,11 @@ public sealed class GraphMutationScopeTests
             cancellationToken));
 
         await scope.CompensateAsync(primary!, cancellationToken);
+
+        // WHY: The explicit release of scope creates the expired/released-owner state tested by the following
+        // operation (var restored = await ReadRelationAsync(context, cancellationToken);); automatic scope cleanup
+        // occurs too late.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var restored = await ReadRelationAsync(context, cancellationToken);
 
@@ -261,7 +281,7 @@ public sealed class GraphMutationScopeTests
 
         if (cancel)
         {
-            Assert.IsAssignableFrom<OperationCanceledException>(primary);
+            Assert.IsType<OperationCanceledException>(primary, exactMatch: false);
         }
         else
         {
@@ -271,7 +291,7 @@ public sealed class GraphMutationScopeTests
         }
 
         Assert.Same(primary, facts.PrimaryFailure);
-        Assert.Null(GraphFailures.Inspect(primary!));
+        Assert.Null(GraphFailures.Inspect(primary));
         Assert.True(facts.MarkerRolledBack);
         Assert.True(facts.FinalTransactionActive);
         Assert.True(facts.FinalIdentityVerified);
@@ -312,6 +332,11 @@ public sealed class GraphMutationScopeTests
 
         // Act
         await scope.CompensateAsync(primary, cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before var remaining = await ReadRelationAsync(context,
+        // cancellationToken); and the subsequent native-state/cleanup assertions; the using declaration remains a
+        // failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var remaining = await ReadRelationAsync(context, cancellationToken);
         await host.RollbackAsync(cancellationToken);
@@ -373,6 +398,11 @@ public sealed class GraphMutationScopeTests
         // Act
         var primary = await Record.ExceptionAsync(async () => await scope.CompleteAsync(cancellationToken));
         await scope.CompensateAsync(primary!, cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before var restored = await ReadRelationAsync(context,
+        // cancellationToken); and the subsequent native-state/cleanup assertions; the using declaration remains a
+        // failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var restored = await ReadRelationAsync(context, cancellationToken);
 
@@ -416,6 +446,11 @@ public sealed class GraphMutationScopeTests
             await GraphMutationProtectionFixture.ProtectAsync(scope, cancellationToken));
 
         await scope.CompensateAsync(primary!, cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before await using (var fresh = await
+        // MySqlGraphSessionLease.OpenAsync( and the subsequent native-state/cleanup assertions; the using declaration
+        // remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await using (var fresh = await MySqlGraphSessionLease.OpenAsync(
             binding.Rental,
@@ -577,6 +612,11 @@ public sealed class GraphMutationScopeTests
 
         // Act
         await scope.CompensateAsync(primary, cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before var remaining = await ReadRelationAsync(context,
+        // cancellationToken); and the subsequent native-state/cleanup assertions; the using declaration remains a
+        // failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var remaining = await ReadRelationAsync(context, cancellationToken);
         await host.RollbackAsync(cancellationToken);
@@ -625,12 +665,22 @@ public sealed class GraphMutationScopeTests
 
         await GraphMutationProtectionFixture.ProtectAsync(scope, cancellationToken);
         await MySqlGraphCommand.ExecuteAsync(scope.Lease, execution, InsertOriginal, null, cancellationToken);
+
+        // WHY: Ending original precedes the next host-wrapper/context/visibility action (await using var replacement
+        // = await context.Database.UseTransactionAsync(native, cancellationToken);); this native identity transition
+        // is part of the assertion, while using remains exception-safe fallback.
+        // ReSharper disable once DisposeOnUsingVariable
         await original!.DisposeAsync();
         await using var replacement = await context.Database.UseTransactionAsync(native, cancellationToken);
         var primary = new InvalidOperationException("The logical unit failed after a compatible wrapper change.");
 
         // Act
         await scope.CompensateAsync(primary, cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before var restored = await ReadRelationAsync(context,
+        // cancellationToken); and the subsequent native-state/cleanup assertions; the using declaration remains a
+        // failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var restored = await ReadRelationAsync(context, cancellationToken);
 
@@ -671,6 +721,11 @@ public sealed class GraphMutationScopeTests
 
         await GraphMutationProtectionFixture.ProtectAsync(scope, cancellationToken);
         await host.RollbackAsync(cancellationToken);
+
+        // WHY: Ending host precedes the next host-wrapper/context/visibility action (await using var replacement =
+        // await context.Database.BeginTransactionAsync(cancellationToken);); this native identity transition is part
+        // of the assertion, while using remains exception-safe fallback.
+        // ReSharper disable once DisposeOnUsingVariable
         await host.DisposeAsync();
         await using var replacement = await context.Database.BeginTransactionAsync(cancellationToken);
         await HostBeforeAsync(context, cancellationToken);
@@ -678,6 +733,11 @@ public sealed class GraphMutationScopeTests
 
         // Act
         await scope.CompensateAsync(primary, cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before var own = await ReadRelationAsync(context,
+        // cancellationToken); and the subsequent native-state/cleanup assertions; the using declaration remains a
+        // failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var own = await ReadRelationAsync(context, cancellationToken);
         var activity = await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken);
@@ -813,6 +873,11 @@ public sealed class GraphMutationScopeTests
             var primary = await Record.ExceptionAsync(async () => await scope.CompleteAsync(cancellationToken));
             await scope.CompensateAsync(primary!, cancellationToken);
             var recordedCleanup = facts.CleanupFailures.ToArray();
+
+            // WHY: The Act phase deliberately closes scope before var finalDatabase = await
+            // GraphTemporaryWorksetTests.ScalarAsync( and the subsequent native-state/cleanup assertions; the using
+            // declaration remains a failure-path owner if the Act phase throws.
+            // ReSharper disable once DisposeOnUsingVariable
             await scope.DisposeAsync();
             var finalDatabase = await GraphTemporaryWorksetTests.ScalarAsync(
                 context,
@@ -827,6 +892,11 @@ public sealed class GraphMutationScopeTests
             await UseDatabaseAsync(context, database.Name, cancellationToken);
             var remaining = await ReadRelationAsync(context, cancellationToken);
             await host.RollbackAsync(cancellationToken);
+
+            // WHY: Ending host precedes the next host-wrapper/context/visibility action (await using var observer =
+            // database.CreateContext();); this native identity transition is part of the assertion, while using
+            // remains exception-safe fallback.
+            // ReSharper disable once DisposeOnUsingVariable
             await host.DisposeAsync();
             await using var observer = database.CreateContext();
             var aborted = await ReadRelationAsync(observer, cancellationToken);
@@ -942,6 +1012,11 @@ public sealed class GraphMutationScopeTests
             // Act
             await scope.CompensateAsync(primary, cancellationToken);
             var recordedCleanup = facts.CleanupFailures.ToArray();
+
+            // WHY: The Act phase deliberately closes scope before var finalDatabase = await
+            // GraphTemporaryWorksetTests.ScalarAsync( and the subsequent native-state/cleanup assertions; the using
+            // declaration remains a failure-path owner if the Act phase throws.
+            // ReSharper disable once DisposeOnUsingVariable
             await scope.DisposeAsync();
             var finalDatabase = await GraphTemporaryWorksetTests.ScalarAsync(
                 context,
@@ -956,6 +1031,11 @@ public sealed class GraphMutationScopeTests
             await UseDatabaseAsync(context, database.Name, cancellationToken);
             var remaining = await ReadRelationAsync(context, cancellationToken);
             await host.RollbackAsync(cancellationToken);
+
+            // WHY: Ending host precedes the next host-wrapper/context/visibility action (await using var observer =
+            // database.CreateContext();); this native identity transition is part of the assertion, while using
+            // remains exception-safe fallback.
+            // ReSharper disable once DisposeOnUsingVariable
             await host.DisposeAsync();
             await using var observer = database.CreateContext();
             var aborted = await ReadRelationAsync(observer, cancellationToken);
@@ -1065,6 +1145,11 @@ public sealed class GraphMutationScopeTests
             var primary = await Record.ExceptionAsync(async () => await scope.CompleteAsync(cancellationToken));
             await scope.CompensateAsync(primary!, cancellationToken);
             var recordedCleanup = facts.CleanupFailures.ToArray();
+
+            // WHY: The Act phase deliberately closes scope before var finalDatabase = await
+            // GraphTemporaryWorksetTests.ScalarAsync( and the subsequent native-state/cleanup assertions; the using
+            // declaration remains a failure-path owner if the Act phase throws.
+            // ReSharper disable once DisposeOnUsingVariable
             await scope.DisposeAsync();
             var finalDatabase = await GraphTemporaryWorksetTests.ScalarAsync(
                 context,
@@ -1079,6 +1164,11 @@ public sealed class GraphMutationScopeTests
             await UseDatabaseAsync(context, database.Name, cancellationToken);
             var remaining = await ReadRelationAsync(context, cancellationToken);
             await host.RollbackAsync(cancellationToken);
+
+            // WHY: Ending host precedes the next host-wrapper/context/visibility action (await using var observer =
+            // database.CreateContext();); this native identity transition is part of the assertion, while using
+            // remains exception-safe fallback.
+            // ReSharper disable once DisposeOnUsingVariable
             await host.DisposeAsync();
             await using var observer = database.CreateContext();
             var aborted = await ReadRelationAsync(observer, cancellationToken);
@@ -1168,6 +1258,11 @@ public sealed class GraphMutationScopeTests
             // Act
             await scope.CompensateAsync(primary, cancellationToken);
             var recordedCleanup = facts.CleanupFailures.ToArray();
+
+            // WHY: The Act phase deliberately closes scope before var finalDatabase = await
+            // GraphTemporaryWorksetTests.ScalarAsync( and the subsequent native-state/cleanup assertions; the using
+            // declaration remains a failure-path owner if the Act phase throws.
+            // ReSharper disable once DisposeOnUsingVariable
             await scope.DisposeAsync();
             var finalDatabase = await GraphTemporaryWorksetTests.ScalarAsync(
                 context,
@@ -1182,6 +1277,11 @@ public sealed class GraphMutationScopeTests
             await UseDatabaseAsync(context, database.Name, cancellationToken);
             var remaining = await ReadRelationAsync(context, cancellationToken);
             await host.RollbackAsync(cancellationToken);
+
+            // WHY: Ending host precedes the next host-wrapper/context/visibility action (await using var observer =
+            // database.CreateContext();); this native identity transition is part of the assertion, while using
+            // remains exception-safe fallback.
+            // ReSharper disable once DisposeOnUsingVariable
             await host.DisposeAsync();
             await using var observer = database.CreateContext();
             var aborted = await ReadRelationAsync(observer, cancellationToken);
@@ -1236,7 +1336,7 @@ public sealed class GraphMutationScopeTests
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxElapsedTime = TimeSpan.FromTicks(1) },
             clock,
-            observations: default,
+            observations: null,
             cancellationToken: operation.Token);
 
         var facts = new MySqlGraphMutationBoundary();
@@ -1257,9 +1357,19 @@ public sealed class GraphMutationScopeTests
         // Act
         var primary = await Record.ExceptionAsync(async () => await scope.CompleteAsync(cancellationToken));
         await scope.CompensateAsync(primary!, cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before var remaining = await ReadRelationAsync(context,
+        // cancellationToken); and the subsequent native-state/cleanup assertions; the using declaration remains a
+        // failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var remaining = await ReadRelationAsync(context, cancellationToken);
         await host.RollbackAsync(cancellationToken);
+
+        // WHY: Ending host precedes the next host-wrapper/context/visibility action (await using var observer =
+        // database.CreateContext();); this native identity transition is part of the assertion, while using remains
+        // exception-safe fallback.
+        // ReSharper disable once DisposeOnUsingVariable
         await host.DisposeAsync();
         await using var observer = database.CreateContext();
         var aborted = await ReadRelationAsync(observer, cancellationToken);
@@ -1269,7 +1379,7 @@ public sealed class GraphMutationScopeTests
 
         if (cancel)
         {
-            var canceled = Assert.IsAssignableFrom<OperationCanceledException>(primary);
+            var canceled = Assert.IsType<OperationCanceledException>(primary, exactMatch: false);
             Assert.Equal(operation.Token, canceled.CancellationToken);
         }
         else
@@ -1291,7 +1401,7 @@ public sealed class GraphMutationScopeTests
         Assert.Empty(facts.CleanupFailures);
         Assert.Equal((11L, 2L, 2L), remaining);
         Assert.Equal((1L, 1L, 1L), aborted);
-        Assert.Null(GraphFailures.Inspect(primary!));
+        Assert.Null(GraphFailures.Inspect(primary));
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
@@ -1333,6 +1443,11 @@ public sealed class GraphMutationScopeTests
 
         // Act
         await scope.CompensateAsync(primary!, cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before var remaining = await ReadRelationAsync(context,
+        // cancellationToken); and the subsequent native-state/cleanup assertions; the using declaration remains a
+        // failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var remaining = await ReadRelationAsync(context, cancellationToken);
 
@@ -1389,6 +1504,11 @@ public sealed class GraphMutationScopeTests
 
         // Act
         await scope.CompensateAsync(primary, cleanup.Token);
+
+        // WHY: The Act phase deliberately closes scope before var remaining = await ReadRelationAsync(context,
+        // cancellationToken); and the subsequent native-state/cleanup assertions; the using declaration remains a
+        // failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var remaining = await ReadRelationAsync(context, cancellationToken);
 
@@ -1399,7 +1519,7 @@ public sealed class GraphMutationScopeTests
         Assert.Null(facts.FinalTransactionActive);
         Assert.False(facts.FinalIdentityVerified);
         Assert.Equal(3, facts.CleanupFailures.Count);
-        Assert.All(facts.CleanupFailures, error => Assert.IsAssignableFrom<OperationCanceledException>(error));
+        Assert.All(facts.CleanupFailures, error => Assert.IsType<OperationCanceledException>(error, exactMatch: false));
         Assert.True(facts.CloseCompleted);
         Assert.True(facts.GatesReleased);
         Assert.Equal((11L, 2L, 1L), remaining);
@@ -1523,6 +1643,11 @@ public sealed class GraphMutationScopeTests
                 cancellationToken);
 
         await scope.CompensateAsync(primary!, cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before await using var observer = database.CreateContext();
+        // and the subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if
+        // the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await using var observer = database.CreateContext();
         var committed = await ReadRelationAsync(observer, cancellationToken);
@@ -1602,6 +1727,11 @@ public sealed class GraphMutationScopeTests
         // Act
         var primary = await Record.ExceptionAsync(async () => await scope.CompleteAsync(cancellationToken));
         await scope.CompensateAsync(primary!, cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before var remaining = await ReadRelationAsync(context,
+        // cancellationToken); and the subsequent native-state/cleanup assertions; the using declaration remains a
+        // failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var remaining = await ReadRelationAsync(context, cancellationToken);
 
@@ -1681,6 +1811,10 @@ public sealed class GraphMutationScopeTests
                 // WHY: The barrier is released and all probe tasks are drained before the scope, host and token source
                 // dispose.
                 // ReSharper disable once AccessToDisposedClosure
+                // WHY: Scope is explicitly released at the selected test transition and again on the final
+                // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using
+                // owner.
+                // ReSharper disable once DisposeOnUsingVariable
                 .ExceptionAsync(async () => await scope.DisposeAsync())
                 .AsTask();
 
@@ -1722,6 +1856,9 @@ public sealed class GraphMutationScopeTests
             ? null
             : await disposal;
 
+        // WHY: This explicit scope.DisposeAsync call is the lifecycle action whose completion/failure or immediate
+        // rejection is observed; lexical cleanup cannot replace that timed test action.
+        // ReSharper disable once DisposeOnUsingVariable
         var finalDisposalError = await Record.ExceptionAsync(async () => await scope.DisposeAsync());
 
         if (overlapProbe is { IsCompleted: false })
@@ -1777,7 +1914,7 @@ public sealed class GraphMutationScopeTests
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxElapsedTime = TimeSpan.FromTicks(1) },
             clock,
-            observations: default,
+            observations: null,
             cancellationToken: operation.Token);
 
         var facts = new MySqlGraphMutationBoundary();
@@ -1804,13 +1941,18 @@ public sealed class GraphMutationScopeTests
 
         // Act
         var primary = await Record.ExceptionAsync(async () => await scope.CompleteAsync(cancellationToken));
+
+        // WHY: The Act phase deliberately closes scope before var restored = await ReadRelationAsync(context,
+        // cancellationToken); and the subsequent native-state/cleanup assertions; the using declaration remains a
+        // failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var restored = await ReadRelationAsync(context, cancellationToken);
 
         // Assert
         if (cancel)
         {
-            Assert.IsAssignableFrom<OperationCanceledException>(primary);
+            Assert.IsType<OperationCanceledException>(primary, exactMatch: false);
         }
         else
         {
@@ -1872,7 +2014,7 @@ public sealed class GraphMutationScopeTests
         }
 
         // Assert
-        var canceled = Assert.IsAssignableFrom<OperationCanceledException>(primary);
+        var canceled = Assert.IsType<OperationCanceledException>(primary, exactMatch: false);
         Assert.Equal(operation.Token, canceled.CancellationToken);
         Assert.Same(canceled, facts.PrimaryFailure);
         Assert.True(faults.CanceledAfterOpen);

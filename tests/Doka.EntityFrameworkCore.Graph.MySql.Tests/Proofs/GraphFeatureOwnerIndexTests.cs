@@ -190,24 +190,24 @@ public sealed class GraphFeatureOwnerIndexTests
             cancellationToken);
 
         frame.BindHostDefinitions([binding]);
-        var definitions = new[]
-        {
-            (typeof(FeatureNode), new[] { "Id" }),
-            (typeof(FeatureEdge), new[] { "Id" }),
-            (typeof(FeatureRule), new[] { "Id" }),
+        (Type, string[])[] definitions =
+        [
+            (typeof(FeatureNode), ["Id"]),
+            (typeof(FeatureEdge), ["Id"]),
+            (typeof(FeatureRule), ["Id"]),
             (typeof(FeatureWindow), scoped
-                ? new[] { "Tenant", "Graph", "Owner" }
+                ? ["Tenant", "Graph", "Owner"]
                 : ["Owner"]),
             (typeof(FeatureRule), scoped
-                ? new[] { "Tenant", "Graph", "Owner" }
+                ? ["Tenant", "Graph", "Owner"]
                 : ["Owner"]),
             (typeof(FeatureExclusion), scoped
-                ? new[] { "Tenant", "Graph", "Rule" }
+                ? ["Tenant", "Graph", "Rule"]
                 : ["Rule"]),
             (typeof(FeatureDuration), scoped
-                ? new[] { "Tenant", "Graph", "Owner" }
+                ? ["Tenant", "Graph", "Owner"]
                 : ["Owner"]),
-        };
+        ];
 
         var qualified = new List<string>();
 

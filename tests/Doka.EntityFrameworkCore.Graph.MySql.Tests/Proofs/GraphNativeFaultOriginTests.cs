@@ -222,6 +222,11 @@ public sealed class GraphNativeFaultOriginTests
         var sameLease = finalEvidence?.BelongsTo(scope.Lease);
         await scope.CompensateAsync(primary, CancellationToken.None);
         var afterCleanup = boundary.NativeCommandFailure;
+
+        // WHY: The Act phase deliberately closes scope before await using var observer = database.CreateContext();
+        // and the subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if
+        // the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await using var observer = database.CreateContext();
         var sentinel = await ScalarAsync(
@@ -320,6 +325,9 @@ public sealed class GraphNativeFaultOriginTests
         // so its single-consumption contract also holds when the callback suspends.
         var pending = Record
             .ExceptionAsync(() => ExecuteTargetAsync(
+
+                // WHY: The started operation is released and awaited before the outer native scope is disposed.
+                // ReSharper disable once AccessToDisposedClosure
                 scope,
                 execution,
                 !profile.StartsWith("sync-", StringComparison.Ordinal),
@@ -341,6 +349,12 @@ public sealed class GraphNativeFaultOriginTests
         var failure = await pending;
         var primary = failure ?? throw new InvalidOperationException("The armed Host callback did not fail.");
         await scope.CompensateAsync(primary, CancellationToken.None);
+
+        // WHY: The Act phase deliberately closes scope before var active = await
+        // MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var active = await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken);
         var restored = await ScalarAsync(context, "SELECT `Value` FROM `OriginRows` WHERE `Id` = 1", cancellationToken);
@@ -450,6 +464,11 @@ public sealed class GraphNativeFaultOriginTests
 
         var primary = failure ?? throw new InvalidOperationException("The duplicate command unexpectedly succeeded.");
         await scope.CompensateAsync(primary, CancellationToken.None);
+
+        // WHY: The Act phase deliberately closes scope before Assert.Same(original.Release.Task, returned); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
 
         // Assert
@@ -528,6 +547,11 @@ public sealed class GraphNativeFaultOriginTests
 
         var primary = failure ?? throw new InvalidOperationException("The foreign Host callback did not fail.");
         await scope.CompensateAsync(primary, CancellationToken.None);
+
+        // WHY: The Act phase deliberately closes scope before Assert.False(decision); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
 
         // Assert
@@ -580,6 +604,11 @@ public sealed class GraphNativeFaultOriginTests
         var primary = failure ?? throw new InvalidOperationException("The foreign command was not rejected.");
         var noAuthority = scope.Lease.HostProofAuthority is null;
         await scope.CompensateAsync(primary, CancellationToken.None);
+
+        // WHY: The Act phase deliberately closes scope before var untouched = await ScalarAsync( and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var untouched = await ScalarAsync(
             foreign,
@@ -652,6 +681,11 @@ public sealed class GraphNativeFaultOriginTests
         var primary = failure ?? throw new InvalidOperationException("The foreign reader command was not rejected.");
         var noAuthority = scope.Lease.HostProofAuthority is null;
         await scope.CompensateAsync(primary, CancellationToken.None);
+
+        // WHY: The Act phase deliberately closes scope before var hostStillOpen = native.State; and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var hostStillOpen = native.State;
         var sameTransaction = ReferenceEquals(transaction, context.Database.CurrentTransaction?.GetDbTransaction());
@@ -727,6 +761,11 @@ public sealed class GraphNativeFaultOriginTests
 
         var primary = failure ?? throw new InvalidOperationException("The suppressed callback unexpectedly succeeded.");
         await scope.CompensateAsync(primary, CancellationToken.None);
+
+        // WHY: The Act phase deliberately closes scope before var value = await ScalarAsync(context, "SELECT `Value`
+        // FROM `OriginRows` WHERE `Id` = 1", cancellationToken); and the subsequent native-state/cleanup assertions;
+        // the using declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var value = await ScalarAsync(context, "SELECT `Value` FROM `OriginRows` WHERE `Id` = 1", cancellationToken);
 
@@ -778,6 +817,11 @@ public sealed class GraphNativeFaultOriginTests
 
         var primary = failure ?? throw new InvalidOperationException("The duplicate command unexpectedly succeeded.");
         await scope.CompensateAsync(primary, CancellationToken.None);
+
+        // WHY: The Act phase deliberately closes scope before Assert.Same(callback.Replacement, primary); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
 
         // Assert
@@ -838,23 +882,33 @@ public sealed class GraphNativeFaultOriginTests
         using (scope.Lease.BeginCommandExecution())
         {
             _ = diagnostics.ShouldLogCommandExecute(at);
+
+            // WHY: This probe deliberately drives synchronous diagnostics to preserve the original native fault
+            // origin.
+            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
             _ = diagnostics.CommandNonQueryExecuting(
                 scope.Lease.Connection,
                 command,
                 TargetSql,
                 context,
-                default,
+                Guid.Empty,
                 scope.Lease.Connection.ConnectionId,
                 at,
                 CommandSource.Unknown);
 
+            // WHY: This probe deliberately executes the synchronous native producer, not its async counterpart.
+            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
             changed = command.ExecuteNonQuery();
+
+            // WHY: This probe deliberately settles synchronous diagnostics for the actual synchronous native
+            // producer.
+            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
             _ = diagnostics.CommandNonQueryExecuted(
                 scope.Lease.Connection,
                 command,
                 TargetSql,
                 context,
-                default,
+                Guid.Empty,
                 scope.Lease.Connection.ConnectionId,
                 changed,
                 at,
@@ -869,13 +923,16 @@ public sealed class GraphNativeFaultOriginTests
             // ReSharper disable once AccessToDisposedClosure
             failure = Record.Exception(() => command.ExecuteNonQuery());
             var observed = failure ?? throw new InvalidOperationException("The duplicate command did not fail.");
+
+            // WHY: The original synchronous native failure must flow through the synchronous Host error callback.
+            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
             diagnostics.CommandError(
                 scope.Lease.Connection,
                 command,
                 DuplicateSql,
                 context,
                 DbCommandMethod.ExecuteNonQuery,
-                default,
+                Guid.Empty,
                 scope.Lease.Connection.ConnectionId,
                 observed,
                 DateTimeOffset.UtcNow,
@@ -885,6 +942,11 @@ public sealed class GraphNativeFaultOriginTests
 
         var primary = failure ?? throw new InvalidOperationException("The duplicate command did not fail.");
         await scope.CompensateAsync(primary, CancellationToken.None);
+
+        // WHY: The Act phase deliberately closes scope before var value = await ScalarAsync(context, "SELECT `Value`
+        // FROM `OriginRows` WHERE `Id` = 1", cancellationToken); and the subsequent native-state/cleanup assertions;
+        // the using declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var value = await ScalarAsync(context, "SELECT `Value` FROM `OriginRows` WHERE `Id` = 1", cancellationToken);
 
@@ -978,6 +1040,11 @@ public sealed class GraphNativeFaultOriginTests
         var witnessFailure = await Record.ExceptionAsync(async () =>
             witness = await MySqlGraphMutationWitness.CaptureAsync(scope, CancellationToken.None));
 
+        // WHY: The Act phase deliberately closes scope before var active = await
+        // MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var active = await MySqlTestSessionFacts.ReadTransactionActiveAsync(context, cancellationToken);
 
@@ -1227,6 +1294,8 @@ public sealed class GraphNativeFaultOriginTests
         var (command, values) = MySqlGraphCommand.Create(scope.Lease, sql);
         using var producer = scope.Lease.BeginCommandExecution();
 
+        // WHY: The sync profile must qualify synchronous command dispatch independently of the async route.
+        // ReSharper disable once MethodHasAsyncOverloadWithCancellation
         return command.ExecuteNonQuery(values);
     }
 

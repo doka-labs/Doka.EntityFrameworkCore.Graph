@@ -402,7 +402,14 @@ public sealed class GraphHostProofRegistrationTests
             reset.ResetState();
         }
 
+        // WHY: This test deliberately exercises synchronous context disposal and the resulting rental/lifetime
+        // boundary.
+        // ReSharper disable once MethodHasAsyncOverload
         fixture.Context.Dispose();
+
+        // WHY: Run fixture/context cleanup before asserting participation was disposed exactly once and no native
+        // connection was opened.
+        // ReSharper disable once DisposeOnUsingVariable
         fixture.Dispose();
 
         // Assert
@@ -421,6 +428,10 @@ public sealed class GraphHostProofRegistrationTests
         // Act
         fixture.Context.Dispose();
         var afterContext = participation.Disposals;
+
+        // WHY: Run fixture/context cleanup before asserting participation was disposed exactly once and no native
+        // connection was opened.
+        // ReSharper disable once DisposeOnUsingVariable
         fixture.Dispose();
 
         // Assert

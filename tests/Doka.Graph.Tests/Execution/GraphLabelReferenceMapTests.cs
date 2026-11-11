@@ -304,6 +304,10 @@ public sealed class GraphLabelReferenceMapTests
         var published = map[1];
         arena.CaptureRelease(current, null);
         arena.CaptureRelease(other, null);
+
+        // WHY: Release the label-reference map after arena references are dropped, before asserting the
+        // retained-state ledger is zero.
+        // ReSharper disable once DisposeOnUsingVariable
         map.Dispose();
 
         // Assert
@@ -333,6 +337,10 @@ public sealed class GraphLabelReferenceMapTests
 
         arena.CaptureRelease(old, null);
         arena.CaptureRelease(replacement, null);
+
+        // WHY: Release the label-reference map after arena references are dropped, before asserting the
+        // retained-state ledger is zero.
+        // ReSharper disable once DisposeOnUsingVariable
         map.Dispose();
 
         // Assert
@@ -367,6 +375,9 @@ public sealed class GraphLabelReferenceMapTests
         var value = arena.Borrow(published)
             .Value;
 
+        // WHY: Release the label-reference map after arena references are dropped, before asserting the
+        // retained-state ledger is zero.
+        // ReSharper disable once DisposeOnUsingVariable
         map.Dispose();
 
         // Assert
@@ -453,7 +464,7 @@ public sealed class GraphLabelReferenceMapTests
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 4 },
             observations: observations,
-            timeProvider: default,
+            timeProvider: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var arena = new GraphSearchLabelArena<Payload>(execution);
@@ -540,7 +551,7 @@ public sealed class GraphLabelReferenceMapTests
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 2 },
             observations: observations,
-            timeProvider: default,
+            timeProvider: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var arena = new GraphSearchLabelArena<Payload>(execution);
@@ -581,7 +592,7 @@ public sealed class GraphLabelReferenceMapTests
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 5 },
             observations: observations,
-            timeProvider: default,
+            timeProvider: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var arena = new GraphSearchLabelArena<Payload>(execution);
@@ -634,8 +645,8 @@ public sealed class GraphLabelReferenceMapTests
         long maximum
     ) => new(
         new GraphQueryOptions { MaxRetainedSearchStates = maximum },
-        timeProvider: default,
-        observations: default,
+        timeProvider: null,
+        observations: null,
         cancellationToken: TestContext.Current.CancellationToken);
 
     private static int Create(

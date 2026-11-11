@@ -65,7 +65,7 @@ public sealed partial class ProviderAdjacencyComparisonTests
         // Assert
         Assert.Equal(5, result.Headers.Length);
         Assert.Equal(2, result.CompactMapRoles);
-        Assert.All(result.Valid, valid => Assert.True(valid));
+        Assert.All(result.Valid, Assert.True);
         Assert.True(result.Headers[0].Active > 0);
 
         for (var index = 1; index < result.Headers.Length; index++)

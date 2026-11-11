@@ -2,9 +2,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed class GraphSetQueryIntegrationTests
 {
-    private static readonly bool[] s_expectedBoolTrueTrueFalseFalse = new[] { true, true, false, false };
-    private static readonly bool[] s_expectedBoolTrueTrueFalseTrue = new[] { true, true, false, true };
-    private static readonly string[] s_expectedString0001008000Ff = new[] { "00", "0100", "8000", "FF" };
+    private static readonly bool[] s_expectedBoolTrueTrueFalseFalse = [true, true, false, false];
+    private static readonly bool[] s_expectedBoolTrueTrueFalseTrue = [true, true, false, true];
+    private static readonly string[] s_expectedString0001008000Ff = ["00", "0100", "8000", "FF"];
     private readonly GraphDatabaseFixture _fixture;
 
     public GraphSetQueryIntegrationTests(
@@ -1055,7 +1055,7 @@ public sealed class GraphSetQueryIntegrationTests
 
         await GraphDirectReadTests.SeedLiteralAsync(database, cancellationToken);
         await using var ordinary = database.CreateContext();
-        using var services = GraphWorksetModelTests.DesignServices(ordinary);
+        await using var services = GraphWorksetModelTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {

@@ -3,17 +3,17 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Qualifies fixed writer source shapes without publishing a production writer capability.</summary>
 public sealed class GraphWriterSourceShapeTests
 {
-    private static readonly string[] s_expectedStringGraphIdFromStorageId = new[] { "GraphId", "FromStorageId" };
-    private static readonly string[] s_expectedStringGraphIdToStorageId = new[] { "GraphId", "ToStorageId" };
-    private static readonly string[] s_expectedStringGraphIdStorageId = new[] { "GraphId", "StorageId" };
+    private static readonly string[] s_expectedStringGraphIdFromStorageId = ["GraphId", "FromStorageId"];
+    private static readonly string[] s_expectedStringGraphIdToStorageId = ["GraphId", "ToStorageId"];
+    private static readonly string[] s_expectedStringGraphIdStorageId = ["GraphId", "StorageId"];
 
     private static readonly string[] s_expectedStringTenantIdGraphIdStorageId =
-        new[] { "TenantId", "GraphId", "StorageId" };
+        ["TenantId", "GraphId", "StorageId"];
 
-    private static readonly string[] s_expectedStringTenantIdGraphId = new[] { "TenantId", "GraphId" };
+    private static readonly string[] s_expectedStringTenantIdGraphId = ["TenantId", "GraphId"];
 
     private static readonly string[] s_expectedStringTenantIdGraphIdFromStorageIdTenantIdGraphIdToStorageId =
-        new[] { "TenantId,GraphId,FromStorageId", "TenantId,GraphId,ToStorageId" };
+        ["TenantId,GraphId,FromStorageId", "TenantId,GraphId,ToStorageId"];
 
     private static readonly Guid s_primaryId = WriterReadBasisFixture.PrimaryNodeId;
     private readonly ITestOutputHelper _output;
@@ -649,7 +649,7 @@ public sealed class GraphWriterSourceShapeTests
                 var blocking = ((MySqlConnection)host.Database.GetDbConnection()).ServerThread;
                 var store = Store(entity);
                 var helper = waiter.GetService<ISqlGenerationHelper>();
-                using var parameterCommand = waiter
+                await using var parameterCommand = waiter
                     .Database
                     .GetDbConnection()
                     .CreateCommand();
@@ -1376,7 +1376,7 @@ public sealed class GraphWriterSourceShapeTests
                 .Converter!.ProviderClrType);
 
         Assert.Equal(36, guid.GetMaxLength());
-        using var parameterCommand = host
+        await using var parameterCommand = host
             .Database
             .GetDbConnection()
             .CreateCommand();

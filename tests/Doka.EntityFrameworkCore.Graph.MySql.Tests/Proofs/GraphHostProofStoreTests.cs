@@ -122,6 +122,11 @@ public sealed class GraphHostProofStoreTests
             cancellationToken);
 
         await scope.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -168,6 +173,11 @@ public sealed class GraphHostProofStoreTests
             cancellationToken);
 
         await scope.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before var rows = await GraphHostSaveTestModel.ScalarAsync(
+        // and the subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if
+        // the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var rows = await GraphHostSaveTestModel.ScalarAsync(
             context,
@@ -241,6 +251,10 @@ public sealed class GraphHostProofStoreTests
             await scope.CompleteAsync(cancellationToken);
         }
 
+        // WHY: The Act phase deliberately closes scope before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -315,6 +329,11 @@ public sealed class GraphHostProofStoreTests
             cancellationToken);
 
         await scope.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -399,6 +418,10 @@ public sealed class GraphHostProofStoreTests
             // ReSharper disable once AccessToDisposedClosure
             otherGuard));
 
+        // WHY: Release otherGuard before the following parent proof/frame finalization (var heldPage =
+        // Record.Exception(guard.SealSourceBefore);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         otherGuard.Dispose();
         var heldPage = Record.Exception(guard.SealSourceBefore);
         page.Dispose();
@@ -415,12 +438,24 @@ public sealed class GraphHostProofStoreTests
         await guard.VerifyUnchangedAsync(cancellationToken);
         await scope.CompleteAsync(cancellationToken);
         guard.Complete(scope);
+
+        // WHY: The Act phase deliberately closes protection and guard before var expired = Record.Exception(() =>
+        // read.ValidateCurrent(scope, source)); and the subsequent native-state/cleanup assertions; the using
+        // declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         protection.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         guard.Dispose();
 
         // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var expired = Record.Exception(() => read.ValidateCurrent(scope, source));
+
+        // WHY: The Act phase deliberately closes scope before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -505,7 +540,14 @@ public sealed class GraphHostProofStoreTests
         await guard.VerifyUnchangedAsync(cancellationToken);
         await scope.CompleteAsync(cancellationToken);
         guard.Complete(scope);
+
+        // WHY: The Act phase deliberately closes guard and scope before await host.RollbackAsync(cancellationToken);
+        // and the subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if
+        // the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         guard.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -583,8 +625,17 @@ public sealed class GraphHostProofStoreTests
         await guard.VerifyUnchangedAsync(cancellationToken);
         await scope.CompleteAsync(cancellationToken);
         guard.Complete(scope);
+
+        // WHY: The Act phase deliberately closes protection, guard and scope before await
+        // host.RollbackAsync(cancellationToken); and the subsequent native-state/cleanup assertions; the using
+        // declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         protection.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         guard.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 
@@ -635,6 +686,11 @@ public sealed class GraphHostProofStoreTests
         var same = await original.Version.ContainsOwnerAsync(scope, current.Owner, cancellationToken);
         var wrong = await other.Version.ContainsOwnerAsync(scope, current.Owner, cancellationToken);
         await scope.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes scope before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
 

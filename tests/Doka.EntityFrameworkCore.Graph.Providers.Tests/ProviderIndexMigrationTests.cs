@@ -3,7 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 /// <summary>Executes genuine EF migrations and checks ordered native index and constraint coordinates.</summary>
 public sealed class ProviderIndexMigrationTests
 {
-    private static readonly string[] s_expectedProviderIndexMigration1 = new[] { "OperationId", "K0" };
+    private static readonly string[] s_expectedProviderIndexMigration1 = ["OperationId", "K0"];
     private readonly ProviderDatabaseFixture _fixture;
 
     public ProviderIndexMigrationTests(

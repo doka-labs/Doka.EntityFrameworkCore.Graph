@@ -118,6 +118,10 @@ public sealed class GraphNativeMetadataOriginTests
                 observedKey = read.Reader.DbDataReader.GetInt64(0);
             }
 
+            // WHY: Release read before the following parent proof/frame finalization (await
+            // read.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+            // completion/accounting boundary.
+            // ReSharper disable once DisposeOnUsingVariable
             await read.DisposeAsync();
             await read.CompleteAsync(cancellationToken);
         });
@@ -137,6 +141,10 @@ public sealed class GraphNativeMetadataOriginTests
             rejection ?? new InvalidOperationException("Close substituted metadata proof."),
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes scope before var hostRows = await ScalarAsync( and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var hostRows = await ScalarAsync(
             context,
@@ -263,6 +271,10 @@ public sealed class GraphNativeMetadataOriginTests
                 observedKey = read.Reader.DbDataReader.GetInt64(0);
             }
 
+            // WHY: Release read before the following parent proof/frame finalization (await
+            // read.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+            // completion/accounting boundary.
+            // ReSharper disable once DisposeOnUsingVariable
             await read.DisposeAsync();
             await read.CompleteAsync(cancellationToken);
         });
@@ -279,6 +291,10 @@ public sealed class GraphNativeMetadataOriginTests
             rejection ?? new InvalidOperationException("Close redirected metadata proof."),
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes scope before var remaining = await ScalarAsync( and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var remaining = await ScalarAsync(
             context,

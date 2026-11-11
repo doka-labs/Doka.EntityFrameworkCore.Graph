@@ -4,7 +4,7 @@ namespace Doka.Graph.Providers.Tests;
 public sealed partial class ProviderVolatileProjectedInputTests
 {
     private const int InputCount = 8;
-    private static readonly double[] s_expectedProviderVolatileProjectedInput1 = new[] { 0.125d, 0.25d };
+    private static readonly double[] s_expectedProviderVolatileProjectedInput1 = [0.125d, 0.25d];
     private readonly ProviderDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
 
@@ -112,6 +112,9 @@ public sealed partial class ProviderVolatileProjectedInputTests
             });
 
         var inputs = sampled.Select(row => new GraphDataInput<NamedEdgeInput<long, long>, VolatilePayload>(
+
+            // WHY: Inputs intentionally change only between fully awaited executions to verify fresh parameter capture.
+            // ReSharper disable once AccessToModifiedClosure
             new NamedEdgeInput<long, long>(row.Id + edgeOffset, new EdgeInput<long>(1, 2)),
             GraphValue.Specified(new VolatilePayload(row.Sample, row.Sample))));
 
@@ -236,7 +239,13 @@ public sealed partial class ProviderVolatileProjectedInputTests
         long key = 401;
         var supplied = GraphValue.Specified(new VolatilePayload(0.125d, 0.125d));
         var inputs = host.Inputs.Select(row => new GraphDataInput<NamedEdgeInput<long, long>, VolatilePayload>(
+
+            // WHY: Inputs intentionally change only between fully awaited executions to verify fresh parameter capture.
+            // ReSharper disable once AccessToModifiedClosure
             new NamedEdgeInput<long, long>(key, new EdgeInput<long>(1, 2)),
+
+            // WHY: Inputs intentionally change only between fully awaited executions to verify fresh parameter capture.
+            // ReSharper disable once AccessToModifiedClosure
             supplied));
 
         var operation = host

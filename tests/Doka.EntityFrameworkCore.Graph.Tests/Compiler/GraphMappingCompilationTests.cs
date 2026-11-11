@@ -59,7 +59,7 @@ public sealed class GraphMappingCompilationTests
         // Arrange
         using var compiler = new GraphCompilerDriver();
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create();
+        await using var context = fixture.Create();
         string[] expected = secondCode is null
             ? [firstCode]
             : [firstCode, secondCode];
@@ -164,7 +164,7 @@ public sealed class GraphMappingCompilationTests
             .CreateDelegate<Action<ModelBuilder>>();
 
         using var fixture = new OfflineModelFixture();
-        using var context = fixture.Create(configure);
+        await using var context = fixture.Create(configure);
 
         // WHY: Record.Exception invokes this callback synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure

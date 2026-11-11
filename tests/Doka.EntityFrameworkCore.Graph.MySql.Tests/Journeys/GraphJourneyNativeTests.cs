@@ -256,11 +256,14 @@ public sealed partial class GraphJourneyNativeTests
             .ExploreFastestAsync(cancellationToken);
 
         using var canceled = new CancellationTokenSource();
-        canceled.Cancel();
+        await canceled.CancelAsync();
         var cancellation = await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             query.ExistsAsync(canceled.Token));
 
         Assert.Same(transaction, context.Database.CurrentTransaction);
+
+        // WHY: Dispose the Host context before asserting the reused journey description rejects support inspection.
+        // ReSharper disable once DisposeOnUsingVariable
         await context.DisposeAsync();
 
         // Assert

@@ -105,7 +105,7 @@ public sealed class GraphFeatureOwnerIndexTests
                 {
                     Assert.Null(entity.FindProperty("Graph"));
                     Assert.Null(entity.FindProperty("Tenant"));
-                    Assert.DoesNotContain(entity.GetForeignKeys(), key => key.PrincipalEntityType is not null);
+                    Assert.Empty(entity.GetForeignKeys());
                 });
 
             Assert.DoesNotContain(

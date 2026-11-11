@@ -1,47 +1,9 @@
 namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 /// <summary>Exercises the finite data-only native input format independently of producer authority.</summary>
-public sealed class GraphNativeInputPayloadTests
+public sealed partial class GraphNativeInputPayloadTests
 {
     private const int MaximumBytes = 4096;
-
-    /// <summary>Gets every accepted native value kind and bit-sensitive or code-unit-sensitive variants.</summary>
-    public static TheoryData<object?> Values => new()
-    {
-        (object?)null,
-        DBNull.Value,
-        string.Empty,
-        "A\uD800B\uDC00C\uD83D\uDE00\0",
-        Array.Empty<byte>(),
-        new byte[] { 0, 1, 128, 255 },
-        false,
-        true,
-        '\uD800',
-        sbyte.MinValue,
-        byte.MaxValue,
-        short.MinValue,
-        ushort.MaxValue,
-        int.MinValue,
-        uint.MaxValue,
-        long.MinValue,
-        ulong.MaxValue,
-        BitConverter.Int32BitsToSingle(unchecked((int)0xFFC12345)),
-        BitConverter.Int32BitsToSingle(unchecked((int)0x80000000)),
-        float.Epsilon,
-        BitConverter.Int64BitsToDouble(unchecked((long)0xFFF8123456789ABC)),
-        BitConverter.Int64BitsToDouble(long.MinValue),
-        double.Epsilon,
-        new decimal(0, 0, 0, true, 28),
-        decimal.MaxValue,
-        Guid.Parse("01234567-89ab-cdef-0123-456789abcdef"),
-        new DateTime(638000000000000000L, DateTimeKind.Unspecified),
-        new DateTime(638000000000000000L, DateTimeKind.Utc),
-        new DateTime(638000000000000000L, DateTimeKind.Local),
-        new DateTimeOffset(638000000000000000L, TimeSpan.FromMinutes(-330)),
-        DateOnly.MaxValue,
-        TimeOnly.MaxValue,
-        TimeSpan.MinValue,
-    };
 
     /// <summary>Gets individually executed corrupt payload headers, lengths, tags and primitive values.</summary>
     public static TheoryData<byte[]> MalformedPayloads
@@ -155,13 +117,15 @@ public sealed class GraphNativeInputPayloadTests
     }
 
     /// <summary>Preserves exact native facets and values while detaching caller and replay buffers.</summary>
+    /// <param name="caseId">The serializable identity of the accepted native value variant.</param>
     [Theory]
     [MemberData(nameof(Values))]
     public void PayloadRoundtripsEveryAcceptedKindWithoutModelServices(
-        object? value
+        NativeValueCase caseId
     )
     {
         // Arrange
+        var value = CreateNativeValue(caseId);
         var expected = value is byte[] binary
             ? binary.ToArray()
             : value;
@@ -205,14 +169,15 @@ public sealed class GraphNativeInputPayloadTests
     }
 
     /// <summary>Replaying one parameter cannot mutate the retained input used by another replay.</summary>
-    /// <param name="value">The accepted native value variant.</param>
+    /// <param name="caseId">The serializable identity of the accepted native value variant.</param>
     [Theory]
     [MemberData(nameof(Values))]
     public void ReplayedPayloadCannotMutateItsRetainedInput(
-        object? value
+        NativeValueCase caseId
     )
     {
         // Arrange
+        var value = CreateNativeValue(caseId);
         var expected = value is byte[] binary
             ? binary.ToArray()
             : value;
@@ -241,14 +206,15 @@ public sealed class GraphNativeInputPayloadTests
     }
 
     /// <summary>A retained native input can be replayed with the explicitly requested parameter name.</summary>
-    /// <param name="value">The accepted native value variant.</param>
+    /// <param name="caseId">The serializable identity of the accepted native value variant.</param>
     [Theory]
     [MemberData(nameof(Values))]
     public void RetainedInputReplaysWithItsRequestedName(
-        object? value
+        NativeValueCase caseId
     )
     {
         // Arrange
+        var value = CreateNativeValue(caseId);
         var expected = value is byte[] binary
             ? binary.ToArray()
             : value;

@@ -539,8 +539,8 @@ public sealed class GraphJourneySearchTests
         if (objective is GraphJourneyObjective.Any)
         {
             Assert.NotNull(result.Journey);
-            Assert.Single(result.Journey);
-            Assert.Equal(12, result.Journey[0].Edge.Key);
+            var journeyStep = Assert.Single(result.Journey);
+            Assert.Equal(12, journeyStep.Edge.Key);
         }
         else
         {
@@ -607,11 +607,11 @@ public sealed class GraphJourneySearchTests
             Assert.NotNull(result.Result);
             Assert.True(result.Result.IsOptimal);
             Assert.NotNull(result.Result.Journey);
-            Assert.Single(result.Result.Journey);
+            var journeyStep = Assert.Single(result.Result.Journey);
             Assert.Equal(1, result.Result.Journey.ArrivalUtc.Ticks);
             Assert.Equal(1, result.Result.Journey.FirstDepartureUtc?.Ticks);
             Assert.Equal(TimeSpan.Zero, result.Result.Journey.Duration);
-            Assert.Equal(11, result.Result.Journey[0].Edge.Key);
+            Assert.Equal(11, journeyStep.Edge.Key);
         }
         else
         {

@@ -88,7 +88,7 @@ public sealed class GraphDurationFifoTests
         ]);
 
         // Act
-        var error = Record.Exception(() => profile.RequireFifo());
+        var error = Record.Exception(profile.RequireFifo);
 
         // Assert
         Assert.False(profile.IsFifo);
@@ -140,7 +140,7 @@ public sealed class GraphDurationFifoTests
         ]);
 
         // Act
-        var error = Record.Exception(() => profile.RequireFifo());
+        var error = Record.Exception(profile.RequireFifo);
 
         // Assert
         Assert.False(profile.IsFifo);

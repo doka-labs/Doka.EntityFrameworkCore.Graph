@@ -2,7 +2,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed class GraphGlobalFilterTests
 {
-    private static readonly string[] s_expectedStringHostEnabledHostTenant = new[] { "HostEnabled", "HostTenant" };
+    private static readonly string[] s_expectedStringHostEnabledHostTenant = ["HostEnabled", "HostTenant"];
 
     private readonly GraphDatabaseFixture _fixture;
 

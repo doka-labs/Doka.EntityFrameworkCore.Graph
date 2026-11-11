@@ -3,8 +3,8 @@ namespace Doka.Graph.Providers.Tests;
 /// <summary>Compares complete mutation paths through native storage and the public effect consumers.</summary>
 public sealed class ProviderMutationComparisonTests
 {
-    private static readonly string[] s_expectedProviderMutationComparison1 = new[] { "first", "second" };
-    private static readonly string[] s_expectedProviderMutationComparison2 = new[] { "edge", "edge" };
+    private static readonly string[] s_expectedProviderMutationComparison1 = ["first", "second"];
+    private static readonly string[] s_expectedProviderMutationComparison2 = ["edge", "edge"];
     private readonly ProviderDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
 

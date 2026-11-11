@@ -148,6 +148,9 @@ public sealed class ProviderDatabaseBeforeImageTests
                 // WHY: The awaited mutation group completes this cancellation callback before the token source is
                 // disposed.
                 // ReSharper disable once AccessToDisposedClosure
+                // WHY: Inject cancellation inline at this controlled callback phase before the boundary or pending
+                // read resumes.
+                // ReSharper disable once MethodHasAsyncOverload
                 canceled.Cancel();
                 callbackCancellationToken.ThrowIfCancellationRequested();
             },
@@ -162,7 +165,7 @@ public sealed class ProviderDatabaseBeforeImageTests
         // Assert
         Assert.Equal(
             canceled.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(failure)
+            Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(4, removed);

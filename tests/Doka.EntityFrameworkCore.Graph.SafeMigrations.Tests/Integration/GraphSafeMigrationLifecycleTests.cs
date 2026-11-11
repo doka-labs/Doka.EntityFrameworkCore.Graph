@@ -14,9 +14,20 @@ public sealed class GraphSafeMigrationLifecycleTests
     }
 
     /// <summary>Gets both registration orders for each explicitly selected engine.</summary>
-    public static IEnumerable<object[]> Targets => GraphMigrationTargets
-        .Selected()
-        .SelectMany(target => new[] { new object[] { target, false }, new object[] { target, true } });
+    public static IEnumerable<TheoryDataRow<string, bool>> Targets => TargetRows(GraphMigrationTargets.Selected());
+
+    private static IEnumerable<TheoryDataRow<string, bool>> TargetRows(
+        IReadOnlyList<string> targets
+    )
+    {
+        // WHY: Capture target selection at property access, then emit both variants lazily in their existing order.
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var index = 0; index < targets.Count; index++)
+        {
+            yield return new TheoryDataRow<string, bool>(targets[index], false);
+            yield return new TheoryDataRow<string, bool>(targets[index], true);
+        }
+    }
 
     /// <summary>Preserves populated Host rows while adding, retiring and reapplying the private Graph schema.</summary>
     [Theory]

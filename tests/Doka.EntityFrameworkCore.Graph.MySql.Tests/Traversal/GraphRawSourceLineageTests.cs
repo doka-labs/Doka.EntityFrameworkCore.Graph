@@ -143,7 +143,12 @@ public sealed class GraphRawSourceLineageTests
             }
         }
 
+        // WHY: Release source/feature view ownership before completing or compensating the native frame and checking
+        // the retained-state ledger.
+        // ReSharper disable once DisposeOnUsingVariable
         features.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
         await frame.CompleteAsync(cancellationToken);
 
@@ -227,7 +232,12 @@ public sealed class GraphRawSourceLineageTests
             }
         }
 
+        // WHY: Release source/feature view ownership before completing or compensating the native frame and checking
+        // the retained-state ledger.
+        // ReSharper disable once DisposeOnUsingVariable
         features.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
         await frame.CompleteAsync(cancellationToken);
 
@@ -311,7 +321,12 @@ public sealed class GraphRawSourceLineageTests
             }
         }
 
+        // WHY: Release source/feature view ownership before completing or compensating the native frame and checking
+        // the retained-state ledger.
+        // ReSharper disable once DisposeOnUsingVariable
         features.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
         await frame.CompleteAsync(cancellationToken);
 
@@ -374,9 +389,17 @@ public sealed class GraphRawSourceLineageTests
             1);
 
         await using var command = direct.CreateDbCommand();
+
+        // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         direct.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         features.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
         await frame.CompleteAsync(cancellationToken);
 
@@ -520,6 +543,10 @@ public sealed class GraphRawSourceLineageTests
         Assert.Equal(GraphMutationRejectionReason.StateInvariantViolation, foreignSource.Reason);
         Assert.Equal(GraphMutationRejectionReason.StateInvariantViolation, foreignDependency.Reason);
         Assert.Equal(GraphMutationRejectionReason.StateInvariantViolation, foreignDefinition.Reason);
+
+        // WHY: Release the dependent root before proving its detached dependency remains valid under the original
+        // frame.
+        // ReSharper disable once DisposeOnUsingVariable
         dependent.Dispose();
         dependent.RequireDependency();
         await otherFrame.CompleteAsync(cancellationToken);
@@ -528,10 +555,14 @@ public sealed class GraphRawSourceLineageTests
         try
         {
             var position = leased.Snapshot(frame);
+
+            // WHY: Release the source page before proving the detached key-position witness still owns its captured
+            // values.
+            // ReSharper disable once DisposeOnUsingVariable
             page.Dispose();
             position.RequireCurrent(frame);
             var retained = position.Parameter(property, "detached_position");
-            using var parameterCommand = frame.Lease.NativeConnection.CreateCommand();
+            await using var parameterCommand = frame.Lease.NativeConnection.CreateCommand();
             var bound = MySqlGraphCommand.BindNativeParameter(parameterCommand, retained);
 
             // Assert
@@ -546,7 +577,12 @@ public sealed class GraphRawSourceLineageTests
             execution.Release(1);
         }
 
+        // WHY: Release source/feature view ownership before completing or compensating the native frame and checking
+        // the retained-state ledger.
+        // ReSharper disable once DisposeOnUsingVariable
         features.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
         await frame.CompleteAsync(cancellationToken);
         Assert.Equal(0L, execution.RetainedRecords);
@@ -618,7 +654,12 @@ public sealed class GraphRawSourceLineageTests
             observed = (long)projected[0][0]!;
         });
 
+        // WHY: Release source/feature view ownership before completing or compensating the native frame and checking
+        // the retained-state ledger.
+        // ReSharper disable once DisposeOnUsingVariable
         features.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
 
         if (failure is null)
@@ -637,6 +678,9 @@ public sealed class GraphRawSourceLineageTests
             "A redirected typed projection returned "
             + observed?.ToString(CultureInfo.InvariantCulture)
             + " for the original native storage101 page. FailureType="
+
+            // WHY: Build the failure message safely even when the result is null and the type predicate is false.
+            // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
             + failure?.GetType()
                 .FullName
             + Environment.NewLine
@@ -711,6 +755,9 @@ public sealed class GraphRawSourceLineageTests
                 actual = current.Value(rows[0], property);
             }
 
+            // WHY: Release source/feature view ownership before completing or compensating the native frame and
+            // checking the retained-state ledger.
+            // ReSharper disable once DisposeOnUsingVariable
             scope.Dispose();
             await frame.CompleteAsync(cancellationToken);
 
@@ -784,6 +831,10 @@ public sealed class GraphRawSourceLineageTests
             }
 
             state.Failure = null;
+
+            // WHY: Release source/feature view ownership before completing or compensating the native frame and
+            // checking the retained-state ledger.
+            // ReSharper disable once DisposeOnUsingVariable
             scope.Dispose();
             Assert.NotNull(failure);
             await frame.CompensateAsync(failure, CancellationToken.None);
@@ -888,6 +939,9 @@ public sealed class GraphRawSourceLineageTests
             }
         }
 
+        // WHY: Release source/feature view ownership before completing or compensating the native frame and checking
+        // the retained-state ledger.
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
         await frame.CompleteAsync(cancellationToken);
 

@@ -303,7 +303,7 @@ public sealed class GraphReferenceInstanceEqualityTests
 
         // WHY: This declares the native PAD SPACE contract on provider strings, after VO conversion.
         property.Metadata.SetProviderValueComparer(
-            new ValueComparer<string>(
+            new ValueComparer<string?>(
                 (first, second) => first == second
                     || (first != null
                         && second != null

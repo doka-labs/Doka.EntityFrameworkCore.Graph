@@ -3,35 +3,34 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed class GraphWorksetModelTests
 {
     private static readonly string[] s_expectedStringEndpointIntegrityValidGraphExistsReachableSourceExistsTargetExist =
-        new[]
-        {
-            "EndpointIntegrityValid",
-            "GraphExists",
-            "Reachable",
-            "SourceExists",
-            "TargetExists",
-        };
+    [
+        "EndpointIntegrityValid",
+        "GraphExists",
+        "Reachable",
+        "SourceExists",
+        "TargetExists",
+    ];
 
-    private static readonly string[] s_expectedStringG0G1K0K1OperationIdSequence = new[]
-    {
+    private static readonly string[] s_expectedStringG0G1K0K1OperationIdSequence =
+    [
         "G0",
         "G1",
         "K0",
         "K1",
         "OperationId",
         "Sequence",
-    };
+    ];
 
-    private static readonly string[] s_expectedStringOperationIdG0G1 = new[] { "OperationId", "G0", "G1" };
+    private static readonly string[] s_expectedStringOperationIdG0G1 = ["OperationId", "G0", "G1"];
 
-    private static readonly string[] s_expectedStringOperationIdG0G1K0K1 = new[]
-    {
+    private static readonly string[] s_expectedStringOperationIdG0G1K0K1 =
+    [
         "OperationId",
         "G0",
         "G1",
         "K0",
         "K1",
-    };
+    ];
 
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
@@ -86,7 +85,7 @@ public sealed class GraphWorksetModelTests
 
         await GraphNativeIdentityTests.SeedCompositeAsync(database, cancellationToken);
         await using var ordinary = database.CreateContext();
-        using var services = DesignServices(ordinary);
+        await using var services = DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {

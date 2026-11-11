@@ -205,7 +205,7 @@ public sealed partial class GraphMigrationLifecycleTests
             cancellationToken);
 
         // Assert
-        using var context = database.CreateContext(unchanged.Stage, unchanged.Assembly);
+        await using var context = database.CreateContext(unchanged.Stage, unchanged.Assembly);
         var migration = unchanged.GetMigration(context, 1);
         Assert.Empty(migration.UpOperations);
         Assert.Empty(migration.DownOperations);
@@ -248,7 +248,7 @@ public sealed partial class GraphMigrationLifecycleTests
         Assert.Equal(catalog, await database.ReadCatalogAsync(cancellationToken));
         Assert.Equal(retired.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
         Assert.Contains(derived, row => row.Count > 0);
-        using var context = database.CreateContext(retired.Stage, retired.Assembly);
+        await using var context = database.CreateContext(retired.Stage, retired.Assembly);
         Assert.False(context.Database.HasPendingModelChanges());
     }
 
@@ -301,7 +301,7 @@ public sealed partial class GraphMigrationLifecycleTests
         var error = await Record.ExceptionAsync(() => database.MigrateAsync(upgraded, cancellationToken));
 
         // Assert
-        var failure = Assert.IsAssignableFrom<DbException>(error);
+        var failure = Assert.IsType<DbException>(error, exactMatch: false);
         Assert.Contains(index.Name, failure.Message, StringComparison.Ordinal);
         Assert.Equal(expected, await database.ReadDataAsync(cancellationToken));
         Assert.Equal(baseline.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
@@ -318,7 +318,7 @@ public sealed partial class GraphMigrationLifecycleTests
     )
     {
         var catalog = await database.ReadCatalogAsync(cancellationToken);
-        using var context = database.CreateContext(chain.Stage, chain.Assembly);
+        await using var context = database.CreateContext(chain.Stage, chain.Assembly);
         var model = context
             .GetService<IDesignTimeModel>()
             .Model

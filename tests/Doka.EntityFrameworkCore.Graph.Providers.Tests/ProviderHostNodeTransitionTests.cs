@@ -4,9 +4,9 @@ namespace Doka.Graph.Providers.Tests;
 public sealed class ProviderHostNodeTransitionTests
 {
     private static readonly string[] s_expectedProviderHostNodeTransition1 =
-        new[] { "first-owner", "second-owner", "edge" };
+        ["first-owner", "second-owner", "edge"];
 
-    private static readonly string[] s_expectedProviderHostNodeTransition2 = new[] { "edge", "edge", "edge" };
+    private static readonly string[] s_expectedProviderHostNodeTransition2 = ["edge", "edge", "edge"];
     private readonly ProviderDatabaseFixture _fixture;
 
     public ProviderHostNodeTransitionTests(

@@ -4,7 +4,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 public sealed class GraphConfiguredProofRecoveryTests
 {
     private static readonly string[] s_expectedStringRecoveryNodesRecoveryEdgesRecoveryInstanceProofsRecoveryEdgeProof =
-        new[] { "RecoveryNodes", "RecoveryEdges", "RecoveryInstanceProofs", "RecoveryEdgeProofs" };
+        ["RecoveryNodes", "RecoveryEdges", "RecoveryInstanceProofs", "RecoveryEdgeProofs"];
 
     private readonly GraphDatabaseFixture _servers;
 

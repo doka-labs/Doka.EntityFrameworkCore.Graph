@@ -120,7 +120,9 @@ public sealed class GraphNativeRawBinaryCarrierTests
             Assert.Equal(1, native.FieldCount);
             Assert.Equal("Raw0", native.GetName(0));
             Assert.Equal(typeof(Guid), native.GetFieldType(0));
-            var column = Assert.IsType<MySqlDbColumn>(Assert.Single(native.GetColumnSchema()));
+            var column = Assert.IsType<MySqlDbColumn>(
+                Assert.Single(await native.GetColumnSchemaAsync(cancellationToken)));
+
             Assert.Equal(0, column.ColumnOrdinal);
             Assert.Equal("Raw0", column.ColumnName);
             Assert.Equal(typeof(Guid), column.DataType);
@@ -199,7 +201,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
         byte[]? actual = null;
         var count = 0;
         var nulls = 0;
-        var physicalNullable = false;
+        bool physicalNullable;
         using var observation = database.Probe.Observe();
 
         // Act
@@ -347,17 +349,35 @@ public sealed class GraphNativeRawBinaryCarrierTests
             Assert.Equal(typeof(Guid), native.GetFieldType(0));
             if (mode is "disposed")
             {
+                // WHY: The explicit release of columns creates the expired/released-owner state tested by the
+                // following operation (failure = Record.Exception(() =>
+                // MySqlGraphNativeBinaryCarrier.RequireLayout(); automatic scope cleanup occurs too late.
+                // ReSharper disable once DisposeOnUsingVariable
                 columns.Dispose();
             }
 
             failure = Record.Exception(() => MySqlGraphNativeBinaryCarrier.RequireLayout(
                 mode is "frame"
+
+                    // WHY: The synchronous layout probe intentionally submits the expired or foreign ownership
+                    // witness.
+                    // ReSharper disable once AccessToDisposedClosure
                     ? otherFrame
+
+                    // WHY: The synchronous layout probe intentionally submits the expired or foreign ownership
+                    // witness.
+                    // ReSharper disable once AccessToDisposedClosure
                     : frame,
                 binding.Descriptor,
                 source,
                 Origin(source, property),
+
+                // WHY: The synchronous layout probe intentionally submits the expired or foreign ownership witness.
+                // ReSharper disable once AccessToDisposedClosure
                 columns,
+
+                // WHY: The synchronous layout probe intentionally submits the expired or foreign ownership witness.
+                // ReSharper disable once AccessToDisposedClosure
                 native));
         }
 
@@ -436,7 +456,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
             cancellationToken);
 
         Exception? failure;
-        var providerGuid = false;
+        bool providerGuid;
 
         // Act
         using (var range = await MySqlGraphPhysicalSource.AcquireAsync(
@@ -453,7 +473,9 @@ public sealed class GraphNativeRawBinaryCarrierTests
             await using var native = Assert.IsType<MySqlDataReader>(
                 await command.ExecuteReaderAsync(cancellationToken));
 
-            var schema = Assert.IsType<MySqlDbColumn>(Assert.Single(native.GetColumnSchema()));
+            var schema = Assert.IsType<MySqlDbColumn>(
+                Assert.Single(await native.GetColumnSchemaAsync(cancellationToken)));
+
             providerGuid = native.GetFieldType(0) == typeof(Guid)
                 && schema.ProviderType == MySqlDbType.Guid;
 
@@ -618,7 +640,7 @@ public sealed class GraphNativeRawBinaryCarrierTests
             "null" => DBNull.Value,
             _ => rows switch
             {
-                "zero" => Array.Empty<byte>(),
+                "zero" => [],
                 _ => Convert.FromHexString("00112233445566778899AABBCCDDEEFF"),
             },
         };

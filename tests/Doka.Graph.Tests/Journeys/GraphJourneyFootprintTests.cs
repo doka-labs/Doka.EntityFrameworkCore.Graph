@@ -356,7 +356,7 @@ public sealed class GraphJourneyFootprintTests
         var control = scene.Failure!;
         var pending = GraphJourneyFootprintFixtures.RunAsync(scene, mode, cancellationToken);
         GraphExecutionObservations.Snapshot? gate = null;
-        var reached = false;
+        bool reached;
 
         try
         {
@@ -433,7 +433,7 @@ public sealed class GraphJourneyFootprintTests
     {
         if (reference.Error is OperationCanceledException)
         {
-            Assert.IsAssignableFrom<OperationCanceledException>(other.Error);
+            Assert.IsType<OperationCanceledException>(other.Error, exactMatch: false);
         }
         else
         {

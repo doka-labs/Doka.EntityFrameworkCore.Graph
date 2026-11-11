@@ -145,7 +145,7 @@ public sealed class GraphDurationContributionTests
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        Assert.Equal(new BigInteger?[] { 1 }, DurationContributionFixture.Values(result.Rows, 0, 1));
+        Assert.Equal([1], DurationContributionFixture.Values(result.Rows, 0, 1));
         Assert.True(result.Coverage.IsComplete);
         Assert.Equal(0, result.Retained);
     }
@@ -236,15 +236,7 @@ public sealed class GraphDurationContributionTests
 
         // Assert
         Assert.Equal(
-            new BigInteger?[]
-            {
-                1,
-                2,
-                3,
-                1,
-                2,
-                3,
-            },
+            [1, 2, 3, 1, 2, 3],
             DurationContributionFixture.Values(result.Rows, 0, 6));
 
         Assert.Collection(
@@ -321,7 +313,7 @@ public sealed class GraphDurationContributionTests
         Assert.True(row.Domain.IsUnbounded);
         Assert.True(result.Coverage.IsComplete);
         Assert.False(result.Coverage.IsSourceExhausted);
-        Assert.Equal(new BigInteger?[] { 7, 7, 7 }, DurationContributionFixture.Values(result.Rows, 0, 3));
+        Assert.Equal([7, 7, 7], DurationContributionFixture.Values(result.Rows, 0, 3));
     }
 
     [Fact]
@@ -374,15 +366,7 @@ public sealed class GraphDurationContributionTests
 
         // Assert
         Assert.Equal(
-            new BigInteger?[]
-            {
-                11,
-                12,
-                null,
-                null,
-                13,
-                14,
-            },
+            [11, 12, null, null, 13, 14],
             DurationContributionFixture.Values(result.Rows, 2, 6));
 
         Assert.All(result.Rows, row => Assert.Equal(BigInteger.Zero, row.OriginShift));
@@ -419,19 +403,7 @@ public sealed class GraphDurationContributionTests
 
         // Assert
         Assert.Equal(
-            new BigInteger?[]
-            {
-                2,
-                2,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                2,
-            },
+            [2, 2, null, null, null, null, null, null, null, 2],
             DurationContributionFixture.Values(result.Rows, 0, 10));
 
         Assert.Equal(new GraphJourneyTemporalRange[] { new(0, 2), new(9, 10) }, availability);
@@ -611,7 +583,7 @@ public sealed class GraphDurationContributionTests
             row.Domain);
 
         Assert.Equal(BigInteger.Zero, row.OriginShift);
-        Assert.Equal(new BigInteger?[] { 3 }, DurationContributionFixture.Values(result.Rows, 2, 1));
+        Assert.Equal([3], DurationContributionFixture.Values(result.Rows, 2, 1));
     }
 
     [Fact]
@@ -668,8 +640,8 @@ internal static class DurationContributionFixture
     {
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: cancellationToken);
 
         execution.Retain(1);
@@ -737,8 +709,8 @@ internal static class DurationContributionFixture
     {
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: cancellationToken);
 
         execution.Retain(1);

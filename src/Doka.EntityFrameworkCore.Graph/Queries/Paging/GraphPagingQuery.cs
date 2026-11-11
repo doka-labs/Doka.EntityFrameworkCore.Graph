@@ -262,8 +262,14 @@ internal static class GraphPagingQuery
 
     /// <summary>Retains both ordered operands in a reflected native-comparison expression marker.</summary>
     /// <remarks>The marker is selected by name and closed scalar type; client execution is prohibited.</remarks>
+
+    // WHY: The SQL translator consumes both reflected operands; this marker must reject client execution.
     private static bool NativeLessThan<T>(
+
+        // ReSharper disable once UnusedParameter.Local
         T left,
+
+        // ReSharper disable once UnusedParameter.Local
         T right
     ) => throw new InvalidOperationException("Native page comparison cannot be evaluated in the client process.");
 }

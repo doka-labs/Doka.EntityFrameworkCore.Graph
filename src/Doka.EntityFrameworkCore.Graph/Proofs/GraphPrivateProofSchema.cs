@@ -533,8 +533,8 @@ internal static partial class GraphPrivateProofSchema
     {
         var graph = fixedInstance switch
         {
-            true => new[]
-            {
+            true =>
+            [
                 new Coordinate<TProperty>(
                     "GraphAddress0",
                     null,
@@ -543,7 +543,7 @@ internal static partial class GraphPrivateProofSchema
                     null,
                     0,
                     0),
-            },
+            ],
             _ when instanceFamily is { Count: > 0 } => Name(instanceFamily, "GraphAddress"),
             _ when graphComponents?.Any(component => component.Literal is not null) is true => Name(graphComponents,
                 "GraphAddress"),

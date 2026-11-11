@@ -307,7 +307,7 @@ public sealed class GraphNativeBudgetTests
                 MaxRetainedSearchStates = 1000,
             },
             clock,
-            observations: default,
+            observations: null,
             cancellationToken: cancellationToken);
 
         var source = new MySqlGraphReadSource<long, long, SimpleEdgeKey<long>>(request);
@@ -377,7 +377,7 @@ public sealed class GraphNativeBudgetTests
                 MaxRetainedSearchStates = 1000,
             },
             clock,
-            observations: default,
+            observations: null,
             cancellationToken: cancellationToken);
 
         var source = new MySqlGraphReadSource<long, long, SimpleEdgeKey<long>>(request);
@@ -743,8 +743,9 @@ public sealed class GraphNativeBudgetTests
                 "CREATE TEMPORARY TABLE ",
                 StringComparison.Ordinal)))
             {
-                var table = Regex
-                    .Match(command.Sql, @"^CREATE TEMPORARY TABLE (?<table>`[^`]+`)")
+                var table = GraphNativeSqlPatterns
+                    .TemporaryTable()
+                    .Match(command.Sql)
                     .Groups["table"].Value;
 
                 missingTemporary.Add(
@@ -791,6 +792,8 @@ public sealed class GraphNativeBudgetTests
 
         Assert.DoesNotContain(
             commands,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
             command => Regex.IsMatch(
                 command.Sql,
                 @"\b(COMMIT|TRUNCATE|ALTER)\b",
@@ -890,10 +893,9 @@ public sealed class GraphNativeBudgetTests
         using var canceled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var readersWhenCanceled = -1;
         var interceptor = new NativeReadBoundaryInterceptor(
-            sql => Regex.IsMatch(
-                sql,
-                @"\b(?:FROM|JOIN)\s+`NativeEdges`(?:\s|$)",
-                RegexOptions.CultureInvariant),
+            sql => GraphNativeSqlPatterns
+                .NativeEdgeSource()
+                .IsMatch(sql),
             () =>
             {
                 // WHY: The context and its awaited readers finish before this callback's cancellation source and
@@ -931,29 +933,19 @@ public sealed class GraphNativeBudgetTests
         // Act
         var error = await Record.ExceptionAsync(async () =>
         {
-            switch (terminal)
+            result = terminal switch
             {
-                case "reachability":
-                    result = await scope
-                        .ReachabilityBetween(1, 3)
-                        .ExploreAsync(canceled.Token);
-
-                    break;
-                case "find":
-                    result = await scope
-                        .PathsBetween(1, 3)
-                        .ExploreFindAsync(canceled.Token);
-
-                    break;
-                case "shortest":
-                    result = await scope
-                        .PathsBetween(1, 3)
-                        .ExploreShortestAsync(canceled.Token);
-
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(terminal));
-            }
+                "reachability" => await scope
+                    .ReachabilityBetween(1, 3)
+                    .ExploreAsync(canceled.Token),
+                "find" => await scope
+                    .PathsBetween(1, 3)
+                    .ExploreFindAsync(canceled.Token),
+                "shortest" => await scope
+                    .PathsBetween(1, 3)
+                    .ExploreShortestAsync(canceled.Token),
+                _ => throw new ArgumentOutOfRangeException(nameof(terminal)),
+            };
         });
 
         var commands = database.Probe.Commands;
@@ -963,8 +955,9 @@ public sealed class GraphNativeBudgetTests
             "CREATE TEMPORARY TABLE ",
             StringComparison.Ordinal)))
         {
-            var table = Regex
-                .Match(command.Sql, @"^CREATE TEMPORARY TABLE (?<table>`[^`]+`)")
+            var table = GraphNativeSqlPatterns
+                .TemporaryTable()
+                .Match(command.Sql)
                 .Groups["table"].Value;
 
             missingTables.Add(
@@ -985,7 +978,7 @@ public sealed class GraphNativeBudgetTests
         Assert.Null(result);
         Assert.Equal(
             canceled.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(error)
+            Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(
@@ -1011,8 +1004,9 @@ public sealed class GraphNativeBudgetTests
             "CREATE TEMPORARY TABLE ",
             StringComparison.Ordinal)))
         {
-            var table = Regex
-                .Match(created.Sql, @"^CREATE TEMPORARY TABLE (?<table>`[^`]+`)")
+            var table = GraphNativeSqlPatterns
+                .TemporaryTable()
+                .Match(created.Sql)
                 .Groups["table"].Value;
 
             Assert.Single(commands, command => command.Sql == $$"""DROP TEMPORARY TABLE {{table}}""");
@@ -1020,6 +1014,8 @@ public sealed class GraphNativeBudgetTests
 
         Assert.DoesNotContain(
             commands,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
             command => Regex.IsMatch(
                 command.Sql,
                 @"^\s*(COMMIT|ROLLBACK|START TRANSACTION)\b",
@@ -1107,8 +1103,9 @@ public sealed class GraphNativeBudgetTests
                 "CREATE TEMPORARY TABLE ",
                 StringComparison.Ordinal)))
             {
-                var table = Regex
-                    .Match(command.Sql, @"^CREATE TEMPORARY TABLE (?<table>`[^`]+`)")
+                var table = GraphNativeSqlPatterns
+                    .TemporaryTable()
+                    .Match(command.Sql)
                     .Groups["table"].Value;
 
                 missingTables.Add(
@@ -1127,7 +1124,7 @@ public sealed class GraphNativeBudgetTests
         Assert.Null(result);
         Assert.Equal(
             canceled.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(error)
+            Assert.IsType<OperationCanceledException>(error, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(0, installedRows);
@@ -1165,8 +1162,9 @@ public sealed class GraphNativeBudgetTests
                     "CREATE TEMPORARY TABLE ",
                     StringComparison.Ordinal));
 
-            var table = Regex
-                .Match(created.Sql, @"^CREATE TEMPORARY TABLE (?<table>`[^`]+`)")
+            var table = GraphNativeSqlPatterns
+                .TemporaryTable()
+                .Match(created.Sql)
                 .Groups["table"].Value;
 
             Assert.Single(commands, command => command.Sql == $$"""DROP TEMPORARY TABLE {{table}}""");
@@ -1174,6 +1172,8 @@ public sealed class GraphNativeBudgetTests
 
         Assert.DoesNotContain(
             commands,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
             command => Regex.IsMatch(
                 command.Sql,
                 @"^\s*(COMMIT|ROLLBACK|START TRANSACTION)\b",
@@ -1261,8 +1261,9 @@ public sealed class GraphNativeBudgetTests
                 "CREATE TEMPORARY TABLE ",
                 StringComparison.Ordinal)))
             {
-                var table = Regex
-                    .Match(command.Sql, @"^CREATE TEMPORARY TABLE (?<table>`[^`]+`)")
+                var table = GraphNativeSqlPatterns
+                    .TemporaryTable()
+                    .Match(command.Sql)
                     .Groups["table"].Value;
 
                 missingTables.Add(
@@ -1327,6 +1328,8 @@ public sealed class GraphNativeBudgetTests
 
         Assert.DoesNotContain(
             commands,
+
+            // WHY: IgnoreCase follows the current runtime culture; generated regexes fix casing at build time.
             command => Regex.IsMatch(
                 command.Sql,
                 @"^\s*(DROP|UPDATE|DELETE|COMMIT|ROLLBACK|START TRANSACTION)\b",

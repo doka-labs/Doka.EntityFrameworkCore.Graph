@@ -514,7 +514,7 @@ public sealed class SharedTableReadBasisTests
         if (generated)
         {
             await using var ordinary = database.CreateContext();
-            using var services = GraphWorksetModelTests.DesignServices(ordinary);
+            await using var services = GraphWorksetModelTests.DesignServices(ordinary);
             var options = new CompiledModelCodeGenerationOptions
             {
                 ContextType = typeof(NativeContext),
@@ -732,6 +732,8 @@ public sealed class SharedTableReadBasisTests
             CancellationToken.None);
 
         // Assert
+        // WHY: The diagnostic argument is evaluated even when a null result makes the type assertion fail.
+        // ReSharper disable once ConstantConditionalAccessQualifier
         Assert.True(failure is GraphQueryException, failure?.ToString());
         Assert.IsType<GraphQueryException>(failure);
 
@@ -869,6 +871,10 @@ public sealed class SharedTableReadBasisTests
         var failure =
             await Record.ExceptionAsync(() => MaintenanceFixture.ExecuteAsync(writer, mutation, cancellationToken));
 
+        // WHY: Release physical before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         physical.Dispose();
         await frame.CompleteAsync(cancellationToken);
 
@@ -956,15 +962,34 @@ public sealed class SharedTableReadBasisTests
             // ReSharper disable once AccessToDisposedClosure
             scope.Protection));
 
+        // WHY: Close page before reusing the same native command/connection for var disposedPage =
+        // Record.Exception(() => native.RequireCurrent(frame, source));; delaying closure to lexical scope exit would
+        // leave a native reader active.
+        // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
 
         // WHY: Record.Exception completes this check before the captured frame or other live callback owners are
         // disposed.
         // ReSharper disable once AccessToDisposedClosure
         var disposedPage = Record.Exception(() => native.RequireCurrent(frame, source));
+
+        // WHY: Close current and scope before reusing the same native command/connection for var disposedScope =
+        // Record.Exception(() => scope.OpenSource(source));; delaying closure to lexical scope exit would leave a
+        // native reader active.
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
+
+        // WHY: The closed source scope is intentionally accessed to verify that it rejects later source opens.
+        // ReSharper disable once AccessToDisposedClosure
         var disposedScope = Record.Exception(() => scope.OpenSource(source));
+
+        // WHY: The explicit release of direct creates the expired/released-owner state tested by the following
+        // operation (await CompleteGuardAsync(frame, guard, cancellationToken);); automatic scope cleanup occurs too
+        // late.
+        // ReSharper disable once DisposeOnUsingVariable
         direct.Dispose();
         await CompleteGuardAsync(frame, guard, cancellationToken);
         command.CommandText = $$"""EXPLAIN FORMAT=JSON {{command.CommandText}}""";
@@ -1053,6 +1078,10 @@ public sealed class SharedTableReadBasisTests
         {
             s_conversionFailure.Value = null;
             fault.Armed = false;
+
+            // WHY: Release scope before the following parent proof/frame finalization (await frame.CompensateAsync();
+            // otherwise retained child ownership changes the tested completion/accounting boundary.
+            // ReSharper disable once DisposeOnUsingVariable
             scope.Dispose();
         }
 
@@ -1065,7 +1094,7 @@ public sealed class SharedTableReadBasisTests
         {
             Assert.Equal(
                 interrupted.Token,
-                Assert.IsAssignableFrom<OperationCanceledException>(failure)
+                Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                     .CancellationToken);
         }
         else
@@ -1167,6 +1196,10 @@ public sealed class SharedTableReadBasisTests
             await frame.CompensateAsync(failure, CancellationToken.None);
         }
 
+        // WHY: The Act phase deliberately closes guard before if (coverage is "complete") and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         guard.Dispose();
 
         // Assert
@@ -1221,7 +1254,7 @@ public sealed class SharedTableReadBasisTests
 
         var row = page[0];
         var inputs = page.NativeInputs(row);
-        var parameters = new List<MySqlGraphParameter>();
+        List<MySqlGraphParameter> parameters = [];
         var observation = frame.BeginNativeScalarObservation(cancellationToken);
 
         // Act
@@ -1252,14 +1285,32 @@ public sealed class SharedTableReadBasisTests
             // ReSharper disable once AccessToDisposedClosure
             page,
             row,
+
+            // WHY: Keep a fresh concrete List at this argument's evaluation point in the stale-loan probe.
+            // ReSharper disable once UseCollectionExpression
             new List<MySqlGraphParameter>(),
             observation));
 
+        // WHY: Release page before the following parent proof/frame finalization (var expired =
+        // Record.Exception(inputs.RequireCurrent);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
         var expired = Record.Exception(inputs.RequireCurrent);
+
+        // WHY: Release second, other, current and scope before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         second.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         other.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
         await frame.CompleteAsync(cancellationToken);
 
@@ -1294,7 +1345,7 @@ public sealed class SharedTableReadBasisTests
             .Order(StringComparer.Ordinal)
             .ToArray();
 
-        using var services = GraphWorksetModelTests.DesignServices(ordinary);
+        await using var services = GraphWorksetModelTests.DesignServices(ordinary);
         using var compiler = new GraphCompilerDriver();
         var options = new CompiledModelCodeGenerationOptions
         {
@@ -1628,6 +1679,9 @@ public sealed class SharedTableReadBasisTests
             await barrier.Reached.WaitAsync(cancellationToken);
             Assert.False(pending.IsCompleted);
             Assert.True(database.Probe.OpenReaders > 0);
+
+            // WHY: The test synchronously interrupts the pending native actor before releasing or inspecting cleanup.
+            // ReSharper disable once MethodHasAsyncOverload
             interrupted.Cancel();
         }
         finally
@@ -1640,7 +1694,13 @@ public sealed class SharedTableReadBasisTests
             using var page = await pending;
         });
 
+        // WHY: Release current and scope before the following parent proof/frame finalization (await
+        // frame.CompensateAsync(); otherwise retained child ownership changes the tested completion/accounting
+        // boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
         await frame.CompensateAsync(
             failure ?? throw new InvalidOperationException("Pending cancellation was lost."),
@@ -1649,7 +1709,7 @@ public sealed class SharedTableReadBasisTests
         // Assert
         Assert.Equal(
             interrupted.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(failure)
+            Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(0L, execution.RetainedRecords);
@@ -1821,6 +1881,9 @@ public sealed class SharedTableReadBasisTests
         }
         else
         {
+            // WHY: Page is explicitly released at the selected test transition and again on the final
+            // cleanup/idempotence path (2 source call sites); keep the transition and the failure-path using owner.
+            // ReSharper disable once DisposeOnUsingVariable
             page.Dispose();
         }
 
@@ -1833,11 +1896,29 @@ public sealed class SharedTableReadBasisTests
             using var before = await guard.ObserveSourceBeforeAsync(read, addresses, cancellationToken);
         });
 
+        // WHY: Release second and next before the following parent proof/frame finalization (page.Dispose(););
+        // otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         second?.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         next?.Dispose();
+
+        // WHY: Page is explicitly released at the selected test transition and again on the final cleanup/idempotence
+        // path (2 source call sites); keep the transition and the failure-path using owner.
+        // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
+
+        // WHY: Release current, scope and guard before the following parent proof/frame finalization (await
+        // frame.CompensateAsync(); otherwise retained child ownership changes the tested completion/accounting
+        // boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         guard.Dispose();
         await frame.CompensateAsync(
             failure

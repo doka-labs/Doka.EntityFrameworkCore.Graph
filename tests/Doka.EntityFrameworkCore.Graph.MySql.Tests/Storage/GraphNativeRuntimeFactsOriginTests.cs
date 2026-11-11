@@ -252,6 +252,11 @@ public sealed class GraphNativeRuntimeFactsOriginTests
             : null;
 
         var extra = await native.ReadAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes returned before Assert.Equal(1, counter.Calls); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await returned.DisposeAsync();
 
         // Assert
@@ -316,6 +321,10 @@ public sealed class GraphNativeRuntimeFactsOriginTests
             transferred = true;
         });
 
+        // WHY: The Act phase deliberately closes readScope before await using var native = context and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await readScope.DisposeAsync();
         await using var native = context
             .Database

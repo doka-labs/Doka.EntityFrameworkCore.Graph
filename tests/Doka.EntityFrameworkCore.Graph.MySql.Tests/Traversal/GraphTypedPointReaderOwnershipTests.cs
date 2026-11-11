@@ -3,8 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Exercises authoritative typed reads with actual native data and independent Host cleanup owners.</summary>
 public sealed class GraphTypedPointReaderOwnershipTests
 {
-    private static readonly long[] s_expectedLong11L = new[] { 11L };
-    private static readonly int[] s_expectedInt1 = new[] { 1 };
+    private static readonly long[] s_expectedLong11L = [11L];
+    private static readonly int[] s_expectedInt1 = [1];
 
     private static readonly AsyncLocal<ReaderFault?> s_bodyFault = new();
     private readonly ITestOutputHelper _output;
@@ -193,9 +193,19 @@ public sealed class GraphTypedPointReaderOwnershipTests
         }
 
         fault.Armed = false;
+
+        // WHY: Release the typed page and source views before native frame finalization and
+        // host-reuse/retained-ledger assertions.
+        // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         features.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
 
         if (failure is null)
@@ -207,6 +217,9 @@ public sealed class GraphTypedPointReaderOwnershipTests
             await frame.CompensateAsync(failure, CancellationToken.None);
         }
 
+        // WHY: Close the completed or compensated native frame before the SELECT1 host-reuse probe and
+        // retained-resource assertions.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var live = await ScalarAsync(context, cancellationToken);
 
@@ -383,9 +396,18 @@ public sealed class GraphTypedPointReaderOwnershipTests
             observed = (long)projected[0][0]!;
         });
 
+        // WHY: Release the typed page and source views before native frame finalization and
+        // host-reuse/retained-ledger assertions.
+        // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         features.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
         await frame.CompensateAsync(
             rejected
@@ -393,6 +415,9 @@ public sealed class GraphTypedPointReaderOwnershipTests
             ?? new InvalidOperationException("The binary mutation unexpectedly escaped its first guard."),
             CancellationToken.None);
 
+        // WHY: Close the completed or compensated native frame before the SELECT1 host-reuse probe and
+        // retained-resource assertions.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -408,7 +433,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
 
         Assert.Null(replayFailure);
         Assert.Equal(11L, observed);
-        using var command = new MySqlCommand();
+        await using var command = new MySqlCommand();
         Assert.Equal(
             new byte[] { 1 },
             Assert.IsType<byte[]>(
@@ -441,6 +466,9 @@ public sealed class GraphTypedPointReaderOwnershipTests
         await using var context = database.CreateContext(interceptor: fault);
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         using var observation = database.Probe.Observe();
+
+        // WHY: A captured locator keeps the parameterized query shape used by this reader-ownership control.
+        // ReSharper disable once ConvertToConstant.Local
         var locator = 1L;
 
         List<long>? observed = null;
@@ -490,7 +518,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
         {
             Assert.Equal(
                 operation.Token,
-                Assert.IsAssignableFrom<OperationCanceledException>(failure)
+                Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                     .CancellationToken);
 
             Assert.Null(observed);
@@ -576,6 +604,9 @@ public sealed class GraphTypedPointReaderOwnershipTests
         var inputs = MySqlGraphNativeReadDependency.ObserveSourceRow(frame, binding, page.NativePage, 0);
         var next = MySqlGraphNativeReadDependency.ObserveSourceRow(frame, binding, page.NativePage, 1);
         var foreignPage = MySqlGraphNativeReadDependency.ObserveSourceRow(frame, binding, otherPage.NativePage, 0);
+
+        // WHY: A captured locator keeps the parameterized query shape used by this source-page identity control.
+        // ReSharper disable once ConvertToConstant.Local
         var firstLocator = 1L;
         var selected = context
             .Set<TypedReaderLongEdge>()
@@ -584,7 +615,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
 
         Assert.True(boundary.HasQualifiedRollbackMarker);
         Assert.Equal(2, page.Count);
-        long? observed = null;
+        long? observed;
 
         // Act
         inputs.RequireSameSourcePage(next);
@@ -648,18 +679,37 @@ public sealed class GraphTypedPointReaderOwnershipTests
         // disposed.
         // ReSharper disable once AccessToDisposedClosure
         var released = Record.Exception(() => inputs.Dependency.RequireCurrent(frame, binding.Descriptor));
+
+        // WHY: Release the typed page and source views before native frame finalization and
+        // host-reuse/retained-ledger assertions.
+        // ReSharper disable once DisposeOnUsingVariable
         otherPage.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         otherCurrent.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         features.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
         await frame.CompensateAsync(
             releasedDuringRead
             ?? new InvalidOperationException("The actual borrowed page release unexpectedly escaped its guard."),
             CancellationToken.None);
 
+        // WHY: Close the completed or compensated native frame before the SELECT1 host-reuse probe and
+        // retained-resource assertions.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await otherFrame.CompleteAsync(cancellationToken);
+
+        // WHY: Close the completed or compensated native frame before the SELECT1 host-reuse probe and
+        // retained-resource assertions.
+        // ReSharper disable once DisposeOnUsingVariable
         await otherFrame.DisposeAsync();
         var live = await ScalarAsync(context, cancellationToken);
 
@@ -772,6 +822,9 @@ public sealed class GraphTypedPointReaderOwnershipTests
 
                     if (schedule is "completed-release")
                     {
+                        // WHY: The completed-release schedule intentionally disposes its borrowed page during
+                        // callback settlement to qualify revocation behavior.
+                        // ReSharper disable once DisposeOnUsingVariable
                         page.Dispose();
                     }
                 },
@@ -785,9 +838,18 @@ public sealed class GraphTypedPointReaderOwnershipTests
             null,
             cleanupClock.Token);
 
+        // WHY: Release the typed page and source views before native frame finalization and
+        // host-reuse/retained-ledger assertions.
+        // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         features.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
 
         if (failure is null)
@@ -799,6 +861,9 @@ public sealed class GraphTypedPointReaderOwnershipTests
             await frame.CompensateAsync(failure, CancellationToken.None);
         }
 
+        // WHY: Close the completed or compensated native frame before the SELECT1 host-reuse probe and
+        // retained-resource assertions.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var live = await ScalarAsync(context, cancellationToken);
 
@@ -807,7 +872,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
         Assert.Equal(
             executed
                 ? s_expectedInt1
-                : Array.Empty<int>(),
+                : [],
             completions);
 
         Assert.Equal(
@@ -838,7 +903,8 @@ public sealed class GraphTypedPointReaderOwnershipTests
         else if (schedule is "executed-throw-release")
         {
             Assert.Same(fault.Primary, failure);
-            Assert.Collection(boundary.CleanupFailures, value => Assert.IsType<ObjectDisposedException>(value));
+            var cleanupFailure = Assert.Single(boundary.CleanupFailures);
+            Assert.IsType<ObjectDisposedException>(cleanupFailure);
         }
         else
         {
@@ -906,7 +972,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
             .ProviderOperand(0, property)
             .Snapshot(frame);
 
-        using var bindingCommand = new MySqlCommand();
+        await using var bindingCommand = new MySqlCommand();
         using var observation = database.Probe.Observe();
 
         // Act
@@ -915,6 +981,10 @@ public sealed class GraphTypedPointReaderOwnershipTests
         // WHY: Record.Exception completes this revoked-view check while the captured frame remains owned.
         // ReSharper disable once AccessToDisposedClosure
         var wrongSource = Record.Exception(() => view.RequireCurrent(frame, binding.Descriptor, otherSource));
+
+        // WHY: Release the page before proving the detached operand witness survives, then explicitly revoke its
+        // owning root.
+        // ReSharper disable once DisposeOnUsingVariable
         page.Dispose();
         detached.RequireCurrent(frame);
         var retained = MySqlGraphCommand.BindNativeParameter(bindingCommand, detached.Parameter(property, "retained"));
@@ -927,10 +997,22 @@ public sealed class GraphTypedPointReaderOwnershipTests
         // WHY: Record.Exception completes this revoked-view check while the captured frame remains owned.
         // ReSharper disable once AccessToDisposedClosure
         var releasedOperand = Record.Exception(() => detached.RequireCurrent(frame));
+
+        // WHY: Release the typed page and source views before native frame finalization and
+        // host-reuse/retained-ledger assertions.
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         features.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         scope.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Close the completed or compensated native frame before the SELECT1 host-reuse probe and
+        // retained-resource assertions.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var live = await ScalarAsync(context, cancellationToken);
 
@@ -988,7 +1070,7 @@ public sealed class GraphTypedPointReaderOwnershipTests
             case "cancel":
                 Assert.Equal(
                     operationCancellationToken,
-                    Assert.IsAssignableFrom<OperationCanceledException>(failure)
+                    Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                         .CancellationToken);
 
                 Assert.Empty(boundary.CleanupFailures);

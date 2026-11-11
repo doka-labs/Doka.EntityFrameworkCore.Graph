@@ -3,7 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 /// <summary>Checks adjacency candidate identity through public APIs on each portable native provider.</summary>
 public sealed class ProviderAdjacencyReadRegressionTests
 {
-    private static readonly long[] s_expectedProviderAdjacencyReadRegression1 = new[] { 1L };
+    private static readonly long[] s_expectedProviderAdjacencyReadRegression1 = [1L];
     private readonly ProviderDatabaseFixture _fixture;
 
     public ProviderAdjacencyReadRegressionTests(

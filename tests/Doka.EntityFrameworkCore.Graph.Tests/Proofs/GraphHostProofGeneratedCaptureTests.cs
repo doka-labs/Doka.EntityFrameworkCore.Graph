@@ -59,6 +59,9 @@ public sealed class GraphHostProofGeneratedCaptureTests
         // Act
         var value = asynchronous
             ? await (task = wrapper.ExecuteAsync(batches, connection, cancellationToken))
+
+            // WHY: This theory must exercise both synchronous and asynchronous wrappers independently.
+            // ReSharper disable once MethodHasAsyncOverloadWithCancellation
             : wrapper.Execute(batches, connection);
 
         // Assert
@@ -114,6 +117,10 @@ public sealed class GraphHostProofGeneratedCaptureTests
         var count = executor.Execute(Array.Empty<ModificationCommandBatch>(), connection);
         var captured = attempt.CapturedOutputs[0];
         var retained = attempt.Execution.RetainedRecords;
+
+        // WHY: Dispose the generated-output attempt before checking its captured-output visibility and retained-state
+        // release.
+        // ReSharper disable once DisposeOnUsingVariable
         attempt.Dispose();
 
         // Assert
@@ -252,6 +259,10 @@ public sealed class GraphHostProofGeneratedCaptureTests
             executor.ExecuteAsync([], connection, TestContext.Current.CancellationToken));
 
         var retained = attempt.Execution.RetainedRecords;
+
+        // WHY: Dispose the generated-output attempt before checking its captured-output visibility and retained-state
+        // release.
+        // ReSharper disable once DisposeOnUsingVariable
         attempt.Dispose();
 
         // Assert
@@ -818,6 +829,9 @@ public sealed class GraphHostProofGeneratedCaptureTests
             ? attempt.CapturedOutputs
             : null;
 
+        // WHY: Dispose the generated-output attempt before checking its captured-output visibility and retained-state
+        // release.
+        // ReSharper disable once DisposeOnUsingVariable
         attempt.Dispose();
         var afterDisposal = attempt.HasCapturedOutputs;
 
@@ -832,7 +846,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
 
         if (execute)
         {
-            Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<object?>>(outputs));
+            Assert.Empty(Assert.IsType<IReadOnlyList<object?>>(outputs, exactMatch: false));
         }
         else
         {
@@ -883,7 +897,7 @@ public sealed class GraphHostProofGeneratedCaptureTests
             .Select(item => item.Metadata)
             .ToArray();
 
-        var values = writes.ToDictionary(item => item, item => entry.GetCurrentValue(item));
+        var values = writes.ToDictionary(item => item, entry.GetCurrentValue);
         var admission = frozen
             ? new GraphHostProofEntryAdmission(entry, [EntityState.Added], writes, values)
             : new GraphHostProofEntryAdmission(entry, [EntityState.Added], writes);

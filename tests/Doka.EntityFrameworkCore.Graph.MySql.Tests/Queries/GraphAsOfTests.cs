@@ -367,6 +367,9 @@ public sealed class GraphAsOfTests
                     cancellationToken));
         }
 
+        // WHY: Release source-owned availability worksets before asserting zero retained state and closed native
+        // readers.
+        // ReSharper disable once DisposeOnUsingVariable
         await source.DisposeAsync();
 
         // Assert

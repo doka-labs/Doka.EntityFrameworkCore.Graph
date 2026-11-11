@@ -112,7 +112,7 @@ public sealed class GraphCanonicalPrincipalProofTests
 
         if (schedule is "fault")
         {
-            canceled.Cancel();
+            await canceled.CancelAsync();
         }
 
         var failure = await Record.ExceptionAsync(async () =>
@@ -124,12 +124,23 @@ public sealed class GraphCanonicalPrincipalProofTests
 
         var childCount = childPage?.Count;
         childPage?.Dispose();
+
+        // WHY: The Act phase deliberately closes child before var parentExpired = await Record.ExceptionAsync(async
+        // () => and the subsequent native-state/cleanup assertions; the using declaration remains a failure-path
+        // owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         child.Dispose();
         var parentExpired = await Record.ExceptionAsync(async () =>
             _ = await parent.ReadAsync(1, cancellationToken));
 
         var parentPageReleased = parentPage?.IsDisposed ?? true;
+
+        // WHY: Release parent and maintenance before the following parent proof/frame finalization (if (failure is
+        // null)); otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         parent.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
 
         if (failure is null)
@@ -144,7 +155,13 @@ public sealed class GraphCanonicalPrincipalProofTests
             await frame.CompensateAsync(failure, cancellationToken);
         }
 
+        // WHY: The Act phase deliberately closes guard and frame before Assert.Equal( and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         guard.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -172,7 +189,7 @@ public sealed class GraphCanonicalPrincipalProofTests
 
         if (schedule is "fault")
         {
-            var canceledFailure = Assert.IsAssignableFrom<OperationCanceledException>(failure);
+            var canceledFailure = Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
             Assert.Equal(canceled.Token, canceledFailure.CancellationToken);
             Assert.Null(childCount);
             Assert.Same(failure, boundary.PrimaryFailure);
@@ -321,7 +338,12 @@ public sealed class GraphCanonicalPrincipalProofTests
             childCount = page?.Count;
         }
 
+        // WHY: The explicit release of child and duplicate creates the expired/released-owner state tested by the
+        // following operation (if (schedule is "duplicate" or "cycle")); automatic scope cleanup occurs too late.
+        // ReSharper disable once DisposeOnUsingVariable
         child.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         duplicate?.Dispose();
 
         if (schedule is "duplicate" or "cycle")
@@ -340,15 +362,31 @@ public sealed class GraphCanonicalPrincipalProofTests
             retainedParentCount = retained?.Count;
         }
 
+        // WHY: Release parentPage, parent, other and maintenance before the following parent proof/frame finalization
+        // (guard.SealSourceBefore();); otherwise retained child ownership changes the tested completion/accounting
+        // boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         parentPage?.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         parent.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         other?.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
         guard.SealSourceBefore();
         await guard.VerifyUnchangedAsync(cancellationToken);
         await frame.CompleteAsync(cancellationToken);
         guard.Complete(frame);
+
+        // WHY: The explicit release of guard and frame creates the expired/released-owner state tested by the
+        // following operation (Assert.Equal(); automatic scope cleanup occurs too late.
+        // ReSharper disable once DisposeOnUsingVariable
         guard.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -472,9 +510,19 @@ public sealed class GraphCanonicalPrincipalProofTests
             }
         });
 
+        // WHY: Release principals, ownerPage, owners and maintenance before the following parent proof/frame
+        // finalization (if (failure is null)); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         principals.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         ownerPage.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         owners.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
 
         if (failure is null)
@@ -489,7 +537,13 @@ public sealed class GraphCanonicalPrincipalProofTests
             await frame.CompensateAsync(failure, cancellationToken);
         }
 
+        // WHY: The Act phase deliberately closes guard and frame before Assert.Equal(1L, actualRevision); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         guard.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -575,13 +629,27 @@ public sealed class GraphCanonicalPrincipalProofTests
         });
 
         var after = database.Probe.Commands.Count;
+
+        // WHY: Release current and maintenance before the following parent proof/frame finalization
+        // (guard.SealSourceBefore();); otherwise retained child ownership changes the tested completion/accounting
+        // boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
         guard.SealSourceBefore();
         await guard.VerifyUnchangedAsync(cancellationToken);
         await frame.CompleteAsync(cancellationToken);
         guard.Complete(frame);
+
+        // WHY: The Act phase deliberately closes guard and frame before Assert.Equal( and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         guard.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -654,12 +722,30 @@ public sealed class GraphCanonicalPrincipalProofTests
         var count = page?.Count ?? 0;
         using var graphPage = await graph.ReadAsync(2, cancellationToken);
         var graphCount = graphPage?.Count ?? 0;
+
+        // WHY: Release page, graphPage, current, graph and maintenance before the following parent proof/frame
+        // finalization (await frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes
+        // the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         page?.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         graphPage?.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         graph.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes frame before Assert.Equal(1, hostCount); and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -748,16 +834,35 @@ public sealed class GraphCanonicalPrincipalProofTests
             .Select(item => item.Baseline)
             .ToArray();
 
+        // WHY: Release page, graphPage, current, graph and maintenance before the following parent proof/frame
+        // finalization (guard.SealSourceBefore();); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         page?.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         graphPage?.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         graph.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
         guard.SealSourceBefore();
         await guard.VerifyUnchangedAsync(cancellationToken);
         await frame.CompleteAsync(cancellationToken);
         guard.Complete(frame);
+
+        // WHY: The Act phase deliberately closes guard and frame before Assert.Equal( and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         guard.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -848,14 +953,27 @@ public sealed class GraphCanonicalPrincipalProofTests
             escaped = await current.ReadAsync(2, cancellationToken));
 
         escaped?.Dispose();
+
+        // WHY: Release current and maintenance before the following parent proof/frame finalization (await
+        // frame.CompensateAsync(); otherwise retained child ownership changes the tested completion/accounting
+        // boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         current.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
         await frame.CompensateAsync(
             failure
             ?? throw new InvalidOperationException("The stale canonical proof was accepted."),
             cancellationToken);
 
+        // WHY: The Act phase deliberately closes guard and frame before var restored = await ScalarAsync( and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         guard.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var restored = await ScalarAsync(
             context,
@@ -953,13 +1071,26 @@ public sealed class GraphCanonicalPrincipalProofTests
             }
         });
 
+        // WHY: Release first and second before the following parent proof/frame finalization
+        // (guard.SealSourceBefore();); otherwise retained child ownership changes the tested completion/accounting
+        // boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         first.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         second.Dispose();
         guard.SealSourceBefore();
         await guard.VerifyUnchangedAsync(cancellationToken);
         await frame.CompleteAsync(cancellationToken);
         guard.Complete(frame);
+
+        // WHY: The Act phase deliberately closes guard and frame before Assert.Equal( and the subsequent
+        // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act phase
+        // throws.
+        // ReSharper disable once DisposeOnUsingVariable
         guard.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1041,14 +1172,30 @@ public sealed class GraphCanonicalPrincipalProofTests
         // WHY: Record.Exception invokes this check synchronously before the captured resource is disposed.
         // ReSharper disable once AccessToDisposedClosure
         var failure = Record.Exception(() => proof.ValidateCurrent(foreignFrame, principal));
+
+        // WHY: Release maintenance before the following parent proof/frame finalization (guard.SealSourceBefore(););
+        // otherwise retained child ownership changes the tested completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         maintenance.Dispose();
         guard.SealSourceBefore();
         await guard.VerifyUnchangedAsync(cancellationToken);
         await frame.CompleteAsync(cancellationToken);
         guard.Complete(frame);
+
+        // WHY: Release guard and frame before the following parent proof/frame finalization (await
+        // foreignFrame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         guard.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await foreignFrame.CompleteAsync(cancellationToken);
+
+        // WHY: The Act phase deliberately closes foreignFrame before
+        // Assert.IsType<InvalidOperationException>(failure); and the subsequent native-state/cleanup assertions; the
+        // using declaration remains a failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await foreignFrame.DisposeAsync();
 
         // Assert

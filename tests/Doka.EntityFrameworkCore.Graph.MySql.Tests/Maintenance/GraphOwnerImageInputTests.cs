@@ -111,7 +111,7 @@ public sealed class GraphOwnerImageInputTests
                 second.Value);
 
             Assert.Equal(facets, (second.MySqlDbType, second.Size, second.Precision, second.Scale, second.IsNullable));
-            using var command = context
+            await using var command = context
                 .Database
                 .GetDbConnection()
                 .CreateCommand();
@@ -161,11 +161,15 @@ public sealed class GraphOwnerImageInputTests
                 input.RequireCurrent(frame, anotherBinding, source, role));
 
             using var canceled = new CancellationTokenSource();
-            canceled.Cancel();
+            await canceled.CancelAsync();
             Assert.ThrowsAny<OperationCanceledException>(() =>
                 MySqlGraphOwnerImageInput.Bind(frame, binding, source, role, key, canceled.Token));
 
             Assert.Equal(1, calls.Count);
+
+            // WHY: Release the owner input before asserting it can no longer create a native parameter and its
+            // retained charge was returned.
+            // ReSharper disable once DisposeOnUsingVariable
             input.Dispose();
             Assert.Throws<ObjectDisposedException>(() => input.CreateParameter("afterDispose"));
 

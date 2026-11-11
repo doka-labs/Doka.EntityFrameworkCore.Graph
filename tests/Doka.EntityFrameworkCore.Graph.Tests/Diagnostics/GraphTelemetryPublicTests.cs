@@ -181,6 +181,10 @@ public sealed class GraphTelemetryPublicTests
 
         // Act
         var first = await reader.MoveNextAsync();
+
+        // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read and
+        // its ownership state.
+        // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
         var failure = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
             await reader.MoveNextAsync());

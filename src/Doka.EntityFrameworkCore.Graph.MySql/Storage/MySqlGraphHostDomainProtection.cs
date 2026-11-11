@@ -232,6 +232,8 @@ internal sealed partial class MySqlGraphHostDomainProtection : IDisposable
             {
                 for (var index = prepared.Length - 1; index >= 0; index--)
                 {
+                    // WHY: A failed PreparedDomain constructor leaves later slots null during reverse cleanup.
+                    // ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
                     failure = prepared[index]
                             ?.ReleaseFeatures(failure)
                         ?? failure;

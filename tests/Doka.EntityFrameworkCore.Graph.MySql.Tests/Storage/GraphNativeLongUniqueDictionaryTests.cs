@@ -3,9 +3,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Tests the native dictionary candidate without granting Graph input or row authority.</summary>
 public sealed class GraphNativeLongUniqueDictionaryTests
 {
-    private static readonly string[] s_expectedString410042410062 = new[] { "410042", "410062" };
-    private static readonly string[] s_expectedStringRefEqRefRange = new[] { "ref", "eq_ref", "range" };
-    private static readonly string[] s_expectedStringSequenceInput = new[] { "Sequence", "Input" };
+    private static readonly string[] s_expectedString410042410062 = ["410042", "410062"];
+    private static readonly string[] s_expectedStringRefEqRefRange = ["ref", "eq_ref", "range"];
+    private static readonly string[] s_expectedStringSequenceInput = ["Sequence", "Input"];
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
 
@@ -397,7 +397,7 @@ public sealed class GraphNativeLongUniqueDictionaryTests
             var work = new List<object>();
             foreach (var size in new[] { (Children: 4, LastInput: 4L), (Children: 10, LastInput: 8L) })
             {
-                var sql = """
+                const string? sql = """
                     SELECT c.`Scope`,c.`Id`
                     FROM `CaseDictionary` d STRAIGHT_JOIN `DictionaryChildren` c FORCE INDEX (`OwnerLookup`) ON
                     c.`Owner`=d.`Input`

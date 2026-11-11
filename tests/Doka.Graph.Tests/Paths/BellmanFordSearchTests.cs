@@ -22,7 +22,7 @@ public sealed class BellmanFordSearchTests
                 0,
                 3,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -64,7 +64,7 @@ public sealed class BellmanFordSearchTests
                 0,
                 4,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -105,7 +105,7 @@ public sealed class BellmanFordSearchTests
                 0,
                 0,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -144,7 +144,7 @@ public sealed class BellmanFordSearchTests
                 0,
                 0,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -171,7 +171,7 @@ public sealed class BellmanFordSearchTests
                 0,
                 3,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -199,7 +199,7 @@ public sealed class BellmanFordSearchTests
                 0,
                 3,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -230,7 +230,7 @@ public sealed class BellmanFordSearchTests
                 0,
                 3,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -271,7 +271,7 @@ public sealed class BellmanFordSearchTests
                     0,
                     2,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -308,7 +308,7 @@ public sealed class BellmanFordSearchTests
                 0,
                 2,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -336,7 +336,7 @@ public sealed class BellmanFordSearchTests
                     0,
                     2,
                     direction: GraphTraversalDirection.Forward,
-                    options: default,
+                    options: null,
                     cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -363,7 +363,7 @@ public sealed class BellmanFordSearchTests
                 0,
                 3,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -438,7 +438,7 @@ public sealed class BellmanFordSearchTests
                 0,
                 2,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -466,7 +466,7 @@ public sealed class BellmanFordSearchTests
                 2,
                 0,
                 GraphTraversalDirection.Reverse,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert

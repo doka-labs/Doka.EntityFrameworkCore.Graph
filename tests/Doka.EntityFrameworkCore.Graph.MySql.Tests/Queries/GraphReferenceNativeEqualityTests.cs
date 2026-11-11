@@ -153,7 +153,7 @@ public sealed class GraphReferenceNativeEqualityTests
         var comparison = new MySqlGraphReferenceProvider().GetGraphReferenceComparison<TextKey>(
             consumer.Binding.Descriptor);
 
-        var comparer = Assert.IsAssignableFrom<IEqualityComparer<TextKey>>(comparison.QualifiedComparer);
+        var comparer = Assert.IsType<IEqualityComparer<TextKey>>(comparison.QualifiedComparer, exactMatch: false);
         using var observation = database.Probe.Observe();
 
         // Act
@@ -293,7 +293,7 @@ public sealed class GraphReferenceNativeEqualityTests
         var comparison = new MySqlGraphReferenceProvider().GetGraphReferenceComparison<TextKey>(
             consumer.Binding.Descriptor);
 
-        var comparer = Assert.IsAssignableFrom<IEqualityComparer<TextKey>>(comparison.QualifiedComparer);
+        var comparer = Assert.IsType<IEqualityComparer<TextKey>>(comparison.QualifiedComparer, exactMatch: false);
         using var observation = database.Probe.Observe();
 
         // Act
@@ -476,7 +476,7 @@ public sealed class GraphReferenceNativeEqualityTests
         var comparison = new MySqlGraphReferenceProvider().GetGraphReferenceComparison<TextKey>(
             scope.Binding.Descriptor);
 
-        var comparer = Assert.IsAssignableFrom<IEqualityComparer<TextKey>>(comparison.QualifiedComparer);
+        var comparer = Assert.IsType<IEqualityComparer<TextKey>>(comparison.QualifiedComparer, exactMatch: false);
 
         // Act
         var asserted = comparer.Equals(new TextKey("Caf\u00e9"), new TextKey("CAFE"));

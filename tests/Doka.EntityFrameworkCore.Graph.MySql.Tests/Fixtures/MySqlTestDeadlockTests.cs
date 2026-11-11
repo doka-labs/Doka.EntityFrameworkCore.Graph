@@ -147,7 +147,7 @@ public sealed class MySqlTestDeadlockTests
         Assert.Null(observationFailure);
         Assert.True(detected);
         Assert.False(conflictDispatched);
-        Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.True(abort.IsCompleted);
         Assert.Null(writer.Database.CurrentTransaction);
     }
@@ -178,7 +178,7 @@ public sealed class MySqlTestDeadlockTests
                 cancellationToken));
 
         // Assert
-        Assert.IsAssignableFrom<XunitException>(failure);
+        Assert.IsType<XunitException>(failure, exactMatch: false);
         Assert.Null(host.Database.CurrentTransaction);
         Assert.Null(writer.Database.CurrentTransaction);
     }
@@ -209,8 +209,7 @@ public sealed class MySqlTestDeadlockTests
 
         // WHY: ReadLockObservationAsync awaits this command read before the command owner can be disposed.
         // ReSharper disable once AccessToDisposedClosure
-        Func<CancellationToken, Task<object?>> read = currentCancellationToken =>
-            command.ExecuteScalarAsync(currentCancellationToken);
+        Func<CancellationToken, Task<object?>> read = command.ExecuteScalarAsync;
 
         while (!execution.IsCompleted
             && !preparation.ConflictDispatched)

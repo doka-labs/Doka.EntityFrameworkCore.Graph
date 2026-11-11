@@ -16,8 +16,8 @@ public sealed class CalendarZoneCaptureTests
         var expected = CalendarZonePreparation.Capture(zone);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var winter = CalendarTestFixtures.Utc(2026, 1, 1);
@@ -58,8 +58,8 @@ public sealed class CalendarZoneCaptureTests
         var zone = Zone("seasonal");
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = capacity },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         CalendarZoneCapture? capture = null;
@@ -97,8 +97,8 @@ public sealed class CalendarZoneCaptureTests
         var zone = Zone("seasonal");
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 1 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -121,8 +121,8 @@ public sealed class CalendarZoneCaptureTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 64 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var capture = CalendarZonePreparation.Capture(
@@ -174,7 +174,7 @@ public sealed class CalendarZoneCaptureTests
                 MaxElapsedTime = TimeSpan.FromDays(1),
             },
             clock,
-            observations: default,
+            observations: null,
             cancellationToken: cancellation.Token);
 
         var zone = Zone("seasonal");
@@ -200,7 +200,7 @@ public sealed class CalendarZoneCaptureTests
                 MaxElapsedTime = TimeSpan.FromTicks(4),
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var zone = Zone("seasonal");
@@ -235,8 +235,8 @@ public sealed class CalendarZoneCaptureTests
         rules[1] = first;
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 64 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -254,8 +254,8 @@ public sealed class CalendarZoneCaptureTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 64 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var capture = CalendarZonePreparation.Capture(Zone("seasonal"), execution);
@@ -277,8 +277,8 @@ public sealed class CalendarZoneCaptureTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 64 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var capture = CalendarZonePreparation.Capture(Zone("seasonal"), execution);
@@ -305,8 +305,8 @@ public sealed class CalendarZoneCaptureTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 64 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -350,8 +350,8 @@ public sealed class CalendarZoneCaptureTests
         var secondRule = firstRule with { AnchorUtc = CalendarTestFixtures.Utc(2026, 2, 1) };
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 64 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -385,8 +385,8 @@ public sealed class CalendarZoneCaptureTests
         var expected = CalendarZonePreparation.Capture(zone);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 64 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -408,8 +408,8 @@ public sealed class CalendarZoneCaptureTests
         var expected = TimeZoneInfo.FindSystemTimeZoneById(zoneId);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 4096 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -428,8 +428,8 @@ public sealed class CalendarZoneCaptureTests
         // Arrange
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxExaminedTransitions = 0 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -454,7 +454,7 @@ public sealed class CalendarZoneCaptureTests
                 MaxExaminedTransitions = 0,
             },
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var zone = Zone("seasonal");

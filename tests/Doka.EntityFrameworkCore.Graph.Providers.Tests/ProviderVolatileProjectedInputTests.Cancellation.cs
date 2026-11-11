@@ -76,7 +76,7 @@ public sealed partial class ProviderVolatileProjectedInputTests
         Assert.True(interceptor.Triggered);
         Assert.Equal(
             canceled.Token,
-            Assert.IsAssignableFrom<OperationCanceledException>(failure)
+            Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                 .CancellationToken);
 
         Assert.Equal(0L, edges);
@@ -192,8 +192,8 @@ public sealed partial class ProviderVolatileProjectedInputTests
         Assert.True(calls > 0);
         Assert.Equal(canceled.Token, effectiveCancellationToken);
         Assert.Same(childFailure, failure);
-        var originalCancellation = Assert.IsAssignableFrom<OperationCanceledException>(failure);
-        var driverCancellation = Assert.IsAssignableFrom<OperationCanceledException>(nativeCancellation);
+        var originalCancellation = Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
+        var driverCancellation = Assert.IsType<OperationCanceledException>(nativeCancellation, exactMatch: false);
         Assert.Equal(driverCancellation.GetType(), originalCancellation.GetType());
         Assert.Equal(driverCancellation.CancellationToken, originalCancellation.CancellationToken);
         Assert.Equal(0L, edges);

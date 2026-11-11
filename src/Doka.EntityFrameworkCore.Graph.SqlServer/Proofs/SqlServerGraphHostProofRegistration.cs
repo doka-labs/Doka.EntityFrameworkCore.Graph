@@ -28,14 +28,20 @@ internal sealed class SqlServerGraphHostProofRegistration : IGraphHostProofRegis
     {
         internal override GraphRelationalReadPlatform ReadPlatform => SqlServerGraphReadPlatform.Instance;
 
+        // WHY: This protocol gate qualifies exact provider types, not arbitrary derived implementations.
+        // ReSharper disable once OperatorIsCanBeUsed
         internal override bool IsNativeCommand(
             DbCommand command
         ) => command.GetType() == typeof(SqlCommand);
 
+        // WHY: This protocol gate qualifies exact provider types, not arbitrary derived implementations.
+        // ReSharper disable once OperatorIsCanBeUsed
         internal override bool IsNativeParameter(
             DbParameter parameter
         ) => parameter.GetType() == typeof(SqlParameter);
 
+        // WHY: This protocol gate qualifies exact provider types, not arbitrary derived implementations.
+        // ReSharper disable once OperatorIsCanBeUsed
         internal override bool IsNativeReader(
             DbDataReader reader
         ) => reader.GetType() == typeof(SqlDataReader);

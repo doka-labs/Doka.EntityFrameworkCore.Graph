@@ -47,7 +47,7 @@ public sealed partial class GraphMigrationLifecycleTests
         Assert.Equal(currentCatalog, await database.ReadCatalogAsync(cancellationToken));
         Assert.Equal(current.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
         AssertNonAdjacencyGraphCatalog(currentCatalog);
-        using var context = database.CreateContext(current.Stage, current.Assembly);
+        await using var context = database.CreateContext(current.Stage, current.Assembly);
         AssertHostParentKeys(context);
         Assert.False(context.Database.HasPendingModelChanges());
     }
@@ -93,7 +93,7 @@ public sealed partial class GraphMigrationLifecycleTests
         Assert.Equal(data, await database.ReadDataAsync(cancellationToken));
         Assert.Equal(parentCatalog, await database.ReadCatalogAsync(cancellationToken));
         Assert.Equal(retired.MigrationIds, await database.ReadHistoryAsync(cancellationToken));
-        using var context = database.CreateContext(retired.Stage, retired.Assembly);
+        await using var context = database.CreateContext(retired.Stage, retired.Assembly);
         AssertHostParentKeys(context);
         Assert.False(context.Database.HasPendingModelChanges());
     }

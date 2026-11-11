@@ -3,7 +3,7 @@ namespace Doka.Graph.Providers.Tests;
 /// <summary>Consumes qualified set candidates and their retained references on actual native stores.</summary>
 public sealed class ProviderSetCandidateTests
 {
-    private static readonly int[] s_expectedProviderSetCandidate1 = new[] { 42, 42, 42 };
+    private static readonly int[] s_expectedProviderSetCandidate1 = [42, 42, 42];
     private readonly ProviderDatabaseFixture _fixture;
 
     public ProviderSetCandidateTests(
@@ -13,7 +13,7 @@ public sealed class ProviderSetCandidateTests
         _fixture = fixture;
     }
 
-    public static IEnumerable<object[]> Cases()
+    public static IEnumerable<TheoryDataRow<string, bool>> Cases()
     {
         var targets = ProviderTarget.Selected();
 
@@ -24,8 +24,8 @@ public sealed class ProviderSetCandidateTests
         {
             var target = targets[index];
 
-            yield return [target.Alias, false];
-            yield return [target.Alias, true];
+            yield return new TheoryDataRow<string, bool>(target.Alias, false);
+            yield return new TheoryDataRow<string, bool>(target.Alias, true);
         }
     }
 

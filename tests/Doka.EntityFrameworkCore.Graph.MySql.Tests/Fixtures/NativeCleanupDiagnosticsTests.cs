@@ -31,8 +31,13 @@ public sealed class NativeCleanupDiagnosticsTests
         Assert.Equal(new Exception[] { first, second }, failure.InnerExceptions);
         Assert.Equal(directory.Path, failure.Data[NativeCleanupDiagnostics.DirectoryKey]);
         Assert.Contains(directory.Path, failure.Message, StringComparison.Ordinal);
-        Assert.Equal("stdout [redacted]", File.ReadAllText(Path.Combine(directory.Path, "stdout.log")));
-        Assert.Equal("stderr [redacted]", File.ReadAllText(Path.Combine(directory.Path, "stderr.log")));
+        Assert.Equal("stdout [redacted]",
+            await File.ReadAllTextAsync(Path.Combine(directory.Path, "stdout.log"),
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal("stderr [redacted]",
+            await File.ReadAllTextAsync(Path.Combine(directory.Path, "stderr.log"),
+                TestContext.Current.CancellationToken));
     }
 
     /// <summary>Failed Docker log reads remain secondary to the failure that requested the evidence.</summary>
@@ -84,10 +89,11 @@ public sealed class NativeCleanupDiagnosticsTests
         Assert.Equal(1, reads);
         Assert.Equal(2, failure.InnerExceptions.Count);
         Assert.Same(primary, failure.InnerExceptions[0]);
-        Assert.IsAssignableFrom<UnauthorizedAccessException>(failure.InnerExceptions[1]);
+        Assert.IsType<UnauthorizedAccessException>(failure.InnerExceptions[1], exactMatch: false);
         Assert.Equal(
             "retained stdout",
-            File.ReadAllText(Path.Combine(directory.Path, "stdout.log")));
+            await File.ReadAllTextAsync(Path.Combine(directory.Path, "stdout.log"),
+                TestContext.Current.CancellationToken));
 
         Assert.Contains("container log capture failed", failure.Message, StringComparison.Ordinal);
     }

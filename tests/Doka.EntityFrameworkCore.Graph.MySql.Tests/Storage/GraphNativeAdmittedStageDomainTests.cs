@@ -191,6 +191,11 @@ public sealed class GraphNativeAdmittedStageDomainTests
         }
 
         columns.Dispose();
+
+        // WHY: Release range before the following parent proof/frame finalization (await
+        // frame.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         range.Dispose();
         await frame.CompleteAsync(cancellationToken);
 

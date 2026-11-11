@@ -56,8 +56,8 @@ public sealed class GraphRelationalSetScanPositionTests
         var source = OfflineModelFixture.Source<IntegerNode>(descriptor, GraphSourceKind.Node);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         Expression<Func<IntegerNode, object?[]>> projection = row => new object?[] { row.Id };
@@ -102,8 +102,8 @@ public sealed class GraphRelationalSetScanPositionTests
         var source = OfflineModelFixture.Source<BasicNode>(descriptor, GraphSourceKind.Node);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         Expression<Func<BasicNode, object?[]>> projection = row => new object?[] { row.Id };
@@ -146,8 +146,8 @@ public sealed class GraphRelationalSetScanPositionTests
         var metadata = descriptor.Workset.RequireResult(descriptor);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // WHY: The query-only carrier is bound to an operation-local native relation in production.
@@ -263,8 +263,8 @@ public sealed class GraphRelationalSetScanPositionTests
         var source = OfflineModelFixture.Source<BasicNode>(descriptor, GraphSourceKind.Node);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         Expression<Func<BasicNode, object?[]>> projection = row => new object?[] { row.Id };
@@ -288,8 +288,8 @@ public sealed class GraphRelationalSetScanPositionTests
         var source = OfflineModelFixture.Source<BasicNode>(descriptor, GraphSourceKind.Node);
         var execution = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         Expression<Func<BasicNode, object?[]>> projection = row => new object?[] { row.Id };

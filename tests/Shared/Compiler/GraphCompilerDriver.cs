@@ -1,7 +1,7 @@
 namespace Doka.Graph.Testing.Compilation;
 
 /// <summary>Runs the fixed SDK compiler against the actual consuming test and product assemblies.</summary>
-internal sealed class GraphCompilerDriver : IDisposable
+internal sealed partial class GraphCompilerDriver : IDisposable
 {
     private readonly string _compiler;
 
@@ -185,8 +185,8 @@ internal sealed class GraphCompilerDriver : IDisposable
         }
 
         var diagnostics = await stdout + await stderr;
-        var codes = Regex
-            .Matches(diagnostics, @"\berror (CS\d+)\b")
+        var codes = DiagnosticCodes()
+            .Matches(diagnostics)
             .Select(match => match.Groups[1].Value)
             .Distinct(StringComparer.Ordinal)
             .Order(StringComparer.Ordinal)
@@ -216,6 +216,10 @@ internal sealed class GraphCompilerDriver : IDisposable
     private static string Quote(
         string value
     ) => "\"" + value.Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
+
+    /// <summary>Extracts compiler error codes with one shared generated pattern.</summary>
+    [GeneratedRegex(@"\berror (CS\d+)\b")]
+    private static partial Regex DiagnosticCodes();
 }
 
 /// <summary>Retains one real compiler outcome and the owned assembly path until driver disposal.</summary>

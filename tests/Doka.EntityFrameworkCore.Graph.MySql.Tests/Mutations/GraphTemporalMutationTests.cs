@@ -256,9 +256,9 @@ public sealed class GraphTemporalMutationTests
             Assert.IsType<GraphMutationRejectedException>(failure)
                 .Reason);
 
-        Assert.Single(rows);
-        Assert.Equal(TimeSpan.FromMinutes(1), rows[0].Duration);
-        Assert.Equal(s_start.AddHours(2), GraphRelationalFeatureDecoding.StoredUtc(rows[0].End));
+        var row = Assert.Single(rows);
+        Assert.Equal(TimeSpan.FromMinutes(1), row.Duration);
+        Assert.Equal(s_start.AddHours(2), GraphRelationalFeatureDecoding.StoredUtc(row.End));
         Assert.Equal("retained", edge.Payload);
         Assert.Same(transaction, context.Database.CurrentTransaction);
         Assert.Equal(0, database.Probe.OpenReaders);
@@ -306,8 +306,8 @@ public sealed class GraphTemporalMutationTests
             Assert.IsType<GraphDurationException>(failure)
                 .DurationReason);
 
-        Assert.Single(rows);
-        Assert.Equal(TimeSpan.FromMinutes(1), rows[0].Duration);
+        var row = Assert.Single(rows);
+        Assert.Equal(TimeSpan.FromMinutes(1), row.Duration);
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 
@@ -336,7 +336,7 @@ public sealed class GraphTemporalMutationTests
 
             // WHY: The awaited mutation or Host-save operation finishes its callback before this context is disposed.
             // ReSharper disable once AccessToDisposedClosure
-            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken));
 
         var actual = await context
@@ -380,7 +380,7 @@ public sealed class GraphTemporalMutationTests
 
             // WHY: The awaited mutation or Host-save operation finishes its callback before this context is disposed.
             // ReSharper disable once AccessToDisposedClosure
-            saveCancellationToken => context.SaveChangesAsync(saveCancellationToken),
+            context.SaveChangesAsync,
             cancellationToken));
 
         var actual = await context
@@ -446,11 +446,11 @@ public sealed class GraphTemporalMutationTests
         // Assert
         Assert.Equal(GraphChangeOutcome.Changed, changed.Outcome);
         Assert.Equal(GraphChangeOutcome.Unchanged, unchanged.Outcome);
-        Assert.Single(cuts);
-        Assert.Equal(1, cuts[0].RuleId);
-        Assert.Equal(s_start.AddMinutes(30), GraphRelationalFeatureDecoding.StoredUtc(cuts[0].Start));
-        Assert.Single(rules);
-        Assert.True(rules[0].Enabled);
+        var singleCut = Assert.Single(cuts);
+        Assert.Equal(1, singleCut.RuleId);
+        Assert.Equal(s_start.AddMinutes(30), GraphRelationalFeatureDecoding.StoredUtc(singleCut.Start));
+        var rule = Assert.Single(rules);
+        Assert.True(rule.Enabled);
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 

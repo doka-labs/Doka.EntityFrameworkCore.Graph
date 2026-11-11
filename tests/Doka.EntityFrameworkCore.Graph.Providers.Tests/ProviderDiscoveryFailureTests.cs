@@ -162,7 +162,7 @@ public sealed class ProviderDiscoveryFailureTests
 
         if (cancel)
         {
-            Assert.IsAssignableFrom<OperationCanceledException>(failure);
+            Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
             Assert.True(commands.CanceledAfterExecution);
         }
         else

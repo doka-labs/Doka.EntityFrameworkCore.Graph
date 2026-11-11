@@ -2,10 +2,10 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 
 public sealed class GraphPagingIntegrationTests
 {
-    private static readonly string[] s_expectedStringBetaBetaZ = new[] { "beta", "Beta", "z" };
-    private static readonly string[] s_expectedStringAlphaAlpha = new[] { "alpha", "ALPHA" };
-    private static readonly string[] s_expectedStringZBetaBeta = new[] { "z", "beta", "Beta" };
-    private static readonly string[] s_expectedStringAb = new[] { "a", "b" };
+    private static readonly string[] s_expectedStringBetaBetaZ = ["beta", "Beta", "z"];
+    private static readonly string[] s_expectedStringAlphaAlpha = ["alpha", "ALPHA"];
+    private static readonly string[] s_expectedStringZBetaBeta = ["z", "beta", "Beta"];
+    private static readonly string[] s_expectedStringAb = ["a", "b"];
     private readonly GraphDatabaseFixture _fixture;
 
     public GraphPagingIntegrationTests(
@@ -27,7 +27,7 @@ public sealed class GraphPagingIntegrationTests
         .Single(descriptor => descriptor.ServiceType == typeof(IQueryCompilationContextFactory))
         .ImplementationType!;
 
-    public static IEnumerable<object[]> ReplacementCases()
+    public static IEnumerable<TheoryDataRow<string, int>> ReplacementCases()
     {
         var selectedTargets = MariaDbTarget.Selected();
 
@@ -46,12 +46,12 @@ public sealed class GraphPagingIntegrationTests
                     4,
                 })
             {
-                yield return [target.Alias, replacement];
+                yield return new TheoryDataRow<string, int>(target.Alias, replacement);
             }
         }
     }
 
-    public static IEnumerable<object[]> OpaqueCompilationCases()
+    public static IEnumerable<TheoryDataRow<string, bool>> OpaqueCompilationCases()
     {
         var selectedTargets = MariaDbTarget.Selected();
 
@@ -60,13 +60,13 @@ public sealed class GraphPagingIntegrationTests
         for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
             var target = selectedTargets[targetIndex];
-            yield return [target.Alias, false];
-            yield return [target.Alias, true];
+            yield return new TheoryDataRow<string, bool>(target.Alias, false);
+            yield return new TheoryDataRow<string, bool>(target.Alias, true);
         }
     }
 
     /// <summary>Checks both genuine Host replacement forms while sharing equivalent singleton services.</summary>
-    public static IEnumerable<object[]> EquivalentReplacementCases()
+    public static IEnumerable<TheoryDataRow<string, bool>> EquivalentReplacementCases()
     {
         var selectedTargets = MariaDbTarget.Selected();
 
@@ -75,8 +75,8 @@ public sealed class GraphPagingIntegrationTests
         for (var targetIndex = 0; targetIndex < selectedTargets.Count; targetIndex++)
         {
             var target = selectedTargets[targetIndex];
-            yield return [target.Alias, false];
-            yield return [target.Alias, true];
+            yield return new TheoryDataRow<string, bool>(target.Alias, false);
+            yield return new TheoryDataRow<string, bool>(target.Alias, true);
         }
     }
 
@@ -794,7 +794,7 @@ public sealed class GraphPagingIntegrationTests
 
         var request = new GraphPageRequest.Offset(0, 2, true);
         using var canceled = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        canceled.Cancel();
+        await canceled.CancelAsync();
 
         // Act
         var result = await query.ExplorePageAsync(request, cancellationToken);
@@ -809,7 +809,7 @@ public sealed class GraphPagingIntegrationTests
         Assert.Empty(result.Candidates);
         Assert.Equal(GraphStopReason.ElapsedTimeLimit, result.StopReason);
         Assert.IsType<GraphBudgetExceededException>(exactFailure);
-        Assert.IsAssignableFrom<OperationCanceledException>(cancellation);
+        Assert.IsType<OperationCanceledException>(cancellation, exactMatch: false);
         Assert.Equal(0, database.Probe.OpenReaders);
     }
 

@@ -262,9 +262,19 @@ public sealed class GraphCompactReferenceTests
 
         var rowCount = batch.Count;
         batch.Dispose();
+
+        // WHY: Release compact source/protection ownership before frame compensation or completion and retained-state
+        // checks.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         protection.Dispose();
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -367,6 +377,10 @@ public sealed class GraphCompactReferenceTests
             .ToArray();
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -374,8 +388,8 @@ public sealed class GraphCompactReferenceTests
         Assert.Equal(id, repeated);
         Assert.Equal(id, stored["Original"]);
         Assert.Equal(selected.Slot, stored["Source"]);
-        Assert.Single(inserts);
-        Assert.DoesNotContain("`Original`", inserts[0].Sql, StringComparison.Ordinal);
+        var insert = Assert.Single(inserts);
+        Assert.DoesNotContain("`Original`", insert.Sql, StringComparison.Ordinal);
 
         for (var index = 0; index < selected.ScopedPrincipalTuple.Count; index++)
         {
@@ -449,6 +463,10 @@ public sealed class GraphCompactReferenceTests
             StringComparison.Ordinal));
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -511,6 +529,10 @@ public sealed class GraphCompactReferenceTests
         var commands = database.Probe.Commands;
         var count = await CountAsync(host, binding.Descriptor, GraphAdjacencyTableRole.CompactNode, cancellationToken);
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -574,6 +596,10 @@ public sealed class GraphCompactReferenceTests
 
         var commands = database.Probe.Commands;
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -633,6 +659,10 @@ public sealed class GraphCompactReferenceTests
 
         var commands = database.Probe.Commands;
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -702,6 +732,10 @@ public sealed class GraphCompactReferenceTests
 
         var commands = database.Probe.Commands;
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -793,6 +827,10 @@ public sealed class GraphCompactReferenceTests
 
         var commands = database.Probe.Commands;
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -871,6 +909,10 @@ public sealed class GraphCompactReferenceTests
             cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -950,6 +992,10 @@ public sealed class GraphCompactReferenceTests
 
         var commands = database.Probe.Commands;
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var maps = await CountAsync(
             host,
@@ -1036,6 +1082,10 @@ public sealed class GraphCompactReferenceTests
             cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1101,6 +1151,10 @@ public sealed class GraphCompactReferenceTests
 
         var commands = database.Probe.Commands;
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var count = await CountAsync(host, binding.Descriptor, role, cancellationToken);
 
@@ -1211,6 +1265,10 @@ public sealed class GraphCompactReferenceTests
             afterMode = await StringAsync(host, "SELECT @@SESSION.sql_mode", cancellationToken);
             commands = database.Probe.Commands.ToArray();
             await frame.CompleteAsync(cancellationToken);
+
+            // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts,
+            // failure disposition and zero retained ownership.
+            // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
         }
         catch (Exception primary)
@@ -1341,6 +1399,10 @@ public sealed class GraphCompactReferenceTests
 
             commands = database.Probe.Commands.ToArray();
             await frame.CompensateAsync(rejected!, cancellationToken);
+
+            // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts,
+            // failure disposition and zero retained ownership.
+            // ReSharper disable once DisposeOnUsingVariable
             await frame.DisposeAsync();
         }
         catch (Exception primary)
@@ -1391,7 +1453,7 @@ public sealed class GraphCompactReferenceTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, "both", named, cancellationToken);
         using var canceled = new CancellationTokenSource();
-        canceled.Cancel();
+        await canceled.CancelAsync();
         var primary = new OperationCanceledException("The owned compact read was interrupted.", canceled.Token);
         var cleanup = new InvalidOperationException("The owned compact reader cleanup failed after native disposal.");
         var fault = new ReaderFault(primary, cleanup);
@@ -1449,6 +1511,10 @@ public sealed class GraphCompactReferenceTests
         var beforeCompensation = facts.PrimaryFailure;
         var nativeStillUsable = await ScalarAsync(host, "SELECT 1", cancellationToken);
         await frame.CompensateAsync(observed, cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1462,8 +1528,8 @@ public sealed class GraphCompactReferenceTests
 
         Assert.Null(beforeCompensation);
         Assert.Null(beforePublisher);
-        Assert.Single(secondaries);
-        Assert.Same(cleanup, secondaries[0]);
+        var secondary = Assert.Single(secondaries);
+        Assert.Same(cleanup, secondary);
         Assert.Same(primary, facts.PrimaryFailure);
         Assert.True(
             Assert.IsType<FaultReader>(fault.Reader)
@@ -1485,7 +1551,7 @@ public sealed class GraphCompactReferenceTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, layout, named, cancellationToken, originalPresent: false);
         using var canceled = new CancellationTokenSource();
-        canceled.Cancel();
+        await canceled.CancelAsync();
         var primary = new OperationCanceledException("The owned original correlation was interrupted.", canceled.Token);
         var cleanup = new InvalidOperationException("The actual correlation reader disposal failed after closing.");
         var fault = new ReaderFault(primary, cleanup);
@@ -1541,6 +1607,10 @@ public sealed class GraphCompactReferenceTests
         var secondaries = facts.CleanupFailures.ToArray();
         var beforePublisher = GraphFailures.Inspect(primary);
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1552,8 +1622,8 @@ public sealed class GraphCompactReferenceTests
             Assert.IsType<OperationCanceledException>(failure)
                 .CancellationToken);
 
-        Assert.Single(secondaries);
-        Assert.Same(cleanup, secondaries[0]);
+        var secondary = Assert.Single(secondaries);
+        Assert.Same(cleanup, secondary);
         Assert.Null(beforePublisher);
         Assert.Same(primary, facts.PrimaryFailure);
         Assert.True(
@@ -1576,7 +1646,7 @@ public sealed class GraphCompactReferenceTests
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var database = await CreateAsync(target, "both", named, cancellationToken);
         using var canceled = new CancellationTokenSource();
-        canceled.Cancel();
+        await canceled.CancelAsync();
         var reread = new OperationCanceledException(
             "The current duplicate correlation was interrupted.",
             canceled.Token);
@@ -1651,6 +1721,10 @@ public sealed class GraphCompactReferenceTests
         var secondaries = facts.CleanupFailures.ToArray();
         var beforePublisher = GraphFailures.Inspect(failure!);
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1790,6 +1864,9 @@ public sealed class GraphCompactReferenceTests
             await frame.CompleteAsync(cancellationToken);
         }
 
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1803,8 +1880,8 @@ public sealed class GraphCompactReferenceTests
         if (cleanupFault)
         {
             Assert.Same(duplicate, failure);
-            Assert.Single(secondaries);
-            Assert.Same(cleanup, secondaries[0]);
+            var secondary = Assert.Single(secondaries);
+            Assert.Same(cleanup, secondary);
             Assert.Same(duplicate, facts.PrimaryFailure);
             Assert.True(
                 Assert.IsType<FaultReader>(fault.Reader)
@@ -1918,6 +1995,10 @@ public sealed class GraphCompactReferenceTests
             cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -1997,6 +2078,10 @@ public sealed class GraphCompactReferenceTests
             cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -2057,6 +2142,10 @@ public sealed class GraphCompactReferenceTests
 
         var commands = database.Probe.Commands;
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var count = await CountAsync(
             host,
@@ -2119,9 +2208,19 @@ public sealed class GraphCompactReferenceTests
         var primary = new InvalidOperationException("The unvalidated target was abandoned.");
         await firstFrame.CompensateAsync(primary, cancellationToken);
         var reconciliation = old.ReconcileRollback();
+
+        // WHY: Release the rolled-back compact authority and views before opening a fresh generation to test stale
+        // authority rejection.
+        // ReSharper disable once DisposeOnUsingVariable
         await firstFrame.DisposeAsync();
+
+        // ReSharper disable once DisposeOnUsingVariable
         firstRows.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         firstRoot.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         old.Dispose();
         var execution = new GraphExecutionScope(new GraphQueryOptions(), cancellationToken);
         var facts = new MySqlGraphMutationBoundary();
@@ -2156,10 +2255,14 @@ public sealed class GraphCompactReferenceTests
 
         var count = await CountAsync(host, binding.Descriptor, Role(original), cancellationToken);
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
-        Assert.IsAssignableFrom<InvalidOperationException>(rejected);
+        Assert.IsType<InvalidOperationException>(rejected, exactMatch: false);
         Assert.Empty(staleCommands);
         Assert.Equal(oldGeneration, fresh.GenerationState.TargetGeneration);
         Assert.Equal(MySqlGraphProtectionRollback.BootstrapStateLost, reconciliation);
@@ -2228,9 +2331,19 @@ public sealed class GraphCompactReferenceTests
         var commands = database.Probe.Commands;
         execution.Release(reservation);
         batch.Dispose();
+
+        // WHY: Release compact source/protection ownership before frame compensation or completion and retained-state
+        // checks.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
+
+        // ReSharper disable once DisposeOnUsingVariable
         protection.Dispose();
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         var count = await CountAsync(host, binding.Descriptor, Role(original), cancellationToken);
 
@@ -2338,6 +2451,10 @@ public sealed class GraphCompactReferenceTests
 
         var commands = database.Probe.Commands;
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -2454,6 +2571,10 @@ public sealed class GraphCompactReferenceTests
             .CountAsync(cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -2555,6 +2676,10 @@ public sealed class GraphCompactReferenceTests
             cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -2623,6 +2748,10 @@ public sealed class GraphCompactReferenceTests
 
         var count = await CountAsync(host, binding.Descriptor, GraphAdjacencyTableRole.CompactNode, cancellationToken);
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -2683,6 +2812,10 @@ public sealed class GraphCompactReferenceTests
 
         var commands = database.Probe.Commands;
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -2727,6 +2860,9 @@ public sealed class GraphCompactReferenceTests
         var row = Assert
             .IsType<MySqlGraphRows<object?[]>>(rows)[0];
 
+        // WHY: Revoke the compact source root before asserting the original-coordinate resolution fails without
+        // native dispatch.
+        // ReSharper disable once DisposeOnUsingVariable
         root.Dispose();
         using var observation = database.Probe.Observe();
 
@@ -2744,6 +2880,10 @@ public sealed class GraphCompactReferenceTests
 
         var commands = database.Probe.Commands;
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -2820,8 +2960,16 @@ public sealed class GraphCompactReferenceTests
 
         var commands = database.Probe.Commands;
         await frame.CompensateAsync(failure!, cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
         await otherFrame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await otherFrame.DisposeAsync();
 
         // Assert
@@ -2919,6 +3067,10 @@ public sealed class GraphCompactReferenceTests
             cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -3010,6 +3162,10 @@ public sealed class GraphCompactReferenceTests
             cancellationToken);
 
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert
@@ -3074,6 +3230,10 @@ public sealed class GraphCompactReferenceTests
                 cancellationToken);
 
             await otherFrame.CompleteAsync(cancellationToken);
+
+            // WHY: Close the other Graph frame before explicitly committing its unrelated unvalidated target for the
+            // contamination control.
+            // ReSharper disable once DisposeOnUsingVariable
             await otherFrame.DisposeAsync();
 
             // WHY: This is an explicit fixture Host commit of an unvalidated target, not a Graph
@@ -3129,6 +3289,10 @@ public sealed class GraphCompactReferenceTests
 
         var count = await CountAsync(host, binding.Descriptor, Role(original), cancellationToken);
         await frame.CompleteAsync(cancellationToken);
+
+        // WHY: Complete actual compact-generation frame cleanup before inspecting post-cleanup native counts, failure
+        // disposition and zero retained ownership.
+        // ReSharper disable once DisposeOnUsingVariable
         await frame.DisposeAsync();
 
         // Assert

@@ -111,8 +111,7 @@ public sealed class GraphHostEdgeEffectTests
                                         Payload = "created",
                                     });
 
-                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
-                                        host.SaveChangesAsync(nativeCancellationToken),
+                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
                                     saveCancellationToken);
                             },
                             signalCancellationToken);
@@ -214,8 +213,7 @@ public sealed class GraphHostEdgeEffectTests
                                         .IsModified = true;
                                 }
 
-                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
-                                        host.SaveChangesAsync(nativeCancellationToken),
+                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
                                     saveCancellationToken);
                             },
                             signalCancellationToken);
@@ -314,8 +312,7 @@ public sealed class GraphHostEdgeEffectTests
                                     .SingleAsync(saveCancellationToken);
 
                                 row.ToId = 3;
-                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
-                                        host.SaveChangesAsync(nativeCancellationToken),
+                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
                                     saveCancellationToken);
                             },
                             signalCancellationToken);
@@ -420,10 +417,10 @@ public sealed class GraphHostEdgeEffectTests
                                 // WHY: The awaited mutation or Host-save operation finishes its callback before this
                                 // context is disposed.
                                 // ReSharper disable once AccessToDisposedClosure
-                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
+                                await host.SaveGraphHostChangesAsync(
 
-                                        // ReSharper disable once AccessToDisposedClosure
-                                        host.SaveChangesAsync(nativeCancellationToken),
+                                    // ReSharper disable once AccessToDisposedClosure
+                                    host.SaveChangesAsync,
                                     saveCancellationToken);
                             },
                             signalCancellationToken);
@@ -526,8 +523,7 @@ public sealed class GraphHostEdgeEffectTests
                                     .Property(edge => edge.Payload)
                                     .IsModified = true;
 
-                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
-                                        host.SaveChangesAsync(nativeCancellationToken),
+                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
                                     saveCancellationToken);
                             },
                             signalCancellationToken);
@@ -611,8 +607,7 @@ public sealed class GraphHostEdgeEffectTests
                                         .Property(edge => edge.Enabled)
                                         .IsModified = true;
 
-                                    await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
-                                            host.SaveChangesAsync(nativeCancellationToken),
+                                    await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
                                         saveCancellationToken);
                                 },
                                 signalCancellationToken);
@@ -702,15 +697,18 @@ public sealed class GraphHostEdgeEffectTests
                                     .SingleAsync(saveCancellationToken);
 
                                 row.Payload = "ordinary";
-                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
-                                        host.SaveChangesAsync(nativeCancellationToken),
+                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
                                     saveCancellationToken);
                             },
                             signalCancellationToken);
                 },
                 cancellationToken);
 
-        var ordinary = database.Probe.Commands.Count(command => Regex.IsMatch(command.Sql, @"\bAS `D[0-9]+`"));
+        var ordinary = database.Probe.Commands
+            .Count(command => GraphNativeSqlPatterns
+                .DerivedAlias()
+                .IsMatch(command.Sql));
+
         await graph
             .Mutations()
             .WithDirectChanges()
@@ -727,8 +725,7 @@ public sealed class GraphHostEdgeEffectTests
                                     .SingleAsync(saveCancellationToken);
 
                                 row.Payload = "captured";
-                                await host.SaveGraphHostChangesAsync(nativeCancellationToken =>
-                                        host.SaveChangesAsync(nativeCancellationToken),
+                                await host.SaveGraphHostChangesAsync(host.SaveChangesAsync,
                                     saveCancellationToken);
                             },
                             signalCancellationToken);
@@ -737,7 +734,10 @@ public sealed class GraphHostEdgeEffectTests
                     .LongCountAsync(signalCancellationToken),
                 cancellationToken);
 
-        var requested = database.Probe.Commands.Count(command => Regex.IsMatch(command.Sql, @"\bAS `D[0-9]+`"));
+        var requested = database.Probe.Commands
+            .Count(command => GraphNativeSqlPatterns
+                .DerivedAlias()
+                .IsMatch(command.Sql));
 
         // Assert
         Assert.Equal(0, ordinary);

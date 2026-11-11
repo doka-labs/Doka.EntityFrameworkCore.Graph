@@ -243,6 +243,10 @@ public sealed class GraphNativePrefixPointTests
             }
             else if (mode is "dispose")
             {
+                // WHY: The Act phase deliberately closes range before failure = Record.Exception(() =>
+                // input.Parameter(scope, "closed")); and the subsequent native-state/cleanup assertions; the using
+                // declaration remains a failure-path owner if the Act phase throws.
+                // ReSharper disable once DisposeOnUsingVariable
                 range.Dispose();
                 failure = Record.Exception(() => input.Parameter(scope, "closed"));
             }

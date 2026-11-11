@@ -41,6 +41,8 @@ internal sealed class PostgresGraphHostProofRegistration : IGraphHostProofRegist
                     .GetGenericTypeDefinition()
                 == typeof(NpgsqlParameter<>));
 
+        // WHY: This protocol gate qualifies exact provider types, not arbitrary derived implementations.
+        // ReSharper disable once OperatorIsCanBeUsed
         internal override bool IsNativeReader(
             DbDataReader reader
         ) => reader.GetType() == typeof(NpgsqlDataReader);

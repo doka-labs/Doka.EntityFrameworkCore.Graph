@@ -13,6 +13,8 @@ internal static class Program
 
         if (mode is not ("commit" or "lost-ack" or "crash-before-commit"))
         {
+            // WHY: Complete the ordered exit diagnostic synchronously before returning the process status.
+            // ReSharper disable once MethodHasAsyncOverload
             Console.Error.WriteLine("Expected one native study writer mode.");
 
             return 2;
@@ -22,6 +24,8 @@ internal static class Program
 
         if (string.IsNullOrEmpty(connectionString))
         {
+            // WHY: Complete the ordered exit diagnostic synchronously before returning the process status.
+            // ReSharper disable once MethodHasAsyncOverload
             Console.Error.WriteLine("Missing private native study connection.");
 
             return 2;
@@ -77,6 +81,8 @@ internal static class Program
         {
             // WHY: Credentials arrive through the environment. Native exception messages can include
             // connection/configuration values; this process emits only a bounded failure category.
+            // WHY: Complete the ordered exit diagnostic synchronously before returning the process status.
+            // ReSharper disable once MethodHasAsyncOverload
             Console.Error.WriteLine(
                 error is OperationCanceledException
                     ? "cancelled"

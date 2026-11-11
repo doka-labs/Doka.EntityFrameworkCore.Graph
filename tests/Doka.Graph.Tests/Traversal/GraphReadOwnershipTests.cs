@@ -15,7 +15,7 @@ public sealed class GraphReadOwnershipTests
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 6 },
             observations: observations,
-            timeProvider: default,
+            timeProvider: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -80,7 +80,7 @@ public sealed class GraphReadOwnershipTests
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 2 },
             observations: observations,
-            timeProvider: default,
+            timeProvider: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var batch = new GraphEdgeBatch<string, int>(scope, 4);
@@ -170,8 +170,8 @@ public sealed class GraphReadOwnershipTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 1 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var batch = new GraphEdgeBatch<string, int>(scope, 1);
@@ -201,8 +201,8 @@ public sealed class GraphReadOwnershipTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 2 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var batch = new GraphEdgeBatch<string, int>(scope, 1);
@@ -228,8 +228,8 @@ public sealed class GraphReadOwnershipTests
         // Arrange
         var scope = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 2 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var batch = new GraphEdgeBatch<string, string>(scope, 1);
@@ -328,7 +328,7 @@ public sealed class GraphReadOwnershipTests
             0,
             options: options,
             direction: GraphTraversalDirection.Forward,
-            outputPredicate: default,
+            outputPredicate: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -446,7 +446,7 @@ public sealed class GraphReadOwnershipTests
                         options: options,
                         direction: GraphTraversalDirection.Forward,
                         includeAnchor: false,
-                        outputPredicate: default,
+                        outputPredicate: null,
                         cancellationToken: cancellationToken);
 
                     break;
@@ -502,7 +502,7 @@ public sealed class GraphReadOwnershipTests
             options: options,
             direction: GraphTraversalDirection.Forward,
             includeAnchor: false,
-            outputPredicate: default,
+            outputPredicate: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
@@ -531,7 +531,7 @@ public sealed class GraphReadOwnershipTests
                 options: options,
                 direction: GraphTraversalDirection.Forward,
                 includeAnchor: false,
-                outputPredicate: default,
+                outputPredicate: null,
                 cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -560,7 +560,7 @@ public sealed class GraphReadOwnershipTests
                 0,
                 1,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -627,6 +627,8 @@ public sealed class GraphReadOwnershipTests
         {
             OnDispose = () =>
             {
+                // WHY: This deterministic probe intentionally observes live state changes during execution.
+                // ReSharper disable once AccessToModifiedClosure
                 var execution = source?.LastExecution
                     ?? throw new InvalidOperationException("The disposing cursor has no actual execution.");
 
@@ -770,11 +772,15 @@ public sealed class GraphReadOwnershipTests
 
         await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
         var heldDuringOpen = source.LastExecution!.RetainedRecords;
+
+        // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read and
+        // its ownership state.
+        // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
         var failure = await Record.ExceptionAsync(async () => await operation);
 
         // Assert
-        Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.Equal(3, heldDuringOpen);
         Assert.Equal(0, source.LastExecution.RetainedRecords);
         Assert.Equal(0, source.DisposeCalls);
@@ -809,11 +815,15 @@ public sealed class GraphReadOwnershipTests
 
         await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
         var heldDuringRead = source.LastExecution!.RetainedRecords;
+
+        // WHY: Keep the controlled cancellation point synchronous before observing or releasing the paused read and
+        // its ownership state.
+        // ReSharper disable once MethodHasAsyncOverload
         cancellation.Cancel();
         var failure = await Record.ExceptionAsync(async () => await operation);
 
         // Assert
-        Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.Equal(3, heldDuringRead);
         Assert.Equal(0, source.LastExecution.RetainedRecords);
         Assert.Equal(1, source.DisposeCalls);
@@ -886,7 +896,7 @@ public sealed class GraphReadOwnershipTests
             0,
             1,
             direction: GraphTraversalDirection.Forward,
-            options: default,
+            options: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         await entered.Task.WaitAsync(TestContext.Current.CancellationToken);
@@ -923,7 +933,7 @@ public sealed class GraphReadOwnershipTests
             includeAnchor: true,
             options: options,
             direction: GraphTraversalDirection.Forward,
-            outputPredicate: default,
+            outputPredicate: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -960,7 +970,7 @@ public sealed class GraphReadOwnershipTests
                 options: options,
                 direction: GraphTraversalDirection.Forward,
                 includeAnchor: false,
-                outputPredicate: default,
+                outputPredicate: null,
                 cancellationToken: TestContext.Current.CancellationToken)
             .GetAsyncEnumerator(TestContext.Current.CancellationToken);
 
@@ -1071,7 +1081,7 @@ public sealed class GraphReadOwnershipTests
     {
         // Arrange
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
         var source = GraphTraversalTests.Chain();
         var traversal = new GraphTraversal<string, int, int>(source);
         var options = new GraphQueryOptions { MaxElapsedTime = TimeSpan.Zero };
@@ -1086,7 +1096,7 @@ public sealed class GraphReadOwnershipTests
                 cancellationToken: cancellation.Token));
 
         // Assert
-        Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.Equal(0, source.InspectCalls);
         Assert.Equal(0, source.OpenCalls);
     }
@@ -1103,6 +1113,8 @@ public sealed class GraphReadOwnershipTests
             OnDispose = () =>
             {
                 // WHY: Deliberately violate source ownership to probe exceptional release, not normal accounting.
+                // WHY: This deterministic probe intentionally observes live state changes during execution.
+                // ReSharper disable once AccessToModifiedClosure
                 var execution = source!.LastExecution!;
                 execution.Release(execution.RetainedRecords!.Value);
             },
@@ -1118,7 +1130,7 @@ public sealed class GraphReadOwnershipTests
                 options: options,
                 direction: GraphTraversalDirection.Forward,
                 includeAnchor: false,
-                outputPredicate: default,
+                outputPredicate: null,
                 cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert
@@ -1151,7 +1163,7 @@ public sealed class GraphReadOwnershipTests
                 options: options,
                 direction: GraphTraversalDirection.Forward,
                 includeAnchor: false,
-                outputPredicate: default,
+                outputPredicate: null,
                 cancellationToken: TestContext.Current.CancellationToken)
             .GetAsyncEnumerator(TestContext.Current.CancellationToken);
 
@@ -1255,7 +1267,7 @@ public sealed class GraphReadOwnershipTests
                 0,
                 2,
                 direction: GraphTraversalDirection.Forward,
-                options: default,
+                options: null,
                 cancellationToken: TestContext.Current.CancellationToken));
 
         // Assert

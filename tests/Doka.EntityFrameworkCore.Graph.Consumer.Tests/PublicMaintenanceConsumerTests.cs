@@ -167,7 +167,7 @@ public sealed class PublicMaintenanceConsumerTests
         Assert.Equal(GraphRebuildPhaseKind.Cleanup, phases[^1]);
         Assert.DoesNotContain(GraphRebuildPhaseKind.Abort, phases);
         Assert.Equal(phases.Count, retainedTransactions.Count);
-        Assert.All(retainedTransactions, retained => Assert.True(retained));
+        Assert.All(retainedTransactions, Assert.True);
         Assert.Equal(GraphRebuildActivationState.ReplacementActive, status.Activation);
         Assert.Equal(GraphRecoveryRequirement.NotRequired, status.Recovery);
         Assert.Null(status.RequiredPhase);
@@ -261,7 +261,7 @@ public sealed class PublicMaintenanceConsumerTests
         Assert.Equal(GraphRebuildPhaseKind.Cleanup, pending.RequiredPhase);
         Assert.NotEmpty(recoveryPhases);
         Assert.All(recoveryPhases, phase => Assert.Equal(GraphRebuildPhaseKind.Cleanup, phase));
-        Assert.All(retainedTransactions, retained => Assert.True(retained));
+        Assert.All(retainedTransactions, Assert.True);
         Assert.Equal(GraphRebuildActivationState.ReplacementActive, recovered.Activation);
         Assert.Equal(GraphRecoveryRequirement.NotRequired, recovered.Recovery);
         Assert.Null(recovered.RequiredPhase);

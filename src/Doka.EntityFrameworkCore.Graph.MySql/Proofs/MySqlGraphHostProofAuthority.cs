@@ -230,7 +230,7 @@ internal sealed class MySqlGraphHostProofAuthority
             frame.GraphDispatchVersion = checked(frame.GraphDispatchVersion + 1);
             frame.GraphDispatchDepth = 1;
             frame.GraphDispatchCleanup = cleanup;
-            frame.GraphCommandId = default;
+            frame.GraphCommandId = Guid.Empty;
             frame.GraphCommand = null;
 
             return new DispatchObservation(this, frame, frame.GraphDispatchVersion);
@@ -754,6 +754,8 @@ internal sealed class MySqlGraphHostProofAuthority
 
             try
             {
+                // WHY: This proof snapshot uses List's direct count-aware copy constructor.
+                // ReSharper disable once UseCollectionExpression
                 _candidates = existing is null
                     ? []
                     : new List<ProofProgress>(existing);
@@ -1220,7 +1222,7 @@ internal sealed class MySqlGraphHostProofAuthority
                 {
                     _frame.GraphDispatchDepth = 0;
                     _frame.GraphCommand = null;
-                    _frame.GraphCommandId = default;
+                    _frame.GraphCommandId = Guid.Empty;
                 }
             }
         }

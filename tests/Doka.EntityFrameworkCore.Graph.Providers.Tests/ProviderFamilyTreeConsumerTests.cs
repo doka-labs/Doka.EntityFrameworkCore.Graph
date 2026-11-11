@@ -4,7 +4,7 @@ namespace Doka.Graph.Providers.Tests;
 public sealed class ProviderFamilyTreeConsumerTests
 {
     private static readonly string[] s_expectedProviderFamilyTreeConsumer1 =
-        new[] { "First parent", "Grandparent", "Second parent" };
+        ["First parent", "Grandparent", "Second parent"];
 
     private readonly ProviderDatabaseFixture _fixture;
 

@@ -3,9 +3,9 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Qualifies complete native finite domains through the productive catalog observation owner.</summary>
 public sealed class GraphFiniteColumnObservationTests
 {
-    private static readonly int[] s_expectedInt11421143 = new[] { 1142, 1143 };
-    private static readonly long[] s_expectedLong702L = new[] { 702L };
-    private static readonly long[] s_expectedLong701L = new[] { 701L };
+    private static readonly int[] s_expectedInt11421143 = [1142, 1143];
+    private static readonly long[] s_expectedLong702L = [702L];
+    private static readonly long[] s_expectedLong701L = [701L];
     private readonly GraphDatabaseFixture _fixture;
     private readonly ITestOutputHelper _output;
 
@@ -197,6 +197,9 @@ public sealed class GraphFiniteColumnObservationTests
         var compensated = await Record.ExceptionAsync(async () =>
             await MySqlGraphNativeTableFacts.RequireProtectedInnoDbTableAsync(scope, table, cancellationToken));
 
+        // WHY: The explicit release of scope creates the expired/released-owner state tested by the following
+        // operation (var closed = await Record.ExceptionAsync(async () =>); automatic scope cleanup occurs too late.
+        // ReSharper disable once DisposeOnUsingVariable
         await scope.DisposeAsync();
         var closed = await Record.ExceptionAsync(async () =>
             await MySqlGraphNativeTableFacts.RequireProtectedInnoDbTableAsync(scope, table, cancellationToken));
@@ -553,6 +556,11 @@ public sealed class GraphFiniteColumnObservationTests
             cancellationToken);
 
         var commands = owned.Database.Probe.Commands.ToArray();
+
+        // WHY: The Act phase deliberately closes session before var ownBefore = await CountGraphsAsync(context,
+        // cancellationToken); and the subsequent native-state/cleanup assertions; the using declaration remains a
+        // failure-path owner if the Act phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await session.DisposeAsync();
         var ownBefore = await CountGraphsAsync(context, cancellationToken);
         var otherBefore = await OtherGraphCountAsync(owned.Database, cancellationToken);
@@ -639,6 +647,11 @@ public sealed class GraphFiniteColumnObservationTests
             """;
 
         var blocked = await Record.ExceptionAsync(async () => await alter.ExecuteNonQueryAsync(cancellationToken));
+
+        // WHY: The Act phase deliberately closes session before await host.RollbackAsync(cancellationToken); and the
+        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+        // phase throws.
+        // ReSharper disable once DisposeOnUsingVariable
         await session.DisposeAsync();
         await host.RollbackAsync(cancellationToken);
         var changed = await alter.ExecuteNonQueryAsync(cancellationToken);
@@ -791,7 +804,7 @@ public sealed class GraphFiniteColumnObservationTests
         {
             Assert.Equal(
                 cancellationToken,
-                Assert.IsAssignableFrom<OperationCanceledException>(observed.Failure)
+                Assert.IsType<OperationCanceledException>(observed.Failure, exactMatch: false)
                     .CancellationToken);
 
             Assert.Same(cleanup, Assert.Single(recorded));
@@ -803,7 +816,7 @@ public sealed class GraphFiniteColumnObservationTests
             Assert.Equal(2, combined.InnerExceptions.Count);
             Assert.Equal(
                 cancellationToken,
-                Assert.IsAssignableFrom<OperationCanceledException>(combined.InnerExceptions[0])
+                Assert.IsType<OperationCanceledException>(combined.InnerExceptions[0], exactMatch: false)
                     .CancellationToken);
 
             Assert.Same(cleanup, combined.InnerExceptions[1]);
@@ -1152,6 +1165,10 @@ public sealed class GraphFiniteColumnObservationTests
             _ = read.Reader.DbDataReader.GetInt64(0);
         }
 
+        // WHY: Release read before the following parent proof/frame finalization (await
+        // read.CompleteAsync(cancellationToken);); otherwise retained child ownership changes the tested
+        // completion/accounting boundary.
+        // ReSharper disable once DisposeOnUsingVariable
         await read.DisposeAsync();
         await read.CompleteAsync(cancellationToken);
     }

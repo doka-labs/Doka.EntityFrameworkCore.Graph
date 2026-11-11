@@ -223,23 +223,16 @@ public sealed partial class FamilyTreeConsumerTests
         // Act
         var failure = await Record.ExceptionAsync(async () =>
         {
-            switch (operation)
+            Task pending = operation switch
             {
-                case PathQueryOperation.Find:
-                    _ = await query.FindAsync(cancellationToken);
-                    break;
-                case PathQueryOperation.Shortest:
-                    _ = await query.ShortestAsync(cancellationToken);
-                    break;
-                case PathQueryOperation.ExploreFind:
-                    _ = await query.ExploreFindAsync(cancellationToken);
-                    break;
-                case PathQueryOperation.ExploreShortest:
-                    _ = await query.ExploreShortestAsync(cancellationToken);
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(operation));
-            }
+                PathQueryOperation.Find => query.FindAsync(cancellationToken),
+                PathQueryOperation.Shortest => query.ShortestAsync(cancellationToken),
+                PathQueryOperation.ExploreFind => query.ExploreFindAsync(cancellationToken),
+                PathQueryOperation.ExploreShortest => query.ExploreShortestAsync(cancellationToken),
+                _ => throw new ArgumentOutOfRangeException(nameof(operation)),
+            };
+
+            await pending;
         });
 
         // Assert

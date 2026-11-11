@@ -9,8 +9,8 @@ public sealed class GraphExecutionRestrictionTests
         // Arrange
         var parent = new GraphExecutionScope(
             new GraphQueryOptions { MaxExaminedTransitions = 10 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var query = parent.Restrict(new GraphQueryOptions { MaxExaminedTransitions = 1 });
@@ -46,8 +46,8 @@ public sealed class GraphExecutionRestrictionTests
         // Arrange
         var parent = new GraphExecutionScope(
             new GraphQueryOptions(),
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var query = parent.Restrict(new GraphQueryOptions { MaxRetainedSearchStates = 1 });
@@ -80,8 +80,8 @@ public sealed class GraphExecutionRestrictionTests
         // Arrange
         var parent = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 8 },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var query = parent.Restrict(new GraphQueryOptions { MaxRetainedSearchStates = 3 });
@@ -145,8 +145,8 @@ public sealed class GraphExecutionRestrictionTests
                 MaxExaminedTransitions = 1,
                 MaxRetainedSearchStates = 1,
             },
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         parent.AcquireTransition();
@@ -193,7 +193,7 @@ public sealed class GraphExecutionRestrictionTests
         var parent = new GraphExecutionScope(
             new GraphQueryOptions(),
             timeProvider: clock,
-            observations: default,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         clock.Advance(100);
@@ -227,7 +227,7 @@ public sealed class GraphExecutionRestrictionTests
         var parent = new GraphExecutionScope(
             new GraphQueryOptions { MaxRetainedSearchStates = 10 },
             observations: observations,
-            timeProvider: default,
+            timeProvider: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var query = parent.Restrict(new GraphQueryOptions { MaxRetainedSearchStates = 5 });
@@ -251,15 +251,15 @@ public sealed class GraphExecutionRestrictionTests
         // Arrange
         var parent = new GraphExecutionScope(
             new GraphQueryOptions(),
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var query = parent.Restrict(new GraphQueryOptions());
         var foreign = new GraphExecutionScope(
             new GraphQueryOptions(),
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
@@ -278,8 +278,8 @@ public sealed class GraphExecutionRestrictionTests
         // Arrange
         var parent = new GraphExecutionScope(
             new GraphQueryOptions(),
-            timeProvider: default,
-            observations: default,
+            timeProvider: null,
+            observations: null,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var first = parent.Restrict(new GraphQueryOptions());

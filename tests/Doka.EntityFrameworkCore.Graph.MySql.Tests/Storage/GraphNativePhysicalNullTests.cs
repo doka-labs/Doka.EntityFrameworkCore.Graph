@@ -3,7 +3,7 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Preserves genuine native NULL independently of the physical scalar transport profile.</summary>
 public sealed class GraphNativePhysicalNullTests
 {
-    private static readonly bool[] s_expectedBoolTrueFalse = new[] { true, false };
+    private static readonly bool[] s_expectedBoolTrueFalse = [true, false];
     private readonly GraphDatabaseFixture _fixture;
 
     public GraphNativePhysicalNullTests(
@@ -68,6 +68,10 @@ public sealed class GraphNativePhysicalNullTests
                 {
                     nulls.Add(page.IsNull(0, property, frame));
                     MySqlGraphPhysicalSource.ProviderOperand? operand = null;
+
+                    // WHY: Record.Exception invokes this delegate synchronously; the assigned operand is consumed
+                    // only after it returns.
+                    // ReSharper disable once AccessToModifiedClosure
                     var failure = Record.Exception(() => operand = page.ProviderOperand(0, property));
                     transports.Add(failure);
 
@@ -120,6 +124,11 @@ public sealed class GraphNativePhysicalNullTests
 
                         Assert.False(await native.ReadAsync(cancellationToken));
                         Assert.False(await native.NextResultAsync(cancellationToken));
+
+                        // WHY: The Act phase deliberately closes native before Assert.True(native.IsClosed); and the
+                        // subsequent native-state/cleanup assertions; the using declaration remains a failure-path
+                        // owner if the Act phase throws.
+                        // ReSharper disable once DisposeOnUsingVariable
                         await native.DisposeAsync();
                         Assert.True(native.IsClosed);
                     }
@@ -252,27 +261,58 @@ public sealed class GraphNativePhysicalNullTests
 
             if (mode == "page")
             {
+                // WHY: The Act phase deliberately closes page before else if (mode == "range") and the subsequent
+                // native-state/cleanup assertions; the using declaration remains a failure-path owner if the Act
+                // phase throws.
+                // ReSharper disable once DisposeOnUsingVariable
                 page.Dispose();
             }
             else if (mode == "range")
             {
+                // WHY: The Act phase deliberately closes range before failure = Record.Exception(() => page.IsNull(
+                // and the subsequent native-state/cleanup assertions; the using declaration remains a failure-path
+                // owner if the Act phase throws.
+                // ReSharper disable once DisposeOnUsingVariable
                 range.Dispose();
             }
 
+            // WHY: This synchronous rejection probe intentionally submits the expired or foreign page ownership
+            // witness.
+            // ReSharper disable once AccessToDisposedClosure
             failure = Record.Exception(() => page.IsNull(
                 0,
                 mode == "property"
                     ? absent
                     : selected,
                 mode == "frame"
+
+                    // WHY: This synchronous rejection probe intentionally submits the expired or foreign page
+                    // ownership witness.
+                    // ReSharper disable once AccessToDisposedClosure
                     ? otherFrame
+
+                    // WHY: This synchronous rejection probe intentionally submits the expired or foreign page
+                    // ownership witness.
+                    // ReSharper disable once AccessToDisposedClosure
                     : frame));
 
             transportFailure = Record.Exception(() => mode == "property"
+
+                // WHY: This synchronous rejection probe intentionally submits the expired or foreign page ownership
+                // witness.
+                // ReSharper disable once AccessToDisposedClosure
                 ? page.ProviderOperand(0, absent)
                 : operand.IsNull(
                     mode == "frame"
+
+                        // WHY: This synchronous rejection probe intentionally submits the expired or foreign page
+                        // ownership witness.
+                        // ReSharper disable once AccessToDisposedClosure
                         ? otherFrame
+
+                        // WHY: This synchronous rejection probe intentionally submits the expired or foreign page
+                        // ownership witness.
+                        // ReSharper disable once AccessToDisposedClosure
                         : frame));
         }
 

@@ -3,8 +3,8 @@ namespace Doka.EntityFrameworkCore.Graph.MySql.Tests;
 /// <summary>Checks native result lookups and lossless reference storage without timing thresholds.</summary>
 public sealed class GraphSetLookupTests
 {
-    private static readonly bool[] s_expectedBoolTrueTrueFalseFalse = new[] { true, true, false, false };
-    private static readonly string[] s_expectedStringAb = new[] { "A", "B" };
+    private static readonly bool[] s_expectedBoolTrueTrueFalseFalse = [true, true, false, false];
+    private static readonly string[] s_expectedStringAb = ["A", "B"];
     private readonly GraphDatabaseFixture _fixture;
 
     /// <summary>Initializes the service with the borrowed Host context.</summary>
@@ -206,6 +206,9 @@ public sealed class GraphSetLookupTests
             .Select(command => command.Sql)
             .ToArray();
 
+        // WHY: Release owned set-lookup tables before checking the final native-command and retained-resource
+        // results.
+        // ReSharper disable once DisposeOnUsingVariable
         await tables.DisposeAsync();
 
         // Assert

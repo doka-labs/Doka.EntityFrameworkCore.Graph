@@ -183,7 +183,7 @@ public sealed class GraphMutationRollbackTests
             .SingleAsync(cancellationToken);
 
         // Assert
-        var canceled = Assert.IsAssignableFrom<OperationCanceledException>(failure);
+        var canceled = Assert.IsType<OperationCanceledException>(failure, exactMatch: false);
         Assert.Equal(forward.Token, canceled.CancellationToken);
         Assert.Equal(1, interceptor.ObservedEffects);
         Assert.Equal(0, count);

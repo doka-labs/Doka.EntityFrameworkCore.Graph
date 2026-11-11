@@ -55,7 +55,7 @@ public sealed class GraphCleanupTimeoutContractTests
         {
             Assert.Equal(
                 forward.Token,
-                Assert.IsAssignableFrom<OperationCanceledException>(failure)
+                Assert.IsType<OperationCanceledException>(failure, exactMatch: false)
                     .CancellationToken);
         }
         else
